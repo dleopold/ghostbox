@@ -1,0 +1,42 @@
+import { spawn } from "node:child_process";
+
+export async function commandExists(command: string): Promise<boolean> {
+	const checker = process.platform === "win32" ? "where" : "command";
+	const args = process.platform === "win32" ? [command] : ["-v", command];
+
+	return new Promise((resolve) => {
+		const child = spawn(checker, args, {
+			shell: process.platform !== "win32",
+			stdio: "ignore",
+		});
+		child.on("error", () => resolve(false));
+		child.on("close", (code) => resolve(code === 0));
+	});
+}
+
+export async function runCommand(
+	command: string,
+	args: string[],
+	options: { cwd: string; stdio?: "inherit" | "pipe" },
+): Promise<void> {
+	await new Promise<void>((resolve, reject) => {
+		const child = spawn(command, args, {
+			cwd: options.cwd,
+			stdio: options.stdio ?? "inherit",
+			shell: false,
+		});
+
+		child.on("error", reject);
+		child.on("close", (code) => {
+			if (code === 0) {
+				resolve();
+				return;
+			}
+			reject(
+				new Error(
+					`${command} ${args.join(" ")} failed with exit code ${code ?? "unknown"}`,
+				),
+			);
+		});
+	});
+}

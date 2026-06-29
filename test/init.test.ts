@@ -1,0 +1,578 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+	type InitFeature,
+	initCommand,
+	parseInitTargets,
+	preflight,
+} from "../src/commands/init.js";
+import { backlogInitArgs } from "../src/features/backlog.js";
+import {
+	forbinAgentTemplate,
+	gbBuilderTemplate,
+	gbLibrarianTemplate,
+	gbOracleTemplate,
+	gbScoutTemplate,
+	gbTesterTemplate,
+	gbUiDebugSkillTemplate,
+	installForbin,
+} from "../src/features/forbin.js";
+import {
+	icculusAgentTemplate,
+	icculusCommandTemplate,
+	installIcculus,
+	writeManagedTemplate,
+} from "../src/features/icculus.js";
+import {
+	ghostboxMcpTools,
+	upsertOpencodeMcpConfig,
+} from "../src/features/tools.js";
+import { assertGitRoot } from "../src/lib/git.js";
+import { upsertManagedBlock } from "../src/lib/managed-block.js";
+
+const tempDirs: string[] = [];
+
+afterEach(async () => {
+	for (const dir of tempDirs.splice(0)) {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+describe("parseInitTargets", () => {
+	it("defaults to the full Ghostbox workflow", () => {
+		expect(parseInitTargets([])).toEqual([
+			"codegraph",
+			"backlog",
+			"tools",
+			"icculus",
+			"forbin",
+		]);
+	});
+
+	it("deduplicates positional targets", () => {
+		expect(parseInitTargets(["backlog", "codegraph", "backlog"])).toEqual([
+			"backlog",
+			"codegraph",
+		]);
+	});
+
+	it("accepts the icculus target", () => {
+		expect(parseInitTargets(["icculus"])).toEqual(["icculus"]);
+	});
+
+	it("accepts the tools and forbin targets", () => {
+		expect(parseInitTargets(["tools", "forbin"])).toEqual(["tools", "forbin"]);
+	});
+
+	it("rejects unknown targets", () => {
+		expect(() => parseInitTargets(["agents"])).toThrow("Unknown init target");
+	});
+});
+
+describe("assertGitRoot", () => {
+	it("requires a git repository", () => {
+		expect(() => assertGitRoot("/repo", null)).toThrow(
+			"No Git repository was found",
+		);
+	});
+
+	it("requires cwd to equal the git root", () => {
+		expect(() => assertGitRoot("/repo/packages/api", "/repo")).toThrow(
+			"Git repository root: /repo",
+		);
+	});
+
+	it("allows the repository root", () => {
+		expect(() => assertGitRoot("/repo", "/repo")).not.toThrow();
+	});
+});
+
+describe("preflight", () => {
+	const features: InitFeature[] = [
+		{
+			target: "codegraph",
+			command: "codegraph",
+			description: "CodeGraph",
+			run: vi.fn(),
+		},
+		{
+			target: "backlog",
+			command: "backlog",
+			description: "Backlog",
+			run: vi.fn(),
+		},
+	];
+
+	it("fails when a selected command is missing", async () => {
+		await expect(
+			preflight(features, async (command) => command === "backlog"),
+		).rejects.toThrow("Missing required command: codegraph");
+	});
+});
+
+describe("feature commands", () => {
+	it("uses agreed backlog defaults", () => {
+		expect(backlogInitArgs("/tmp/my-project")).toEqual([
+			"init",
+			"my-project",
+			"--defaults",
+			"--integration-mode",
+			"cli",
+			"--agent-instructions",
+			"agents",
+			"--backlog-dir",
+			".backlog",
+			"--config-location",
+			"folder",
+		]);
+	});
+});
+
+describe("managed blocks", () => {
+	it("appends a new block without changing existing content", () => {
+		expect(
+			upsertManagedBlock("# Existing\n", "codegraph", "Use CodeGraph."),
+		).toBe(
+			"# Existing\n\n<!-- ghostbox:start codegraph -->\nUse CodeGraph.\n<!-- ghostbox:end codegraph -->\n",
+		);
+	});
+
+	it("replaces an existing block", () => {
+		const content =
+			"before\n<!-- ghostbox:start codegraph -->\nold\n<!-- ghostbox:end codegraph -->\nafter\n";
+		expect(upsertManagedBlock(content, "codegraph", "new")).toBe(
+			"before\n<!-- ghostbox:start codegraph -->\nnew\n<!-- ghostbox:end codegraph -->\nafter\n",
+		);
+	});
+});
+
+describe("icculus templates", () => {
+	it("installs managed opencode agent and command files", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+
+		await installIcculus(cwd);
+
+		await expect(
+			readFile(join(cwd, ".opencode", "agent", "icculus.md"), "utf8"),
+		).resolves.toBe(icculusAgentTemplate());
+		await expect(
+			readFile(join(cwd, ".opencode", "command", "icculus.md"), "utf8"),
+		).resolves.toBe(icculusCommandTemplate());
+	});
+
+	it("does not overwrite unmanaged existing files", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, "icculus.md");
+		await writeFile(path, "user content", "utf8");
+
+		await expect(
+			writeManagedTemplate(path, icculusAgentTemplate()),
+		).rejects.toThrow("Refusing to overwrite unmanaged file");
+	});
+
+	it("updates managed existing files", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, "icculus.md");
+		await writeFile(path, "<!-- ghostbox:managed icculus -->\nold", "utf8");
+
+		await writeManagedTemplate(path, icculusCommandTemplate());
+
+		await expect(readFile(path, "utf8")).resolves.toBe(
+			icculusCommandTemplate(),
+		);
+	});
+
+	it("requires lightweight exploration before task creation", () => {
+		const template = icculusAgentTemplate();
+
+		expect(template).toContain(
+			"Do lightweight exploration before creating tasks",
+		);
+		expect(template).toContain("use CodeGraph first for code exploration");
+		expect(template).toContain("Keep planning Backlog-native");
+	});
+
+	it("routes clear and unclear planning intent", () => {
+		const template = icculusAgentTemplate();
+
+		expect(template).toContain(
+			"CLEAR means the user knows the desired outcome",
+		);
+		expect(template).toContain("UNCLEAR means the outcome itself is fuzzy");
+		expect(template).toContain("adopt reversible best-practice defaults");
+		expect(template).toContain("If you are on the fence");
+	});
+
+	it("uses approval gates for ambiguous or multi-task plans", () => {
+		const template = icculusAgentTemplate();
+
+		expect(template).toContain("For one obvious task");
+		expect(template).toContain("create the task directly");
+		expect(template).toContain("plans that create multiple tasks");
+		expect(template).toContain("wait for explicit approval");
+	});
+
+	it("requires agent-executable verification and forbin handoff", () => {
+		const agent = icculusAgentTemplate();
+		const command = icculusCommandTemplate();
+
+		expect(agent).toContain("agent-executable verification");
+		expect(agent).toContain('Do not rely on "user manually tests"');
+		expect(agent).toContain("implementation should happen through forbin");
+		expect(command).toContain("Hand approved task execution to forbin");
+	});
+
+	it("documents planner subagent routing boundaries", () => {
+		const template = icculusAgentTemplate();
+
+		expect(template).toContain("Planner subagent routing");
+		expect(template).toContain(
+			"Use `gb-scout` for read-only codebase exploration",
+		);
+		expect(template).toContain("Use `gb-librarian` for external documentation");
+		expect(template).toContain("Use `gb-oracle` to challenge high-risk plans");
+		expect(template).toContain(
+			"Do not use `gb-builder`, `gb-tester`, or `gb-ui-debug` for normal planning",
+		);
+		expect(template).toContain("implementation and debugging belong to forbin");
+	});
+
+	it("documents planner delegation prompt contracts", () => {
+		const template = icculusAgentTemplate();
+
+		expect(template).toContain("Delegation prompt contract");
+		expect(template).toContain("CONTEXT: user request");
+		expect(template).toContain("GOAL: the task-boundary");
+		expect(template).toContain("MUST NOT: no implementation");
+	});
+});
+
+describe("tools feature", () => {
+	it("creates opencode MCP config with Playwright and Context7", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "opencode.json");
+
+		await upsertOpencodeMcpConfig(path);
+
+		const config = JSON.parse(await readFile(path, "utf8"));
+		expect(config.$schema).toBe("https://opencode.ai/config.json");
+		expect(config.mcp).toMatchObject(ghostboxMcpTools());
+	});
+
+	it("preserves unrelated opencode config", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "opencode.json");
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			path,
+			JSON.stringify({
+				model: "custom/model",
+				mcp: { codegraph: { enabled: true } },
+			}),
+			"utf8",
+		);
+
+		await upsertOpencodeMcpConfig(path);
+
+		const config = JSON.parse(await readFile(path, "utf8"));
+		expect(config.model).toBe("custom/model");
+		expect(config.mcp.codegraph).toEqual({ enabled: true });
+		expect(config.mcp.playwright).toEqual(ghostboxMcpTools().playwright);
+		expect(config.mcp.context7).toEqual(ghostboxMcpTools().context7);
+	});
+
+	it("does not overwrite conflicting MCP entries", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "opencode.json");
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			path,
+			JSON.stringify({ mcp: { playwright: { command: ["custom"] } } }),
+			"utf8",
+		);
+
+		await expect(upsertOpencodeMcpConfig(path)).rejects.toThrow(
+			"Refusing to overwrite existing MCP entry",
+		);
+	});
+
+	it("fails clearly on invalid JSON", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "opencode.json");
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(path, "{", "utf8");
+
+		await expect(upsertOpencodeMcpConfig(path)).rejects.toThrow(
+			"Could not parse",
+		);
+	});
+});
+
+describe("forbin templates", () => {
+	it("installs managed orchestrator, worker agents, and UI debug skill", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+
+		await installForbin(cwd);
+
+		await expect(
+			readFile(join(cwd, ".opencode", "agent", "forbin.md"), "utf8"),
+		).resolves.toBe(forbinAgentTemplate());
+		await expect(
+			readFile(join(cwd, ".opencode", "agent", "gb-builder.md"), "utf8"),
+		).resolves.toContain("You are gb-builder");
+		await expect(
+			readFile(
+				join(cwd, ".opencode", "skills", "gb-ui-debug", "SKILL.md"),
+				"utf8",
+			),
+		).resolves.toBe(gbUiDebugSkillTemplate());
+	});
+
+	it("does not overwrite unmanaged forbin files", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
+		await writeFile(
+			join(cwd, ".opencode", "agent", "forbin.md"),
+			"user content",
+			"utf8",
+		);
+
+		await expect(installForbin(cwd)).rejects.toThrow(
+			"Refusing to overwrite unmanaged file",
+		);
+	});
+
+	it("documents forbin delegation prompt contracts", () => {
+		const template = forbinAgentTemplate();
+
+		expect(template).toContain("Delegation prompt contract");
+		expect(template).toContain("CONTEXT: task ID");
+		expect(template).toContain("REQUEST: exactly what to find");
+		expect(template).toContain("Treat subagent output as a claim");
+	});
+
+	it("documents strengthened forbin execution orchestration", () => {
+		const template = forbinAgentTemplate();
+
+		expect(template).toContain("Keep exactly one focused slice in progress");
+		expect(template).toContain(
+			"Record execution learnings, decisions, issues, failed attempts, and verification results",
+		);
+		expect(template).toContain(
+			"do not create unmanaged plan, notepad, or wisdom files",
+		);
+		expect(template).toContain(
+			"Accept worker output only after checking the changed files",
+		);
+		expect(template).toContain("Stop before expanding scope beyond the task");
+		expect(template).toContain(
+			"Do not mark an acceptance criterion complete until implementation and verification evidence support it",
+		);
+	});
+
+	it("documents gb-scout exploration contract", () => {
+		const template = gbScoutTemplate();
+
+		expect(template).toContain("Use when:");
+		expect(template).toContain("Avoid when:");
+		expect(template).toContain("Use CodeGraph first");
+		expect(template).toContain("Output format:");
+		expect(template).toContain("Blast radius");
+	});
+
+	it("documents gb-librarian research contract", () => {
+		const template = gbLibrarianTemplate();
+
+		expect(template).toContain("Version-specific behavior");
+		expect(template).toContain("Prefer official docs");
+		expect(template).toContain("Version context");
+		expect(template).toContain("Recommended default");
+	});
+
+	it("documents gb-oracle advisor and pre-planning critic contract", () => {
+		const template = gbOracleTemplate();
+
+		expect(template).toContain("Metis-style pre-planning critique");
+		expect(template).toContain("hidden intent");
+		expect(template).toContain("Effort and confidence");
+		expect(template).toContain("Do not delegate or implement");
+	});
+
+	it("documents gb-builder focused execution contract", () => {
+		const template = gbBuilderTemplate();
+
+		expect(template).toContain(
+			"The task is scoped, approved, and ready to implement",
+		);
+		expect(template).toContain("smallest correct change");
+		expect(template).toContain("Do not suppress type errors");
+		expect(template).toContain("Not verified");
+	});
+
+	it("documents gb-tester verification contract", () => {
+		const template = gbTesterTemplate();
+
+		expect(template).toContain(
+			"acceptance criteria translated into executable checks",
+		);
+		expect(template).toContain(
+			"happy path and at least one failure or edge case",
+		);
+		expect(template).toContain(
+			'Do not write vague checks like "verify it works"',
+		);
+		expect(template).toContain("Pre-existing failures");
+	});
+
+	it("keeps gb-ui-debug opt-in with evidence output", () => {
+		const template = gbUiDebugSkillTemplate();
+
+		expect(template).toContain("Use only when the user explicitly asks");
+		expect(template).toContain(
+			"Evidence: console/network/screenshot/accessibility findings",
+		);
+		expect(template).toContain(
+			"Compare observed behavior against expected behavior",
+		);
+		expect(template).toContain("Next fix: smallest recommended change");
+	});
+});
+
+describe("initCommand", () => {
+	it("checks all default commands before running any init command", async () => {
+		const runCommand = vi.fn();
+		await expect(
+			initCommand({
+				targets: [],
+				options: {},
+				cwd: "/repo",
+				commandExists: async (command) => command === "codegraph",
+				runCommand,
+				getGitRoot: async () => "/repo",
+				ui: fakeUi(),
+			}),
+		).rejects.toThrow("Missing required command: backlog");
+		expect(runCommand).not.toHaveBeenCalled();
+	});
+
+	it("does not require an external command for icculus", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const runCommand = vi.fn().mockResolvedValue(undefined);
+		const commandExists = vi.fn().mockResolvedValue(false);
+
+		await initCommand({
+			targets: ["icculus"],
+			options: {},
+			cwd,
+			commandExists,
+			runCommand,
+			getGitRoot: async () => cwd,
+			ui: fakeUi(),
+		});
+
+		expect(commandExists).not.toHaveBeenCalled();
+		expect(runCommand).not.toHaveBeenCalled();
+		await expect(
+			readFile(join(cwd, ".opencode", "agent", "icculus.md"), "utf8"),
+		).resolves.toContain("You are icculus");
+	});
+
+	it("installs forbin and patches AGENTS.md for selected forbin target", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const runCommand = vi.fn().mockResolvedValue(undefined);
+		const commandExists = vi.fn().mockResolvedValue(false);
+
+		await initCommand({
+			targets: ["forbin"],
+			options: {},
+			cwd,
+			commandExists,
+			runCommand,
+			getGitRoot: async () => cwd,
+			ui: fakeUi(),
+		});
+
+		expect(commandExists).not.toHaveBeenCalled();
+		expect(runCommand).not.toHaveBeenCalled();
+		await expect(
+			readFile(join(cwd, ".opencode", "agent", "forbin.md"), "utf8"),
+		).resolves.toContain("You are forbin");
+		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
+			"ghostbox:start forbin",
+		);
+	});
+
+	it("runs only selected targets and patches AGENTS.md", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await writeFile(join(cwd, "AGENTS.md"), "# Agent Notes\n", "utf8");
+		const runCommand = vi.fn().mockResolvedValue(undefined);
+
+		await initCommand({
+			targets: ["codegraph"],
+			options: {},
+			cwd,
+			commandExists: async () => true,
+			runCommand,
+			getGitRoot: async () => cwd,
+			ui: fakeUi(),
+		});
+
+		expect(runCommand).toHaveBeenCalledWith("codegraph", ["init", "."], {
+			cwd,
+			stdio: "inherit",
+		});
+		const agents = await readFile(join(cwd, "AGENTS.md"), "utf8");
+		expect(agents).toContain("ghostbox:start codegraph");
+		expect(agents).not.toContain("ghostbox:start backlog");
+	});
+
+	it("allows --force without a git root", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const runCommand = vi.fn().mockResolvedValue(undefined);
+
+		await initCommand({
+			targets: ["backlog"],
+			options: { force: true },
+			cwd,
+			commandExists: async () => true,
+			runCommand,
+			getGitRoot: async () => null,
+			ui: fakeUi(),
+		});
+
+		expect(runCommand).toHaveBeenCalledWith("backlog", backlogInitArgs(cwd), {
+			cwd,
+			stdio: "inherit",
+		});
+	});
+});
+
+function fakeUi() {
+	return {
+		log: {
+			info: vi.fn(),
+			success: vi.fn(),
+		},
+		note: vi.fn(),
+		outro: vi.fn(),
+		spinner: () => ({
+			start: vi.fn(),
+			stop: vi.fn(),
+		}),
+	};
+}
