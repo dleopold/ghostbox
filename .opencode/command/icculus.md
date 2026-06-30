@@ -8,4 +8,4 @@ Use icculus to formalize this request into Backlog.md tasks:
 
 $ARGUMENTS
 
-Focus on planning and task creation. Do not implement code.
+Focus on Backlog-native planning and task creation. Do not implement code. Hand approved task execution to forbin or a normal build workflow.

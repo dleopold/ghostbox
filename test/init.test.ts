@@ -34,7 +34,9 @@ import {
 } from "../src/features/steward.js";
 import {
 	ghostboxMcpTools,
+	standardAgentTaskPolicy,
 	upsertOpencodeMcpConfig,
+	withStandardAgentTaskPolicy,
 } from "../src/features/tools.js";
 import { assertGitRoot } from "../src/lib/git.js";
 import { upsertManagedBlock } from "../src/lib/managed-block.js";
@@ -140,6 +142,23 @@ describe("feature commands", () => {
 			"folder",
 		]);
 	});
+
+	it("can omit fixed init flags when reinitializing an existing Backlog project", () => {
+		expect(
+			backlogInitArgs("/tmp/my-project", {
+				includeBacklogDir: false,
+				includeConfigLocation: false,
+			}),
+		).toEqual([
+			"init",
+			"my-project",
+			"--defaults",
+			"--integration-mode",
+			"cli",
+			"--agent-instructions",
+			"agents",
+		]);
+	});
 });
 
 describe("managed blocks", () => {
@@ -240,6 +259,7 @@ describe("icculus templates", () => {
 	});
 
 	it("sets icculus OpenAI planning defaults", () => {
+		expect(icculusAgentTemplate()).toContain("mode: primary");
 		expectAgentDefaults(icculusAgentTemplate(), {
 			model: "openai/gpt-5.5",
 			reasoningEffort: "high",
@@ -283,6 +303,12 @@ describe("tools feature", () => {
 		const config = JSON.parse(await readFile(path, "utf8"));
 		expect(config.$schema).toBe("https://opencode.ai/config.json");
 		expect(config.mcp).toMatchObject(ghostboxMcpTools());
+		expect(config.agent.build.permission.task).toEqual(
+			standardAgentTaskPolicy(),
+		);
+		expect(config.agent.plan.permission.task).toEqual(
+			standardAgentTaskPolicy(),
+		);
 	});
 
 	it("preserves unrelated opencode config", async () => {
@@ -306,6 +332,39 @@ describe("tools feature", () => {
 		expect(config.mcp.codegraph).toEqual({ enabled: true });
 		expect(config.mcp.playwright).toEqual(ghostboxMcpTools().playwright);
 		expect(config.mcp.context7).toEqual(ghostboxMcpTools().context7);
+	});
+
+	it("preserves unrelated standard agent permissions and appends Ghostbox task rules", () => {
+		const config = withStandardAgentTaskPolicy({
+			agent: {
+				build: {
+					permission: {
+						edit: "ask",
+						task: { general: "ask" },
+					},
+				},
+				custom: { model: "custom/model" },
+			},
+		});
+
+		expect(config.agent).toMatchObject({
+			build: {
+				permission: {
+					edit: "ask",
+					task: { general: "ask", ...standardAgentTaskPolicy() },
+				},
+			},
+			plan: { permission: { task: standardAgentTaskPolicy() } },
+			custom: { model: "custom/model" },
+		});
+	});
+
+	it("does not overwrite conflicting standard agent task permissions", () => {
+		expect(() =>
+			withStandardAgentTaskPolicy({
+				agent: { build: { permission: { task: { "gb-*": "ask" } } } },
+			}),
+		).toThrow("Refusing to overwrite existing task permission");
 	});
 
 	it("does not overwrite conflicting MCP entries", async () => {
@@ -402,19 +461,30 @@ describe("forbin templates", () => {
 	});
 
 	it("sets forbin and worker OpenAI model defaults", () => {
+		expect(forbinAgentTemplate()).toContain("mode: primary");
+		for (const template of [
+			gbScoutTemplate(),
+			gbLibrarianTemplate(),
+			gbOracleTemplate(),
+			gbBuilderTemplate(),
+			gbTesterTemplate(),
+		]) {
+			expect(template).toContain("mode: subagent");
+			expect(template).toContain("hidden: true");
+		}
 		expectAgentDefaults(forbinAgentTemplate(), {
 			model: "openai/gpt-5.5",
 			reasoningEffort: "high",
 			textVerbosity: "low",
 		});
 		expectAgentDefaults(gbScoutTemplate(), {
-			model: "openai/gpt-5.3-codex-spark",
+			model: "openai/gpt-5.4-mini",
 			reasoningEffort: "low",
 			textVerbosity: "low",
 			steps: 8,
 		});
 		expectAgentDefaults(gbLibrarianTemplate(), {
-			model: "openai/gpt-5.3-codex-spark",
+			model: "openai/gpt-5.4-mini",
 			reasoningEffort: "medium",
 			textVerbosity: "low",
 			steps: 8,
@@ -544,6 +614,8 @@ describe("steward templates", () => {
 	});
 
 	it("sets steward OpenAI documentation defaults", () => {
+		expect(gbStewardTemplate()).toContain("mode: subagent");
+		expect(gbStewardTemplate()).toContain("hidden: true");
 		expectAgentDefaults(gbStewardTemplate(), {
 			model: "openai/gpt-5.5",
 			reasoningEffort: "high",

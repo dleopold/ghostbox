@@ -37,8 +37,9 @@ export async function installSteward(cwd: string): Promise<void> {
 
 export function gbStewardTemplate(): string {
 	return `---
-description: Repo documentation steward that curates durable project knowledge in Backlog.md docs and decisions. Use for mapping the repository, reviewing project goals, and grilling plans against documented repo reality.
-mode: all
+description: Repo documentation steward that curates durable project knowledge in Backlog.md docs and decisions. Use through Ghostbox commands such as map-repo, grill-docs, and project-charter, or when explicitly delegated for repo documentation context.
+mode: subagent
+hidden: true
 model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low

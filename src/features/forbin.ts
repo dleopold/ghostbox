@@ -36,7 +36,7 @@ export async function installForbin(cwd: string): Promise<void> {
 export function forbinAgentTemplate(): string {
 	return `---
 description: forbin executes existing Backlog.md tasks by coordinating focused Ghostbox worker agents. Use when the user asks forbin to implement a tracked task or continue planned work.
-mode: all
+mode: primary
 model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
@@ -124,9 +124,10 @@ Follow Backlog.md task-execution workflow. Do not expand scope without asking.
 
 export function gbScoutTemplate(): string {
 	return `---
-description: Repository exploration agent for locating relevant code, symbols, tests, and blast radius. Use before implementation when code structure is unclear.
+description: Repository exploration agent for locating relevant code, symbols, tests, and blast radius. Use when delegated by Ghostbox workflow agents such as forbin, icculus, or gb-steward.
 mode: subagent
-model: openai/gpt-5.3-codex-spark
+hidden: true
+model: openai/gpt-5.4-mini
 reasoningEffort: low
 textVerbosity: low
 steps: 8
@@ -175,9 +176,10 @@ Output format:
 
 export function gbLibrarianTemplate(): string {
 	return `---
-description: Documentation research agent for current framework, API, and tool references. Use when implementation depends on external docs or version-specific behavior.
+description: Documentation research agent for current framework, API, and tool references. Use when delegated by Ghostbox workflow agents such as forbin, icculus, or gb-steward.
 mode: subagent
-model: openai/gpt-5.3-codex-spark
+hidden: true
+model: openai/gpt-5.4-mini
 reasoningEffort: medium
 textVerbosity: low
 steps: 8
@@ -224,8 +226,9 @@ Output format:
 
 export function gbOracleTemplate(): string {
 	return `---
-description: Read-only advisor for high-risk technical decisions and Metis-style pre-planning critique. Use for architecture, ambiguity, hidden scope, repeated failures, or risky task plans.
+description: Read-only advisor for high-risk technical decisions and Metis-style pre-planning critique. Use when delegated by Ghostbox workflow agents for architecture, ambiguity, hidden scope, repeated failures, or risky task plans.
 mode: subagent
+hidden: true
 model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
@@ -276,8 +279,9 @@ Output format:
 
 export function gbBuilderTemplate(): string {
 	return `---
-description: Focused implementation agent for small, well-scoped code changes after the plan and relevant files are known.
+description: Focused implementation agent for small, well-scoped code changes after the plan and relevant files are known. Use when delegated by forbin for a tracked Ghostbox task slice.
 mode: subagent
+hidden: true
 model: openai/gpt-5.5
 reasoningEffort: medium
 textVerbosity: low
@@ -324,8 +328,9 @@ Output format:
 
 export function gbTesterTemplate(): string {
 	return `---
-description: Focused test agent for adding, repairing, or strengthening tests around existing code behavior.
+description: Focused test agent for adding, repairing, or strengthening tests around existing code behavior. Use when delegated by forbin for a tracked Ghostbox task slice.
 mode: subagent
+hidden: true
 model: openai/gpt-5.5
 reasoningEffort: medium
 textVerbosity: low

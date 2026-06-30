@@ -6,7 +6,7 @@ import { upsertManagedBlock } from "../lib/managed-block.js";
 const CODEGRAPH_GUIDANCE =
 	"When `.codegraph/` exists, use CodeGraph before grep/read for code exploration.";
 const BACKLOG_GUIDANCE =
-	"For every user request, run `backlog instructions overview` before answering or taking action. Normal plan/build agents should not create or edit Backlog tasks by default; suggest icculus for substantial planning, decomposition, or multi-session work.";
+	"When project or task context is relevant, run `backlog instructions overview` and use Backlog search/view commands for context. Normal plan/build agents should not create or edit Backlog tasks by default; suggest icculus for substantial planning, decomposition, or multi-session work.";
 const FORBIN_GUIDANCE =
 	"Use icculus for substantial planning and task creation. Use forbin for executing existing Backlog tasks. Keep Playwright/UI debugging opt-in through the gb-ui-debug skill; do not launch browser debugging unless explicitly requested or required by the assigned task.";
 const STEWARD_GUIDANCE =

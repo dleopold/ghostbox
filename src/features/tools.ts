@@ -20,7 +20,10 @@ export async function installTools(cwd: string): Promise<void> {
 export async function upsertOpencodeMcpConfig(path: string): Promise<void> {
 	const existing = await readOptionalFile(path);
 	const config = parseConfig(existing, path);
-	const next = withGhostboxMcpTools(config, path);
+	const next = withStandardAgentTaskPolicy(
+		withGhostboxMcpTools(config, path),
+		path,
+	);
 	const content = `${JSON.stringify(next, null, 2)}\n`;
 
 	if (existing === content) {
@@ -76,6 +79,37 @@ export function ghostboxMcpTools(): Record<string, unknown> {
 	};
 }
 
+export function withStandardAgentTaskPolicy(
+	config: Record<string, unknown>,
+	path = ".opencode/opencode.json",
+): Record<string, unknown> {
+	const next = { ...config };
+	if (next.agent !== undefined && !isPlainObject(next.agent)) {
+		throw new Error(
+			`Refusing to update ${path}: expected "agent" to be an object when present.`,
+		);
+	}
+
+	const agent = {
+		...((next.agent as Record<string, unknown> | undefined) ?? {}),
+	};
+	for (const name of ["build", "plan"]) {
+		agent[name] = withAgentTaskPolicy(agent[name], name, path);
+	}
+	next.agent = agent;
+	return next;
+}
+
+export function standardAgentTaskPolicy(): Record<string, string> {
+	return {
+		"*": "allow",
+		"gb-*": "deny",
+		"gb-steward": "ask",
+		forbin: "deny",
+		icculus: "deny",
+	};
+}
+
 async function readOptionalFile(path: string): Promise<string | null> {
 	try {
 		return await readFile(path, "utf8");
@@ -109,6 +143,52 @@ function parseConfig(
 	}
 
 	return parsed;
+}
+
+function withAgentTaskPolicy(
+	value: unknown,
+	name: string,
+	path: string,
+): Record<string, unknown> {
+	if (value !== undefined && !isPlainObject(value)) {
+		throw new Error(
+			`Refusing to update ${path}: expected agent "${name}" to be an object when present.`,
+		);
+	}
+
+	const agent = { ...((value as Record<string, unknown> | undefined) ?? {}) };
+	if (agent.permission !== undefined && !isPlainObject(agent.permission)) {
+		throw new Error(
+			`Refusing to update ${path}: expected agent "${name}" permission to be an object when present.`,
+		);
+	}
+
+	const permission = {
+		...((agent.permission as Record<string, unknown> | undefined) ?? {}),
+	};
+	if (permission.task !== undefined && !isPlainObject(permission.task)) {
+		throw new Error(
+			`Refusing to update ${path}: expected agent "${name}" permission.task to be an object when present.`,
+		);
+	}
+
+	const policy = standardAgentTaskPolicy();
+	const existingTask =
+		(permission.task as Record<string, unknown> | undefined) ?? {};
+	for (const [rule, action] of Object.entries(policy)) {
+		if (existingTask[rule] !== undefined && existingTask[rule] !== action) {
+			throw new Error(
+				`Refusing to overwrite existing task permission "${rule}" for agent "${name}" in ${path}. Remove it if Ghostbox should manage standard-agent task routing.`,
+			);
+		}
+	}
+
+	const unmanagedTaskRules = Object.fromEntries(
+		Object.entries(existingTask).filter(([rule]) => !(rule in policy)),
+	);
+	permission.task = { ...unmanagedTaskRules, ...policy };
+	agent.permission = permission;
+	return agent;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

@@ -1,18 +1,43 @@
-
 <!-- ghostbox:start project -->
 ## Ghostbox Project Guidance
 
-This is a TypeScript CLI project managed with pnpm.
+Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built from `src/main.ts` through `tsup` into `dist/`.
 
-- Use `pnpm` for package scripts and dependency management.
-- Run relevant tests before claiming behavior works.
-- Keep `gb init` idempotent and conservative because it modifies other repositories.
-- Do not overwrite unmanaged user files; use managed blocks or structured config patching.
-- Keep init features modular under `src/features/`.
-- Treat Backlog.md task files as managed by the `backlog` CLI; do not edit them directly.
-- Normal plan/build workflows should not create or edit Backlog tasks by default; suggest icculus for substantial planning, decomposition, or multi-session work.
-- Use forbin for executing existing Backlog tasks, and keep browser/UI debugging opt-in through the gb-ui-debug skill.
+## Commands
+
+- Use `pnpm`; the lockfile declares `pnpm@9.15.9` and Node `>=20`.
+- Run the CLI in source with `pnpm dev -- init --help` or `pnpm dev -- init [targets...] [--force]`.
+- Focused tests: `pnpm vitest run test/init.test.ts -t "parseInitTargets"`.
+- Normal verification: `pnpm check`, `pnpm typecheck`, and `pnpm test`; run `pnpm build` when changing CLI entrypoints, build config, or emitted package shape.
+- Biome owns lint/format with tab indentation; `pnpm check` is read-only-ish diagnostics, `pnpm format` writes changes.
+
+## Codebase Shape
+
+- CLI wiring is `src/main.ts` -> `src/program.ts` -> `src/commands/init.ts`.
+- `gb init` defaults to targets in this order: `codegraph`, `backlog`, `tools`, `icculus`, `forbin`, `steward`.
+- Each init target is an `InitFeature` under `src/features/`; when adding a target, update `InitTarget`, `DEFAULT_TARGETS`, `FEATURES`, Commander help text, and `test/init.test.ts`.
+- External preflight commands are only required for selected features whose `command` is non-null: currently `codegraph` and `backlog`.
+
+## Init Safety
+
+- Keep `gb init` idempotent and conservative because it writes into target repositories.
+- `gb init` must run from the Git root unless `--force` is passed.
+- Do not overwrite unmanaged user files; generated agent/command/skill files use `writeManagedTemplate` and must contain their `<!-- ghostbox:managed ... -->` marker before Ghostbox may replace them.
+- Text guidance in `AGENTS.md` is patched with managed blocks via `upsertManagedBlock`; preserve surrounding user content.
+- `.opencode/opencode.json` is structured JSON patching: preserve unrelated config and refuse conflicting Ghostbox MCP entries instead of overwriting.
+
+## Workflow Files
+
+- `.opencode/**` files in this repo are installed workflow artifacts; the source of truth for changing generated content is the template functions in `src/features/*.ts` plus assertions in `test/init.test.ts`.
+- This repo uses Backlog.md; run `backlog instructions overview` before acting, and use the `backlog` CLI rather than editing `.backlog` markdown directly.
+- Normal plan/build workflows should not create Backlog tasks by default; suggest icculus for substantial planning or decomposition, and forbin for executing existing Backlog tasks.
+- Keep browser/UI debugging opt-in through the `gb-ui-debug` skill; do not launch Playwright/UI debugging unless explicitly requested or required by an assigned task.
+- `.codegraph/` exists in this repo; use `codegraph explore "..."` before grep/read when discovering code structure or call paths.
 <!-- ghostbox:end project -->
+
+<!-- ghostbox:start steward -->
+Use gb-steward for repo documentation curation, project charter reviews, and grilling plans against Backlog docs and decisions. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.
+<!-- ghostbox:end steward -->
 
 <!-- BACKLOG.MD GUIDELINES START -->
 <CRITICAL_INSTRUCTION>
@@ -36,7 +61,3 @@ Do not edit Backlog task, draft, document, decision, or milestone markdown files
 
 </CRITICAL_INSTRUCTION>
 <!-- BACKLOG.MD GUIDELINES END -->
-
-<!-- ghostbox:start codegraph -->
-When `.codegraph/` exists, use CodeGraph before grep/read for code exploration.
-<!-- ghostbox:end codegraph -->
