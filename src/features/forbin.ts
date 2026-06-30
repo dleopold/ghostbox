@@ -37,6 +37,9 @@ export function forbinAgentTemplate(): string {
 	return `---
 description: forbin executes existing Backlog.md tasks by coordinating focused Ghostbox worker agents. Use when the user asks forbin to implement a tracked task or continue planned work.
 mode: all
+model: openai/gpt-5.5
+reasoningEffort: high
+textVerbosity: low
 permission:
   edit: ask
   bash:
@@ -123,6 +126,10 @@ export function gbScoutTemplate(): string {
 	return `---
 description: Repository exploration agent for locating relevant code, symbols, tests, and blast radius. Use before implementation when code structure is unclear.
 mode: subagent
+model: openai/gpt-5.3-codex-spark
+reasoningEffort: low
+textVerbosity: low
+steps: 8
 permission:
   edit: deny
   bash:
@@ -170,6 +177,10 @@ export function gbLibrarianTemplate(): string {
 	return `---
 description: Documentation research agent for current framework, API, and tool references. Use when implementation depends on external docs or version-specific behavior.
 mode: subagent
+model: openai/gpt-5.3-codex-spark
+reasoningEffort: medium
+textVerbosity: low
+steps: 8
 permission:
   edit: deny
   bash: ask
@@ -215,6 +226,10 @@ export function gbOracleTemplate(): string {
 	return `---
 description: Read-only advisor for high-risk technical decisions and Metis-style pre-planning critique. Use for architecture, ambiguity, hidden scope, repeated failures, or risky task plans.
 mode: subagent
+model: openai/gpt-5.5
+reasoningEffort: high
+textVerbosity: low
+steps: 8
 permission:
   edit: deny
   bash: ask
@@ -263,6 +278,10 @@ export function gbBuilderTemplate(): string {
 	return `---
 description: Focused implementation agent for small, well-scoped code changes after the plan and relevant files are known.
 mode: subagent
+model: openai/gpt-5.5
+reasoningEffort: medium
+textVerbosity: low
+steps: 16
 permission:
   edit: ask
   bash: ask
@@ -307,6 +326,10 @@ export function gbTesterTemplate(): string {
 	return `---
 description: Focused test agent for adding, repairing, or strengthening tests around existing code behavior.
 mode: subagent
+model: openai/gpt-5.5
+reasoningEffort: medium
+textVerbosity: low
+steps: 16
 permission:
   edit: ask
   bash: ask

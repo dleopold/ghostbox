@@ -20,6 +20,10 @@ A Ghostbox-installed opencode planning workflow that formalizes substantial work
 
 A Ghostbox-installed opencode execution orchestrator that works through existing Backlog.md tasks, coordinates focused worker agents, and records task progress through the Backlog CLI.
 
+## gb-steward
+
+A Ghostbox-installed opencode repo documentation curator that maps durable repository knowledge into Backlog.md docs and decisions without implementing code.
+
 ## tools
 
 A Ghostbox init target that installs default opencode MCP tool configuration, currently Playwright for opt-in UI debugging and Context7 for documentation lookup.
@@ -31,6 +35,22 @@ Focused opencode subagents installed by forbin for exploration, documentation re
 ## gb-ui-debug
 
 An opt-in opencode skill for browser and UI debugging with Playwright MCP. It should only be used when explicitly requested or required by an assigned task.
+
+## map-repo
+
+A gb-steward command that documents repo architecture, entry points, workflows, conventions, glossary, risks, and verification commands through Backlog.md docs.
+
+## grill-docs
+
+A gb-steward command that challenges a plan against existing Backlog docs, decisions, tasks, and code evidence before documentation or decisions are updated.
+
+## project-charter
+
+A gb-steward command that creates or reviews the project's core goal, audience, non-goals, principles, success criteria, and constraints.
+
+## Backlog Docs
+
+Durable project knowledge stored under Backlog.md document management. Ghostbox workflows should use the Backlog CLI to create or update these docs rather than editing `.backlog` markdown directly.
 
 ## Managed Block
 

@@ -4,6 +4,7 @@ import { backlogFeature } from "../features/backlog.js";
 import { codegraphFeature } from "../features/codegraph.js";
 import { forbinFeature } from "../features/forbin.js";
 import { icculusFeature } from "../features/icculus.js";
+import { stewardFeature } from "../features/steward.js";
 import { toolsFeature } from "../features/tools.js";
 import { assertGitRoot } from "../lib/git.js";
 
@@ -12,7 +13,8 @@ export type InitTarget =
 	| "backlog"
 	| "tools"
 	| "icculus"
-	| "forbin";
+	| "forbin"
+	| "steward";
 
 export interface InitOptions {
 	force?: boolean;
@@ -60,6 +62,7 @@ const DEFAULT_TARGETS: InitTarget[] = [
 	"tools",
 	"icculus",
 	"forbin",
+	"steward",
 ];
 const FEATURES: Record<InitTarget, InitFeature> = {
 	codegraph: codegraphFeature,
@@ -67,6 +70,7 @@ const FEATURES: Record<InitTarget, InitFeature> = {
 	tools: toolsFeature,
 	icculus: icculusFeature,
 	forbin: forbinFeature,
+	steward: stewardFeature,
 };
 
 const VALID_TARGETS = Object.keys(FEATURES) as InitTarget[];

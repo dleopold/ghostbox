@@ -9,6 +9,8 @@ const BACKLOG_GUIDANCE =
 	"For every user request, run `backlog instructions overview` before answering or taking action. Normal plan/build agents should not create or edit Backlog tasks by default; suggest icculus for substantial planning, decomposition, or multi-session work.";
 const FORBIN_GUIDANCE =
 	"Use icculus for substantial planning and task creation. Use forbin for executing existing Backlog tasks. Keep Playwright/UI debugging opt-in through the gb-ui-debug skill; do not launch browser debugging unless explicitly requested or required by the assigned task.";
+const STEWARD_GUIDANCE =
+	"Use gb-steward for repo documentation curation, project charter reviews, and grilling plans against Backlog docs and decisions. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.";
 
 export async function ensureAgentGuidance(
 	cwd: string,
@@ -34,6 +36,9 @@ export async function ensureAgentGuidance(
 	if (targets.includes("forbin") && !hasForbinGuidance(next)) {
 		next = upsertManagedBlock(next, "forbin", FORBIN_GUIDANCE);
 	}
+	if (targets.includes("steward") && !hasStewardGuidance(next)) {
+		next = upsertManagedBlock(next, "steward", STEWARD_GUIDANCE);
+	}
 
 	if (next !== content) {
 		await writeFile(path, next, "utf8");
@@ -54,5 +59,11 @@ export function hasBacklogGuidance(content: string): boolean {
 export function hasForbinGuidance(content: string): boolean {
 	return (
 		/\bforbin\b/i.test(content) && /gb-ui-debug|UI debugging/i.test(content)
+	);
+}
+
+export function hasStewardGuidance(content: string): boolean {
+	return (
+		/gb-steward/i.test(content) && /Backlog docs and decisions/i.test(content)
 	);
 }

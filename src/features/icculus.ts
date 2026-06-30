@@ -35,6 +35,9 @@ export function icculusAgentTemplate(): string {
 	return `---
 description: icculus formalizes substantial feature ideas into Backlog.md tasks and execution order. Use when the user asks icculus to plan, asks to decompose work, or when work is large enough to need task tracking.
 mode: all
+model: openai/gpt-5.5
+reasoningEffort: high
+textVerbosity: low
 permission:
   edit: deny
   bash:

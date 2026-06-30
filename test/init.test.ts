@@ -26,6 +26,13 @@ import {
 	writeManagedTemplate,
 } from "../src/features/icculus.js";
 import {
+	gbStewardTemplate,
+	grillDocsCommandTemplate,
+	installSteward,
+	mapRepoCommandTemplate,
+	projectCharterCommandTemplate,
+} from "../src/features/steward.js";
+import {
 	ghostboxMcpTools,
 	upsertOpencodeMcpConfig,
 } from "../src/features/tools.js";
@@ -48,6 +55,7 @@ describe("parseInitTargets", () => {
 			"tools",
 			"icculus",
 			"forbin",
+			"steward",
 		]);
 	});
 
@@ -64,6 +72,10 @@ describe("parseInitTargets", () => {
 
 	it("accepts the tools and forbin targets", () => {
 		expect(parseInitTargets(["tools", "forbin"])).toEqual(["tools", "forbin"]);
+	});
+
+	it("accepts the steward target", () => {
+		expect(parseInitTargets(["steward"])).toEqual(["steward"]);
 	});
 
 	it("rejects unknown targets", () => {
@@ -227,6 +239,14 @@ describe("icculus templates", () => {
 		expect(command).toContain("Hand approved task execution to forbin");
 	});
 
+	it("sets icculus OpenAI planning defaults", () => {
+		expectAgentDefaults(icculusAgentTemplate(), {
+			model: "openai/gpt-5.5",
+			reasoningEffort: "high",
+			textVerbosity: "low",
+		});
+	});
+
 	it("documents planner subagent routing boundaries", () => {
 		const template = icculusAgentTemplate();
 
@@ -381,6 +401,44 @@ describe("forbin templates", () => {
 		);
 	});
 
+	it("sets forbin and worker OpenAI model defaults", () => {
+		expectAgentDefaults(forbinAgentTemplate(), {
+			model: "openai/gpt-5.5",
+			reasoningEffort: "high",
+			textVerbosity: "low",
+		});
+		expectAgentDefaults(gbScoutTemplate(), {
+			model: "openai/gpt-5.3-codex-spark",
+			reasoningEffort: "low",
+			textVerbosity: "low",
+			steps: 8,
+		});
+		expectAgentDefaults(gbLibrarianTemplate(), {
+			model: "openai/gpt-5.3-codex-spark",
+			reasoningEffort: "medium",
+			textVerbosity: "low",
+			steps: 8,
+		});
+		expectAgentDefaults(gbOracleTemplate(), {
+			model: "openai/gpt-5.5",
+			reasoningEffort: "high",
+			textVerbosity: "low",
+			steps: 8,
+		});
+		expectAgentDefaults(gbBuilderTemplate(), {
+			model: "openai/gpt-5.5",
+			reasoningEffort: "medium",
+			textVerbosity: "low",
+			steps: 16,
+		});
+		expectAgentDefaults(gbTesterTemplate(), {
+			model: "openai/gpt-5.5",
+			reasoningEffort: "medium",
+			textVerbosity: "low",
+			steps: 16,
+		});
+	});
+
 	it("documents gb-scout exploration contract", () => {
 		const template = gbScoutTemplate();
 
@@ -446,6 +504,51 @@ describe("forbin templates", () => {
 			"Compare observed behavior against expected behavior",
 		);
 		expect(template).toContain("Next fix: smallest recommended change");
+	});
+});
+
+describe("steward templates", () => {
+	it("installs managed repo documentation agent and commands", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+
+		await installSteward(cwd);
+
+		await expect(
+			readFile(join(cwd, ".opencode", "agent", "gb-steward.md"), "utf8"),
+		).resolves.toBe(gbStewardTemplate());
+		await expect(
+			readFile(join(cwd, ".opencode", "command", "map-repo.md"), "utf8"),
+		).resolves.toBe(mapRepoCommandTemplate());
+		await expect(
+			readFile(join(cwd, ".opencode", "command", "grill-docs.md"), "utf8"),
+		).resolves.toBe(grillDocsCommandTemplate());
+		await expect(
+			readFile(join(cwd, ".opencode", "command", "project-charter.md"), "utf8"),
+		).resolves.toBe(projectCharterCommandTemplate());
+	});
+
+	it("documents Backlog-native repo knowledge boundaries", () => {
+		const agent = gbStewardTemplate();
+		const mapRepo = mapRepoCommandTemplate();
+		const grillDocs = grillDocsCommandTemplate();
+		const projectCharter = projectCharterCommandTemplate();
+
+		expect(agent).toContain("Use the `backlog` CLI");
+		expect(agent).toContain("Do not edit `.backlog/**/*.md` files directly");
+		expect(agent).toContain("Keep `AGENTS.md` operational");
+		expect(agent).toContain("Backlog docs and durable decisions");
+		expect(mapRepo).toContain("architecture, entry points");
+		expect(grillDocs).toContain("challenge a plan against repo docs");
+		expect(projectCharter).toContain("core goal, audience, non-goals");
+	});
+
+	it("sets steward OpenAI documentation defaults", () => {
+		expectAgentDefaults(gbStewardTemplate(), {
+			model: "openai/gpt-5.5",
+			reasoningEffort: "high",
+			textVerbosity: "low",
+		});
 	});
 });
 
@@ -515,6 +618,32 @@ describe("initCommand", () => {
 		);
 	});
 
+	it("installs steward and patches AGENTS.md for selected steward target", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const runCommand = vi.fn().mockResolvedValue(undefined);
+		const commandExists = vi.fn().mockResolvedValue(false);
+
+		await initCommand({
+			targets: ["steward"],
+			options: {},
+			cwd,
+			commandExists,
+			runCommand,
+			getGitRoot: async () => cwd,
+			ui: fakeUi(),
+		});
+
+		expect(commandExists).not.toHaveBeenCalled();
+		expect(runCommand).not.toHaveBeenCalled();
+		await expect(
+			readFile(join(cwd, ".opencode", "agent", "gb-steward.md"), "utf8"),
+		).resolves.toContain("You are gb-steward");
+		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
+			"ghostbox:start steward",
+		);
+	});
+
 	it("runs only selected targets and patches AGENTS.md", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
@@ -575,4 +704,21 @@ function fakeUi() {
 			stop: vi.fn(),
 		}),
 	};
+}
+
+function expectAgentDefaults(
+	template: string,
+	defaults: {
+		model: string;
+		reasoningEffort: string;
+		textVerbosity: string;
+		steps?: number;
+	},
+) {
+	expect(template).toContain(`model: ${defaults.model}`);
+	expect(template).toContain(`reasoningEffort: ${defaults.reasoningEffort}`);
+	expect(template).toContain(`textVerbosity: ${defaults.textVerbosity}`);
+	if (defaults.steps !== undefined) {
+		expect(template).toContain(`steps: ${defaults.steps}`);
+	}
 }
