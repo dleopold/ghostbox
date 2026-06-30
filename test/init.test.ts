@@ -8,6 +8,7 @@ import {
 	parseInitTargets,
 	preflight,
 } from "../src/commands/init.js";
+import { removeDefaultBacklogGuidelines } from "../src/features/agents.js";
 import { backlogInitArgs } from "../src/features/backlog.js";
 import {
 	forbinAgentTemplate,
@@ -135,7 +136,7 @@ describe("feature commands", () => {
 			"--integration-mode",
 			"cli",
 			"--agent-instructions",
-			"agents",
+			"none",
 			"--backlog-dir",
 			".backlog",
 			"--config-location",
@@ -156,7 +157,7 @@ describe("feature commands", () => {
 			"--integration-mode",
 			"cli",
 			"--agent-instructions",
-			"agents",
+			"none",
 		]);
 	});
 });
@@ -176,6 +177,18 @@ describe("managed blocks", () => {
 		expect(upsertManagedBlock(content, "codegraph", "new")).toBe(
 			"before\n<!-- ghostbox:start codegraph -->\nnew\n<!-- ghostbox:end codegraph -->\nafter\n",
 		);
+	});
+
+	it("removes the default Backlog AGENTS block without touching surrounding content", () => {
+		const content = [
+			"before",
+			"<!-- BACKLOG.MD GUIDELINES START -->",
+			"default backlog instructions",
+			"<!-- BACKLOG.MD GUIDELINES END -->",
+			"after",
+		].join("\n");
+
+		expect(removeDefaultBacklogGuidelines(content)).toBe("before\nafter");
 	});
 });
 
@@ -226,6 +239,7 @@ describe("icculus templates", () => {
 		);
 		expect(template).toContain("use CodeGraph first for code exploration");
 		expect(template).toContain("Keep planning Backlog-native");
+		expectBacklogContextLookup(template);
 	});
 
 	it("routes clear and unclear planning intent", () => {
@@ -458,6 +472,7 @@ describe("forbin templates", () => {
 		expect(template).toContain(
 			"Do not mark an acceptance criterion complete until implementation and verification evidence support it",
 		);
+		expectBacklogContextLookup(template);
 	});
 
 	it("sets forbin and worker OpenAI model defaults", () => {
@@ -517,6 +532,7 @@ describe("forbin templates", () => {
 		expect(template).toContain("Use CodeGraph first");
 		expect(template).toContain("Output format:");
 		expect(template).toContain("Blast radius");
+		expectBacklogContextLookup(template);
 	});
 
 	it("documents gb-librarian research contract", () => {
@@ -526,6 +542,7 @@ describe("forbin templates", () => {
 		expect(template).toContain("Prefer official docs");
 		expect(template).toContain("Version context");
 		expect(template).toContain("Recommended default");
+		expectBacklogContextLookup(template);
 	});
 
 	it("documents gb-oracle advisor and pre-planning critic contract", () => {
@@ -535,6 +552,7 @@ describe("forbin templates", () => {
 		expect(template).toContain("hidden intent");
 		expect(template).toContain("Effort and confidence");
 		expect(template).toContain("Do not delegate or implement");
+		expectBacklogContextLookup(template);
 	});
 
 	it("documents gb-builder focused execution contract", () => {
@@ -546,6 +564,7 @@ describe("forbin templates", () => {
 		expect(template).toContain("smallest correct change");
 		expect(template).toContain("Do not suppress type errors");
 		expect(template).toContain("Not verified");
+		expectBacklogContextLookup(template);
 	});
 
 	it("documents gb-tester verification contract", () => {
@@ -561,6 +580,7 @@ describe("forbin templates", () => {
 			'Do not write vague checks like "verify it works"',
 		);
 		expect(template).toContain("Pre-existing failures");
+		expectBacklogContextLookup(template);
 	});
 
 	it("keeps gb-ui-debug opt-in with evidence output", () => {
@@ -608,6 +628,8 @@ describe("steward templates", () => {
 		expect(agent).toContain("Do not edit `.backlog/**/*.md` files directly");
 		expect(agent).toContain("Keep `AGENTS.md` operational");
 		expect(agent).toContain("Backlog docs and durable decisions");
+		expect(agent).toContain("Doc IDs and suggested search terms");
+		expect(agent).toContain("backlog doc list --plain");
 		expect(mapRepo).toContain("architecture, entry points");
 		expect(grillDocs).toContain("challenge a plan against repo docs");
 		expect(projectCharter).toContain("core goal, audience, non-goals");
@@ -716,6 +738,38 @@ describe("initCommand", () => {
 		);
 	});
 
+	it("installs Ghostbox Backlog guidance and removes the default Backlog block", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await writeFile(
+			join(cwd, "AGENTS.md"),
+			[
+				"# Existing",
+				"<!-- BACKLOG.MD GUIDELINES START -->",
+				"For every user request in this project, run `backlog instructions overview` before answering or taking action.",
+				"<!-- BACKLOG.MD GUIDELINES END -->",
+			].join("\n"),
+			"utf8",
+		);
+		const runCommand = vi.fn().mockResolvedValue(undefined);
+
+		await initCommand({
+			targets: ["backlog"],
+			options: {},
+			cwd,
+			commandExists: async () => true,
+			runCommand,
+			getGitRoot: async () => cwd,
+			ui: fakeUi(),
+		});
+
+		const agents = await readFile(join(cwd, "AGENTS.md"), "utf8");
+		expect(agents).not.toContain("BACKLOG.MD GUIDELINES START");
+		expect(agents).toContain("ghostbox:start backlog");
+		expectBacklogContextLookup(agents);
+		expect(agents).toContain("Do not create or edit Backlog tasks");
+	});
+
 	it("runs only selected targets and patches AGENTS.md", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
@@ -793,4 +847,16 @@ function expectAgentDefaults(
 	if (defaults.steps !== undefined) {
 		expect(template).toContain(`steps: ${defaults.steps}`);
 	}
+}
+
+function expectBacklogContextLookup(template: string) {
+	expect(template).toContain('backlog search "<topic>" --plain');
+	expect(template).toContain(
+		'backlog search "<topic>" --type document --plain',
+	);
+	expect(template).toContain(
+		'backlog search "<topic>" --type decision --plain',
+	);
+	expect(template).toContain("backlog doc list --plain");
+	expect(template).toContain("backlog doc view <doc-id>");
 }

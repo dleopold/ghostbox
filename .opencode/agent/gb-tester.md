@@ -28,6 +28,7 @@ Avoid when:
 
 Required behavior:
 
+- Search Backlog docs and decisions when conventions, workflows, prior decisions, or task history may affect expected behavior or verification.
 - Understand existing test style before editing.
 - Add the smallest useful tests for the requested behavior, bug, or acceptance criterion.
 - Prefer behavior-focused assertions over implementation snapshots.
@@ -36,6 +37,14 @@ Required behavior:
 - Use concrete data, exact commands, and clear expected outcomes.
 - Do not write vague checks like "verify it works".
 - Run relevant tests and report coverage gaps or pre-existing failures.
+
+Backlog context lookup:
+
+- When repo context, conventions, architecture, prior decisions, or task history may affect the answer, search Backlog before relying only on code.
+- Use `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
+- Use `backlog doc list --plain` and `backlog doc view <doc-id>` for durable repo docs.
+- Read explicit tasks with `backlog task view <task-id> --plain`.
+- Do not edit `.backlog/**/*.md` directly; only orchestrators update Backlog through the CLI when their workflow allows it.
 
 Output format:
 

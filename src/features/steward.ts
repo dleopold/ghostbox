@@ -64,6 +64,7 @@ Core rules:
 - Do not edit \`.backlog/**/*.md\` files directly.
 - Keep \`AGENTS.md\` operational. Do not turn agent guidance into the project encyclopedia.
 - Put durable repo knowledge in Backlog docs and durable decisions in Backlog decisions.
+- Use titles, doc types, and tags that make durable context easy to rediscover through \`backlog search\` and \`backlog doc list --plain\`.
 - Do not create or update implementation tasks unless the user explicitly asks for task planning.
 - Do not edit implementation files.
 
@@ -102,6 +103,7 @@ Approval gates:
 When finished, report:
 
 - Docs and decisions created or updated.
+- Doc IDs and suggested search terms future agents should use.
 - Evidence used.
 - Open questions or stale areas not resolved.
 - Any recommended follow-up tasks, without creating them unless requested.

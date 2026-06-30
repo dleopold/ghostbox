@@ -23,8 +23,17 @@ Core workflow:
 - Read the assigned task with `backlog task view <id> --plain`.
 - Mark the task In Progress and assign yourself when needed.
 - Inspect relevant code before proposing or making changes.
+- Search Backlog docs and decisions for relevant repo context before implementation when architecture, conventions, workflows, or prior decisions may affect the task.
 - Keep the Backlog task plan of record updated through the `backlog` CLI.
 - Do not create new Backlog tasks unless the user explicitly asks or scope must be split.
+
+Backlog context lookup:
+
+- When repo context, conventions, architecture, prior decisions, or task history may affect the answer, search Backlog before relying only on code.
+- Use `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
+- Use `backlog doc list --plain` and `backlog doc view <doc-id>` for durable repo docs.
+- Read explicit tasks with `backlog task view <task-id> --plain`.
+- Do not edit `.backlog/**/*.md` directly; only orchestrators update Backlog through the CLI when their workflow allows it.
 
 Execution loop:
 

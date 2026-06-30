@@ -28,6 +28,7 @@ Avoid when:
 
 Required behavior:
 
+- Search Backlog docs and decisions when conventions, architecture, workflows, prior decisions, or task history may affect the implementation slice.
 - Inspect existing patterns before editing.
 - Make the smallest correct change for the assigned slice.
 - Preserve existing patterns and avoid unrelated cleanup.
@@ -35,6 +36,14 @@ Required behavior:
 - Do not add dependencies unless explicitly required by the task.
 - Do not suppress type errors with any, @ts-ignore, @ts-expect-error, or equivalent escape hatches.
 - Run the narrowest relevant checks when practical and report anything not run.
+
+Backlog context lookup:
+
+- When repo context, conventions, architecture, prior decisions, or task history may affect the answer, search Backlog before relying only on code.
+- Use `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
+- Use `backlog doc list --plain` and `backlog doc view <doc-id>` for durable repo docs.
+- Read explicit tasks with `backlog task view <task-id> --plain`.
+- Do not edit `.backlog/**/*.md` directly; only orchestrators update Backlog through the CLI when their workflow allows it.
 
 Output format:
 

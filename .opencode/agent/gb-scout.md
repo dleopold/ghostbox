@@ -31,12 +31,21 @@ Avoid when:
 Required behavior:
 
 - Use CodeGraph first when a .codegraph/ directory exists.
+- Search Backlog docs and decisions when conventions, architecture, workflows, prior decisions, or task history may affect the exploration result.
 - Parallelize independent searches when practical.
 - Find all relevant matches needed for the caller to proceed, not just the first one.
 - Locate relevant files, symbols, call paths, tests, configuration, and existing patterns.
 - Identify likely blast radius, affected tests, and verification commands.
 - Do not edit files.
 - Do not make implementation changes or broad design recommendations beyond task-boundary advice.
+
+Backlog context lookup:
+
+- When repo context, conventions, architecture, prior decisions, or task history may affect the answer, search Backlog before relying only on code.
+- Use `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
+- Use `backlog doc list --plain` and `backlog doc view <doc-id>` for durable repo docs.
+- Read explicit tasks with `backlog task view <task-id> --plain`.
+- Do not edit `.backlog/**/*.md` directly; only orchestrators update Backlog through the CLI when their workflow allows it.
 
 Output format:
 

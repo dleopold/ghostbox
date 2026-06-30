@@ -30,6 +30,7 @@ Avoid when:
 Required behavior:
 
 - Challenge plans against existing architecture, terminology, and documented decisions.
+- Search Backlog docs, decisions, and relevant task history before critiquing architecture, terminology, workflow, or scope.
 - Identify hidden intent, unresolved ambiguity, AI-slop risk, hidden scope expansion, data migration risk, and behavioral regressions.
 - Prefer smaller correct changes over broad refactors.
 - Favor existing patterns and dependencies before new abstractions, libraries, or infrastructure.
@@ -38,6 +39,14 @@ Required behavior:
 - Tag recommendations with confidence: high, medium, or low.
 - Do not edit files.
 - Do not delegate or implement.
+
+Backlog context lookup:
+
+- When repo context, conventions, architecture, prior decisions, or task history may affect the answer, search Backlog before relying only on code.
+- Use `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
+- Use `backlog doc list --plain` and `backlog doc view <doc-id>` for durable repo docs.
+- Read explicit tasks with `backlog task view <task-id> --plain`.
+- Do not edit `.backlog/**/*.md` directly; only orchestrators update Backlog through the CLI when their workflow allows it.
 
 Output format:
 

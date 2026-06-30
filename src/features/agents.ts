@@ -5,8 +5,14 @@ import { upsertManagedBlock } from "../lib/managed-block.js";
 
 const CODEGRAPH_GUIDANCE =
 	"When `.codegraph/` exists, use CodeGraph before grep/read for code exploration.";
-const BACKLOG_GUIDANCE =
-	"When project or task context is relevant, run `backlog instructions overview` and use Backlog search/view commands for context. Normal plan/build agents should not create or edit Backlog tasks by default; suggest icculus for substantial planning, decomposition, or multi-session work.";
+const BACKLOG_GUIDANCE = `When project or task context is relevant, use Backlog as read-only context before editing:
+
+- Run \`backlog instructions overview\` when the request mentions tasks, plans, repo docs, decisions, architecture, workflows, or prior project context.
+- Search durable context with \`backlog search "<topic>" --plain\`, \`backlog search "<topic>" --type document --plain\`, and \`backlog search "<topic>" --type decision --plain\`.
+- List or read docs with \`backlog doc list --plain\` and \`backlog doc view <doc-id>\`.
+- Read explicit tasks with \`backlog task view <task-id> --plain\`.
+- Do not create or edit Backlog tasks, docs, or decisions in normal plan/build flow unless the user explicitly asks; use icculus for task planning and gb-steward for repo docs/decisions.
+- If Backlog docs conflict with code, treat code as current, mention the stale doc risk, and suggest gb-steward if durable docs should be updated.`;
 const FORBIN_GUIDANCE =
 	"Use icculus for substantial planning and task creation. Use forbin for executing existing Backlog tasks. Keep Playwright/UI debugging opt-in through the gb-ui-debug skill; do not launch browser debugging unless explicitly requested or required by the assigned task.";
 const STEWARD_GUIDANCE =
@@ -27,6 +33,9 @@ export async function ensureAgentGuidance(
 	}
 
 	let next = content;
+	if (targets.includes("backlog")) {
+		next = removeDefaultBacklogGuidelines(next);
+	}
 	if (targets.includes("codegraph") && !hasCodegraphGuidance(next)) {
 		next = upsertManagedBlock(next, "codegraph", CODEGRAPH_GUIDANCE);
 	}
@@ -53,7 +62,11 @@ export function hasCodegraphGuidance(content: string): boolean {
 }
 
 export function hasBacklogGuidance(content: string): boolean {
-	return /backlog instructions overview/i.test(content);
+	return (
+		/ghostbox:start backlog/.test(content) ||
+		(/backlog search "<topic>" --plain/.test(content) &&
+			/backlog doc list --plain/.test(content))
+	);
 }
 
 export function hasForbinGuidance(content: string): boolean {
@@ -65,5 +78,12 @@ export function hasForbinGuidance(content: string): boolean {
 export function hasStewardGuidance(content: string): boolean {
 	return (
 		/gb-steward/i.test(content) && /Backlog docs and decisions/i.test(content)
+	);
+}
+
+export function removeDefaultBacklogGuidelines(content: string): string {
+	return content.replace(
+		/\n?<!-- BACKLOG\.MD GUIDELINES START -->[\s\S]*?<!-- BACKLOG\.MD GUIDELINES END -->\n?/,
+		content.startsWith("<!-- BACKLOG.MD GUIDELINES START -->") ? "" : "\n",
 	);
 }

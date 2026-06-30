@@ -29,7 +29,7 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 ## Workflow Files
 
 - `.opencode/**` files in this repo are installed workflow artifacts; the source of truth for changing generated content is the template functions in `src/features/*.ts` plus assertions in `test/init.test.ts`.
-- This repo uses Backlog.md; run `backlog instructions overview` before acting, and use the `backlog` CLI rather than editing `.backlog` markdown directly.
+- This repo uses Backlog.md; use it as read-only context when project/task history, docs, decisions, architecture, or workflow context is relevant, and use the `backlog` CLI rather than editing `.backlog` markdown directly.
 - Normal plan/build workflows should not create Backlog tasks by default; suggest icculus for substantial planning or decomposition, and forbin for executing existing Backlog tasks.
 - Keep browser/UI debugging opt-in through the `gb-ui-debug` skill; do not launch Playwright/UI debugging unless explicitly requested or required by an assigned task.
 - `.codegraph/` exists in this repo; use `codegraph explore "..."` before grep/read when discovering code structure or call paths.
@@ -39,25 +39,13 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 Use gb-steward for repo documentation curation, project charter reviews, and grilling plans against Backlog docs and decisions. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.
 <!-- ghostbox:end steward -->
 
-<!-- BACKLOG.MD GUIDELINES START -->
-<CRITICAL_INSTRUCTION>
+<!-- ghostbox:start backlog -->
+When project or task context is relevant, use Backlog as read-only context before editing:
 
-## Backlog.md Workflow
-
-This project uses Backlog.md for task and project management.
-
-**For every user request in this project, run `backlog instructions overview` before answering or taking action.**
-
-Use the overview to decide whether to search, read, create, or update Backlog tasks.
-
-Use the detailed guides when needed:
-- `backlog instructions task-creation` for creating or splitting tasks
-- `backlog instructions task-execution` for planning and implementation workflow
-- `backlog instructions task-finalization` for completion and handoff
-
-Use `backlog <command> --help` before running unfamiliar commands. Help shows options, fields, and examples.
-
-Do not edit Backlog task, draft, document, decision, or milestone markdown files directly. Use the `backlog` CLI so metadata, relationships, and history stay consistent.
-
-</CRITICAL_INSTRUCTION>
-<!-- BACKLOG.MD GUIDELINES END -->
+- Run `backlog instructions overview` when the request mentions tasks, plans, repo docs, decisions, architecture, workflows, or prior project context.
+- Search durable context with `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
+- List or read docs with `backlog doc list --plain` and `backlog doc view <doc-id>`.
+- Read explicit tasks with `backlog task view <task-id> --plain`.
+- Do not create or edit Backlog tasks, docs, or decisions in normal plan/build flow unless the user explicitly asks; use icculus for task planning and gb-steward for repo docs/decisions.
+- If Backlog docs conflict with code, treat code as current, mention the stale doc risk, and suggest gb-steward if durable docs should be updated.
+<!-- ghostbox:end backlog -->

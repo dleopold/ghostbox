@@ -17,7 +17,7 @@ export function backlogInitArgs(
 		"--integration-mode",
 		"cli",
 		"--agent-instructions",
-		"agents",
+		"none",
 	];
 	if (options.includeBacklogDir !== false) {
 		args.splice(7, 0, "--backlog-dir", ".backlog");

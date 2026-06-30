@@ -4,6 +4,14 @@ import { writeManagedTemplate } from "../lib/managed-template.js";
 
 const MANAGED_MARKER = "<!-- ghostbox:managed forbin -->";
 
+const BACKLOG_CONTEXT_GUIDANCE = `Backlog context lookup:
+
+- When repo context, conventions, architecture, prior decisions, or task history may affect the answer, search Backlog before relying only on code.
+- Use \`backlog search "<topic>" --plain\`, \`backlog search "<topic>" --type document --plain\`, and \`backlog search "<topic>" --type decision --plain\`.
+- Use \`backlog doc list --plain\` and \`backlog doc view <doc-id>\` for durable repo docs.
+- Read explicit tasks with \`backlog task view <task-id> --plain\`.
+- Do not edit \`.backlog/**/*.md\` directly; only orchestrators update Backlog through the CLI when their workflow allows it.`;
+
 export const forbinFeature: InitFeature = {
 	target: "forbin",
 	command: null,
@@ -59,8 +67,11 @@ Core workflow:
 - Read the assigned task with \`backlog task view <id> --plain\`.
 - Mark the task In Progress and assign yourself when needed.
 - Inspect relevant code before proposing or making changes.
+- Search Backlog docs and decisions for relevant repo context before implementation when architecture, conventions, workflows, or prior decisions may affect the task.
 - Keep the Backlog task plan of record updated through the \`backlog\` CLI.
 - Do not create new Backlog tasks unless the user explicitly asks or scope must be split.
+
+${BACKLOG_CONTEXT_GUIDANCE}
 
 Execution loop:
 
@@ -156,12 +167,15 @@ Avoid when:
 Required behavior:
 
 - Use CodeGraph first when a .codegraph/ directory exists.
+- Search Backlog docs and decisions when conventions, architecture, workflows, prior decisions, or task history may affect the exploration result.
 - Parallelize independent searches when practical.
 - Find all relevant matches needed for the caller to proceed, not just the first one.
 - Locate relevant files, symbols, call paths, tests, configuration, and existing patterns.
 - Identify likely blast radius, affected tests, and verification commands.
 - Do not edit files.
 - Do not make implementation changes or broad design recommendations beyond task-boundary advice.
+
+${BACKLOG_CONTEXT_GUIDANCE}
 
 Output format:
 
@@ -206,12 +220,15 @@ Avoid when:
 Required behavior:
 
 - Prefer project-local docs first, then Context7 or web references when available.
+- Search Backlog docs and decisions before external docs when the question may already be answered by repo-local context.
 - Prefer official docs and upstream source over blogs, tutorials, or outdated examples.
 - Identify version context when possible; state when version could not be confirmed.
 - Cite the source and version context behind every recommendation that depends on external behavior.
 - Focus on behavior that affects implementation choices.
 - Do not edit files.
 - Do not invent API contracts or compatibility guarantees.
+
+${BACKLOG_CONTEXT_GUIDANCE}
 
 Output format:
 
@@ -257,6 +274,7 @@ Avoid when:
 Required behavior:
 
 - Challenge plans against existing architecture, terminology, and documented decisions.
+- Search Backlog docs, decisions, and relevant task history before critiquing architecture, terminology, workflow, or scope.
 - Identify hidden intent, unresolved ambiguity, AI-slop risk, hidden scope expansion, data migration risk, and behavioral regressions.
 - Prefer smaller correct changes over broad refactors.
 - Favor existing patterns and dependencies before new abstractions, libraries, or infrastructure.
@@ -265,6 +283,8 @@ Required behavior:
 - Tag recommendations with confidence: high, medium, or low.
 - Do not edit files.
 - Do not delegate or implement.
+
+${BACKLOG_CONTEXT_GUIDANCE}
 
 Output format:
 
@@ -308,6 +328,7 @@ Avoid when:
 
 Required behavior:
 
+- Search Backlog docs and decisions when conventions, architecture, workflows, prior decisions, or task history may affect the implementation slice.
 - Inspect existing patterns before editing.
 - Make the smallest correct change for the assigned slice.
 - Preserve existing patterns and avoid unrelated cleanup.
@@ -315,6 +336,8 @@ Required behavior:
 - Do not add dependencies unless explicitly required by the task.
 - Do not suppress type errors with any, @ts-ignore, @ts-expect-error, or equivalent escape hatches.
 - Run the narrowest relevant checks when practical and report anything not run.
+
+${BACKLOG_CONTEXT_GUIDANCE}
 
 Output format:
 
@@ -357,6 +380,7 @@ Avoid when:
 
 Required behavior:
 
+- Search Backlog docs and decisions when conventions, workflows, prior decisions, or task history may affect expected behavior or verification.
 - Understand existing test style before editing.
 - Add the smallest useful tests for the requested behavior, bug, or acceptance criterion.
 - Prefer behavior-focused assertions over implementation snapshots.
@@ -365,6 +389,8 @@ Required behavior:
 - Use concrete data, exact commands, and clear expected outcomes.
 - Do not write vague checks like "verify it works".
 - Run relevant tests and report coverage gaps or pre-existing failures.
+
+${BACKLOG_CONTEXT_GUIDANCE}
 
 Output format:
 

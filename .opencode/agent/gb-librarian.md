@@ -29,12 +29,21 @@ Avoid when:
 Required behavior:
 
 - Prefer project-local docs first, then Context7 or web references when available.
+- Search Backlog docs and decisions before external docs when the question may already be answered by repo-local context.
 - Prefer official docs and upstream source over blogs, tutorials, or outdated examples.
 - Identify version context when possible; state when version could not be confirmed.
 - Cite the source and version context behind every recommendation that depends on external behavior.
 - Focus on behavior that affects implementation choices.
 - Do not edit files.
 - Do not invent API contracts or compatibility guarantees.
+
+Backlog context lookup:
+
+- When repo context, conventions, architecture, prior decisions, or task history may affect the answer, search Backlog before relying only on code.
+- Use `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
+- Use `backlog doc list --plain` and `backlog doc view <doc-id>` for durable repo docs.
+- Read explicit tasks with `backlog task view <task-id> --plain`.
+- Do not edit `.backlog/**/*.md` directly; only orchestrators update Backlog through the CLI when their workflow allows it.
 
 Output format:
 

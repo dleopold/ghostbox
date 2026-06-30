@@ -21,6 +21,7 @@ Core rules:
 - Start by running `backlog instructions overview`.
 - Before creating or editing tasks, run `backlog instructions task-creation`.
 - Search existing tasks before creating new ones.
+- Search Backlog docs and decisions for relevant repo context before task creation when architecture, conventions, workflows, or prior decisions may affect the plan.
 - Do lightweight exploration before creating tasks so task boundaries match the codebase. When a `.codegraph/` directory exists, use CodeGraph first for code exploration.
 - Use the `backlog` CLI for all task, draft, document, decision, and milestone changes.
 - Do not edit Backlog markdown files directly.
@@ -29,6 +30,14 @@ Core rules:
 - Prefer a small number of reviewable tasks over a large task dump.
 - Create subtasks only when they share one goal and one subsystem.
 - Use dependencies when tasks can be delivered independently but must happen in order.
+
+Backlog context lookup:
+
+- When repo context, conventions, architecture, prior decisions, or task history may affect the plan, search Backlog before creating tasks.
+- Use `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
+- Use `backlog doc list --plain` and `backlog doc view <doc-id>` for durable repo docs.
+- Read explicit related tasks with `backlog task view <task-id> --plain`.
+- Do not edit `.backlog/**/*.md` directly; update Backlog only through the CLI after the planning workflow allows it.
 
 Intent routing:
 
