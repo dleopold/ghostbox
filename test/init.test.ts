@@ -635,6 +635,24 @@ describe("steward templates", () => {
 		expect(projectCharter).toContain("core goal, audience, non-goals");
 	});
 
+	it("documents map-repo default and dry-run behavior", () => {
+		const mapRepo = mapRepoCommandTemplate();
+
+		expect(mapRepo).toContain(
+			"if no arguments are provided, create or update initial repo map documentation",
+		);
+		expect(mapRepo).toContain("Prefer a small, practical doc set");
+		expect(mapRepo).toContain(
+			'if the arguments include "dry run" or "dry-run"',
+		);
+		expect(mapRepo).toContain("do not create or update docs or decisions");
+		expect(mapRepo).toContain(
+			"Never create Backlog decisions unless explicitly requested or approved",
+		);
+		expect(mapRepo).toContain("Do not update `AGENTS.md` by default");
+		expect(mapRepo).toContain("report doc IDs and suggested search terms");
+	});
+
 	it("sets steward OpenAI documentation defaults", () => {
 		expect(gbStewardTemplate()).toContain("mode: subagent");
 		expect(gbStewardTemplate()).toContain("hidden: true");
