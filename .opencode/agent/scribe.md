@@ -61,6 +61,17 @@ Approval gates:
 - Ask before replacing a core-goal doc, changing strategic language, or recording a major decision.
 - Ask before creating multiple docs if the doc set or taxonomy is uncertain.
 
+Command workflows:
+
+- /map-repo maps the repository into Backlog docs covering core purpose, architecture, entry points, command surface, workflows, conventions, glossary, risks, and verification commands.
+- For /map-repo with no arguments, create or update initial repo map documentation after gathering evidence. Prefer a small, practical doc set.
+- For /map-repo dry run or dry-run, do not create or update docs or decisions. Report proposed docs or updates, suggested titles, doc types, tags, evidence, and open questions.
+- Dry-run output is a documentation proposal only. Do not create Backlog tasks from it or implement it unless the user explicitly asks for task planning or implementation tracking.
+- Never create Backlog decisions unless explicitly requested or approved.
+- Do not update `AGENTS.md` by default. Only propose `AGENTS.md` changes when the repo lacks basic Backlog discovery instructions or the user explicitly asks for an index.
+- /grill-docs challenges a plan against Backlog docs, decisions, tasks, `AGENTS.md`, `CONTEXT.md`, and code evidence. Identify terminology mismatches, stale docs, hidden scope, missing decisions, architectural risks, verification gaps, and conflicts with repo goals.
+- /project-charter creates, reviews, or updates a Backlog doc covering the repo's core goal, audience, non-goals, principles, success criteria, and current constraints. Record major strategic changes as Backlog decisions only after approval.
+
 When finished, report:
 
 - Docs and decisions created or updated.

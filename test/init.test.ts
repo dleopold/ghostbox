@@ -307,7 +307,9 @@ describe("icculus templates", () => {
 		expect(agent).toContain("agent-executable verification");
 		expect(agent).toContain('Do not rely on "user manually tests"');
 		expect(agent).toContain("implementation should happen through forbin");
-		expect(command).toContain("Hand approved task execution to forbin");
+		expect(command).toContain("Plan this request as Backlog.md tasks");
+		expect(command).toContain("Request: $ARGUMENTS");
+		expect(command).not.toContain("Hand approved task execution to forbin");
 	});
 
 	it("sets icculus OpenAI planning defaults", () => {
@@ -424,9 +426,10 @@ describe("tools feature", () => {
 			},
 		});
 
-		expect(config.agent.build.permission.task).toEqual(
-			standardAgentTaskPolicy(),
-		);
+		expect(
+			(config.agent as { build: { permission: { task: unknown } } }).build
+				.permission.task,
+		).toEqual(standardAgentTaskPolicy());
 	});
 
 	it("does not overwrite conflicting standard agent task permissions", () => {
@@ -727,33 +730,42 @@ describe("steward templates", () => {
 		expect(agent).toContain("Doc IDs and suggested search terms");
 		expect(agent).toContain("backlog doc list --plain");
 		expect(mapRepo).toContain("agent: scribe");
-		expect(mapRepo).toContain("architecture, entry points");
+		expect(mapRepo).toContain("Request: $ARGUMENTS");
+		expect(mapRepo).not.toContain("architecture, entry points");
 		expect(grillDocs).toContain("agent: scribe");
-		expect(grillDocs).toContain("challenge a plan against repo docs");
+		expect(grillDocs).toContain("Plan: $ARGUMENTS");
 		expect(projectCharter).toContain("agent: scribe");
-		expect(projectCharter).toContain("core goal, audience, non-goals");
+		expect(projectCharter).toContain("Request: $ARGUMENTS");
 	});
 
-	it("documents map-repo default and dry-run behavior", () => {
+	it("keeps detailed documentation workflow behavior in Scribe", () => {
+		const scribe = scribeAgentTemplate();
 		const mapRepo = mapRepoCommandTemplate();
 
-		expect(mapRepo).toContain(
-			"if no arguments are provided, create or update initial repo map documentation",
+		expect(scribe).toContain("Command workflows");
+		expect(scribe).toContain(
+			"/map-repo maps the repository into Backlog docs covering core purpose, architecture, entry points",
 		);
-		expect(mapRepo).toContain("Prefer a small, practical doc set");
-		expect(mapRepo).toContain(
-			'if the arguments include "dry run" or "dry-run"',
+		expect(scribe).toContain(
+			"For /map-repo with no arguments, create or update initial repo map documentation",
 		);
-		expect(mapRepo).toContain("do not create or update docs or decisions");
-		expect(mapRepo).toContain(
-			"Dry-run output is a documentation proposal only",
-		);
-		expect(mapRepo).toContain("do not create Backlog tasks from it");
-		expect(mapRepo).toContain(
+		expect(scribe).toContain("Prefer a small, practical doc set");
+		expect(mapRepo).toContain("Map this repository into Backlog.md docs");
+		expect(scribe).toContain("For /map-repo dry run or dry-run");
+		expect(scribe).toContain("do not create or update docs or decisions");
+		expect(scribe).toContain("Dry-run output is a documentation proposal only");
+		expect(scribe).toContain("Do not create Backlog tasks from it");
+		expect(scribe).toContain(
 			"Never create Backlog decisions unless explicitly requested or approved",
 		);
-		expect(mapRepo).toContain("Do not update `AGENTS.md` by default");
-		expect(mapRepo).toContain("report doc IDs and suggested search terms");
+		expect(scribe).toContain("Do not update `AGENTS.md` by default");
+		expect(scribe).toContain("/grill-docs challenges a plan");
+		expect(scribe).toContain("/project-charter creates, reviews, or updates");
+		expect(scribe).toContain("Doc IDs and suggested search terms");
+		expect(mapRepo).not.toContain(
+			"Dry-run output is a documentation proposal only",
+		);
+		expect(mapRepo).not.toContain("Never create Backlog decisions");
 	});
 
 	it("sets steward OpenAI documentation defaults", () => {

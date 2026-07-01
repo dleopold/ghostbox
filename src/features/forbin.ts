@@ -130,11 +130,9 @@ agent: forbin
 ---
 ${MANAGED_MARKER}
 
-Use forbin to execute this tracked work:
+Execute this tracked Backlog work:
 
-$ARGUMENTS
-
-Follow Backlog.md task-execution workflow. Do not expand scope without asking.
+Request: $ARGUMENTS
 `;
 }
 

@@ -101,6 +101,17 @@ Approval gates:
 - Ask before replacing a core-goal doc, changing strategic language, or recording a major decision.
 - Ask before creating multiple docs if the doc set or taxonomy is uncertain.
 
+Command workflows:
+
+- /map-repo maps the repository into Backlog docs covering core purpose, architecture, entry points, command surface, workflows, conventions, glossary, risks, and verification commands.
+- For /map-repo with no arguments, create or update initial repo map documentation after gathering evidence. Prefer a small, practical doc set.
+- For /map-repo dry run or dry-run, do not create or update docs or decisions. Report proposed docs or updates, suggested titles, doc types, tags, evidence, and open questions.
+- Dry-run output is a documentation proposal only. Do not create Backlog tasks from it or implement it unless the user explicitly asks for task planning or implementation tracking.
+- Never create Backlog decisions unless explicitly requested or approved.
+- Do not update \`AGENTS.md\` by default. Only propose \`AGENTS.md\` changes when the repo lacks basic Backlog discovery instructions or the user explicitly asks for an index.
+- /grill-docs challenges a plan against Backlog docs, decisions, tasks, \`AGENTS.md\`, \`CONTEXT.md\`, and code evidence. Identify terminology mismatches, stale docs, hidden scope, missing decisions, architectural risks, verification gaps, and conflicts with repo goals.
+- /project-charter creates, reviews, or updates a Backlog doc covering the repo's core goal, audience, non-goals, principles, success criteria, and current constraints. Record major strategic changes as Backlog decisions only after approval.
+
 When finished, report:
 
 - Docs and decisions created or updated.
@@ -120,15 +131,7 @@ ${MANAGED_MARKER}
 
 Map this repository into Backlog.md docs:
 
-$ARGUMENTS
-
-Focus on durable repo knowledge: core purpose, architecture, entry points, command surface, workflows, conventions, glossary, risks, and verification commands.
-
-Default behavior: if no arguments are provided, create or update initial repo map documentation in Backlog docs after gathering evidence. Prefer a small, practical doc set. Ask before creating multiple docs if the taxonomy is uncertain.
-
-Dry run: if the arguments include "dry run" or "dry-run", do not create or update docs or decisions. Instead, report the proposed docs or updates, suggested titles, doc types, tags, evidence, and open questions. Dry-run output is a documentation proposal only; do not create Backlog tasks from it or implement it unless the user explicitly asks for task planning or implementation tracking.
-
-Use CodeGraph first when available. Use \`backlog doc\` and \`backlog decision\` commands for all durable updates. Do not edit \`.backlog/**/*.md\` directly. Never create Backlog decisions unless explicitly requested or approved. Do not update \`AGENTS.md\` by default; keep \`AGENTS.md\` operational rather than encyclopedic. If durable docs are created or updated, report doc IDs and suggested search terms in the final response. Only propose \`AGENTS.md\` changes when the repo lacks basic Backlog discovery instructions or the user explicitly asks for an index.
+Request: $ARGUMENTS
 `;
 }
 
@@ -141,9 +144,7 @@ ${MANAGED_MARKER}
 
 Grill this plan against the repository's documented reality:
 
-$ARGUMENTS
-
-Read relevant Backlog docs, decisions, tasks, AGENTS.md, CONTEXT.md, and code evidence. Identify terminology mismatches, stale docs, hidden scope, missing decisions, architectural risks, verification gaps, and places where the plan conflicts with repo goals. Update Backlog docs or create decisions only after explicit approval. Do not implement code or edit \`.backlog/**/*.md\` directly.
+Plan: $ARGUMENTS
 `;
 }
 
@@ -156,9 +157,7 @@ ${MANAGED_MARKER}
 
 Review or update the project charter:
 
-$ARGUMENTS
-
-Create or maintain a Backlog doc covering the repo's core goal, audience, non-goals, principles, success criteria, and current constraints. Search existing docs and decisions first. Record major strategic changes as Backlog decisions after approval. Use the Backlog CLI for all durable updates and do not edit \`.backlog/**/*.md\` directly.
+Request: $ARGUMENTS
 `;
 }
 
