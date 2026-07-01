@@ -22,10 +22,6 @@ export async function installScribe(cwd: string): Promise<void> {
 			join(cwd, ".opencode", "command", "map-repo.md"),
 			mapRepoCommandTemplate(),
 		],
-		[
-			join(cwd, ".opencode", "command", "project-charter.md"),
-			projectCharterCommandTemplate(),
-		],
 	];
 
 	for (const [path, content] of files) {
@@ -33,11 +29,12 @@ export async function installScribe(cwd: string): Promise<void> {
 		await writeManagedTemplate(path, content, MANAGED_MARKER);
 	}
 	await removeOldManagedScribeArtifacts(cwd);
+	await removeRetiredManagedScribeArtifacts(cwd);
 }
 
 export function scribeAgentTemplate(): string {
 	return `---
-description: Scribe curates durable repository knowledge in Backlog.md docs and decisions. Use through Ghostbox commands such as map-repo and project-charter, or when explicitly delegated for repo documentation context.
+description: Scribe curates durable repository knowledge in Backlog.md docs and decisions. Use through the map-repo command, or when explicitly delegated for repo documentation context.
 mode: primary
 model: openai/gpt-5.5
 reasoningEffort: high
@@ -107,7 +104,6 @@ Command workflows:
 - Dry-run output is a documentation proposal only. Do not create Backlog tasks from it or implement it unless the user explicitly asks for task planning or implementation tracking.
 - Never create Backlog decisions unless explicitly requested or approved.
 - Do not update \`AGENTS.md\` by default. Only propose \`AGENTS.md\` changes when the repo lacks basic Backlog discovery instructions or the user explicitly asks for an index.
-- /project-charter creates, reviews, or updates a Backlog doc covering the repo's core goal, audience, non-goals, principles, success criteria, and current constraints. Record major strategic changes as Backlog decisions only after approval.
 
 When finished, report:
 
@@ -132,19 +128,6 @@ Request: $ARGUMENTS
 `;
 }
 
-export function projectCharterCommandTemplate(): string {
-	return `---
-description: Ask Scribe to create, review, or update the project's core goal and constraints.
-agent: scribe
----
-${MANAGED_MARKER}
-
-Review or update the project charter:
-
-Request: $ARGUMENTS
-`;
-}
-
 async function removeOldManagedScribeArtifacts(cwd: string): Promise<void> {
 	await removeOldManagedTemplate(
 		join(cwd, ".opencode", "agent", "gb-steward.md"),
@@ -154,7 +137,21 @@ async function removeOldManagedScribeArtifacts(cwd: string): Promise<void> {
 	);
 }
 
+async function removeRetiredManagedScribeArtifacts(cwd: string): Promise<void> {
+	await removeManagedTemplate(
+		join(cwd, ".opencode", "command", "project-charter.md"),
+		MANAGED_MARKER,
+	);
+}
+
 async function removeOldManagedTemplate(path: string): Promise<void> {
+	await removeManagedTemplate(path, OLD_MANAGED_MARKER);
+}
+
+async function removeManagedTemplate(
+	path: string,
+	marker: string,
+): Promise<void> {
 	let content: string;
 	try {
 		content = await readFile(path, "utf8");
@@ -165,7 +162,7 @@ async function removeOldManagedTemplate(path: string): Promise<void> {
 		throw error;
 	}
 
-	if (content.includes(OLD_MANAGED_MARKER)) {
+	if (content.includes(marker)) {
 		await rm(path);
 	}
 }

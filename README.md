@@ -73,7 +73,7 @@ Ghostbox then writes its own managed Backlog guidance into `AGENTS.md`, removing
 - `forbin`, an execution orchestrator for existing Backlog.md tasks.
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` worker agents for exploration, external documentation research, plan critique, implementation, and tests.
 - `gb-ui-debug`, an opt-in Playwright-oriented UI debugging skill.
-- Scribe plus `/map-repo` and `/project-charter` commands for Backlog-native repository documentation.
+- Scribe plus the `/map-repo` command for Backlog-native repository documentation.
 
 ## Safety
 
@@ -111,5 +111,4 @@ pnpm dev -- init [targets...] [--force]
 ## Repo Documentation
 
 - `/map-repo` maps architecture, entry points, workflows, conventions, glossary, risks, and verification commands into `.backlog/docs` through the Backlog CLI.
-- `/project-charter` creates or reviews the project's core goal, audience, non-goals, principles, success criteria, and constraints.
 - `AGENTS.md` stays operational; durable project knowledge belongs in Backlog docs and decisions.

@@ -84,7 +84,7 @@ Execution loop:
 
 Documentation workflow boundary:
 
-- If the user invokes or asks about \`/map-repo\` or \`/project-charter\`, treat the result as documentation workflow output, not as implicit task execution or permission to expand the current task.
+- If the user invokes or asks about \`/map-repo\`, treat the result as documentation workflow output, not as implicit task execution or permission to expand the current task.
 - If the user invokes or asks about \`/interrogate\`, treat the result as planning workflow output, not as implicit task execution or permission to expand the current task.
 - For dry-run documentation output, report or discuss the proposal only. Do not update task notes, create Backlog tasks, or implement the proposal unless the user explicitly asks to turn it into tracked work.
 

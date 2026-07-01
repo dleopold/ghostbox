@@ -33,7 +33,6 @@ import {
 import {
 	installScribe,
 	mapRepoCommandTemplate,
-	projectCharterCommandTemplate,
 	scribeAgentTemplate,
 } from "../src/features/scribe.js";
 import {
@@ -719,7 +718,7 @@ describe("forbin templates", () => {
 });
 
 describe("scribe templates", () => {
-	it("installs managed repo documentation agent and commands", async () => {
+	it("installs managed repo documentation agent and command", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 
@@ -733,7 +732,49 @@ describe("scribe templates", () => {
 		).resolves.toBe(mapRepoCommandTemplate());
 		await expect(
 			readFile(join(cwd, ".opencode", "command", "project-charter.md"), "utf8"),
-		).resolves.toBe(projectCharterCommandTemplate());
+		).rejects.toMatchObject({ code: "ENOENT" });
+	});
+
+	it("removes retired managed project-charter command", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const retiredCommandPath = join(
+			cwd,
+			".opencode",
+			"command",
+			"project-charter.md",
+		);
+		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
+		await writeFile(
+			retiredCommandPath,
+			"<!-- ghostbox:managed scribe -->\nold",
+			"utf8",
+		);
+
+		await installScribe(cwd);
+
+		await expect(readFile(retiredCommandPath, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+	});
+
+	it("preserves unmanaged retired project-charter command", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const retiredCommandPath = join(
+			cwd,
+			".opencode",
+			"command",
+			"project-charter.md",
+		);
+		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
+		await writeFile(retiredCommandPath, "user content", "utf8");
+
+		await installScribe(cwd);
+
+		await expect(readFile(retiredCommandPath, "utf8")).resolves.toBe(
+			"user content",
+		);
 	});
 
 	it("removes old managed steward artifacts during rename", async () => {
@@ -784,7 +825,6 @@ describe("scribe templates", () => {
 	it("documents Backlog-native repo knowledge boundaries", () => {
 		const agent = scribeAgentTemplate();
 		const mapRepo = mapRepoCommandTemplate();
-		const projectCharter = projectCharterCommandTemplate();
 
 		expect(agent).toContain("Use the `backlog` CLI");
 		expect(agent).toContain("Do not edit `.backlog/**/*.md` files directly");
@@ -795,10 +835,9 @@ describe("scribe templates", () => {
 		expect(mapRepo).toContain("agent: scribe");
 		expect(mapRepo).toContain("Request: $ARGUMENTS");
 		expect(mapRepo).not.toContain("architecture, entry points");
-		expect(projectCharter).toContain("agent: scribe");
-		expect(projectCharter).toContain("Request: $ARGUMENTS");
 		expect(agent).not.toContain("CONTEXT.md");
 		expect(agent).not.toContain("grill-docs");
+		expect(agent).not.toContain("/project-charter");
 	});
 
 	it("keeps detailed documentation workflow behavior in Scribe", () => {
@@ -822,7 +861,6 @@ describe("scribe templates", () => {
 			"Never create Backlog decisions unless explicitly requested or approved",
 		);
 		expect(scribe).toContain("Do not update `AGENTS.md` by default");
-		expect(scribe).toContain("/project-charter creates, reviews, or updates");
 		expect(scribe).toContain("Doc IDs and suggested search terms");
 		expect(mapRepo).not.toContain(
 			"Dry-run output is a documentation proposal only",

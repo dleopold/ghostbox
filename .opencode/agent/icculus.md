@@ -53,7 +53,7 @@ Approval gate:
 
 Documentation workflow boundary:
 
-- If the user invokes or asks about `/map-repo` or `/project-charter`, treat the result as documentation workflow output, not as an implicit request to create implementation tasks.
+- If the user invokes or asks about `/map-repo`, treat the result as documentation workflow output, not as an implicit request to create implementation tasks.
 - If the user invokes or asks about `/interrogate`, treat the result as planning workflow output, not as permission to implement.
 - For dry-run documentation output, report or discuss the proposal only. Do not create Backlog tasks unless the user explicitly asks to turn the proposal into tracked work.
 
