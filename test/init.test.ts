@@ -31,6 +31,7 @@ import {
 	writeManagedTemplate,
 } from "../src/features/icculus.js";
 import {
+	initCommandTemplate,
 	installScribe,
 	mapRepoCommandTemplate,
 	scribeAgentTemplate,
@@ -764,6 +765,9 @@ describe("scribe templates", () => {
 			readFile(join(cwd, ".opencode", "agent", "scribe.md"), "utf8"),
 		).resolves.toBe(scribeAgentTemplate());
 		await expect(
+			readFile(join(cwd, ".opencode", "command", "init.md"), "utf8"),
+		).resolves.toBe(initCommandTemplate());
+		await expect(
 			readFile(join(cwd, ".opencode", "command", "map-repo.md"), "utf8"),
 		).resolves.toBe(mapRepoCommandTemplate());
 		await expect(
@@ -902,6 +906,29 @@ describe("scribe templates", () => {
 			"Dry-run output is a documentation proposal only",
 		);
 		expect(mapRepo).not.toContain("Never create Backlog decisions");
+	});
+
+	it("installs a read-only Ghostbox-aware /init override", () => {
+		const template = initCommandTemplate();
+
+		expect(template).toContain("agent: scribe");
+		expect(template).toContain("<!-- ghostbox:managed scribe -->");
+		expect(template).toContain("overrides opencode's built-in /init");
+		expect(template).toContain("without making changes");
+		expect(template).toContain(
+			"Do not regenerate, rewrite, or append to AGENTS.md",
+		);
+		expect(template).toContain("Do not create or update Backlog docs");
+		expect(template).toContain(".opencode/opencode.json");
+		expect(template).toContain("gb init <targets...>");
+		expect(template).toContain("/map-repo dry run");
+		expect(template).toContain("backlog instructions overview");
+		expectBacklogContextLookup(template);
+		expect(template).toContain("Use CodeGraph first");
+		expect(template).toContain(
+			"durable project knowledge belongs in Backlog docs and decisions",
+		);
+		expect(template).toContain("Non-actions");
 	});
 
 	it("sets scribe OpenAI documentation defaults", () => {

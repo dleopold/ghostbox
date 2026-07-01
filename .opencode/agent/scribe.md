@@ -69,6 +69,7 @@ Command workflows:
 - Dry-run output is a documentation proposal only. Do not create Backlog tasks from it or implement it unless the user explicitly asks for task planning or implementation tracking.
 - Never create Backlog decisions unless explicitly requested or approved.
 - Do not update `AGENTS.md` by default. Only propose `AGENTS.md` changes when the repo lacks basic Backlog discovery instructions or the user explicitly asks for an index.
+
 When finished, report:
 
 - Docs and decisions created or updated.

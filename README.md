@@ -42,7 +42,7 @@ Valid targets are:
 - `tools`: patches `.opencode/opencode.json` with Playwright and Context7 MCP entries plus standard task-routing permissions.
 - `icculus`: installs the planning agent plus `/icculus` and `/interrogate` commands.
 - `forbin`: installs the task-execution orchestrator, worker agents, `/forbin` command, and opt-in UI debugging skill.
-- `scribe`: installs Scribe and repo-documentation commands.
+- `scribe`: installs Scribe, a safe `/init` override, and repo-documentation commands.
 
 The current directory must be the Git repository root unless `--force` is passed.
 
@@ -73,7 +73,7 @@ Ghostbox then writes its own managed Backlog guidance into `AGENTS.md`, removing
 - `forbin`, an execution orchestrator for existing Backlog.md tasks.
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` worker agents for exploration, external documentation research, plan critique, implementation, and tests.
 - `gb-ui-debug`, an opt-in Playwright-oriented UI debugging skill.
-- Scribe plus the `/map-repo` command for Backlog-native repository documentation.
+- Scribe plus a read-only `/init` audit command and the `/map-repo` command for Backlog-native repository documentation.
 
 ## Safety
 
@@ -81,6 +81,7 @@ Ghostbox then writes its own managed Backlog guidance into `AGENTS.md`, removing
 - Generated agent, command, and skill files include `<!-- ghostbox:managed ... -->`; Ghostbox refuses to overwrite unmanaged user files.
 - `AGENTS.md` is patched with managed blocks while preserving surrounding user content.
 - `.opencode/opencode.json` is patched as structured JSON; unrelated config is preserved, and conflicting Ghostbox MCP or task-routing entries are refused instead of overwritten.
+- Ghostbox installs a managed `/init` override through Scribe so opencode's generic initializer does not overwrite or dilute Ghostbox-managed guidance; unmanaged existing command files are refused rather than overwritten.
 
 ## Development
 
@@ -105,6 +106,7 @@ pnpm dev -- init [targets...] [--force]
 - `/interrogate` asks icculus to work through a plan or Backlog task one decision at a time before implementation.
 - `forbin` executes existing Backlog.md tasks and keeps task progress updated through the Backlog CLI.
 - Scribe curates durable repo knowledge in Backlog.md docs and decisions without implementing code.
+- `/init` asks Scribe to audit Ghostbox initialization and context read-only, then recommend `gb init`, `/map-repo dry run`, or an approved documentation workflow instead of rewriting `AGENTS.md`.
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` are focused worker agents for exploration, documentation research, plan review, implementation, and tests.
 - `gb-ui-debug` is an opt-in browser debugging skill that uses Playwright MCP only when explicitly requested or required by an assigned task.
 
