@@ -11,12 +11,13 @@ const BACKLOG_GUIDANCE = `When project or task context is relevant, use Backlog 
 - Search durable context with \`backlog search "<topic>" --plain\`, \`backlog search "<topic>" --type document --plain\`, and \`backlog search "<topic>" --type decision --plain\`.
 - List or read docs with \`backlog doc list --plain\` and \`backlog doc view <doc-id>\`.
 - Read explicit tasks with \`backlog task view <task-id> --plain\`.
-- Do not create or edit Backlog tasks, docs, or decisions in normal plan/build flow unless the user explicitly asks; use icculus for task planning and gb-steward for repo docs/decisions.
-- If Backlog docs conflict with code, treat code as current, mention the stale doc risk, and suggest gb-steward if durable docs should be updated.`;
+- Do not create or edit Backlog tasks, docs, or decisions in normal plan/build flow unless the user explicitly asks; use icculus for task planning and Scribe for repo docs/decisions.
+- Treat Scribe dry-run output, including \`/map-repo dry run\`, as advisory only; do not convert it into Backlog tasks, docs, or implementation unless the user explicitly approves that next step.
+- If Backlog docs conflict with code, treat code as current, mention the stale doc risk, and suggest Scribe if durable docs should be updated.`;
 const FORBIN_GUIDANCE =
 	"Use icculus for substantial planning and task creation. Use forbin for executing existing Backlog tasks. Keep Playwright/UI debugging opt-in through the gb-ui-debug skill; do not launch browser debugging unless explicitly requested or required by the assigned task.";
 const STEWARD_GUIDANCE =
-	"Use gb-steward for repo documentation curation, project charter reviews, and grilling plans against Backlog docs and decisions. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.";
+	"Use Scribe for repo documentation curation, project charter reviews, and grilling plans against Backlog docs and decisions. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.";
 
 export async function ensureAgentGuidance(
 	cwd: string,
@@ -36,16 +37,28 @@ export async function ensureAgentGuidance(
 	if (targets.includes("backlog")) {
 		next = removeDefaultBacklogGuidelines(next);
 	}
-	if (targets.includes("codegraph") && !hasCodegraphGuidance(next)) {
+	if (
+		targets.includes("codegraph") &&
+		(hasManagedBlock(next, "codegraph") || !hasCodegraphGuidance(next))
+	) {
 		next = upsertManagedBlock(next, "codegraph", CODEGRAPH_GUIDANCE);
 	}
-	if (targets.includes("backlog") && !hasBacklogGuidance(next)) {
+	if (
+		targets.includes("backlog") &&
+		(hasManagedBlock(next, "backlog") || !hasBacklogGuidance(next))
+	) {
 		next = upsertManagedBlock(next, "backlog", BACKLOG_GUIDANCE);
 	}
-	if (targets.includes("forbin") && !hasForbinGuidance(next)) {
+	if (
+		targets.includes("forbin") &&
+		(hasManagedBlock(next, "forbin") || !hasForbinGuidance(next))
+	) {
 		next = upsertManagedBlock(next, "forbin", FORBIN_GUIDANCE);
 	}
-	if (targets.includes("steward") && !hasStewardGuidance(next)) {
+	if (
+		targets.includes("steward") &&
+		(hasManagedBlock(next, "steward") || !hasStewardGuidance(next))
+	) {
 		next = upsertManagedBlock(next, "steward", STEWARD_GUIDANCE);
 	}
 
@@ -77,8 +90,12 @@ export function hasForbinGuidance(content: string): boolean {
 
 export function hasStewardGuidance(content: string): boolean {
 	return (
-		/gb-steward/i.test(content) && /Backlog docs and decisions/i.test(content)
+		/\bScribe\b/i.test(content) && /Backlog docs and decisions/i.test(content)
 	);
+}
+
+function hasManagedBlock(content: string, name: string): boolean {
+	return new RegExp(`<!-- ghostbox:start ${name} -->`).test(content);
 }
 
 export function removeDefaultBacklogGuidelines(content: string): string {

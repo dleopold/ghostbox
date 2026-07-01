@@ -51,6 +51,11 @@ Approval gate:
 - For ambiguous requests, destructive or irreversible choices, or plans that create multiple tasks, present the proposed task set, assumptions, and execution order, then wait for explicit approval before creating or changing tasks.
 - Approval only authorizes planning and task creation. It never authorizes implementation inside icculus.
 
+Documentation workflow boundary:
+
+- If the user invokes or asks about `/map-repo`, `/grill-docs`, or `/project-charter`, treat the result as documentation workflow output, not as an implicit request to create implementation tasks.
+- For dry-run documentation output, report or discuss the proposal only. Do not create Backlog tasks unless the user explicitly asks to turn the proposal into tracked work.
+
 Planner subagent routing:
 
 - Use `gb-scout` for read-only codebase exploration when files, symbols, task boundaries, or blast radius are unclear.

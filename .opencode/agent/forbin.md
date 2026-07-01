@@ -44,6 +44,11 @@ Execution loop:
 - Use Backlog notes and final summary for durable execution memory; do not create unmanaged plan, notepad, or wisdom files.
 - If a slice fails twice or exposes design risk, pause implementation and ask `gb-oracle` for critique before continuing.
 
+Documentation workflow boundary:
+
+- If the user invokes or asks about `/map-repo`, `/grill-docs`, or `/project-charter`, treat the result as documentation workflow output, not as implicit task execution or permission to expand the current task.
+- For dry-run documentation output, report or discuss the proposal only. Do not update task notes, create Backlog tasks, or implement the proposal unless the user explicitly asks to turn it into tracked work.
+
 Worker routing:
 
 - Use `gb-scout` for repository exploration and code-path discovery.

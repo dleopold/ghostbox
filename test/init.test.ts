@@ -8,7 +8,10 @@ import {
 	parseInitTargets,
 	preflight,
 } from "../src/commands/init.js";
-import { removeDefaultBacklogGuidelines } from "../src/features/agents.js";
+import {
+	ensureAgentGuidance,
+	removeDefaultBacklogGuidelines,
+} from "../src/features/agents.js";
 import { backlogInitArgs } from "../src/features/backlog.js";
 import {
 	forbinAgentTemplate,
@@ -27,11 +30,11 @@ import {
 	writeManagedTemplate,
 } from "../src/features/icculus.js";
 import {
-	gbStewardTemplate,
 	grillDocsCommandTemplate,
 	installSteward,
 	mapRepoCommandTemplate,
 	projectCharterCommandTemplate,
+	scribeAgentTemplate,
 } from "../src/features/steward.js";
 import {
 	ghostboxMcpTools,
@@ -190,6 +193,28 @@ describe("managed blocks", () => {
 
 		expect(removeDefaultBacklogGuidelines(content)).toBe("before\nafter");
 	});
+
+	it("refreshes existing Ghostbox AGENTS managed blocks", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await writeFile(
+			join(cwd, "AGENTS.md"),
+			[
+				"# Existing",
+				"<!-- ghostbox:start backlog -->",
+				"old backlog guidance",
+				"<!-- ghostbox:end backlog -->",
+			].join("\n"),
+			"utf8",
+		);
+
+		await ensureAgentGuidance(cwd, ["backlog"]);
+
+		const agents = await readFile(join(cwd, "AGENTS.md"), "utf8");
+		expect(agents).not.toContain("old backlog guidance");
+		expect(agents).toContain("Treat Scribe dry-run output");
+		expect(agents).toContain("do not convert it into Backlog tasks");
+	});
 });
 
 describe("icculus templates", () => {
@@ -262,6 +287,19 @@ describe("icculus templates", () => {
 		expect(template).toContain("wait for explicit approval");
 	});
 
+	it("does not convert documentation workflow output into tasks", () => {
+		const template = icculusAgentTemplate();
+
+		expect(template).toContain("Documentation workflow boundary");
+		expect(template).toContain("/map-repo");
+		expect(template).toContain(
+			"not as an implicit request to create implementation tasks",
+		);
+		expect(template).toContain(
+			"Do not create Backlog tasks unless the user explicitly asks",
+		);
+	});
+
 	it("requires agent-executable verification and forbin handoff", () => {
 		const agent = icculusAgentTemplate();
 		const command = icculusCommandTemplate();
@@ -323,6 +361,8 @@ describe("tools feature", () => {
 		expect(config.agent.plan.permission.task).toEqual(
 			standardAgentTaskPolicy(),
 		);
+		expect(standardAgentTaskPolicy()).toMatchObject({ scribe: "ask" });
+		expect(standardAgentTaskPolicy()).not.toHaveProperty("gb-steward");
 	});
 
 	it("preserves unrelated opencode config", async () => {
@@ -371,6 +411,22 @@ describe("tools feature", () => {
 			plan: { permission: { task: standardAgentTaskPolicy() } },
 			custom: { model: "custom/model" },
 		});
+	});
+
+	it("migrates the old gb-steward standard agent task permission", () => {
+		const config = withStandardAgentTaskPolicy({
+			agent: {
+				build: {
+					permission: {
+						task: { "gb-steward": "ask" },
+					},
+				},
+			},
+		});
+
+		expect(config.agent.build.permission.task).toEqual(
+			standardAgentTaskPolicy(),
+		);
 	});
 
 	it("does not overwrite conflicting standard agent task permissions", () => {
@@ -473,6 +529,17 @@ describe("forbin templates", () => {
 			"Do not mark an acceptance criterion complete until implementation and verification evidence support it",
 		);
 		expectBacklogContextLookup(template);
+	});
+
+	it("keeps documentation dry-run output outside task execution", () => {
+		const template = forbinAgentTemplate();
+
+		expect(template).toContain("Documentation workflow boundary");
+		expect(template).toContain("/map-repo");
+		expect(template).toContain("not as implicit task execution");
+		expect(template).toContain(
+			"Do not update task notes, create Backlog tasks, or implement the proposal",
+		);
 	});
 
 	it("sets forbin and worker OpenAI model defaults", () => {
@@ -605,8 +672,8 @@ describe("steward templates", () => {
 		await installSteward(cwd);
 
 		await expect(
-			readFile(join(cwd, ".opencode", "agent", "gb-steward.md"), "utf8"),
-		).resolves.toBe(gbStewardTemplate());
+			readFile(join(cwd, ".opencode", "agent", "scribe.md"), "utf8"),
+		).resolves.toBe(scribeAgentTemplate());
 		await expect(
 			readFile(join(cwd, ".opencode", "command", "map-repo.md"), "utf8"),
 		).resolves.toBe(mapRepoCommandTemplate());
@@ -618,8 +685,37 @@ describe("steward templates", () => {
 		).resolves.toBe(projectCharterCommandTemplate());
 	});
 
+	it("removes the old managed gb-steward agent during rename", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const oldPath = join(cwd, ".opencode", "agent", "gb-steward.md");
+		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
+		await writeFile(oldPath, "<!-- ghostbox:managed steward -->\nold", "utf8");
+
+		await installSteward(cwd);
+
+		await expect(readFile(oldPath, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		await expect(
+			readFile(join(cwd, ".opencode", "agent", "scribe.md"), "utf8"),
+		).resolves.toBe(scribeAgentTemplate());
+	});
+
+	it("preserves unmanaged old gb-steward files during rename", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const oldPath = join(cwd, ".opencode", "agent", "gb-steward.md");
+		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
+		await writeFile(oldPath, "user content", "utf8");
+
+		await installSteward(cwd);
+
+		await expect(readFile(oldPath, "utf8")).resolves.toBe("user content");
+	});
+
 	it("documents Backlog-native repo knowledge boundaries", () => {
-		const agent = gbStewardTemplate();
+		const agent = scribeAgentTemplate();
 		const mapRepo = mapRepoCommandTemplate();
 		const grillDocs = grillDocsCommandTemplate();
 		const projectCharter = projectCharterCommandTemplate();
@@ -630,8 +726,11 @@ describe("steward templates", () => {
 		expect(agent).toContain("Backlog docs and durable decisions");
 		expect(agent).toContain("Doc IDs and suggested search terms");
 		expect(agent).toContain("backlog doc list --plain");
+		expect(mapRepo).toContain("agent: scribe");
 		expect(mapRepo).toContain("architecture, entry points");
+		expect(grillDocs).toContain("agent: scribe");
 		expect(grillDocs).toContain("challenge a plan against repo docs");
+		expect(projectCharter).toContain("agent: scribe");
 		expect(projectCharter).toContain("core goal, audience, non-goals");
 	});
 
@@ -647,6 +746,10 @@ describe("steward templates", () => {
 		);
 		expect(mapRepo).toContain("do not create or update docs or decisions");
 		expect(mapRepo).toContain(
+			"Dry-run output is a documentation proposal only",
+		);
+		expect(mapRepo).toContain("do not create Backlog tasks from it");
+		expect(mapRepo).toContain(
 			"Never create Backlog decisions unless explicitly requested or approved",
 		);
 		expect(mapRepo).toContain("Do not update `AGENTS.md` by default");
@@ -654,9 +757,9 @@ describe("steward templates", () => {
 	});
 
 	it("sets steward OpenAI documentation defaults", () => {
-		expect(gbStewardTemplate()).toContain("mode: subagent");
-		expect(gbStewardTemplate()).toContain("hidden: true");
-		expectAgentDefaults(gbStewardTemplate(), {
+		expect(scribeAgentTemplate()).toContain("mode: primary");
+		expect(scribeAgentTemplate()).not.toContain("hidden: true");
+		expectAgentDefaults(scribeAgentTemplate(), {
 			model: "openai/gpt-5.5",
 			reasoningEffort: "high",
 			textVerbosity: "low",
@@ -749,8 +852,8 @@ describe("initCommand", () => {
 		expect(commandExists).not.toHaveBeenCalled();
 		expect(runCommand).not.toHaveBeenCalled();
 		await expect(
-			readFile(join(cwd, ".opencode", "agent", "gb-steward.md"), "utf8"),
-		).resolves.toContain("You are gb-steward");
+			readFile(join(cwd, ".opencode", "agent", "scribe.md"), "utf8"),
+		).resolves.toContain("You are Scribe");
 		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
 			"ghostbox:start steward",
 		);
@@ -786,6 +889,8 @@ describe("initCommand", () => {
 		expect(agents).toContain("ghostbox:start backlog");
 		expectBacklogContextLookup(agents);
 		expect(agents).toContain("Do not create or edit Backlog tasks");
+		expect(agents).toContain("Treat Scribe dry-run output");
+		expect(agents).toContain("do not convert it into Backlog tasks");
 	});
 
 	it("runs only selected targets and patches AGENTS.md", async () => {

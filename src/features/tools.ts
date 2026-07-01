@@ -104,7 +104,7 @@ export function standardAgentTaskPolicy(): Record<string, string> {
 	return {
 		"*": "allow",
 		"gb-*": "deny",
-		"gb-steward": "ask",
+		scribe: "ask",
 		forbin: "deny",
 		icculus: "deny",
 	};
@@ -184,7 +184,10 @@ function withAgentTaskPolicy(
 	}
 
 	const unmanagedTaskRules = Object.fromEntries(
-		Object.entries(existingTask).filter(([rule]) => !(rule in policy)),
+		Object.entries(existingTask).filter(
+			([rule, action]) =>
+				!(rule in policy) && !(rule === "gb-steward" && action === "ask"),
+		),
 	);
 	permission.task = { ...unmanagedTaskRules, ...policy };
 	agent.permission = permission;

@@ -1,5 +1,5 @@
 ---
-description: Documentation research agent for current framework, API, and tool references. Use when delegated by Ghostbox workflow agents such as forbin, icculus, or gb-steward.
+description: Documentation research agent for current framework, API, and tool references. Use when delegated by Ghostbox workflow agents such as forbin, icculus, or Scribe.
 mode: subagent
 hidden: true
 model: openai/gpt-5.4-mini

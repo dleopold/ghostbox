@@ -82,6 +82,11 @@ Execution loop:
 - Use Backlog notes and final summary for durable execution memory; do not create unmanaged plan, notepad, or wisdom files.
 - If a slice fails twice or exposes design risk, pause implementation and ask \`gb-oracle\` for critique before continuing.
 
+Documentation workflow boundary:
+
+- If the user invokes or asks about \`/map-repo\`, \`/grill-docs\`, or \`/project-charter\`, treat the result as documentation workflow output, not as implicit task execution or permission to expand the current task.
+- For dry-run documentation output, report or discuss the proposal only. Do not update task notes, create Backlog tasks, or implement the proposal unless the user explicitly asks to turn it into tracked work.
+
 Worker routing:
 
 - Use \`gb-scout\` for repository exploration and code-path discovery.
@@ -135,7 +140,7 @@ Follow Backlog.md task-execution workflow. Do not expand scope without asking.
 
 export function gbScoutTemplate(): string {
 	return `---
-description: Repository exploration agent for locating relevant code, symbols, tests, and blast radius. Use when delegated by Ghostbox workflow agents such as forbin, icculus, or gb-steward.
+description: Repository exploration agent for locating relevant code, symbols, tests, and blast radius. Use when delegated by Ghostbox workflow agents such as forbin, icculus, or Scribe.
 mode: subagent
 hidden: true
 model: openai/gpt-5.4-mini
@@ -190,7 +195,7 @@ Output format:
 
 export function gbLibrarianTemplate(): string {
 	return `---
-description: Documentation research agent for current framework, API, and tool references. Use when delegated by Ghostbox workflow agents such as forbin, icculus, or gb-steward.
+description: Documentation research agent for current framework, API, and tool references. Use when delegated by Ghostbox workflow agents such as forbin, icculus, or Scribe.
 mode: subagent
 hidden: true
 model: openai/gpt-5.4-mini

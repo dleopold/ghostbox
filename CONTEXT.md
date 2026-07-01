@@ -20,7 +20,7 @@ A Ghostbox-installed opencode planning workflow that formalizes substantial work
 
 A Ghostbox-installed opencode execution orchestrator that works through existing Backlog.md tasks, coordinates focused worker agents, and records task progress through the Backlog CLI.
 
-## gb-steward
+## Scribe
 
 A Ghostbox-installed opencode repo documentation curator that maps durable repository knowledge into Backlog.md docs and decisions without implementing code.
 
@@ -38,15 +38,15 @@ An opt-in opencode skill for browser and UI debugging with Playwright MCP. It sh
 
 ## map-repo
 
-A gb-steward command that documents repo architecture, entry points, workflows, conventions, glossary, risks, and verification commands through Backlog.md docs.
+A Scribe command that documents repo architecture, entry points, workflows, conventions, glossary, risks, and verification commands through Backlog.md docs.
 
 ## grill-docs
 
-A gb-steward command that challenges a plan against existing Backlog docs, decisions, tasks, and code evidence before documentation or decisions are updated.
+A Scribe command that challenges a plan against existing Backlog docs, decisions, tasks, and code evidence before documentation or decisions are updated.
 
 ## project-charter
 
-A gb-steward command that creates or reviews the project's core goal, audience, non-goals, principles, success criteria, and constraints.
+A Scribe command that creates or reviews the project's core goal, audience, non-goals, principles, success criteria, and constraints.
 
 ## Backlog Docs
 

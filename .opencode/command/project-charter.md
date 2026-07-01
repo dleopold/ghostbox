@@ -1,6 +1,6 @@
 ---
-description: Ask gb-steward to create, review, or update the project's core goal and constraints.
-agent: gb-steward
+description: Ask Scribe to create, review, or update the project's core goal and constraints.
+agent: scribe
 ---
 <!-- ghostbox:managed steward -->
 

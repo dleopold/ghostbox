@@ -1,6 +1,6 @@
 ---
-description: Ask gb-steward to challenge a plan against repo docs, decisions, tasks, and code.
-agent: gb-steward
+description: Ask Scribe to challenge a plan against repo docs, decisions, tasks, and code.
+agent: scribe
 ---
 <!-- ghostbox:managed steward -->
 

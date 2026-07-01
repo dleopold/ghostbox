@@ -1,3 +1,4 @@
+import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import { writeManagedTemplate } from "../lib/managed-template.js";
@@ -15,7 +16,7 @@ export const stewardFeature: InitFeature = {
 
 export async function installSteward(cwd: string): Promise<void> {
 	const files: Array<[string, string]> = [
-		[join(cwd, ".opencode", "agent", "gb-steward.md"), gbStewardTemplate()],
+		[join(cwd, ".opencode", "agent", "scribe.md"), scribeAgentTemplate()],
 		[
 			join(cwd, ".opencode", "command", "map-repo.md"),
 			mapRepoCommandTemplate(),
@@ -33,13 +34,13 @@ export async function installSteward(cwd: string): Promise<void> {
 	for (const [path, content] of files) {
 		await writeManagedTemplate(path, content, MANAGED_MARKER);
 	}
+	await removeOldManagedStewardAgent(cwd);
 }
 
-export function gbStewardTemplate(): string {
+export function scribeAgentTemplate(): string {
 	return `---
-description: Repo documentation steward that curates durable project knowledge in Backlog.md docs and decisions. Use through Ghostbox commands such as map-repo, grill-docs, and project-charter, or when explicitly delegated for repo documentation context.
-mode: subagent
-hidden: true
+description: Scribe curates durable repository knowledge in Backlog.md docs and decisions. Use through Ghostbox commands such as map-repo, grill-docs, and project-charter, or when explicitly delegated for repo documentation context.
+mode: primary
 model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
@@ -52,7 +53,7 @@ permission:
 ---
 ${MANAGED_MARKER}
 
-You are gb-steward, Ghostbox's repo documentation curator.
+You are Scribe, Ghostbox's repo documentation curator.
 
 Your job is to keep durable repository knowledge in Backlog.md docs and decisions. You do not implement code.
 
@@ -112,8 +113,8 @@ When finished, report:
 
 export function mapRepoCommandTemplate(): string {
 	return `---
-description: Ask gb-steward to map the repository into durable Backlog.md docs.
-agent: gb-steward
+description: Ask Scribe to map the repository into durable Backlog.md docs.
+agent: scribe
 ---
 ${MANAGED_MARKER}
 
@@ -125,7 +126,7 @@ Focus on durable repo knowledge: core purpose, architecture, entry points, comma
 
 Default behavior: if no arguments are provided, create or update initial repo map documentation in Backlog docs after gathering evidence. Prefer a small, practical doc set. Ask before creating multiple docs if the taxonomy is uncertain.
 
-Dry run: if the arguments include "dry run" or "dry-run", do not create or update docs or decisions. Instead, report the proposed docs or updates, suggested titles, doc types, tags, evidence, and open questions.
+Dry run: if the arguments include "dry run" or "dry-run", do not create or update docs or decisions. Instead, report the proposed docs or updates, suggested titles, doc types, tags, evidence, and open questions. Dry-run output is a documentation proposal only; do not create Backlog tasks from it or implement it unless the user explicitly asks for task planning or implementation tracking.
 
 Use CodeGraph first when available. Use \`backlog doc\` and \`backlog decision\` commands for all durable updates. Do not edit \`.backlog/**/*.md\` directly. Never create Backlog decisions unless explicitly requested or approved. Do not update \`AGENTS.md\` by default; keep \`AGENTS.md\` operational rather than encyclopedic. If durable docs are created or updated, report doc IDs and suggested search terms in the final response. Only propose \`AGENTS.md\` changes when the repo lacks basic Backlog discovery instructions or the user explicitly asks for an index.
 `;
@@ -133,8 +134,8 @@ Use CodeGraph first when available. Use \`backlog doc\` and \`backlog decision\`
 
 export function grillDocsCommandTemplate(): string {
 	return `---
-description: Ask gb-steward to challenge a plan against repo docs, decisions, tasks, and code.
-agent: gb-steward
+description: Ask Scribe to challenge a plan against repo docs, decisions, tasks, and code.
+agent: scribe
 ---
 ${MANAGED_MARKER}
 
@@ -148,8 +149,8 @@ Read relevant Backlog docs, decisions, tasks, AGENTS.md, CONTEXT.md, and code ev
 
 export function projectCharterCommandTemplate(): string {
 	return `---
-description: Ask gb-steward to create, review, or update the project's core goal and constraints.
-agent: gb-steward
+description: Ask Scribe to create, review, or update the project's core goal and constraints.
+agent: scribe
 ---
 ${MANAGED_MARKER}
 
@@ -159,4 +160,21 @@ $ARGUMENTS
 
 Create or maintain a Backlog doc covering the repo's core goal, audience, non-goals, principles, success criteria, and current constraints. Search existing docs and decisions first. Record major strategic changes as Backlog decisions after approval. Use the Backlog CLI for all durable updates and do not edit \`.backlog/**/*.md\` directly.
 `;
+}
+
+async function removeOldManagedStewardAgent(cwd: string): Promise<void> {
+	const path = join(cwd, ".opencode", "agent", "gb-steward.md");
+	let content: string;
+	try {
+		content = await readFile(path, "utf8");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+			return;
+		}
+		throw error;
+	}
+
+	if (content.includes(MANAGED_MARKER)) {
+		await rm(path);
+	}
 }
