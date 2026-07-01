@@ -1,7 +1,10 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { InitTarget } from "../commands/init.js";
-import { upsertManagedBlock } from "../lib/managed-block.js";
+import {
+	removeManagedBlock,
+	upsertManagedBlock,
+} from "../lib/managed-block.js";
 
 const CODEGRAPH_GUIDANCE =
 	"When `.codegraph/` exists, use CodeGraph before grep/read for code exploration.";
@@ -16,8 +19,8 @@ const BACKLOG_GUIDANCE = `When project or task context is relevant, use Backlog 
 - If Backlog docs conflict with code, treat code as current, mention the stale doc risk, and suggest Scribe if durable docs should be updated.`;
 const FORBIN_GUIDANCE =
 	"Use icculus for substantial planning and task creation. Use forbin for executing existing Backlog tasks. Keep Playwright/UI debugging opt-in through the gb-ui-debug skill; do not launch browser debugging unless explicitly requested or required by the assigned task.";
-const STEWARD_GUIDANCE =
-	"Use Scribe for repo documentation curation, project charter reviews, and grilling plans against Backlog docs and decisions. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.";
+const SCRIBE_GUIDANCE =
+	"Use Scribe for repo documentation curation and project charter reviews. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.";
 
 export async function ensureAgentGuidance(
 	cwd: string,
@@ -56,10 +59,13 @@ export async function ensureAgentGuidance(
 		next = upsertManagedBlock(next, "forbin", FORBIN_GUIDANCE);
 	}
 	if (
-		targets.includes("steward") &&
-		(hasManagedBlock(next, "steward") || !hasStewardGuidance(next))
+		targets.includes("scribe") &&
+		(hasManagedBlock(next, "scribe") ||
+			hasManagedBlock(next, "steward") ||
+			!hasScribeGuidance(next))
 	) {
-		next = upsertManagedBlock(next, "steward", STEWARD_GUIDANCE);
+		next = removeManagedBlock(next, "steward");
+		next = upsertManagedBlock(next, "scribe", SCRIBE_GUIDANCE);
 	}
 
 	if (next !== content) {
@@ -88,7 +94,7 @@ export function hasForbinGuidance(content: string): boolean {
 	);
 }
 
-export function hasStewardGuidance(content: string): boolean {
+export function hasScribeGuidance(content: string): boolean {
 	return (
 		/\bScribe\b/i.test(content) && /Backlog docs and decisions/i.test(content)
 	);

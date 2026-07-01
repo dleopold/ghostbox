@@ -1,40 +1,108 @@
 # Ghostbox
 
-Personal project bootstrap CLI for installing standard coding-workflow helpers into repositories.
+Personal TypeScript CLI for bootstrapping a standard agent-assisted coding workflow into repositories.
+
+The shipped binary is `gb`. Its main command, `gb init`, installs CodeGraph, Backlog.md, opencode MCP tools, and Ghostbox's planning, execution, and repository-documentation agents.
+
+## Requirements
+
+- Node.js 20 or newer
+- pnpm 9.15.9
+- `codegraph` on `PATH` when initializing the `codegraph` target
+- `backlog` on `PATH` when initializing the `backlog` target
+
+Only selected targets are preflighted. Local template targets such as `tools`, `icculus`, `forbin`, and `scribe` do not require external commands.
+
+## Usage
+
+Run from the Git repository root of the project you want to initialize:
+
+```sh
+gb init
+```
+
+By default, `gb init` installs these targets in order:
+
+```text
+codegraph, backlog, tools, icculus, forbin, scribe
+```
+
+Targets can be selected positionally and are deduplicated in the order provided:
+
+```sh
+gb init codegraph backlog tools icculus forbin scribe
+gb init tools forbin scribe
+gb init backlog --force
+```
+
+Valid targets are:
+
+- `codegraph`: runs `codegraph init .`.
+- `backlog`: runs `backlog init` with Ghostbox defaults.
+- `tools`: patches `.opencode/opencode.json` with Playwright and Context7 MCP entries plus standard task-routing permissions.
+- `icculus`: installs the planning agent plus `/icculus` and `/interrogate` commands.
+- `forbin`: installs the task-execution orchestrator, worker agents, `/forbin` command, and opt-in UI debugging skill.
+- `scribe`: installs Scribe and repo-documentation commands.
+
+The current directory must be the Git repository root unless `--force` is passed.
+
+## Backlog Initialization
+
+For a new Backlog project, Ghostbox runs:
+
+```sh
+backlog init <project-name> --defaults --integration-mode cli --agent-instructions none --backlog-dir .backlog --config-location folder
+```
+
+When `.backlog/` already exists, Ghostbox treats the repository as an existing Backlog project and omits the fixed directory/config flags:
+
+```sh
+backlog init <project-name> --defaults --integration-mode cli --agent-instructions none
+```
+
+Ghostbox then writes its own managed Backlog guidance into `AGENTS.md`, removing Backlog.md's default generated guidance block when present.
+
+## Installed Workflow
+
+`gb init` initializes the selected targets with:
+
+- CodeGraph repository indexing support and managed `AGENTS.md` guidance to use CodeGraph before grep/read for code exploration.
+- Backlog.md task, documentation, and decision workflow guidance.
+- opencode MCP tools for Playwright and Context7.
+- `icculus`, a planning-only agent that turns substantial work into Backlog.md tasks.
+- `forbin`, an execution orchestrator for existing Backlog.md tasks.
+- `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` worker agents for exploration, external documentation research, plan critique, implementation, and tests.
+- `gb-ui-debug`, an opt-in Playwright-oriented UI debugging skill.
+- Scribe plus `/map-repo` and `/project-charter` commands for Backlog-native repository documentation.
+
+## Safety
+
+- `gb init` is intended to be idempotent and conservative.
+- Generated agent, command, and skill files include `<!-- ghostbox:managed ... -->`; Ghostbox refuses to overwrite unmanaged user files.
+- `AGENTS.md` is patched with managed blocks while preserving surrounding user content.
+- `.opencode/opencode.json` is patched as structured JSON; unrelated config is preserved, and conflicting Ghostbox MCP or task-routing entries are refused instead of overwritten.
 
 ## Development
 
 ```sh
 pnpm install
-pnpm dev -- init --help
-pnpm test
+pnpm check
 pnpm typecheck
+pnpm test
 pnpm build
 ```
 
-## Initial Scope
-
-`gb init` initializes the current Git repository root with:
-
-- CodeGraph via `codegraph init .`
-- Backlog.md via `backlog init <project-name> --defaults --integration-mode cli --agent-instructions agents --backlog-dir .backlog --config-location folder`
-- opencode MCP tools in `.opencode/opencode.json` for Playwright and Context7
-- icculus via `.opencode/agent/icculus.md` and `.opencode/command/icculus.md`
-- forbin via `.opencode/agent/forbin.md`, `.opencode/command/forbin.md`, `gb-*` worker agents, and the opt-in `gb-ui-debug` skill
-- steward via `.opencode/agent/scribe.md` plus `/map-repo`, `/grill-docs`, and `/project-charter` commands for Backlog-native repo documentation
-
-The current directory must be the Git repository root unless `--force` is passed.
-
-Targets can be selected positionally:
+Run the CLI from source with:
 
 ```sh
-gb init codegraph backlog tools icculus forbin steward
-gb init tools forbin steward
+pnpm dev -- init --help
+pnpm dev -- init [targets...] [--force]
 ```
 
 ## Workflow Roles
 
 - `icculus` plans substantial work and creates Backlog.md tasks without implementing code.
+- `/interrogate` asks icculus to work through a plan or Backlog task one decision at a time before implementation.
 - `forbin` executes existing Backlog.md tasks and keeps task progress updated through the Backlog CLI.
 - Scribe curates durable repo knowledge in Backlog.md docs and decisions without implementing code.
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` are focused worker agents for exploration, documentation research, plan review, implementation, and tests.
@@ -43,6 +111,5 @@ gb init tools forbin steward
 ## Repo Documentation
 
 - `/map-repo` maps architecture, entry points, workflows, conventions, glossary, risks, and verification commands into `.backlog/docs` through the Backlog CLI.
-- `/grill-docs` challenges a plan against existing Backlog docs, decisions, tasks, and code evidence before docs or decisions are updated.
 - `/project-charter` creates or reviews the project's core goal, audience, non-goals, principles, success criteria, and constraints.
 - `AGENTS.md` stays operational; durable project knowledge belongs in Backlog docs and decisions.

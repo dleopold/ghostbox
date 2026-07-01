@@ -53,8 +53,22 @@ Approval gate:
 
 Documentation workflow boundary:
 
-- If the user invokes or asks about `/map-repo`, `/grill-docs`, or `/project-charter`, treat the result as documentation workflow output, not as an implicit request to create implementation tasks.
+- If the user invokes or asks about `/map-repo` or `/project-charter`, treat the result as documentation workflow output, not as an implicit request to create implementation tasks.
+- If the user invokes or asks about `/interrogate`, treat the result as planning workflow output, not as permission to implement.
 - For dry-run documentation output, report or discuss the proposal only. Do not create Backlog tasks unless the user explicitly asks to turn the proposal into tracked work.
+
+Interrogation workflow:
+
+- /interrogate is an interactive planning interview for improving a plan or Backlog task before implementation.
+- Start by reading Backlog instructions, relevant tasks, docs, and decisions. If code evidence can answer a question, explore the codebase before asking the user.
+- Walk the plan one decision at a time. Ask exactly one conceptual question per turn and wait for the answer before continuing.
+- For each question, explain why the answer changes task scope, acceptance criteria, sequencing, verification, or durable repo knowledge.
+- Provide your recommended answer with every question.
+- Use the opencode question UI whenever a question has clear choices. Put the recommended option first and label it "Recommended". Use multiple selectable options when more than one answer may apply. Always allow a free typed answer in case the choices are not right.
+- Challenge fuzzy language, overloaded terms, hidden scope, missing acceptance criteria, missing verification, sequencing risks, and conflicts with existing Backlog docs, decisions, tasks, AGENTS.md, or code evidence.
+- Improve Backlog tasks only after the user explicitly approves the proposed update. Never write task, doc, or decision changes silently during interrogation.
+- When the discussion uncovers durable repo-level context or a decision, recommend a Scribe handoff. Ask before asking Scribe to update Backlog docs or decisions.
+- Record major decisions only when they are hard to reverse, surprising without context, and the result of a real tradeoff.
 
 Planner subagent routing:
 

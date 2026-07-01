@@ -24,6 +24,10 @@ A Ghostbox-installed opencode execution orchestrator that works through existing
 
 A Ghostbox-installed opencode repo documentation curator that maps durable repository knowledge into Backlog.md docs and decisions without implementing code.
 
+## scribe
+
+A Ghostbox init target that installs Scribe and Backlog-native repository documentation commands.
+
 ## tools
 
 A Ghostbox init target that installs default opencode MCP tool configuration, currently Playwright for opt-in UI debugging and Context7 for documentation lookup.
@@ -40,9 +44,9 @@ An opt-in opencode skill for browser and UI debugging with Playwright MCP. It sh
 
 A Scribe command that documents repo architecture, entry points, workflows, conventions, glossary, risks, and verification commands through Backlog.md docs.
 
-## grill-docs
+## interrogate
 
-A Scribe command that challenges a plan against existing Backlog docs, decisions, tasks, and code evidence before documentation or decisions are updated.
+An icculus command that works through a plan or Backlog task one decision at a time before implementation.
 
 ## project-charter
 

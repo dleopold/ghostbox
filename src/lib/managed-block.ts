@@ -18,6 +18,15 @@ export function upsertManagedBlock(
 	return trimmed ? `${trimmed}\n\n${block}\n` : `${block}\n`;
 }
 
+export function removeManagedBlock(content: string, name: string): string {
+	const start = `<!-- ghostbox:start ${name} -->`;
+	const end = `<!-- ghostbox:end ${name} -->`;
+	const pattern = new RegExp(
+		`\n?${escapeRegExp(start)}[\\s\\S]*?${escapeRegExp(end)}\n?`,
+	);
+	return content.replace(pattern, content.startsWith(start) ? "" : "\n");
+}
+
 function escapeRegExp(value: string): string {
 	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

@@ -3,27 +3,24 @@ import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import { writeManagedTemplate } from "../lib/managed-template.js";
 
-const MANAGED_MARKER = "<!-- ghostbox:managed steward -->";
+const MANAGED_MARKER = "<!-- ghostbox:managed scribe -->";
+const OLD_MANAGED_MARKER = "<!-- ghostbox:managed steward -->";
 
-export const stewardFeature: InitFeature = {
-	target: "steward",
+export const scribeFeature: InitFeature = {
+	target: "scribe",
 	command: null,
-	description: "Installing steward repo documentation workflow",
+	description: "Installing Scribe repo documentation workflow",
 	async run(cwd) {
-		await installSteward(cwd);
+		await installScribe(cwd);
 	},
 };
 
-export async function installSteward(cwd: string): Promise<void> {
+export async function installScribe(cwd: string): Promise<void> {
 	const files: Array<[string, string]> = [
 		[join(cwd, ".opencode", "agent", "scribe.md"), scribeAgentTemplate()],
 		[
 			join(cwd, ".opencode", "command", "map-repo.md"),
 			mapRepoCommandTemplate(),
-		],
-		[
-			join(cwd, ".opencode", "command", "grill-docs.md"),
-			grillDocsCommandTemplate(),
 		],
 		[
 			join(cwd, ".opencode", "command", "project-charter.md"),
@@ -32,14 +29,15 @@ export async function installSteward(cwd: string): Promise<void> {
 	];
 
 	for (const [path, content] of files) {
+		await removeOldManagedTemplate(path);
 		await writeManagedTemplate(path, content, MANAGED_MARKER);
 	}
-	await removeOldManagedStewardAgent(cwd);
+	await removeOldManagedScribeArtifacts(cwd);
 }
 
 export function scribeAgentTemplate(): string {
 	return `---
-description: Scribe curates durable repository knowledge in Backlog.md docs and decisions. Use through Ghostbox commands such as map-repo, grill-docs, and project-charter, or when explicitly delegated for repo documentation context.
+description: Scribe curates durable repository knowledge in Backlog.md docs and decisions. Use through Ghostbox commands such as map-repo and project-charter, or when explicitly delegated for repo documentation context.
 mode: primary
 model: openai/gpt-5.5
 reasoningEffort: high
@@ -109,7 +107,6 @@ Command workflows:
 - Dry-run output is a documentation proposal only. Do not create Backlog tasks from it or implement it unless the user explicitly asks for task planning or implementation tracking.
 - Never create Backlog decisions unless explicitly requested or approved.
 - Do not update \`AGENTS.md\` by default. Only propose \`AGENTS.md\` changes when the repo lacks basic Backlog discovery instructions or the user explicitly asks for an index.
-- /grill-docs challenges a plan against Backlog docs, decisions, tasks, \`AGENTS.md\`, \`CONTEXT.md\`, and code evidence. Identify terminology mismatches, stale docs, hidden scope, missing decisions, architectural risks, verification gaps, and conflicts with repo goals.
 - /project-charter creates, reviews, or updates a Backlog doc covering the repo's core goal, audience, non-goals, principles, success criteria, and current constraints. Record major strategic changes as Backlog decisions only after approval.
 
 When finished, report:
@@ -135,19 +132,6 @@ Request: $ARGUMENTS
 `;
 }
 
-export function grillDocsCommandTemplate(): string {
-	return `---
-description: Ask Scribe to challenge a plan against repo docs, decisions, tasks, and code.
-agent: scribe
----
-${MANAGED_MARKER}
-
-Grill this plan against the repository's documented reality:
-
-Plan: $ARGUMENTS
-`;
-}
-
 export function projectCharterCommandTemplate(): string {
 	return `---
 description: Ask Scribe to create, review, or update the project's core goal and constraints.
@@ -161,8 +145,16 @@ Request: $ARGUMENTS
 `;
 }
 
-async function removeOldManagedStewardAgent(cwd: string): Promise<void> {
-	const path = join(cwd, ".opencode", "agent", "gb-steward.md");
+async function removeOldManagedScribeArtifacts(cwd: string): Promise<void> {
+	await removeOldManagedTemplate(
+		join(cwd, ".opencode", "agent", "gb-steward.md"),
+	);
+	await removeOldManagedTemplate(
+		join(cwd, ".opencode", "command", "grill-docs.md"),
+	);
+}
+
+async function removeOldManagedTemplate(path: string): Promise<void> {
 	let content: string;
 	try {
 		content = await readFile(path, "utf8");
@@ -173,7 +165,7 @@ async function removeOldManagedStewardAgent(cwd: string): Promise<void> {
 		throw error;
 	}
 
-	if (content.includes(MANAGED_MARKER)) {
+	if (content.includes(OLD_MANAGED_MARKER)) {
 		await rm(path);
 	}
 }

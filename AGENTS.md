@@ -14,7 +14,7 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 ## Codebase Shape
 
 - CLI wiring is `src/main.ts` -> `src/program.ts` -> `src/commands/init.ts`.
-- `gb init` defaults to targets in this order: `codegraph`, `backlog`, `tools`, `icculus`, `forbin`, `steward`.
+- `gb init` defaults to targets in this order: `codegraph`, `backlog`, `tools`, `icculus`, `forbin`, `scribe`.
 - Each init target is an `InitFeature` under `src/features/`; when adding a target, update `InitTarget`, `DEFAULT_TARGETS`, `FEATURES`, Commander help text, and `test/init.test.ts`.
 - External preflight commands are only required for selected features whose `command` is non-null: currently `codegraph` and `backlog`.
 
@@ -35,9 +35,9 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 - `.codegraph/` exists in this repo; use `codegraph explore "..."` before grep/read when discovering code structure or call paths.
 <!-- ghostbox:end project -->
 
-<!-- ghostbox:start steward -->
-Use Scribe for repo documentation curation, project charter reviews, and grilling plans against Backlog docs and decisions. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.
-<!-- ghostbox:end steward -->
+<!-- ghostbox:start scribe -->
+Use Scribe for repo documentation curation and project charter reviews. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.
+<!-- ghostbox:end scribe -->
 
 <!-- ghostbox:start backlog -->
 When project or task context is relevant, use Backlog as read-only context before editing:

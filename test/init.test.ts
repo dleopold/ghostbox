@@ -27,15 +27,15 @@ import {
 	icculusAgentTemplate,
 	icculusCommandTemplate,
 	installIcculus,
+	interrogateCommandTemplate,
 	writeManagedTemplate,
 } from "../src/features/icculus.js";
 import {
-	grillDocsCommandTemplate,
-	installSteward,
+	installScribe,
 	mapRepoCommandTemplate,
 	projectCharterCommandTemplate,
 	scribeAgentTemplate,
-} from "../src/features/steward.js";
+} from "../src/features/scribe.js";
 import {
 	ghostboxMcpTools,
 	standardAgentTaskPolicy,
@@ -61,7 +61,7 @@ describe("parseInitTargets", () => {
 			"tools",
 			"icculus",
 			"forbin",
-			"steward",
+			"scribe",
 		]);
 	});
 
@@ -80,12 +80,16 @@ describe("parseInitTargets", () => {
 		expect(parseInitTargets(["tools", "forbin"])).toEqual(["tools", "forbin"]);
 	});
 
-	it("accepts the steward target", () => {
-		expect(parseInitTargets(["steward"])).toEqual(["steward"]);
+	it("accepts the scribe target", () => {
+		expect(parseInitTargets(["scribe"])).toEqual(["scribe"]);
 	});
 
 	it("rejects unknown targets", () => {
 		expect(() => parseInitTargets(["agents"])).toThrow("Unknown init target");
+	});
+
+	it("rejects the old steward target", () => {
+		expect(() => parseInitTargets(["steward"])).toThrow("Unknown init target");
 	});
 });
 
@@ -215,6 +219,29 @@ describe("managed blocks", () => {
 		expect(agents).toContain("Treat Scribe dry-run output");
 		expect(agents).toContain("do not convert it into Backlog tasks");
 	});
+
+	it("migrates old steward AGENTS guidance to scribe", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await writeFile(
+			join(cwd, "AGENTS.md"),
+			[
+				"# Existing",
+				"<!-- ghostbox:start steward -->",
+				"Use Scribe for repo documentation curation, project charter reviews, and grilling plans against Backlog docs and decisions.",
+				"<!-- ghostbox:end steward -->",
+			].join("\n"),
+			"utf8",
+		);
+
+		await ensureAgentGuidance(cwd, ["scribe"]);
+
+		const agents = await readFile(join(cwd, "AGENTS.md"), "utf8");
+		expect(agents).not.toContain("ghostbox:start steward");
+		expect(agents).toContain("ghostbox:start scribe");
+		expect(agents).toContain("project charter reviews");
+		expect(agents).not.toContain("grilling plans");
+	});
 });
 
 describe("icculus templates", () => {
@@ -230,6 +257,9 @@ describe("icculus templates", () => {
 		await expect(
 			readFile(join(cwd, ".opencode", "command", "icculus.md"), "utf8"),
 		).resolves.toBe(icculusCommandTemplate());
+		await expect(
+			readFile(join(cwd, ".opencode", "command", "interrogate.md"), "utf8"),
+		).resolves.toBe(interrogateCommandTemplate());
 	});
 
 	it("does not overwrite unmanaged existing files", async () => {
@@ -298,6 +328,27 @@ describe("icculus templates", () => {
 		expect(template).toContain(
 			"Do not create Backlog tasks unless the user explicitly asks",
 		);
+		expect(template).not.toContain("/grill-docs");
+	});
+
+	it("interrogates plans one decision at a time", () => {
+		const agent = icculusAgentTemplate();
+		const command = interrogateCommandTemplate();
+
+		expect(agent).toContain("Interrogation workflow");
+		expect(agent).toContain("one decision at a time");
+		expect(agent).toContain("Ask exactly one conceptual question per turn");
+		expect(agent).toContain("Provide your recommended answer");
+		expect(agent).toContain("Use the opencode question UI");
+		expect(agent).toContain("multiple selectable options");
+		expect(agent).toContain("Always allow a free typed answer");
+		expect(agent).toContain(
+			"Never write task, doc, or decision changes silently",
+		);
+		expect(agent).toContain("recommend a Scribe handoff");
+		expect(command).toContain("agent: icculus");
+		expect(command).toContain("Interrogate this plan or Backlog task");
+		expect(command).toContain("Request: $ARGUMENTS");
 	});
 
 	it("requires agent-executable verification and forbin handoff", () => {
@@ -667,12 +718,12 @@ describe("forbin templates", () => {
 	});
 });
 
-describe("steward templates", () => {
+describe("scribe templates", () => {
 	it("installs managed repo documentation agent and commands", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 
-		await installSteward(cwd);
+		await installScribe(cwd);
 
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "scribe.md"), "utf8"),
@@ -681,23 +732,30 @@ describe("steward templates", () => {
 			readFile(join(cwd, ".opencode", "command", "map-repo.md"), "utf8"),
 		).resolves.toBe(mapRepoCommandTemplate());
 		await expect(
-			readFile(join(cwd, ".opencode", "command", "grill-docs.md"), "utf8"),
-		).resolves.toBe(grillDocsCommandTemplate());
-		await expect(
 			readFile(join(cwd, ".opencode", "command", "project-charter.md"), "utf8"),
 		).resolves.toBe(projectCharterCommandTemplate());
 	});
 
-	it("removes the old managed gb-steward agent during rename", async () => {
+	it("removes old managed steward artifacts during rename", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const oldPath = join(cwd, ".opencode", "agent", "gb-steward.md");
+		const oldCommandPath = join(cwd, ".opencode", "command", "grill-docs.md");
 		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
+		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
 		await writeFile(oldPath, "<!-- ghostbox:managed steward -->\nold", "utf8");
+		await writeFile(
+			oldCommandPath,
+			"<!-- ghostbox:managed steward -->\nold",
+			"utf8",
+		);
 
-		await installSteward(cwd);
+		await installScribe(cwd);
 
 		await expect(readFile(oldPath, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		await expect(readFile(oldCommandPath, "utf8")).rejects.toMatchObject({
 			code: "ENOENT",
 		});
 		await expect(
@@ -705,22 +763,27 @@ describe("steward templates", () => {
 		).resolves.toBe(scribeAgentTemplate());
 	});
 
-	it("preserves unmanaged old gb-steward files during rename", async () => {
+	it("preserves unmanaged old files during rename", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const oldPath = join(cwd, ".opencode", "agent", "gb-steward.md");
+		const oldCommandPath = join(cwd, ".opencode", "command", "grill-docs.md");
 		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
+		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
 		await writeFile(oldPath, "user content", "utf8");
+		await writeFile(oldCommandPath, "user content", "utf8");
 
-		await installSteward(cwd);
+		await installScribe(cwd);
 
 		await expect(readFile(oldPath, "utf8")).resolves.toBe("user content");
+		await expect(readFile(oldCommandPath, "utf8")).resolves.toBe(
+			"user content",
+		);
 	});
 
 	it("documents Backlog-native repo knowledge boundaries", () => {
 		const agent = scribeAgentTemplate();
 		const mapRepo = mapRepoCommandTemplate();
-		const grillDocs = grillDocsCommandTemplate();
 		const projectCharter = projectCharterCommandTemplate();
 
 		expect(agent).toContain("Use the `backlog` CLI");
@@ -732,10 +795,10 @@ describe("steward templates", () => {
 		expect(mapRepo).toContain("agent: scribe");
 		expect(mapRepo).toContain("Request: $ARGUMENTS");
 		expect(mapRepo).not.toContain("architecture, entry points");
-		expect(grillDocs).toContain("agent: scribe");
-		expect(grillDocs).toContain("Plan: $ARGUMENTS");
 		expect(projectCharter).toContain("agent: scribe");
 		expect(projectCharter).toContain("Request: $ARGUMENTS");
+		expect(agent).not.toContain("CONTEXT.md");
+		expect(agent).not.toContain("grill-docs");
 	});
 
 	it("keeps detailed documentation workflow behavior in Scribe", () => {
@@ -759,7 +822,6 @@ describe("steward templates", () => {
 			"Never create Backlog decisions unless explicitly requested or approved",
 		);
 		expect(scribe).toContain("Do not update `AGENTS.md` by default");
-		expect(scribe).toContain("/grill-docs challenges a plan");
 		expect(scribe).toContain("/project-charter creates, reviews, or updates");
 		expect(scribe).toContain("Doc IDs and suggested search terms");
 		expect(mapRepo).not.toContain(
@@ -768,7 +830,7 @@ describe("steward templates", () => {
 		expect(mapRepo).not.toContain("Never create Backlog decisions");
 	});
 
-	it("sets steward OpenAI documentation defaults", () => {
+	it("sets scribe OpenAI documentation defaults", () => {
 		expect(scribeAgentTemplate()).toContain("mode: primary");
 		expect(scribeAgentTemplate()).not.toContain("hidden: true");
 		expectAgentDefaults(scribeAgentTemplate(), {
@@ -845,14 +907,14 @@ describe("initCommand", () => {
 		);
 	});
 
-	it("installs steward and patches AGENTS.md for selected steward target", async () => {
+	it("installs scribe and patches AGENTS.md for selected scribe target", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const runCommand = vi.fn().mockResolvedValue(undefined);
 		const commandExists = vi.fn().mockResolvedValue(false);
 
 		await initCommand({
-			targets: ["steward"],
+			targets: ["scribe"],
 			options: {},
 			cwd,
 			commandExists,
@@ -867,7 +929,7 @@ describe("initCommand", () => {
 			readFile(join(cwd, ".opencode", "agent", "scribe.md"), "utf8"),
 		).resolves.toContain("You are Scribe");
 		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
-			"ghostbox:start steward",
+			"ghostbox:start scribe",
 		);
 	});
 
