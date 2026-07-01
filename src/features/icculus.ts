@@ -22,6 +22,16 @@ const BACKLOG_COMMAND_GUIDANCE = `Backlog command permission hygiene:
 - Run one Backlog write per shell command.
 - If content cannot be safely quoted as a direct argument, stop and ask before using a fallback.`;
 
+const GIT_REQUEST_GUIDANCE = `Git workflow:
+
+- Commit or push only when the user explicitly asks, or after asking and receiving approval.
+- Prefer the dedicated "/commit" and "/commit-push" commands for user-approved git publication.
+- Before committing, inspect \`git status\` and \`git diff\`; inspect recent commits only when repo-specific style is unclear.
+- Stage only files related to your own work. Never include unrelated user or agent changes.
+- Use a concise imperative commit subject, preferably \`type: summary\` when a type is obvious: \`feat\`, \`fix\`, \`docs\`, \`test\`, \`refactor\`, or \`chore\`.
+- For Backlog-only documentation changes, prefer \`docs: update backlog context\` or \`docs: record <topic> decision\`.
+- Do not amend, force-push, reset, clean, rebase, or rewrite history unless the user explicitly requests it.`;
+
 export const icculusFeature: InitFeature = {
 	target: "icculus",
 	command: null,
@@ -66,6 +76,10 @@ permission:
   bash:
     "*": ask
     "backlog *": allow
+    "git commit": ask
+    "git commit*": ask
+    "git push": ask
+    "git push*": ask
 ---
 ${MANAGED_MARKER}
 
@@ -91,6 +105,8 @@ Core rules:
 ${BACKLOG_CONTEXT_GUIDANCE}
 
 ${BACKLOG_COMMAND_GUIDANCE}
+
+${GIT_REQUEST_GUIDANCE}
 
 Intent routing:
 

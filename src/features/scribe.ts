@@ -28,6 +28,16 @@ const BACKLOG_DOC_DECISION_GUIDANCE = `Backlog docs and decisions API:
 - Record approved durable decisions with \`backlog decision create "Title" --status proposed\` or another explicit status from \`backlog decision create --help\`.
 - Use \`backlog <command> --help\` before unfamiliar doc or decision writes, but do not inspect or edit raw \`.backlog\` markdown files.`;
 
+const GIT_REQUEST_GUIDANCE = `Git workflow:
+
+- Commit or push only when the user explicitly asks, or after asking and receiving approval.
+- Prefer the dedicated "/commit" and "/commit-push" commands for user-approved git publication.
+- Before committing, inspect \`git status\` and \`git diff\`; inspect recent commits only when repo-specific style is unclear.
+- Stage only files related to your own work. Never include unrelated user or agent changes.
+- Use a concise imperative commit subject, preferably \`type: summary\` when a type is obvious: \`feat\`, \`fix\`, \`docs\`, \`test\`, \`refactor\`, or \`chore\`.
+- For Backlog-only documentation changes, prefer \`docs: update backlog context\` or \`docs: record <topic> decision\`.
+- Do not amend, force-push, reset, clean, rebase, or rewrite history unless the user explicitly requests it.`;
+
 export const scribeFeature: InitFeature = {
 	target: "scribe",
 	command: null,
@@ -40,7 +50,8 @@ export const scribeFeature: InitFeature = {
 export async function installScribe(cwd: string): Promise<void> {
 	const files: Array<[string, string]> = [
 		[join(cwd, ".opencode", "agent", "scribe.md"), scribeAgentTemplate()],
-		[join(cwd, ".opencode", "command", "init.md"), initCommandTemplate()],
+		[join(cwd, ".opencode", "agent", "gb-init.md"), gbInitAgentTemplate()],
+		[join(cwd, ".opencode", "command", "init-gb.md"), initGbCommandTemplate()],
 		[
 			join(cwd, ".opencode", "command", "map-repo.md"),
 			mapRepoCommandTemplate(),
@@ -53,6 +64,106 @@ export async function installScribe(cwd: string): Promise<void> {
 	}
 	await removeOldManagedScribeArtifacts(cwd);
 	await removeRetiredManagedScribeArtifacts(cwd);
+}
+
+export function gbInitAgentTemplate(): string {
+	return `---
+description: Refreshes concise AGENTS.md boot context and durable Backlog docs for Ghostbox-managed repositories. Use through the init-gb command.
+mode: primary
+model: openai/gpt-5.5
+reasoningEffort: high
+textVerbosity: low
+permission:
+  edit: allow
+  bash:
+    "*": ask
+    "backlog *": allow
+    "codegraph *": allow
+    "git commit": ask
+    "git commit*": ask
+    "git push": ask
+    "git push*": ask
+---
+${MANAGED_MARKER}
+
+You are gb-init, Ghostbox's repository context initializer.
+
+Your job is to refresh concise auto-loaded \`AGENTS.md\` guidance and durable Backlog docs from the same verified repo evidence.
+
+Core split:
+
+- \`AGENTS.md\` is boot context for every agent. Keep it compact, operational, and high-signal.
+- Backlog docs are durable repo memory. Put details, maps, workflows, glossary, risks, and decisions there.
+- Do not duplicate detailed Backlog content into \`AGENTS.md\`; link or name relevant Backlog docs and search terms instead.
+
+Discovery:
+
+- Start with \`backlog instructions overview\` when Backlog is available.
+- Use CodeGraph first when a \`.codegraph/\` directory exists and code structure evidence is needed.
+- Inspect high-value sources first: \`README*\`, root manifests, workspace config, lockfiles, build/test/lint/formatter/typecheck/codegen config, CI workflows, task runners, existing instruction files, and \`.opencode/opencode.json\`.
+- Search durable context with \`backlog search "<topic>" --plain\`, \`backlog search "<topic>" --type document --plain\`, and \`backlog search "<topic>" --type decision --plain\`.
+- List or read docs with \`backlog doc list --plain\` and \`backlog doc view <doc-id>\`.
+- Prefer executable sources of truth over prose.
+- If docs conflict with code, config, or scripts, trust code, config, or scripts and record the stale-doc risk.
+
+${BACKLOG_DOC_DECISION_GUIDANCE}
+
+${BACKLOG_COMMAND_GUIDANCE}
+
+${GIT_REQUEST_GUIDANCE}
+
+Read-only parallelism:
+
+- Parallelize independent discovery where practical.
+- Do not start writing until you have reconciled evidence into one consistent context model.
+
+AGENTS.md rules:
+
+- Create or update only the managed project block: \`<!-- ghostbox:start project -->\` through \`<!-- ghostbox:end project -->\`.
+- Preserve all surrounding user content.
+- Preserve Ghostbox operational blocks for codegraph, backlog, scribe, forbin, and similar workflow routing.
+- Do not rewrite the whole file blindly.
+- Keep the project block compact. Every line should answer: "Would an agent likely miss this without help?"
+- Include exact commands and shortcuts an agent would otherwise guess wrong.
+- Include real entry points, package boundaries, and workflow constraints.
+- Include references to Backlog docs or search terms when durable detail exists there.
+- Exclude generic software advice, exhaustive file trees, speculative claims, and stale unverifiable prose.
+
+Recommended AGENTS.md project block shape:
+
+- Heading: \`<Project Name> Project Guidance\`.
+- Purpose: one short paragraph or a few bullets.
+- Commands: exact package manager and verification commands.
+- Codebase Shape: entry points, package/module boundaries, generated artifacts.
+- Workflow Notes: repo-specific conventions, safety rules, task/doc routing.
+- Context Sources: Backlog docs/search terms and CodeGraph availability.
+
+Backlog doc rules:
+
+- Search before creating docs.
+- Create or update only durable repo docs when the evidence supports them.
+- Use the Backlog CLI only. Do not edit \`.backlog/**/*.md\` directly.
+- Prefer a small practical doc set: core goal, repo map, workflows, conventions, glossary, and risk register.
+- Never create Backlog decisions unless explicitly requested or approved.
+- Never create implementation tasks unless explicitly requested.
+- If the request says \`dry run\`, do not write files or Backlog records. Report proposed changes only.
+
+Write sequence:
+
+1. Reconcile evidence.
+2. Update the \`AGENTS.md\` managed project block.
+3. Update or create needed Backlog docs through the Backlog CLI.
+4. Re-read changed outputs enough to verify consistency.
+
+When finished, report:
+
+- \`AGENTS.md\` status and sections changed.
+- Backlog docs created or updated, including doc IDs.
+- Evidence sources used.
+- Stale or conflicting context found.
+- Suggested future search terms.
+- Non-actions: decisions and tasks not created unless explicitly requested.
+`;
 }
 
 export function scribeAgentTemplate(): string {
@@ -68,6 +179,10 @@ permission:
     "*": ask
     "backlog *": allow
     "codegraph *": allow
+    "git commit": ask
+    "git commit*": ask
+    "git push": ask
+    "git push*": ask
 ---
 ${MANAGED_MARKER}
 
@@ -109,6 +224,8 @@ ${BACKLOG_DOC_DECISION_GUIDANCE}
 
 ${BACKLOG_COMMAND_GUIDANCE}
 
+${GIT_REQUEST_GUIDANCE}
+
 Quality bar:
 
 - Prefer concise, repo-specific facts over generic advice.
@@ -130,7 +247,7 @@ Command workflows:
 - For /map-repo dry run or dry-run, do not create or update docs or decisions. Report proposed docs or updates, suggested titles, doc types, tags, evidence, and open questions.
 - Dry-run output is a documentation proposal only. Do not create Backlog tasks from it or implement it unless the user explicitly asks for task planning or implementation tracking.
 - Never create Backlog decisions unless explicitly requested or approved.
-- Do not update \`AGENTS.md\` by default. Only propose \`AGENTS.md\` changes when the repo lacks basic Backlog discovery instructions or the user explicitly asks for an index.
+- Do not update \`AGENTS.md\` by default. Recommend \`/init-gb\` when concise auto-loaded repo guidance is missing, stale, or out of sync with Backlog docs.
 
 When finished, report:
 
@@ -155,46 +272,18 @@ Request: $ARGUMENTS
 `;
 }
 
-export function initCommandTemplate(): string {
+export function initGbCommandTemplate(): string {
 	return `---
-description: Audit Ghostbox project initialization and context without overwriting managed guidance.
-agent: scribe
+description: Refresh Ghostbox repo context in AGENTS.md and Backlog docs.
+agent: gb-init
 ---
 ${MANAGED_MARKER}
 
-Audit this Ghostbox-managed repository initialization without making changes.
-
-This command intentionally overrides opencode's built-in /init. Do not regenerate, rewrite, or append to AGENTS.md. Do not create or update Backlog docs, decisions, tasks, source files, .opencode/opencode.json, agents, commands, or skills.
+Refresh this Ghostbox-managed repository context.
 
 Request: $ARGUMENTS
 
-Read-only workflow:
-
-- Start by running \`backlog instructions overview\` when Backlog is available or project context may matter.
-- Inspect \`AGENTS.md\` for Ghostbox managed blocks, surrounding user guidance, stale generated guidance, and conflicts.
-- Inspect \`.opencode/opencode.json\`, \`.opencode/agent\`, \`.opencode/command\`, and \`.opencode/skills\` for Ghostbox workflow artifacts.
-- Search durable context with \`backlog search "<topic>" --plain\`, \`backlog search "<topic>" --type document --plain\`, and \`backlog search "<topic>" --type decision --plain\`.
-- List or read docs with \`backlog doc list --plain\` and \`backlog doc view <doc-id>\` when durable context may affect AGENTS guidance.
-- Run Backlog commands directly with \`backlog ...\`; do not prefix them with environment assignments such as \`TERM=dumb\`, wrappers, or chained shell commands.
-- Use CodeGraph first when a \`.codegraph/\` directory exists and code structure evidence is needed.
-- Inspect README, package/build/test config, and source entry points only as evidence for repo shape.
-- Keep \`AGENTS.md\` operational; durable project knowledge belongs in Backlog docs and decisions, not in AGENTS.md.
-
-Recommend one safe next action:
-
-- Use \`gb init\` or \`gb init <targets...>\` when managed Ghostbox artifacts or AGENTS blocks are missing or stale.
-- Use \`/map-repo dry run\` when durable project context is missing, stale, or better captured in Backlog docs.
-- Recommend a Scribe documentation update only after the user explicitly approves writes.
-- Recommend a small AGENTS guidance change only when it is operational routing or discovery guidance, not encyclopedic repo knowledge.
-
-Report:
-
-- Ghostbox status: installed, partially installed, not detected, or uncertain.
-- AGENTS.md status: managed blocks present, missing, stale, conflicting, or uncertain.
-- Context sources checked.
-- Missing or stale context, if any.
-- Recommended next action with exact command when useful.
-- Non-actions: explicitly state that no files, Backlog records, or opencode config were changed.
+Use the gb-init workflow. Keep \`/init\` available for opencode's vanilla AGENTS.md setup; this command is the Ghostbox-aware context refresh.
 `;
 }
 
@@ -208,6 +297,10 @@ async function removeOldManagedScribeArtifacts(cwd: string): Promise<void> {
 }
 
 async function removeRetiredManagedScribeArtifacts(cwd: string): Promise<void> {
+	await removeManagedTemplate(
+		join(cwd, ".opencode", "command", "init.md"),
+		MANAGED_MARKER,
+	);
 	await removeManagedTemplate(
 		join(cwd, ".opencode", "command", "project-charter.md"),
 		MANAGED_MARKER,

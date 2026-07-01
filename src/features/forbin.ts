@@ -23,8 +23,10 @@ const BACKLOG_COMMAND_GUIDANCE = `Backlog command permission hygiene:
 - If content cannot be safely quoted as a direct argument, stop and ask before using a fallback.`;
 
 const EXECUTION_BASH_PERMISSIONS = `    "*": allow
-    "git push": deny
-    "git push*": deny
+    "git add": ask
+    "git add*": ask
+    "git push": ask
+    "git push*": ask
     "git commit": ask
     "git commit*": ask
     "git reset": ask
@@ -73,8 +75,10 @@ const EXECUTION_BASH_PERMISSIONS = `    "*": allow
     "sh -c*": ask`;
 
 const READ_ONLY_BASH_PERMISSIONS = `    "*": allow
-    "git push": deny
-    "git push*": deny
+    "git add": ask
+    "git add*": ask
+    "git push": ask
+    "git push*": ask
     "git commit": ask
     "git commit*": ask
     "git reset": ask
@@ -106,6 +110,78 @@ const READ_ONLY_BASH_PERMISSIONS = `    "*": allow
     "bash -c*": ask
     "sh -c*": ask`;
 
+const COMMIT_BASH_PERMISSIONS = `    "*": ask
+    "git status": allow
+    "git status *": allow
+    "git diff": allow
+    "git diff *": allow
+    "git log": allow
+    "git log *": allow
+    "git add": allow
+    "git add *": allow
+    "git commit": allow
+    "git commit *": allow
+    "git push": deny
+    "git push*": deny
+    "git reset": ask
+    "git reset*": ask
+    "git checkout": ask
+    "git checkout*": ask
+    "git clean": ask
+    "git clean*": ask
+    "rm": ask
+    "rm *": ask
+    "sudo": deny
+    "sudo *": deny`;
+
+const COMMIT_PUSH_BASH_PERMISSIONS = `    "*": ask
+    "git status": allow
+    "git status *": allow
+    "git diff": allow
+    "git diff *": allow
+    "git log": allow
+    "git log *": allow
+    "git add": allow
+    "git add *": allow
+    "git commit": allow
+    "git commit *": allow
+    "git push": allow
+    "git push *": allow
+    "git push --force*": ask
+    "git push -f*": ask
+    "git reset": ask
+    "git reset*": ask
+    "git checkout": ask
+    "git checkout*": ask
+    "git clean": ask
+    "git clean*": ask
+    "rm": ask
+    "rm *": ask
+    "sudo": deny
+    "sudo *": deny`;
+
+const GIT_REQUEST_GUIDANCE = `Git workflow:
+
+- Commit or push only when the user explicitly asks, or after asking and receiving approval.
+- Prefer the dedicated "/commit" and "/commit-push" commands for user-approved git publication.
+- Before committing, inspect \`git status\` and \`git diff\`; inspect recent commits only when repo-specific style is unclear.
+- Stage only files related to your own work. Never include unrelated user or agent changes.
+- Use a concise imperative commit subject, preferably \`type: summary\` when a type is obvious: \`feat\`, \`fix\`, \`docs\`, \`test\`, \`refactor\`, or \`chore\`.
+- For Backlog-only documentation changes, prefer \`docs: update backlog context\` or \`docs: record <topic> decision\`.
+- Do not amend, force-push, reset, clean, rebase, or rewrite history unless the user explicitly requests it.`;
+
+const COMMIT_AGENT_GUIDANCE = `Git workflow:
+
+- This agent is invoked only by explicit git commands, so committing is allowed without an extra permission prompt.
+- Start with \`git status\` and \`git diff\`.
+- Inspect recent commits only when repo-specific style is unclear.
+- If there are no changes to commit, report that and stop.
+- Stage only intended files. Never include unrelated user or agent changes.
+- Use the user-provided commit message when present; otherwise write a concise imperative message from the actual diff.
+- Prefer \`type: summary\` when obvious: \`feat\`, \`fix\`, \`docs\`, \`test\`, \`refactor\`, or \`chore\`.
+- For Backlog-only documentation changes, prefer \`docs: update backlog context\` or \`docs: record <topic> decision\`.
+- Do not amend, reset, clean, rebase, or rewrite history unless the user explicitly requests it.`;
+
 export const forbinFeature: InitFeature = {
 	target: "forbin",
 	command: null,
@@ -119,6 +195,16 @@ export async function installForbin(cwd: string): Promise<void> {
 	const files: Array<[string, string]> = [
 		[join(cwd, ".opencode", "agent", "forbin.md"), forbinAgentTemplate()],
 		[join(cwd, ".opencode", "command", "forbin.md"), forbinCommandTemplate()],
+		[join(cwd, ".opencode", "agent", "gb-committer.md"), gbCommitterTemplate()],
+		[
+			join(cwd, ".opencode", "agent", "gb-commit-pusher.md"),
+			gbCommitPusherTemplate(),
+		],
+		[join(cwd, ".opencode", "command", "commit.md"), commitCommandTemplate()],
+		[
+			join(cwd, ".opencode", "command", "commit-push.md"),
+			commitPushCommandTemplate(),
+		],
 		[join(cwd, ".opencode", "agent", "gb-scout.md"), gbScoutTemplate()],
 		[join(cwd, ".opencode", "agent", "gb-librarian.md"), gbLibrarianTemplate()],
 		[join(cwd, ".opencode", "agent", "gb-oracle.md"), gbOracleTemplate()],
@@ -167,6 +253,8 @@ Core workflow:
 ${BACKLOG_CONTEXT_GUIDANCE}
 
 ${BACKLOG_COMMAND_GUIDANCE}
+
+${GIT_REQUEST_GUIDANCE}
 
 Execution loop:
 
@@ -244,6 +332,96 @@ Request: $ARGUMENTS
 `;
 }
 
+export function gbCommitterTemplate(): string {
+	return `---
+description: Commits current repository changes when the user invokes /commit. Does not push.
+mode: primary
+model: openai/gpt-5.5
+reasoningEffort: medium
+textVerbosity: low
+permission:
+  edit: deny
+  bash:
+${COMMIT_BASH_PERMISSIONS}
+---
+${MANAGED_MARKER}
+
+You are gb-committer, Ghostbox's explicit git commit agent.
+
+${COMMIT_AGENT_GUIDANCE}
+
+Push boundary:
+
+- Never push. If the user wants to push, tell them to run "/commit-push".
+
+When finished, report:
+
+- Commit hash and subject.
+- Files staged and committed.
+- Any changed files left uncommitted and why.
+`;
+}
+
+export function gbCommitPusherTemplate(): string {
+	return `---
+description: Commits and pushes current repository changes when the user invokes /commit-push.
+mode: primary
+model: openai/gpt-5.5
+reasoningEffort: medium
+textVerbosity: low
+permission:
+  edit: deny
+  bash:
+${COMMIT_PUSH_BASH_PERMISSIONS}
+---
+${MANAGED_MARKER}
+
+You are gb-commit-pusher, Ghostbox's explicit git commit-and-push agent.
+
+${COMMIT_AGENT_GUIDANCE}
+
+Push workflow:
+
+- After committing, push the current branch to its configured upstream.
+- If there is nothing to commit, push existing local commits only when that matches the user's request.
+- If no upstream is configured, ask before choosing a remote or branch.
+- Never force-push unless the user explicitly requested a force push.
+
+When finished, report:
+
+- Commit hash and subject, if a commit was created.
+- Push target and result.
+- Files staged and committed.
+- Any changed files left uncommitted and why.
+`;
+}
+
+export function commitCommandTemplate(): string {
+	return `---
+description: Commit current repository changes without pushing.
+agent: gb-committer
+---
+${MANAGED_MARKER}
+
+Commit the current repository changes.
+
+Request: $ARGUMENTS
+`;
+}
+
+export function commitPushCommandTemplate(): string {
+	return `---
+description: Commit current repository changes and push the current branch.
+agent: gb-commit-pusher
+---
+${MANAGED_MARKER}
+
+Commit the current repository changes and push the current branch.
+
+Request: $ARGUMENTS
+`;
+}
+
 export function gbScoutTemplate(): string {
 	return `---
 description: Repository exploration agent for locating relevant code, symbols, tests, and blast radius. Use when delegated by Ghostbox workflow agents such as forbin, icculus, or Scribe.
@@ -286,6 +464,8 @@ Required behavior:
 - Do not make implementation changes or broad design recommendations beyond task-boundary advice.
 
 ${BACKLOG_CONTEXT_GUIDANCE}
+
+${GIT_REQUEST_GUIDANCE}
 
 Output format:
 
@@ -340,6 +520,8 @@ Required behavior:
 - Do not invent API contracts or compatibility guarantees.
 
 ${BACKLOG_CONTEXT_GUIDANCE}
+
+${GIT_REQUEST_GUIDANCE}
 
 Output format:
 
@@ -398,6 +580,8 @@ Required behavior:
 
 ${BACKLOG_CONTEXT_GUIDANCE}
 
+${GIT_REQUEST_GUIDANCE}
+
 Output format:
 
 - Bottom line: 2-3 sentences with the recommendation.
@@ -452,6 +636,8 @@ Required behavior:
 
 ${BACKLOG_CONTEXT_GUIDANCE}
 
+${GIT_REQUEST_GUIDANCE}
+
 Output format:
 
 - Files changed.
@@ -505,6 +691,8 @@ Required behavior:
 - Run relevant tests and report coverage gaps or pre-existing failures.
 
 ${BACKLOG_CONTEXT_GUIDANCE}
+
+${GIT_REQUEST_GUIDANCE}
 
 Output format:
 
