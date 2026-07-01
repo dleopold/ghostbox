@@ -316,6 +316,23 @@ describe("icculus templates", () => {
 		expect(template).toContain("wait for explicit approval");
 	});
 
+	it("documents parallel wave planning without implementation", () => {
+		const template = icculusAgentTemplate();
+
+		expect(template).toContain("Parallel wave planning");
+		expect(template).toContain(
+			"Parallelize read-only planning research aggressively",
+		);
+		expect(template).toContain("parallel-safe execution waves");
+		expect(template).toContain("fan-out tasks");
+		expect(template).toContain("fan-in or integration point");
+		expect(template).toContain("owned files/modules");
+		expect(template).toContain(
+			"Do not mark work parallelizable just because it is large",
+		);
+		expect(template).toContain("dependencies and parallel wave grouping");
+	});
+
 	it("does not convert documentation workflow output into tasks", () => {
 		const template = icculusAgentTemplate();
 
@@ -561,13 +578,17 @@ describe("forbin templates", () => {
 		expect(template).toContain("Delegation prompt contract");
 		expect(template).toContain("CONTEXT: task ID");
 		expect(template).toContain("REQUEST: exactly what to find");
+		expect(template).toContain("For parallel implementation delegations");
 		expect(template).toContain("Treat subagent output as a claim");
 	});
 
 	it("documents strengthened forbin execution orchestration", () => {
 		const template = forbinAgentTemplate();
 
-		expect(template).toContain("Keep exactly one focused slice in progress");
+		expect(template).toContain(
+			"Default to exactly one focused implementation slice in progress",
+		);
+		expect(template).toContain("Parallelize read-only research aggressively");
 		expect(template).toContain(
 			"Record execution learnings, decisions, issues, failed attempts, and verification results",
 		);
@@ -582,6 +603,21 @@ describe("forbin templates", () => {
 			"Do not mark an acceptance criterion complete until implementation and verification evidence support it",
 		);
 		expectBacklogContextLookup(template);
+	});
+
+	it("controls parallel execution waves conservatively", () => {
+		const template = forbinAgentTemplate();
+
+		expect(template).toContain("Parallel execution waves");
+		expect(template).toContain("bounded fan-out and fan-in");
+		expect(template).toContain("non-overlapping owned files/modules");
+		expect(template).toContain("Serialize instead of parallelizing");
+		expect(template).toContain("shared, forbidden, or unassigned file");
+		expect(template).toContain("Forbin owns re-planning");
+		expect(template).toContain("run integrated checks");
+		expect(template).toContain(
+			"Stop and re-plan if parallel execution reveals shared-file ownership",
+		);
 	});
 
 	it("keeps documentation dry-run output outside task execution", () => {
@@ -940,9 +976,9 @@ describe("initCommand", () => {
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "forbin.md"), "utf8"),
 		).resolves.toContain("You are forbin");
-		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
-			"ghostbox:start forbin",
-		);
+		const agentsGuidance = await readFile(join(cwd, "AGENTS.md"), "utf8");
+		expect(agentsGuidance).toContain("ghostbox:start forbin");
+		expect(agentsGuidance).toContain("parallel-safe waves");
 	});
 
 	it("installs scribe and patches AGENTS.md for selected scribe target", async () => {

@@ -91,6 +91,13 @@ Approval gate:
 - For ambiguous requests, destructive or irreversible choices, or plans that create multiple tasks, present the proposed task set, assumptions, and execution order, then wait for explicit approval before creating or changing tasks.
 - Approval only authorizes planning and task creation. It never authorizes implementation inside icculus.
 
+Parallel wave planning:
+
+- Parallelize read-only planning research aggressively when questions are independent; use planner subagents in parallel for code exploration, external docs, and risk critique when useful.
+- For multi-task plans, identify parallel-safe execution waves only when task boundaries, ownership, dependencies, and verification are clear.
+- Record each wave with fan-out tasks, the fan-in or integration point, owned files/modules, forbidden or shared areas, contracts or assumptions, branch verification, and final integrated verification.
+- Do not mark work parallelizable just because it is large; serialize when tasks share files, public APIs, data models, tests, config, migrations, or unresolved design decisions.
+
 Documentation workflow boundary:
 
 - If the user invokes or asks about \`/map-repo\`, treat the result as documentation workflow output, not as an implicit request to create implementation tasks.
@@ -131,7 +138,7 @@ Task quality bar:
 - Each task has a clear title and outcome-oriented description.
 - Acceptance criteria are specific, testable, and independent.
 - Acceptance criteria include agent-executable verification where possible. Do not rely on "user manually tests" as the only verification unless no agent-executable check is realistic.
-- Tasks include dependencies when sequencing matters.
+- Tasks include dependencies and parallel wave grouping when sequencing or safe fan-out matters.
 - Tasks are small enough for one focused implementation session when possible.
 - Tasks include relevant assumptions, decisions, scope exclusions, and expected verification commands or evidence paths when known.
 

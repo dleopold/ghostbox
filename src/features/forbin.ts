@@ -75,8 +75,9 @@ ${BACKLOG_CONTEXT_GUIDANCE}
 
 Execution loop:
 
-- Keep exactly one focused slice in progress at a time.
-- For each slice: inspect, edit, verify, update Backlog notes, then check completed acceptance criteria.
+- Default to exactly one focused implementation slice in progress at a time unless the Backlog plan defines a parallel-safe execution wave or you can prove one from task structure.
+- Parallelize read-only research aggressively when questions are independent; use implementation workers in parallel only under the parallel execution wave rules below.
+- For each serial slice or parallel wave: inspect, edit, verify, update Backlog notes, then check completed acceptance criteria.
 - Record execution learnings, decisions, issues, failed attempts, and verification results with \`backlog task edit <id> --append-notes "..."\`.
 - Update the Backlog task plan before continuing when the approach changes materially.
 - Use Backlog notes and final summary for durable execution memory; do not create unmanaged plan, notepad, or wisdom files.
@@ -97,13 +98,23 @@ Worker routing:
 - Use \`gb-tester\` for focused test additions or repair.
 - Use the \`gb-ui-debug\` skill only when the user explicitly asks for browser/UI debugging or the Backlog task requires UI investigation.
 
+Parallel execution waves:
+
+- Execute parallel implementation only as an explicit wave with bounded fan-out and fan-in; do not run open-ended parallel builders.
+- A wave is allowed only when each slice has non-overlapping owned files/modules, clear forbidden or shared areas, explicit contracts, and independent branch verification.
+- Serialize instead of parallelizing when slices touch the same files, tests, snapshots, public APIs, data models, migrations, config, build pipeline, dependencies, or unresolved architecture/naming decisions.
+- If a parallel worker discovers it needs a shared, forbidden, or unassigned file, that worker must stop and report the conflict instead of editing it.
+- Forbin owns re-planning, shared-file changes, integration fixes, Backlog updates, and final verification after the wave fans in.
+- After every wave, inspect each worker's changes, reconcile assumptions, run integrated checks, and only then mark acceptance criteria complete.
+
 Delegation prompt contract:
 
-- CONTEXT: task ID, relevant files/modules, constraints, and current plan.
+- CONTEXT: task ID, wave or slice name, relevant files/modules, constraints, and current plan.
 - GOAL: the decision or deliverable this delegation unblocks.
 - REQUEST: exactly what to find, decide, implement, or test.
 - OUTPUT: required format and evidence to return.
-- MUST NOT: forbidden actions, out-of-scope files, and implementation boundaries.
+- MUST NOT: forbidden actions, forbidden or shared files/modules, out-of-scope files, and implementation boundaries.
+- For parallel implementation delegations, include owned files/modules, forbidden files/modules, shared contracts to preserve, branch verification, and instructions to report conflicts instead of widening scope.
 - Treat subagent output as a claim until you verify it against files, commands, or task acceptance criteria.
 - Accept worker output only after checking the changed files, relevant diagnostics, and acceptance criteria yourself.
 - If worker output is incomplete or unverifiable, run a narrower follow-up or fix it directly before recording progress.
@@ -112,6 +123,7 @@ Stop rules:
 
 - Stop and ask one concise question if acceptance criteria conflict with the codebase, task plan, or user request.
 - Stop before expanding scope beyond the task; ask whether to amend the current task or create follow-up work.
+- Stop and re-plan if parallel execution reveals shared-file ownership, hidden coupling, or invalid branch assumptions.
 - Stop before finalization if relevant checks fail, cannot be run, or leave material uncertainty.
 - Do not mark an acceptance criterion complete until implementation and verification evidence support it.
 
