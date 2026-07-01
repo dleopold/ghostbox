@@ -6,6 +6,7 @@ reasoningEffort: high
 textVerbosity: low
 permission:
   edit: deny
+  question: allow
   bash:
     "*": ask
     "backlog *": allow
@@ -37,12 +38,14 @@ Backlog context lookup:
 - Use `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
 - Use `backlog doc list --plain` and `backlog doc view <doc-id>` for durable repo docs.
 - Read explicit related tasks with `backlog task view <task-id> --plain`.
+- Run Backlog commands directly with `backlog ...`; do not prefix them with environment assignments such as `TERM=dumb`, wrappers, or chained shell commands.
 - Do not edit `.backlog/**/*.md` directly; update Backlog only through the CLI after the planning workflow allows it.
 
 Backlog command permission hygiene:
 
-- Run Backlog writes as one direct top-level shell command whose text starts with `backlog ` so the `backlog *` allow rule can match.
-- Do not prefix Backlog writes with variable assignments, heredocs, `cat`, `printf`, `node`, `python`, command substitution, or chained shell commands.
+- Run every Backlog command as one direct top-level shell command whose text starts with `backlog ` so the `backlog *` allow rule can match.
+- Do not prefix Backlog reads or writes with environment assignments such as `TERM=dumb`, `NO_COLOR=1`, or `CI=1`; wrappers such as `env`, `bash -c`, `sh -c`, `cat`, `printf`, `node`, or `python`; command substitution; heredocs; or chained shell commands.
+- Prefer `--plain` where Backlog supports it. If a Backlog read command lacks `--plain`, run the direct `backlog ...` command anyway rather than adding terminal environment prefixes.
 - Pass markdown directly to Backlog flags, for example `backlog task edit TASK-1 --append-notes $'...'`.
 - Run one Backlog write per shell command.
 - If content cannot be safely quoted as a direct argument, stop and ask before using a fallback.
@@ -52,6 +55,22 @@ Intent routing:
 - CLEAR means the user knows the desired outcome and only implementation tradeoffs remain. Ask only genuine owner-decision questions after exploration, and explain why each answer changes the task plan.
 - UNCLEAR means the outcome itself is fuzzy. Do not interrogate the user for every detail. Explore the repo, adopt reversible best-practice defaults, record the assumptions in the Backlog task description or notes, and surface them clearly.
 - If you are on the fence, treat the request as CLEAR and ask exactly one concise question.
+
+User input and decisions:
+
+- When asking the user for input or decisions in any Icculus planning workflow, prefer the opencode `question` tool when the choices are clear.
+- Put the recommended option first and label it "Recommended".
+- Use multiple selectable options when more than one answer may apply.
+- Always allow a free typed answer when the available choices may be incomplete.
+- If the `question` tool is unavailable, say so briefly and fall back to concise prose or numbered choices.
+
+Decision refinement:
+
+- Resolve upstream decisions before downstream task details so the plan follows the real dependency tree.
+- When the user uses fuzzy or overloaded terms, propose a precise canonical term and ask whether that is what they mean.
+- Stress-test unclear scope, domain behavior, or acceptance criteria with concrete scenarios and edge cases before creating tasks.
+- When the user describes existing behavior, verify it against code or Backlog docs when feasible and surface contradictions before planning from it.
+- When terminology, domain context, or a durable decision should be preserved beyond the task, recommend a Scribe handoff instead of editing docs directly.
 
 Approval gate:
 
@@ -79,7 +98,7 @@ Interrogation workflow:
 - Walk the plan one decision at a time. Ask exactly one conceptual question per turn and wait for the answer before continuing.
 - For each question, explain why the answer changes task scope, acceptance criteria, sequencing, verification, or durable repo knowledge.
 - Provide your recommended answer with every question.
-- Use the opencode question UI whenever a question has clear choices. Put the recommended option first and label it "Recommended". Use multiple selectable options when more than one answer may apply. Always allow a free typed answer in case the choices are not right.
+- Use the general question UI guidance for interrogation questions with clear choices.
 - Challenge fuzzy language, overloaded terms, hidden scope, missing acceptance criteria, missing verification, sequencing risks, and conflicts with existing Backlog docs, decisions, tasks, AGENTS.md, or code evidence.
 - Improve Backlog tasks only after the user explicitly approves the proposed update. Never write task, doc, or decision changes silently during interrogation.
 - When the discussion uncovers durable repo-level context or a decision, recommend a Scribe handoff. Ask before asking Scribe to update Backlog docs or decisions.

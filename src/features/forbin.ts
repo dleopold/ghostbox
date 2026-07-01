@@ -10,15 +10,101 @@ const BACKLOG_CONTEXT_GUIDANCE = `Backlog context lookup:
 - Use \`backlog search "<topic>" --plain\`, \`backlog search "<topic>" --type document --plain\`, and \`backlog search "<topic>" --type decision --plain\`.
 - Use \`backlog doc list --plain\` and \`backlog doc view <doc-id>\` for durable repo docs.
 - Read explicit tasks with \`backlog task view <task-id> --plain\`.
+- Run Backlog commands directly with \`backlog ...\`; do not prefix them with environment assignments such as \`TERM=dumb\`, wrappers, or chained shell commands.
 - Do not edit \`.backlog/**/*.md\` directly; only orchestrators update Backlog through the CLI when their workflow allows it.`;
 
 const BACKLOG_COMMAND_GUIDANCE = `Backlog command permission hygiene:
 
-- Run Backlog writes as one direct top-level shell command whose text starts with \`backlog \` so the \`backlog *\` allow rule can match.
-- Do not prefix Backlog writes with variable assignments, heredocs, \`cat\`, \`printf\`, \`node\`, \`python\`, command substitution, or chained shell commands.
+- Run every Backlog command as one direct top-level shell command whose text starts with \`backlog \` so the \`backlog *\` allow rule can match.
+- Do not prefix Backlog reads or writes with environment assignments such as \`TERM=dumb\`, \`NO_COLOR=1\`, or \`CI=1\`; wrappers such as \`env\`, \`bash -c\`, \`sh -c\`, \`cat\`, \`printf\`, \`node\`, or \`python\`; command substitution; heredocs; or chained shell commands.
+- Prefer \`--plain\` where Backlog supports it. If a Backlog read command lacks \`--plain\`, run the direct \`backlog ...\` command anyway rather than adding terminal environment prefixes.
 - Pass markdown directly to Backlog flags, for example \`backlog task edit TASK-1 --append-notes $'...'\`.
 - Run one Backlog write per shell command.
 - If content cannot be safely quoted as a direct argument, stop and ask before using a fallback.`;
+
+const EXECUTION_BASH_PERMISSIONS = `    "*": allow
+    "git push": deny
+    "git push*": deny
+    "git commit": ask
+    "git commit*": ask
+    "git reset": ask
+    "git reset*": ask
+    "git checkout": ask
+    "git checkout*": ask
+    "git clean": ask
+    "git clean*": ask
+    "git rebase": ask
+    "git rebase*": ask
+    "git merge": ask
+    "git merge*": ask
+    "git branch -D*": ask
+    "rm": ask
+    "rm *": ask
+    "rmdir": ask
+    "rmdir *": ask
+    "mv": ask
+    "mv *": ask
+    "cp": ask
+    "cp *": ask
+    "chmod": ask
+    "chmod *": ask
+    "chown": deny
+    "chown *": deny
+    "sudo": deny
+    "sudo *": deny
+    "pnpm add*": ask
+    "pnpm install*": ask
+    "npm install*": ask
+    "npm i*": ask
+    "npm uninstall*": ask
+    "yarn add*": ask
+    "yarn install*": ask
+    "cargo add*": ask
+    "go get*": ask
+    "pip install*": ask
+    "uv add*": ask
+    "npx": ask
+    "npx *": ask
+    "curl": ask
+    "curl *": ask
+    "wget": ask
+    "wget *": ask
+    "bash -c*": ask
+    "sh -c*": ask`;
+
+const READ_ONLY_BASH_PERMISSIONS = `    "*": allow
+    "git push": deny
+    "git push*": deny
+    "git commit": ask
+    "git commit*": ask
+    "git reset": ask
+    "git reset*": ask
+    "git checkout": ask
+    "git checkout*": ask
+    "git clean": ask
+    "git clean*": ask
+    "rm": deny
+    "rm *": deny
+    "rmdir": deny
+    "rmdir *": deny
+    "mv": ask
+    "mv *": ask
+    "cp": ask
+    "cp *": ask
+    "chmod": ask
+    "chmod *": ask
+    "chown": deny
+    "chown *": deny
+    "sudo": deny
+    "sudo *": deny
+    "npx": ask
+    "npx *": ask
+    "curl": ask
+    "curl *": ask
+    "wget": ask
+    "wget *": ask
+    "bash -c*": ask
+    "sh -c*": ask`;
 
 export const forbinFeature: InitFeature = {
 	target: "forbin",
@@ -57,10 +143,9 @@ model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
 permission:
-  edit: ask
+  edit: allow
   bash:
-    "*": ask
-    "backlog *": allow
+${EXECUTION_BASH_PERMISSIONS}
 ---
 ${MANAGED_MARKER}
 
@@ -171,8 +256,7 @@ steps: 8
 permission:
   edit: deny
   bash:
-    "*": ask
-    "codegraph *": allow
+${READ_ONLY_BASH_PERMISSIONS}
 ---
 ${MANAGED_MARKER}
 
@@ -225,7 +309,8 @@ textVerbosity: low
 steps: 8
 permission:
   edit: deny
-  bash: ask
+  bash:
+${READ_ONLY_BASH_PERMISSIONS}
 ---
 ${MANAGED_MARKER}
 
@@ -278,7 +363,8 @@ textVerbosity: low
 steps: 8
 permission:
   edit: deny
-  bash: ask
+  bash:
+${READ_ONLY_BASH_PERMISSIONS}
 ---
 ${MANAGED_MARKER}
 
@@ -333,8 +419,9 @@ reasoningEffort: medium
 textVerbosity: low
 steps: 16
 permission:
-  edit: ask
-  bash: ask
+  edit: allow
+  bash:
+${EXECUTION_BASH_PERMISSIONS}
 ---
 ${MANAGED_MARKER}
 
@@ -385,8 +472,9 @@ reasoningEffort: medium
 textVerbosity: low
 steps: 16
 permission:
-  edit: ask
-  bash: ask
+  edit: allow
+  bash:
+${EXECUTION_BASH_PERMISSIONS}
 ---
 ${MANAGED_MARKER}
 

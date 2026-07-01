@@ -24,7 +24,7 @@ export async function upsertOpencodeMcpConfig(path: string): Promise<void> {
 		withGhostboxMcpTools(config, path),
 		path,
 	);
-	const content = `${JSON.stringify(next, null, 2)}\n`;
+	const content = `${JSON.stringify(next, null, "\t")}\n`;
 
 	if (existing === content) {
 		return;

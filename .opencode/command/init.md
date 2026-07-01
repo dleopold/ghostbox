@@ -17,6 +17,7 @@ Read-only workflow:
 - Inspect `.opencode/opencode.json`, `.opencode/agent`, `.opencode/command`, and `.opencode/skills` for Ghostbox workflow artifacts.
 - Search durable context with `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
 - List or read docs with `backlog doc list --plain` and `backlog doc view <doc-id>` when durable context may affect AGENTS guidance.
+- Run Backlog commands directly with `backlog ...`; do not prefix them with environment assignments such as `TERM=dumb`, wrappers, or chained shell commands.
 - Use CodeGraph first when a `.codegraph/` directory exists and code structure evidence is needed.
 - Inspect README, package/build/test config, and source entry points only as evidence for repo shape.
 - Keep `AGENTS.md` operational; durable project knowledge belongs in Backlog docs and decisions, not in AGENTS.md.

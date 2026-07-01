@@ -8,11 +8,25 @@ const OLD_MANAGED_MARKER = "<!-- ghostbox:managed steward -->";
 
 const BACKLOG_COMMAND_GUIDANCE = `Backlog command permission hygiene:
 
-- Run Backlog writes as one direct top-level shell command whose text starts with \`backlog \` so the \`backlog *\` allow rule can match.
-- Do not prefix Backlog writes with variable assignments, heredocs, \`cat\`, \`printf\`, \`node\`, \`python\`, command substitution, or chained shell commands.
+- Run every Backlog command as one direct top-level shell command whose text starts with \`backlog \` so the \`backlog *\` allow rule can match.
+- Do not prefix Backlog reads or writes with environment assignments such as \`TERM=dumb\`, \`NO_COLOR=1\`, or \`CI=1\`; wrappers such as \`env\`, \`bash -c\`, \`sh -c\`, \`cat\`, \`printf\`, \`node\`, or \`python\`; command substitution; heredocs; or chained shell commands.
+- Prefer \`--plain\` where Backlog supports it. If a Backlog read command lacks \`--plain\`, run the direct \`backlog ...\` command anyway rather than adding terminal environment prefixes.
 - Pass markdown directly to Backlog flags, for example \`backlog doc update doc-1 --content $'...'\`.
 - Run one Backlog write per shell command.
 - If content cannot be safely quoted as a direct argument, stop and ask before using a fallback.`;
+
+const BACKLOG_DOC_DECISION_GUIDANCE = `Backlog docs and decisions API:
+
+- Use these known command forms directly; do not spend extra tool calls rediscovering them unless a command fails or an unfamiliar option is needed.
+- List docs with \`backlog doc list --plain\`.
+- Search durable docs with \`backlog search "<topic>" --type document --plain\` and decisions with \`backlog search "<topic>" --type decision --plain\`.
+- View docs with \`backlog doc view <doc-id>\`; note that \`backlog doc view\` currently has no \`--plain\` option.
+- Run Backlog commands directly with \`backlog ...\`; do not prefix them with environment assignments such as \`TERM=dumb\`, wrappers, or chained shell commands.
+- Create docs with \`backlog doc create "Title" --type guide\`; use \`--path <docs-relative-path>\` when a stable location is clear.
+- Replace doc body content with \`backlog doc update <doc-id> --content $'...'\`.
+- Set doc tags with \`backlog doc update <doc-id> --tags tag1,tag2\`.
+- Record approved durable decisions with \`backlog decision create "Title" --status proposed\` or another explicit status from \`backlog decision create --help\`.
+- Use \`backlog <command> --help\` before unfamiliar doc or decision writes, but do not inspect or edit raw \`.backlog\` markdown files.`;
 
 export const scribeFeature: InitFeature = {
 	target: "scribe",
@@ -91,6 +105,8 @@ Backlog doc workflow:
 - Use \`backlog decision create\` for meaningful architecture, product, or workflow decisions.
 - Preserve useful existing content unless it is demonstrably stale.
 
+${BACKLOG_DOC_DECISION_GUIDANCE}
+
 ${BACKLOG_COMMAND_GUIDANCE}
 
 Quality bar:
@@ -159,6 +175,7 @@ Read-only workflow:
 - Inspect \`.opencode/opencode.json\`, \`.opencode/agent\`, \`.opencode/command\`, and \`.opencode/skills\` for Ghostbox workflow artifacts.
 - Search durable context with \`backlog search "<topic>" --plain\`, \`backlog search "<topic>" --type document --plain\`, and \`backlog search "<topic>" --type decision --plain\`.
 - List or read docs with \`backlog doc list --plain\` and \`backlog doc view <doc-id>\` when durable context may affect AGENTS guidance.
+- Run Backlog commands directly with \`backlog ...\`; do not prefix them with environment assignments such as \`TERM=dumb\`, wrappers, or chained shell commands.
 - Use CodeGraph first when a \`.codegraph/\` directory exists and code structure evidence is needed.
 - Inspect README, package/build/test config, and source entry points only as evidence for repo shape.
 - Keep \`AGENTS.md\` operational; durable project knowledge belongs in Backlog docs and decisions, not in AGENTS.md.

@@ -8,7 +8,40 @@ textVerbosity: low
 steps: 8
 permission:
   edit: deny
-  bash: ask
+  bash:
+    "*": allow
+    "git push": deny
+    "git push*": deny
+    "git commit": ask
+    "git commit*": ask
+    "git reset": ask
+    "git reset*": ask
+    "git checkout": ask
+    "git checkout*": ask
+    "git clean": ask
+    "git clean*": ask
+    "rm": deny
+    "rm *": deny
+    "rmdir": deny
+    "rmdir *": deny
+    "mv": ask
+    "mv *": ask
+    "cp": ask
+    "cp *": ask
+    "chmod": ask
+    "chmod *": ask
+    "chown": deny
+    "chown *": deny
+    "sudo": deny
+    "sudo *": deny
+    "npx": ask
+    "npx *": ask
+    "curl": ask
+    "curl *": ask
+    "wget": ask
+    "wget *": ask
+    "bash -c*": ask
+    "sh -c*": ask
 ---
 <!-- ghostbox:managed forbin -->
 
@@ -46,6 +79,7 @@ Backlog context lookup:
 - Use `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
 - Use `backlog doc list --plain` and `backlog doc view <doc-id>` for durable repo docs.
 - Read explicit tasks with `backlog task view <task-id> --plain`.
+- Run Backlog commands directly with `backlog ...`; do not prefix them with environment assignments such as `TERM=dumb`, wrappers, or chained shell commands.
 - Do not edit `.backlog/**/*.md` directly; only orchestrators update Backlog through the CLI when their workflow allows it.
 
 Output format:

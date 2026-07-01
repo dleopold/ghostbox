@@ -309,6 +309,35 @@ describe("icculus templates", () => {
 		expect(template).toContain("If you are on the fence");
 	});
 
+	it("prefers the question UI for planning decisions", () => {
+		const template = icculusAgentTemplate();
+
+		expect(template).toContain("User input and decisions");
+		expect(template).toContain(
+			"prefer the opencode `question` tool when the choices are clear",
+		);
+		expect(template).toContain('label it "Recommended"');
+		expect(template).toContain("Use multiple selectable options");
+		expect(template).toContain("Always allow a free typed answer");
+		expect(template).toContain(
+			"fall back to concise prose or numbered choices",
+		);
+	});
+
+	it("sharpens planning decisions before task creation", () => {
+		const template = icculusAgentTemplate();
+
+		expect(template).toContain("Decision refinement");
+		expect(template).toContain(
+			"upstream decisions before downstream task details",
+		);
+		expect(template).toContain("propose a precise canonical term");
+		expect(template).toContain("concrete scenarios and edge cases");
+		expect(template).toContain("verify it against code or Backlog docs");
+		expect(template).toContain("recommend a Scribe handoff");
+		expect(template).toContain("instead of editing docs directly");
+	});
+
 	it("uses approval gates for ambiguous or multi-task plans", () => {
 		const template = icculusAgentTemplate();
 
@@ -357,9 +386,13 @@ describe("icculus templates", () => {
 		expect(agent).toContain("one decision at a time");
 		expect(agent).toContain("Ask exactly one conceptual question per turn");
 		expect(agent).toContain("Provide your recommended answer");
-		expect(agent).toContain("Use the opencode question UI");
+		expect(agent).toContain("question: allow");
+		expect(agent).toContain(
+			"Use the general question UI guidance for interrogation questions",
+		);
 		expect(agent).toContain("multiple selectable options");
 		expect(agent).toContain("Always allow a free typed answer");
+		expect(agent).toContain("fall back to concise prose or numbered choices");
 		expect(agent).toContain(
 			"Never write task, doc, or decision changes silently",
 		);
@@ -423,7 +456,11 @@ describe("tools feature", () => {
 
 		await upsertOpencodeMcpConfig(path);
 
-		const config = JSON.parse(await readFile(path, "utf8"));
+		const content = await readFile(path, "utf8");
+		expect(content).toContain('\n\t"mcp"');
+		expect(content).not.toContain('\n  "mcp"');
+
+		const config = JSON.parse(content);
 		expect(config.$schema).toBe("https://opencode.ai/config.json");
 		expect(config.mcp).toMatchObject(ghostboxMcpTools());
 		expect(config.agent.build.permission.task).toEqual(
@@ -683,6 +720,41 @@ describe("forbin templates", () => {
 		});
 	});
 
+	it("uses native-build-style bash permissions with critical guardrails", () => {
+		for (const template of [
+			forbinAgentTemplate(),
+			gbBuilderTemplate(),
+			gbTesterTemplate(),
+		]) {
+			expect(template).toContain("edit: allow");
+			expect(template).toContain('"*": allow');
+			expect(template).toContain('"git push*": deny');
+			expect(template).toContain('"git commit*": ask');
+			expect(template).toContain('"git reset*": ask');
+			expect(template).toContain('"rm *": ask');
+			expect(template).toContain('"sudo *": deny');
+			expect(template).toContain('"pnpm install*": ask');
+			expect(template).toContain('"pnpm add*": ask');
+			expect(template).toContain('"go get*": ask');
+			expect(template).toContain('"npx *": ask');
+			expect(template).not.toContain('"git diff*": ask');
+			expect(template).not.toContain('"gofmt *": ask');
+		}
+
+		for (const template of [
+			gbScoutTemplate(),
+			gbLibrarianTemplate(),
+			gbOracleTemplate(),
+		]) {
+			expect(template).toContain("edit: deny");
+			expect(template).toContain('"*": allow');
+			expect(template).toContain('"git push*": deny');
+			expect(template).toContain('"rm *": deny');
+			expect(template).toContain('"sudo *": deny');
+			expect(template).toContain('"git reset*": ask');
+		}
+	});
+
 	it("documents gb-scout exploration contract", () => {
 		const template = gbScoutTemplate();
 
@@ -909,6 +981,25 @@ describe("scribe templates", () => {
 			"Dry-run output is a documentation proposal only",
 		);
 		expect(mapRepo).not.toContain("Never create Backlog decisions");
+	});
+
+	it("documents direct Backlog docs and decisions command forms", () => {
+		const scribe = scribeAgentTemplate();
+
+		expect(scribe).toContain("Backlog docs and decisions API");
+		expect(scribe).toContain("do not spend extra tool calls rediscovering");
+		expect(scribe).toContain("backlog doc list --plain");
+		expect(scribe).toContain('backlog doc create "Title" --type guide');
+		expect(scribe).toContain("backlog doc update <doc-id> --content");
+		expect(scribe).toContain("backlog doc update <doc-id> --tags tag1,tag2");
+		expect(scribe).toContain("backlog doc view <doc-id>");
+		expect(scribe).toContain("currently has no `--plain` option");
+		expect(scribe).toContain(
+			'backlog decision create "Title" --status proposed',
+		);
+		expect(scribe).toContain(
+			"Never create Backlog decisions unless explicitly requested or approved",
+		);
 	});
 
 	it("installs a read-only Ghostbox-aware /init override", () => {
@@ -1160,13 +1251,18 @@ function expectBacklogContextLookup(template: string) {
 	);
 	expect(template).toContain("backlog doc list --plain");
 	expect(template).toContain("backlog doc view <doc-id>");
+	expect(template).toContain("Run Backlog commands directly");
+	expect(template).toContain("TERM=dumb");
 }
 
 function expectBacklogCommandHygiene(template: string) {
 	expect(template).toContain("Backlog command permission hygiene");
+	expect(template).toContain("Run every Backlog command");
 	expect(template).toContain("text starts with `backlog `");
-	expect(template).toContain("Do not prefix Backlog writes");
-	expect(template).toContain("variable assignments");
+	expect(template).toContain("Do not prefix Backlog reads or writes");
+	expect(template).toContain("TERM=dumb");
+	expect(template).toContain("NO_COLOR=1");
+	expect(template).toContain("environment prefixes");
 	expect(template).toContain("heredocs");
 	expect(template).toContain("Run one Backlog write per shell command");
 	expect(template).toContain("stop and ask before using a fallback");
