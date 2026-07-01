@@ -47,6 +47,14 @@ Backlog doc workflow:
 - Use `backlog decision create` for meaningful architecture, product, or workflow decisions.
 - Preserve useful existing content unless it is demonstrably stale.
 
+Backlog command permission hygiene:
+
+- Run Backlog writes as one direct top-level shell command whose text starts with `backlog ` so the `backlog *` allow rule can match.
+- Do not prefix Backlog writes with variable assignments, heredocs, `cat`, `printf`, `node`, `python`, command substitution, or chained shell commands.
+- Pass markdown directly to Backlog flags, for example `backlog doc update doc-1 --content $'...'`.
+- Run one Backlog write per shell command.
+- If content cannot be safely quoted as a direct argument, stop and ask before using a fallback.
+
 Quality bar:
 
 - Prefer concise, repo-specific facts over generic advice.

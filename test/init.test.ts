@@ -295,6 +295,7 @@ describe("icculus templates", () => {
 		expect(template).toContain("use CodeGraph first for code exploration");
 		expect(template).toContain("Keep planning Backlog-native");
 		expectBacklogContextLookup(template);
+		expectBacklogCommandHygiene(template);
 	});
 
 	it("routes clear and unclear planning intent", () => {
@@ -604,6 +605,7 @@ describe("forbin templates", () => {
 			"Do not mark an acceptance criterion complete until implementation and verification evidence support it",
 		);
 		expectBacklogContextLookup(template);
+		expectBacklogCommandHygiene(template);
 	});
 
 	it("controls parallel execution waves conservatively", () => {
@@ -872,6 +874,7 @@ describe("scribe templates", () => {
 		expect(agent).toContain("Backlog docs and durable decisions");
 		expect(agent).toContain("Doc IDs and suggested search terms");
 		expect(agent).toContain("backlog doc list --plain");
+		expectBacklogCommandHygiene(agent);
 		expect(mapRepo).toContain("agent: scribe");
 		expect(mapRepo).toContain("Request: $ARGUMENTS");
 		expect(mapRepo).not.toContain("architecture, entry points");
@@ -1157,4 +1160,14 @@ function expectBacklogContextLookup(template: string) {
 	);
 	expect(template).toContain("backlog doc list --plain");
 	expect(template).toContain("backlog doc view <doc-id>");
+}
+
+function expectBacklogCommandHygiene(template: string) {
+	expect(template).toContain("Backlog command permission hygiene");
+	expect(template).toContain("text starts with `backlog `");
+	expect(template).toContain("Do not prefix Backlog writes");
+	expect(template).toContain("variable assignments");
+	expect(template).toContain("heredocs");
+	expect(template).toContain("Run one Backlog write per shell command");
+	expect(template).toContain("stop and ask before using a fallback");
 }

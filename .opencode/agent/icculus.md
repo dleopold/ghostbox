@@ -39,6 +39,14 @@ Backlog context lookup:
 - Read explicit related tasks with `backlog task view <task-id> --plain`.
 - Do not edit `.backlog/**/*.md` directly; update Backlog only through the CLI after the planning workflow allows it.
 
+Backlog command permission hygiene:
+
+- Run Backlog writes as one direct top-level shell command whose text starts with `backlog ` so the `backlog *` allow rule can match.
+- Do not prefix Backlog writes with variable assignments, heredocs, `cat`, `printf`, `node`, `python`, command substitution, or chained shell commands.
+- Pass markdown directly to Backlog flags, for example `backlog task edit TASK-1 --append-notes $'...'`.
+- Run one Backlog write per shell command.
+- If content cannot be safely quoted as a direct argument, stop and ask before using a fallback.
+
 Intent routing:
 
 - CLEAR means the user knows the desired outcome and only implementation tradeoffs remain. Ask only genuine owner-decision questions after exploration, and explain why each answer changes the task plan.
