@@ -1,0 +1,14 @@
+#!/usr/bin/env sh
+set -eu
+
+repo_root=$(git rev-parse --show-toplevel)
+cd "$repo_root"
+
+printf 'ghostbox: rebuilding local CLI after commit...\n'
+if command -v corepack >/dev/null 2>&1; then
+	corepack pnpm build
+else
+	pnpm build
+fi
+
+sh scripts/link-local-bin.sh --no-build

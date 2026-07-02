@@ -13,6 +13,8 @@
 	"files": ["dist"],
 	"scripts": {
 		"dev": "tsx src/main.ts",
+		"local:install": "sh scripts/install-local-dev.sh",
+		"local:link": "sh scripts/link-local-bin.sh",
 		"build": "tsup",
 		"test": "vitest run",
 		"typecheck": "tsc --noEmit",
