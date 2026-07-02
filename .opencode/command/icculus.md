@@ -1,9 +1,9 @@
 ---
-description: Ask icculus to decompose substantial work into Backlog.md tasks.
+description: Ask icculus to help plan substantial work and prepare Backlog.md tasks when ready.
 agent: icculus
 ---
 <!-- ghostbox:managed icculus -->
 
-Plan this request as Backlog.md tasks:
+Help plan this request. Convert it into Backlog.md tasks only when the user is ready or explicitly asks:
 
 Request: $ARGUMENTS

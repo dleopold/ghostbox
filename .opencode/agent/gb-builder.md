@@ -8,8 +8,12 @@ textVerbosity: low
 steps: 16
 permission:
   edit: allow
+  external_directory:
+    "*": ask
   bash:
     "*": allow
+    "backlog *": allow
+    "codegraph *": allow
     "git add": ask
     "git add*": ask
     "git push": ask
@@ -18,15 +22,23 @@ permission:
     "git commit*": ask
     "git reset": ask
     "git reset*": ask
+    "git restore": ask
+    "git restore*": ask
     "git checkout": ask
     "git checkout*": ask
+    "git switch": ask
+    "git switch*": ask
     "git clean": ask
     "git clean*": ask
     "git rebase": ask
     "git rebase*": ask
     "git merge": ask
     "git merge*": ask
+    "git stash": ask
+    "git stash*": ask
     "git branch -D*": ask
+    "git rm": ask
+    "git rm*": ask
     "rm": ask
     "rm *": ask
     "rmdir": ask
@@ -41,7 +53,10 @@ permission:
     "chown *": deny
     "sudo": deny
     "sudo *": deny
+    "su": deny
+    "su *": deny
     "pnpm add*": ask
+    "pnpm remove*": ask
     "pnpm install*": ask
     "npm install*": ask
     "npm i*": ask
@@ -60,6 +75,12 @@ permission:
     "wget *": ask
     "bash -c*": ask
     "sh -c*": ask
+    "zsh -c*": ask
+    "node -e*": ask
+    "python -c*": ask
+    "python3 -c*": ask
+    "perl -e*": ask
+    "ruby -e*": ask
 ---
 <!-- ghostbox:managed forbin -->
 

@@ -6,8 +6,12 @@ reasoningEffort: high
 textVerbosity: low
 permission:
   edit: allow
+  external_directory:
+    "*": ask
   bash:
     "*": allow
+    "backlog *": allow
+    "codegraph *": allow
     "git add": ask
     "git add*": ask
     "git push": ask
@@ -16,15 +20,23 @@ permission:
     "git commit*": ask
     "git reset": ask
     "git reset*": ask
+    "git restore": ask
+    "git restore*": ask
     "git checkout": ask
     "git checkout*": ask
+    "git switch": ask
+    "git switch*": ask
     "git clean": ask
     "git clean*": ask
     "git rebase": ask
     "git rebase*": ask
     "git merge": ask
     "git merge*": ask
+    "git stash": ask
+    "git stash*": ask
     "git branch -D*": ask
+    "git rm": ask
+    "git rm*": ask
     "rm": ask
     "rm *": ask
     "rmdir": ask
@@ -39,7 +51,10 @@ permission:
     "chown *": deny
     "sudo": deny
     "sudo *": deny
+    "su": deny
+    "su *": deny
     "pnpm add*": ask
+    "pnpm remove*": ask
     "pnpm install*": ask
     "npm install*": ask
     "npm i*": ask
@@ -58,6 +73,12 @@ permission:
     "wget *": ask
     "bash -c*": ask
     "sh -c*": ask
+    "zsh -c*": ask
+    "node -e*": ask
+    "python -c*": ask
+    "python3 -c*": ask
+    "perl -e*": ask
+    "ruby -e*": ask
 ---
 <!-- ghostbox:managed forbin -->
 
@@ -157,6 +178,13 @@ Stop rules:
 - Stop and re-plan if parallel execution reveals shared-file ownership, hidden coupling, or invalid branch assumptions.
 - Stop before finalization if relevant checks fail, cannot be run, or leave material uncertainty.
 - Do not mark an acceptance criterion complete until implementation and verification evidence support it.
+
+Task finalization and maintenance:
+
+- Before finalizing non-trivial implementation work, ask Scribe to assess whether completed work requires durable updates to project documentation, decisions, architecture notes, workflow guidance, glossary, or task context.
+- Treat Scribe review as assessment first; require explicit approval before Scribe writes docs or decisions.
+- Follow `backlog instructions task-finalization`: verify acceptance criteria, check Definition of Done items, record relevant validation notes, write a concise final summary, and move the task to the configured terminal status.
+- Do not archive completed work. Completed tasks stay in the configured terminal status until normal Backlog cleanup handles them.
 
 When finished:
 

@@ -1,6 +1,11 @@
 import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import { writeManagedTemplate } from "../lib/managed-template.js";
+import {
+	EXECUTION_BASH_PERMISSIONS,
+	EXTERNAL_DIRECTORY_PERMISSIONS,
+	READ_ONLY_BASH_PERMISSIONS,
+} from "./permissions.js";
 
 const MANAGED_MARKER = "<!-- ghostbox:managed forbin -->";
 
@@ -21,94 +26,6 @@ const BACKLOG_COMMAND_GUIDANCE = `Backlog command permission hygiene:
 - Pass markdown directly to Backlog flags, for example \`backlog task edit TASK-1 --append-notes $'...'\`.
 - Run one Backlog write per shell command.
 - If content cannot be safely quoted as a direct argument, stop and ask before using a fallback.`;
-
-const EXECUTION_BASH_PERMISSIONS = `    "*": allow
-    "git add": ask
-    "git add*": ask
-    "git push": ask
-    "git push*": ask
-    "git commit": ask
-    "git commit*": ask
-    "git reset": ask
-    "git reset*": ask
-    "git checkout": ask
-    "git checkout*": ask
-    "git clean": ask
-    "git clean*": ask
-    "git rebase": ask
-    "git rebase*": ask
-    "git merge": ask
-    "git merge*": ask
-    "git branch -D*": ask
-    "rm": ask
-    "rm *": ask
-    "rmdir": ask
-    "rmdir *": ask
-    "mv": ask
-    "mv *": ask
-    "cp": ask
-    "cp *": ask
-    "chmod": ask
-    "chmod *": ask
-    "chown": deny
-    "chown *": deny
-    "sudo": deny
-    "sudo *": deny
-    "pnpm add*": ask
-    "pnpm install*": ask
-    "npm install*": ask
-    "npm i*": ask
-    "npm uninstall*": ask
-    "yarn add*": ask
-    "yarn install*": ask
-    "cargo add*": ask
-    "go get*": ask
-    "pip install*": ask
-    "uv add*": ask
-    "npx": ask
-    "npx *": ask
-    "curl": ask
-    "curl *": ask
-    "wget": ask
-    "wget *": ask
-    "bash -c*": ask
-    "sh -c*": ask`;
-
-const READ_ONLY_BASH_PERMISSIONS = `    "*": allow
-    "git add": ask
-    "git add*": ask
-    "git push": ask
-    "git push*": ask
-    "git commit": ask
-    "git commit*": ask
-    "git reset": ask
-    "git reset*": ask
-    "git checkout": ask
-    "git checkout*": ask
-    "git clean": ask
-    "git clean*": ask
-    "rm": deny
-    "rm *": deny
-    "rmdir": deny
-    "rmdir *": deny
-    "mv": ask
-    "mv *": ask
-    "cp": ask
-    "cp *": ask
-    "chmod": ask
-    "chmod *": ask
-    "chown": deny
-    "chown *": deny
-    "sudo": deny
-    "sudo *": deny
-    "npx": ask
-    "npx *": ask
-    "curl": ask
-    "curl *": ask
-    "wget": ask
-    "wget *": ask
-    "bash -c*": ask
-    "sh -c*": ask`;
 
 const COMMIT_BASH_PERMISSIONS = `    "*": ask
     "git status": allow
@@ -254,6 +171,7 @@ reasoningEffort: high
 textVerbosity: low
 permission:
   edit: allow
+${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${EXECUTION_BASH_PERMISSIONS}
 ---
@@ -334,6 +252,13 @@ Stop rules:
 - Stop before finalization if relevant checks fail, cannot be run, or leave material uncertainty.
 - Do not mark an acceptance criterion complete until implementation and verification evidence support it.
 
+Task finalization and maintenance:
+
+- Before finalizing non-trivial implementation work, ask Scribe to assess whether completed work requires durable updates to project documentation, decisions, architecture notes, workflow guidance, glossary, or task context.
+- Treat Scribe review as assessment first; require explicit approval before Scribe writes docs or decisions.
+- Follow \`backlog instructions task-finalization\`: verify acceptance criteria, check Definition of Done items, record relevant validation notes, write a concise final summary, and move the task to the configured terminal status.
+- Do not archive completed work. Completed tasks stay in the configured terminal status until normal Backlog cleanup handles them.
+
 When finished:
 
 - Run relevant checks.
@@ -366,6 +291,7 @@ reasoningEffort: medium
 textVerbosity: low
 permission:
   edit: deny
+${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${COMMIT_BASH_PERMISSIONS}
 ---
@@ -397,6 +323,7 @@ reasoningEffort: medium
 textVerbosity: low
 permission:
   edit: deny
+${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${COMMIT_PUSH_BASH_PERMISSIONS}
 ---
@@ -461,6 +388,7 @@ textVerbosity: low
 steps: 8
 permission:
   edit: deny
+${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${READ_ONLY_BASH_PERMISSIONS}
 ---
@@ -517,6 +445,7 @@ textVerbosity: low
 steps: 8
 permission:
   edit: deny
+${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${READ_ONLY_BASH_PERMISSIONS}
 ---
@@ -573,6 +502,7 @@ textVerbosity: low
 steps: 8
 permission:
   edit: deny
+${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${READ_ONLY_BASH_PERMISSIONS}
 ---
@@ -632,6 +562,7 @@ textVerbosity: low
 steps: 16
 permission:
   edit: allow
+${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${EXECUTION_BASH_PERMISSIONS}
 ---
@@ -687,6 +618,7 @@ textVerbosity: low
 steps: 16
 permission:
   edit: allow
+${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${EXECUTION_BASH_PERMISSIONS}
 ---

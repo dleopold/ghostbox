@@ -2,6 +2,10 @@ import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import { writeManagedTemplate } from "../lib/managed-template.js";
+import {
+	EXECUTION_BASH_PERMISSIONS,
+	EXTERNAL_DIRECTORY_PERMISSIONS,
+} from "./permissions.js";
 
 const MANAGED_MARKER = "<!-- ghostbox:managed scribe -->";
 const OLD_MANAGED_MARKER = "<!-- ghostbox:managed steward -->";
@@ -117,14 +121,9 @@ reasoningEffort: high
 textVerbosity: low
 permission:
   edit: allow
+${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
-    "*": ask
-    "backlog *": allow
-    "codegraph *": allow
-    "git commit": ask
-    "git commit*": ask
-    "git push": ask
-    "git push*": ask
+${EXECUTION_BASH_PERMISSIONS}
 ---
 ${MANAGED_MARKER}
 

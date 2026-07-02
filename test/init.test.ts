@@ -293,11 +293,17 @@ describe("icculus templates", () => {
 	it("requires lightweight exploration before task creation", () => {
 		const template = icculusAgentTemplate();
 
+		expect(template).toContain('external_directory:\n    "*": ask');
+		expect(template).toContain('"*": allow');
+		expect(template).toContain('"rm *": deny');
+		expect(template).toContain('"sudo *": deny');
+		expect(template).toContain('"git reset*": ask');
+		expect(template).toContain('"codegraph *": allow');
 		expect(template).toContain(
 			"Do lightweight exploration before creating tasks",
 		);
 		expect(template).toContain("use CodeGraph first for code exploration");
-		expect(template).toContain("Keep planning Backlog-native");
+		expect(template).toContain("Keep planning conversational");
 		expectBacklogContextLookup(template);
 		expectBacklogCommandHygiene(template);
 	});
@@ -308,9 +314,14 @@ describe("icculus templates", () => {
 		expect(template).toContain(
 			"CLEAR means the user knows the desired outcome",
 		);
+		expect(template).toContain("behave like a relaxed planning agent");
+		expect(template).toContain("avoid forcing an interview");
 		expect(template).toContain("UNCLEAR means the outcome itself is fuzzy");
 		expect(template).toContain("adopt reversible best-practice defaults");
 		expect(template).toContain("If you are on the fence");
+		expect(template).toContain(
+			"Ask more than one planning question only when the user asks",
+		);
 	});
 
 	it("prefers the question UI for planning decisions", () => {
@@ -342,13 +353,18 @@ describe("icculus templates", () => {
 		expect(template).toContain("instead of editing docs directly");
 	});
 
-	it("uses approval gates for ambiguous or multi-task plans", () => {
+	it("uses approval gates before task writes", () => {
 		const template = icculusAgentTemplate();
 
-		expect(template).toContain("For one obvious task");
-		expect(template).toContain("create the task directly");
-		expect(template).toContain("plans that create multiple tasks");
+		expect(template).toContain(
+			"Do not create or change Backlog tasks just because a request is substantial",
+		);
+		expect(template).toContain(
+			"Convert a plan into Backlog tasks only when the user explicitly asks",
+		);
+		expect(template).toContain("approves your proposed task conversion");
 		expect(template).toContain("wait for explicit approval");
+		expect(template).not.toContain("create the task directly");
 	});
 
 	it("documents parallel wave planning without implementation", () => {
@@ -388,6 +404,9 @@ describe("icculus templates", () => {
 
 		expect(agent).toContain("Interrogation workflow");
 		expect(agent).toContain("one decision at a time");
+		expect(agent).toContain(
+			"Use this deeper interview workflow only when the user invokes `/interrogate`",
+		);
 		expect(agent).toContain("Ask exactly one conceptual question per turn");
 		expect(agent).toContain("Provide your recommended answer");
 		expect(agent).toContain("question: allow");
@@ -412,8 +431,17 @@ describe("icculus templates", () => {
 
 		expect(agent).toContain("agent-executable verification");
 		expect(agent).toContain('Do not rely on "user manually tests"');
+		expect(agent).toContain("Task completion and maintenance");
+		expect(agent).toContain("Ask Scribe to assess");
+		expect(agent).toContain("require explicit approval before Scribe writes");
+		expect(agent).toContain("check Definition of Done items");
+		expect(agent).toContain("move the task to the configured terminal status");
+		expect(agent).toContain("Do not instruct agents to archive completed work");
 		expect(agent).toContain("implementation should happen through forbin");
-		expect(command).toContain("Plan this request as Backlog.md tasks");
+		expect(command).toContain("Help plan this request");
+		expect(command).toContain(
+			"Convert it into Backlog.md tasks only when the user is ready",
+		);
 		expect(command).toContain("Request: $ARGUMENTS");
 		expect(command).not.toContain("Hand approved task execution to forbin");
 	});
@@ -673,6 +701,22 @@ describe("forbin templates", () => {
 		expectBacklogCommandHygiene(template);
 	});
 
+	it("documents forbin task finalization and maintenance", () => {
+		const template = forbinAgentTemplate();
+
+		expect(template).toContain("Task finalization and maintenance");
+		expect(template).toContain("ask Scribe to assess");
+		expect(template).toContain(
+			"require explicit approval before Scribe writes",
+		);
+		expect(template).toContain("backlog instructions task-finalization");
+		expect(template).toContain("check Definition of Done items");
+		expect(template).toContain(
+			"move the task to the configured terminal status",
+		);
+		expect(template).toContain("Do not archive completed work");
+	});
+
 	it("controls parallel execution waves conservatively", () => {
 		const template = forbinAgentTemplate();
 
@@ -755,17 +799,26 @@ describe("forbin templates", () => {
 			gbTesterTemplate(),
 		]) {
 			expect(template).toContain("edit: allow");
+			expect(template).toContain('external_directory:\n    "*": ask');
 			expect(template).toContain('"*": allow');
 			expect(template).toContain('"git add*": ask');
 			expect(template).toContain('"git push*": ask');
 			expect(template).toContain('"git commit*": ask');
 			expect(template).toContain('"git reset*": ask');
+			expect(template).toContain('"git restore*": ask');
+			expect(template).toContain('"git switch*": ask');
+			expect(template).toContain('"git stash*": ask');
 			expect(template).toContain('"rm *": ask');
 			expect(template).toContain('"sudo *": deny');
+			expect(template).toContain('"su *": deny');
 			expect(template).toContain('"pnpm install*": ask');
 			expect(template).toContain('"pnpm add*": ask');
+			expect(template).toContain('"pnpm remove*": ask');
 			expect(template).toContain('"go get*": ask');
 			expect(template).toContain('"npx *": ask');
+			expect(template).toContain('"zsh -c*": ask');
+			expect(template).toContain('"node -e*": ask');
+			expect(template).toContain('"python3 -c*": ask');
 			expect(template).not.toContain('"git diff*": ask');
 			expect(template).not.toContain('"gofmt *": ask');
 		}
@@ -776,13 +829,18 @@ describe("forbin templates", () => {
 			gbOracleTemplate(),
 		]) {
 			expect(template).toContain("edit: deny");
+			expect(template).toContain('external_directory:\n    "*": ask');
 			expect(template).toContain('"*": allow');
 			expect(template).toContain('"git add*": ask');
 			expect(template).toContain('"git push*": ask');
 			expect(template).toContain('"git commit*": ask');
 			expect(template).toContain('"rm *": deny');
 			expect(template).toContain('"sudo *": deny');
+			expect(template).toContain('"su *": deny');
 			expect(template).toContain('"git reset*": ask');
+			expect(template).toContain('"git restore*": ask');
+			expect(template).toContain('"git switch*": ask');
+			expect(template).toContain('"zsh -c*": ask');
 		}
 	});
 
@@ -796,6 +854,7 @@ describe("forbin templates", () => {
 		expect(commitPushCommandTemplate()).toContain("subtask: true");
 		expect(committer).toContain("mode: subagent");
 		expect(committer).toContain("hidden: true");
+		expect(committer).toContain('external_directory:\n    "*": ask');
 		expect(committer).toContain("You are gb-committer");
 		expect(committer).toContain('"git rev-parse *": allow');
 		expect(committer).toContain('"git branch --show-current": allow');
@@ -807,6 +866,7 @@ describe("forbin templates", () => {
 		expect(committer).toContain("Never push");
 		expect(pusher).toContain("mode: subagent");
 		expect(pusher).toContain("hidden: true");
+		expect(pusher).toContain('external_directory:\n    "*": ask');
 		expect(pusher).toContain("You are gb-commit-pusher");
 		expect(pusher).toContain('"git rev-parse *": allow');
 		expect(pusher).toContain('"git branch --show-current": allow');
@@ -1109,8 +1169,14 @@ describe("scribe templates", () => {
 	it("keeps scribe git publication behind normal agent prompts", () => {
 		const template = scribeAgentTemplate();
 
+		expect(template).toContain('external_directory:\n    "*": ask');
+		expect(template).toContain('"*": allow');
 		expect(template).toContain('"git commit*": ask');
 		expect(template).toContain('"git push*": ask');
+		expect(template).toContain('"git reset*": ask');
+		expect(template).toContain('"rm *": ask');
+		expect(template).toContain('"sudo *": deny');
+		expect(template).toContain('"zsh -c*": ask');
 		expect(template).toContain("Git workflow");
 		expect(template).toContain(
 			'Prefer the dedicated "/commit" and "/commit-push" commands',

@@ -7,6 +7,8 @@ reasoningEffort: medium
 textVerbosity: low
 permission:
   edit: deny
+  external_directory:
+    "*": ask
   bash:
     "*": ask
     "git status": allow
