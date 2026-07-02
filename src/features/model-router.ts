@@ -69,7 +69,7 @@ export function clearSessionOverride(
 export function modelRouterPluginTemplate(): string {
 	return `import { type Plugin, tool } from "@opencode-ai/plugin"
 
-${MODEL_ROUTER_MANAGED_MARKER}
+// ${MODEL_ROUTER_MANAGED_MARKER}
 
 type ModelRef = { providerID: string; modelID: string }
 type ProviderCatalog = { providers?: Array<{ id?: string; name?: string; models?: Record<string, unknown> }> }

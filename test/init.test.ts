@@ -1448,6 +1448,11 @@ describe("forbin templates", () => {
 		expect(commitPushCommandTemplate()).toContain("subtask: true");
 		expect(committer).toContain("mode: subagent");
 		expect(committer).toContain("hidden: true");
+		expectAgentDefaults(committer, {
+			model: "openai/gpt-5.4-mini",
+			reasoningEffort: "low",
+			textVerbosity: "low",
+		});
 		expect(committer).toContain('external_directory:\n    "*": ask');
 		expect(committer).toContain("You are gb-committer");
 		expect(committer).toContain('"git rev-parse *": allow');
@@ -1466,6 +1471,11 @@ describe("forbin templates", () => {
 		);
 		expect(pusher).toContain("mode: subagent");
 		expect(pusher).toContain("hidden: true");
+		expectAgentDefaults(pusher, {
+			model: "openai/gpt-5.4-mini",
+			reasoningEffort: "low",
+			textVerbosity: "low",
+		});
 		expect(pusher).toContain('external_directory:\n    "*": ask');
 		expect(pusher).toContain("You are gb-commit-pusher");
 		expect(pusher).toContain('"git rev-parse *": allow');
