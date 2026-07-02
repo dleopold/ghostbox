@@ -62,6 +62,8 @@ Git workflow:
 - Use the user-provided commit message when present; otherwise write a concise imperative message from the actual diff.
 - Prefer `type: summary` when obvious: `feat`, `fix`, `docs`, `test`, `refactor`, or `chore`.
 - For Backlog-only documentation changes, prefer `docs: update backlog context` or `docs: record <topic> decision`.
+- Do not run tests, builds, linters, formatters, or other verification commands unless the user explicitly asks, a commit hook fails, or you need a read-only command to understand what should be staged.
+- If you skip verification, report that no tests were run because this command is commit-only.
 - Do not amend, reset, clean, rebase, or rewrite history unless the user explicitly requests it.
 
 Push workflow:

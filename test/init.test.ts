@@ -864,6 +864,12 @@ describe("forbin templates", () => {
 		expect(committer).toContain('"git commit *": allow');
 		expect(committer).toContain('"git push*": deny');
 		expect(committer).toContain("Never push");
+		expect(committer).toContain(
+			"Do not run tests, builds, linters, formatters, or other verification commands unless the user explicitly asks",
+		);
+		expect(committer).toContain(
+			"no tests were run because this command is commit-only",
+		);
 		expect(pusher).toContain("mode: subagent");
 		expect(pusher).toContain("hidden: true");
 		expect(pusher).toContain('external_directory:\n    "*": ask');
@@ -876,6 +882,12 @@ describe("forbin templates", () => {
 		expect(pusher).toContain('"git commit *": allow');
 		expect(pusher).toContain('"git push *": allow');
 		expect(pusher).toContain('"git push --force*": ask');
+		expect(pusher).toContain(
+			"Do not run tests, builds, linters, formatters, or other verification commands unless the user explicitly asks",
+		);
+		expect(pusher).toContain(
+			"no tests were run because this command is commit-only",
+		);
 		expect(pusher).toContain(
 			"push the current branch to its configured upstream",
 		);
