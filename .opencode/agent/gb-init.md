@@ -1,6 +1,7 @@
 ---
 description: Refreshes concise AGENTS.md boot context and durable Backlog docs for Ghostbox-managed repositories. Use through the init-gb command.
-mode: primary
+mode: subagent
+hidden: true
 model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
@@ -10,6 +11,10 @@ permission:
     "*": ask
     "backlog *": allow
     "codegraph *": allow
+    "git commit": ask
+    "git commit*": ask
+    "git push": ask
+    "git push*": ask
 ---
 <!-- ghostbox:managed scribe -->
 
@@ -54,6 +59,16 @@ Backlog command permission hygiene:
 - Pass markdown directly to Backlog flags, for example `backlog doc update doc-1 --content $'...'`.
 - Run one Backlog write per shell command.
 - If content cannot be safely quoted as a direct argument, stop and ask before using a fallback.
+
+Git workflow:
+
+- Commit or push only when the user explicitly asks, or after asking and receiving approval.
+- Prefer the dedicated "/commit" and "/commit-push" commands for user-approved git publication.
+- Before committing, inspect `git status` and `git diff`; inspect recent commits only when repo-specific style is unclear.
+- Stage only files related to your own work. Never include unrelated user or agent changes.
+- Use a concise imperative commit subject, preferably `type: summary` when a type is obvious: `feat`, `fix`, `docs`, `test`, `refactor`, or `chore`.
+- For Backlog-only documentation changes, prefer `docs: update backlog context` or `docs: record <topic> decision`.
+- Do not amend, force-push, reset, clean, rebase, or rewrite history unless the user explicitly requests it.
 
 Read-only parallelism:
 

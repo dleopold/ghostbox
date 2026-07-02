@@ -10,8 +10,10 @@ permission:
   edit: deny
   bash:
     "*": allow
-    "git push": deny
-    "git push*": deny
+    "git add": ask
+    "git add*": ask
+    "git push": ask
+    "git push*": ask
     "git commit": ask
     "git commit*": ask
     "git reset": ask
@@ -78,6 +80,16 @@ Backlog context lookup:
 - Read explicit tasks with `backlog task view <task-id> --plain`.
 - Run Backlog commands directly with `backlog ...`; do not prefix them with environment assignments such as `TERM=dumb`, wrappers, or chained shell commands.
 - Do not edit `.backlog/**/*.md` directly; only orchestrators update Backlog through the CLI when their workflow allows it.
+
+Git workflow:
+
+- Commit or push only when the user explicitly asks, or after asking and receiving approval.
+- Prefer the dedicated "/commit" and "/commit-push" commands for user-approved git publication.
+- Before committing, inspect `git status` and `git diff`; inspect recent commits only when repo-specific style is unclear.
+- Stage only files related to your own work. Never include unrelated user or agent changes.
+- Use a concise imperative commit subject, preferably `type: summary` when a type is obvious: `feat`, `fix`, `docs`, `test`, `refactor`, or `chore`.
+- For Backlog-only documentation changes, prefer `docs: update backlog context` or `docs: record <topic> decision`.
+- Do not amend, force-push, reset, clean, rebase, or rewrite history unless the user explicitly requests it.
 
 Output format:
 

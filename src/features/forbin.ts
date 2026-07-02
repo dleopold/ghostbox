@@ -117,6 +117,18 @@ const COMMIT_BASH_PERMISSIONS = `    "*": ask
     "git diff *": allow
     "git log": allow
     "git log *": allow
+    "git rev-parse": allow
+    "git rev-parse *": allow
+    "git branch --show-current": allow
+    "git branch --show-current *": allow
+    "git symbolic-ref": allow
+    "git symbolic-ref *": allow
+    "git remote": allow
+    "git remote *": allow
+    "git config --get": allow
+    "git config --get *": allow
+    "git config --list": allow
+    "git config --list *": allow
     "git add": allow
     "git add *": allow
     "git commit": allow
@@ -141,6 +153,18 @@ const COMMIT_PUSH_BASH_PERMISSIONS = `    "*": ask
     "git diff *": allow
     "git log": allow
     "git log *": allow
+    "git rev-parse": allow
+    "git rev-parse *": allow
+    "git branch --show-current": allow
+    "git branch --show-current *": allow
+    "git symbolic-ref": allow
+    "git symbolic-ref *": allow
+    "git remote": allow
+    "git remote *": allow
+    "git config --get": allow
+    "git config --get *": allow
+    "git config --list": allow
+    "git config --list *": allow
     "git add": allow
     "git add *": allow
     "git commit": allow
@@ -335,7 +359,8 @@ Request: $ARGUMENTS
 export function gbCommitterTemplate(): string {
 	return `---
 description: Commits current repository changes when the user invokes /commit. Does not push.
-mode: primary
+mode: subagent
+hidden: true
 model: openai/gpt-5.5
 reasoningEffort: medium
 textVerbosity: low
@@ -365,7 +390,8 @@ When finished, report:
 export function gbCommitPusherTemplate(): string {
 	return `---
 description: Commits and pushes current repository changes when the user invokes /commit-push.
-mode: primary
+mode: subagent
+hidden: true
 model: openai/gpt-5.5
 reasoningEffort: medium
 textVerbosity: low
@@ -400,6 +426,7 @@ export function commitCommandTemplate(): string {
 	return `---
 description: Commit current repository changes without pushing.
 agent: gb-committer
+subtask: true
 ---
 ${MANAGED_MARKER}
 
@@ -413,6 +440,7 @@ export function commitPushCommandTemplate(): string {
 	return `---
 description: Commit current repository changes and push the current branch.
 agent: gb-commit-pusher
+subtask: true
 ---
 ${MANAGED_MARKER}
 

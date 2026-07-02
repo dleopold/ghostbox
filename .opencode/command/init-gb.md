@@ -1,6 +1,7 @@
 ---
 description: Refresh Ghostbox repo context in AGENTS.md and Backlog docs.
 agent: gb-init
+subtask: true
 ---
 <!-- ghostbox:managed scribe -->
 

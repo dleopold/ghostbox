@@ -35,7 +35,6 @@ import {
 	writeManagedTemplate,
 } from "../src/features/icculus.js";
 import {
-	gbInitAgentTemplate,
 	initGbCommandTemplate,
 	installScribe,
 	mapRepoCommandTemplate,
@@ -792,12 +791,28 @@ describe("forbin templates", () => {
 		const pusher = gbCommitPusherTemplate();
 
 		expect(commitCommandTemplate()).toContain("agent: gb-committer");
+		expect(commitCommandTemplate()).toContain("subtask: true");
 		expect(commitPushCommandTemplate()).toContain("agent: gb-commit-pusher");
+		expect(commitPushCommandTemplate()).toContain("subtask: true");
+		expect(committer).toContain("mode: subagent");
+		expect(committer).toContain("hidden: true");
 		expect(committer).toContain("You are gb-committer");
+		expect(committer).toContain('"git rev-parse *": allow');
+		expect(committer).toContain('"git branch --show-current": allow');
+		expect(committer).toContain('"git symbolic-ref *": allow');
+		expect(committer).toContain('"git remote *": allow');
+		expect(committer).toContain('"git config --get *": allow');
 		expect(committer).toContain('"git commit *": allow');
 		expect(committer).toContain('"git push*": deny');
 		expect(committer).toContain("Never push");
+		expect(pusher).toContain("mode: subagent");
+		expect(pusher).toContain("hidden: true");
 		expect(pusher).toContain("You are gb-commit-pusher");
+		expect(pusher).toContain('"git rev-parse *": allow');
+		expect(pusher).toContain('"git branch --show-current": allow');
+		expect(pusher).toContain('"git symbolic-ref *": allow');
+		expect(pusher).toContain('"git remote *": allow');
+		expect(pusher).toContain('"git config --get *": allow');
 		expect(pusher).toContain('"git commit *": allow');
 		expect(pusher).toContain('"git push *": allow');
 		expect(pusher).toContain('"git push --force*": ask');
@@ -914,7 +929,7 @@ describe("scribe templates", () => {
 		).resolves.toBe(scribeAgentTemplate());
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "gb-init.md"), "utf8"),
-		).resolves.toBe(gbInitAgentTemplate());
+		).rejects.toMatchObject({ code: "ENOENT" });
 		await expect(
 			readFile(join(cwd, ".opencode", "command", "init-gb.md"), "utf8"),
 		).resolves.toBe(initGbCommandTemplate());
@@ -1024,6 +1039,36 @@ describe("scribe templates", () => {
 		).resolves.toBe(scribeAgentTemplate());
 	});
 
+	it("removes the retired managed gb-init agent", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const gbInitPath = join(cwd, ".opencode", "agent", "gb-init.md");
+		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
+		await writeFile(
+			gbInitPath,
+			"<!-- ghostbox:managed scribe -->\nold gb-init",
+			"utf8",
+		);
+
+		await installScribe(cwd);
+
+		await expect(readFile(gbInitPath, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+	});
+
+	it("preserves unmanaged retired gb-init agents", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const gbInitPath = join(cwd, ".opencode", "agent", "gb-init.md");
+		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
+		await writeFile(gbInitPath, "user content", "utf8");
+
+		await installScribe(cwd);
+
+		await expect(readFile(gbInitPath, "utf8")).resolves.toBe("user content");
+	});
+
 	it("preserves unmanaged old files during rename", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
@@ -1061,16 +1106,16 @@ describe("scribe templates", () => {
 		expect(agent).not.toContain("/project-charter");
 	});
 
-	it("keeps scribe and gb-init git publication behind normal agent prompts", () => {
-		for (const template of [scribeAgentTemplate(), gbInitAgentTemplate()]) {
-			expect(template).toContain('"git commit*": ask');
-			expect(template).toContain('"git push*": ask');
-			expect(template).toContain("Git workflow");
-			expect(template).toContain(
-				'Prefer the dedicated "/commit" and "/commit-push" commands',
-			);
-			expect(template).toContain("docs: update backlog context");
-		}
+	it("keeps scribe git publication behind normal agent prompts", () => {
+		const template = scribeAgentTemplate();
+
+		expect(template).toContain('"git commit*": ask');
+		expect(template).toContain('"git push*": ask');
+		expect(template).toContain("Git workflow");
+		expect(template).toContain(
+			'Prefer the dedicated "/commit" and "/commit-push" commands',
+		);
+		expect(template).toContain("docs: update backlog context");
 	});
 
 	it("keeps detailed documentation workflow behavior in Scribe", () => {
@@ -1079,7 +1124,7 @@ describe("scribe templates", () => {
 
 		expect(scribe).toContain("Command workflows");
 		expect(scribe).toContain(
-			"/map-repo maps the repository into Backlog docs covering core purpose, architecture, entry points",
+			"/map-repo maps the repository into Backlog docs covering core purpose, architecture/repo map, entry points",
 		);
 		expect(scribe).toContain(
 			"For /map-repo with no arguments, create or update initial repo map documentation",
@@ -1090,6 +1135,9 @@ describe("scribe templates", () => {
 		expect(scribe).toContain("do not create or update docs or decisions");
 		expect(scribe).toContain("Dry-run output is a documentation proposal only");
 		expect(scribe).toContain("Do not create Backlog tasks from it");
+		expect(scribe).toContain(
+			"Map the repository into Backlog docs covering core purpose, architecture/repo map, entry points, command surface, workflows, conventions, glossary, risks, verification commands, evidence, suggested search terms, and open questions",
+		);
 		expect(scribe).toContain(
 			"Never create Backlog decisions unless explicitly requested or approved",
 		);
@@ -1124,28 +1172,45 @@ describe("scribe templates", () => {
 	it("installs a Ghostbox-aware /init-gb command", () => {
 		const template = initGbCommandTemplate();
 
-		expect(template).toContain("agent: gb-init");
+		expect(template).toContain("agent: scribe");
+		expect(template).not.toContain("agent: gb-init");
+		expect(template).not.toContain("subtask: true");
 		expect(template).toContain("<!-- ghostbox:managed scribe -->");
 		expect(template).toContain(
-			"Refresh this Ghostbox-managed repository context",
+			"Refresh this Ghostbox-managed repository context with Scribe",
 		);
+		expect(template).toContain(
+			"This is /map-repo plus compact `AGENTS.md` managed project guidance",
+		);
+		expect(template).toContain(
+			"core purpose, architecture/repo map, entry points, command surface, workflows, conventions, glossary, risks, verification commands, evidence, suggested search terms, and open questions",
+		);
+		expect(template).toContain("If the request says `dry run` or `dry-run`");
+		expect(template).toContain("proposed `AGENTS.md` managed project block");
 		expect(template).toContain("Keep `/init` available");
 		expect(template).toContain("opencode's vanilla AGENTS.md setup");
 	});
 
-	it("documents gb-init AGENTS and Backlog refresh workflow", () => {
-		const template = gbInitAgentTemplate();
+	it("documents /init-gb AGENTS and Backlog refresh workflow in Scribe", () => {
+		const template = scribeAgentTemplate();
 
-		expect(template).toContain("You are gb-init");
-		expect(template).toContain("AGENTS.md` is boot context");
+		expect(template).toContain("For /init-gb only");
+		expect(template).toContain(
+			"AGENTS.md` is compact auto-loaded boot context",
+		);
 		expect(template).toContain("Backlog docs are durable repo memory");
-		expect(template).toContain("Read-only parallelism");
 		expect(template).toContain("ghostbox:start project");
 		expect(template).toContain("Do not rewrite the whole file blindly");
 		expect(template).toContain("Would an agent likely miss this without help?");
-		expect(template).toContain("If the request says `dry run`");
+		expect(template).toContain("If the request says `dry run` or `dry-run`");
 		expect(template).toContain("Never create Backlog decisions");
 		expect(template).toContain("Never create implementation tasks");
+		expect(template).toContain(
+			"Edit `AGENTS.md` only during /init-gb and only within the Ghostbox managed project block",
+		);
+		expect(template).toContain(
+			"/init-gb is /map-repo plus compact `AGENTS.md` managed project guidance",
+		);
 		expectBacklogContextLookup(template);
 		expectBacklogCommandHygiene(template);
 	});
@@ -1153,6 +1218,13 @@ describe("scribe templates", () => {
 	it("sets scribe OpenAI documentation defaults", () => {
 		expect(scribeAgentTemplate()).toContain("mode: primary");
 		expect(scribeAgentTemplate()).not.toContain("hidden: true");
+		expect(scribeAgentTemplate()).toContain("edit: allow");
+		expect(scribeAgentTemplate()).toContain(
+			"Do not edit `AGENTS.md` during /map-repo",
+		);
+		expect(scribeAgentTemplate()).toContain(
+			"Do not edit implementation files or non-documentation project files outside the /init-gb `AGENTS.md` managed project block",
+		);
 		expectAgentDefaults(scribeAgentTemplate(), {
 			model: "openai/gpt-5.5",
 			reasoningEffort: "high",
