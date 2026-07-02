@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-01 04:25'
+updated_date: '2026-07-02 21:17'
 tags:
   - ghostbox
   - glossary
@@ -21,13 +21,18 @@ Tags: ghostbox, glossary, risks, safety, verification
 - **Ghostbox**: this CLI and workflow package; installs agent-assisted coding workflow artifacts into target repositories.
 - **`gb`**: shipped binary built from `src/main.ts` into `dist/main.js`.
 - **`gb init`**: main command that initializes selected targets in the current repository.
+- **`gb model`**: model-management command. Without subcommands it opens a full-screen TUI; `list`, `set`, `set-default`, and `set-small` are scriptable forms for persistent `.opencode/opencode.json` defaults.
+- **Model picker options**: choices shown by the `gb model` TUI when editing a row. Options are loaded from `opencode models` when available and merged with local repo model values. Editing is provider-first, then model-scoped; both pickers are filterable and scroll-windowed. Custom entry remains available with Tab.
 - **Init target**: one selectable bootstrap unit: `codegraph`, `backlog`, `tools`, `icculus`, `forbin`, or `scribe`.
 - **`InitFeature`**: interface implemented by each target; includes `target`, optional external `command`, `description`, and `run` behavior.
-- **Managed marker**: HTML comment such as `<!-- ghostbox:managed forbin -->` that proves Ghostbox owns a generated file path.
+- **Managed marker**: HTML comment such as `<!-- ghostbox:managed forbin -->` or `<!-- ghostbox:managed model-router -->` that proves Ghostbox owns a generated file path.
 - **Managed block**: `AGENTS.md` block delimited by `<!-- ghostbox:start NAME -->` and `<!-- ghostbox:end NAME -->`.
 - **CodeGraph**: repository indexing/exploration tool initialized by the `codegraph` target and preferred before grep/read when available.
 - **Backlog.md / Backlog**: CLI-backed task, docs, and decision system initialized by the `backlog` target.
-- **opencode MCP tools**: configured tool integrations in `.opencode/opencode.json`; Ghostbox currently installs Playwright and Context7 entries.
+- **opencode MCP tools**: configured tool integrations in `.opencode/opencode.json`; Ghostbox installs Playwright and Context7 entries.
+- **`gb-model-router`**: generated opencode plugin installed by the `tools` target at `.opencode/plugin/gb-model-router.ts`; it lists provider/model state and applies temporary active-session model overrides when opencode hook shapes allow it.
+- **Persistent model defaults**: repo-local opencode defaults in `.opencode/opencode.json` (`model`, `small_model`, and `agent.<name>.model`). Running opencode sessions need restart to pick them up.
+- **Session model overrides**: in-memory `gb-model-router` overrides for the active opencode process. They do not edit `.opencode/opencode.json` and disappear on restart.
 - **icculus**: planning-only agent that turns substantial work into Backlog tasks and supports `/icculus` and `/interrogate`.
 - **forbin**: Backlog task execution orchestrator that coordinates worker agents.
 - **Scribe**: repo documentation curator that writes durable repo docs/decisions through the Backlog CLI.
@@ -40,7 +45,25 @@ Tags: ghostbox, glossary, risks, safety, verification
 
 `gb init` writes to target repositories, including `AGENTS.md`, `.opencode/**`, `.backlog/`, and CodeGraph state. Safety depends on the Git-root guard, managed markers, structured JSON conflict checks, and idempotent behavior.
 
-Verification evidence: tests for `assertGitRoot`, managed templates, managed blocks, opencode conflict refusal, and feature installs in `test/init.test.ts`.
+Verification evidence: tests for `assertGitRoot`, managed templates, managed blocks, opencode conflict refusal, model-router plugin conflict refusal, and feature installs in `test/init.test.ts`.
+
+### Model option discovery dependency
+
+`gb model` uses `opencode models` to offer authenticated/configured provider model choices. If the `opencode` CLI is missing, unauthenticated, or changes output format, discovery may return no options.
+
+Mitigation: discovery is isolated behind parser/helper tests, the TUI falls back to local model values, and custom provider/model entry remains available.
+
+### Long model catalogs
+
+Authenticated provider catalogs can contain many model options. A flat list is difficult to navigate and can overflow the terminal.
+
+Mitigation: `gb model` uses provider-first selection plus scroll-windowed, filterable provider/model pickers with position/count and visible-range indicators.
+
+### Model config boundary confusion
+
+There are two model-control layers: persistent `gb model` writes to `.opencode/opencode.json`, while `gb-model-router` stores active-session overrides in memory. Confusing them can make a model appear changed only until opencode restarts, or make a persistent change appear inactive until a running session is restarted.
+
+Mitigation: user-facing messages and docs must keep the persistent-vs-session boundary explicit.
 
 ### Template source-of-truth drift
 
@@ -74,14 +97,8 @@ README, AGENTS.md, Backlog docs, template strings, and tests all describe workfl
 
 ## Evidence
 
-- `README.md` lines 3-5, 38-45, 65-84, 103-116.
-- `src/commands/init.ts` lines 11-17, 29-34, 59-74, 101-154.
-- `src/features/backlog.ts` lines 31-60.
-- `src/features/tools.ts` lines 20-64, 67-80, 82-194.
-- `src/features/icculus.ts` lines 15-44.
-- `src/features/forbin.ts` lines 15-42, 44-136, 152-204.
-- `src/features/scribe.ts` lines 9-34, 36-116, 119-171, 174-211.
-- `src/features/agents.ts` lines 25-112.
-- `src/lib/managed-template.ts` lines 4-30.
-- `src/lib/git.ts` lines 21-47.
-- `test/init.test.ts` lines 56-245 and broader template/config coverage.
+- `README.md` usage, installed workflow, safety, development, and workflow-role sections.
+- `AGENTS.md` project guidance.
+- `src/program.ts`, `src/commands/init.ts`, `src/commands/model.ts`, `src/commands/model-discovery.ts`, and `src/commands/model-tui.ts`.
+- `src/features/backlog.ts`, `src/features/tools.ts`, `src/features/model-router.ts`, `src/features/icculus.ts`, `src/features/forbin.ts`, `src/features/scribe.ts`, and `src/features/agents.ts`.
+- `src/lib/managed-template.ts`, `src/lib/git.ts`, and `test/init.test.ts`.

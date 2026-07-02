@@ -1,6 +1,11 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
+import { writeManagedTemplate } from "../lib/managed-template.js";
+import {
+	MODEL_ROUTER_MANAGED_MARKER,
+	modelRouterPluginTemplate,
+} from "./model-router.js";
 
 const OPENCODE_SCHEMA = "https://opencode.ai/config.json";
 
@@ -15,6 +20,11 @@ export const toolsFeature: InitFeature = {
 
 export async function installTools(cwd: string): Promise<void> {
 	await upsertOpencodeMcpConfig(join(cwd, ".opencode", "opencode.json"));
+	await writeManagedTemplate(
+		join(cwd, ".opencode", "plugin", "gb-model-router.ts"),
+		modelRouterPluginTemplate(),
+		MODEL_ROUTER_MANAGED_MARKER,
+	);
 }
 
 export async function upsertOpencodeMcpConfig(path: string): Promise<void> {

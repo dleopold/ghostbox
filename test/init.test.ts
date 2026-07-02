@@ -9,6 +9,30 @@ import {
 	preflight,
 } from "../src/commands/init.js";
 import {
+	discoverOpencodeModelOptions,
+	parseOpencodeModelsOutput,
+} from "../src/commands/model-discovery.js";
+import {
+	createModelTuiState,
+	groupModelsByProvider,
+	mergeModelOptions,
+	modelChangesFromState,
+	optionWindow,
+	renderModelTui,
+	updateModelTuiState,
+} from "../src/commands/model-tui.js";
+import {
+	applyModelChanges,
+	deriveModelRows,
+	deriveModelTableRows,
+	formatModelRows,
+	listModelRows,
+	listModelTableRows,
+	setAgentModel,
+	setDefaultModel,
+	setSmallModel,
+} from "../src/commands/model.js";
+import {
 	ensureAgentGuidance,
 	removeDefaultBacklogGuidelines,
 } from "../src/features/agents.js";
@@ -35,6 +59,13 @@ import {
 	writeManagedTemplate,
 } from "../src/features/icculus.js";
 import {
+	clearSessionOverride,
+	modelRouterPluginTemplate,
+	parseModelRef,
+	setSessionOverride,
+	validateModelRefAgainstCatalog,
+} from "../src/features/model-router.js";
+import {
 	initGbCommandTemplate,
 	installScribe,
 	mapRepoCommandTemplate,
@@ -42,12 +73,14 @@ import {
 } from "../src/features/scribe.js";
 import {
 	ghostboxMcpTools,
+	installTools,
 	standardAgentTaskPolicy,
 	upsertOpencodeMcpConfig,
 	withStandardAgentTaskPolicy,
 } from "../src/features/tools.js";
 import { assertGitRoot } from "../src/lib/git.js";
 import { upsertManagedBlock } from "../src/lib/managed-block.js";
+import { createProgram } from "../src/program.js";
 
 const tempDirs: string[] = [];
 
@@ -170,6 +203,520 @@ describe("feature commands", () => {
 			"--agent-instructions",
 			"none",
 		]);
+	});
+});
+
+describe("model config commands", () => {
+	it("derives default, small, and sorted agent model rows", () => {
+		expect(
+			deriveModelRows({
+				model: "openai/gpt-5.5",
+				small_model: "openai/gpt-5.4-mini",
+				agent: {
+					forbin: { model: "openai/gpt-5.5" },
+					"gb-scout": { model: "openai/gpt-5.4-mini" },
+				},
+			}),
+		).toEqual([
+			{ name: "default", kind: "default", model: "openai/gpt-5.5" },
+			{ name: "small_model", kind: "small", model: "openai/gpt-5.4-mini" },
+			{ name: "forbin", kind: "agent", model: "openai/gpt-5.5" },
+			{ name: "gb-scout", kind: "agent", model: "openai/gpt-5.4-mini" },
+		]);
+	});
+
+	it("formats unset model rows for list output", () => {
+		expect(
+			formatModelRows([
+				{ name: "default", kind: "default", model: null },
+				{ name: "gb-scout", kind: "agent", model: "openai/gpt-5.4-mini" },
+			]),
+		).toContain("(unset)");
+	});
+
+	it("lists rows from .opencode/opencode.json", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			join(cwd, ".opencode", "opencode.json"),
+			JSON.stringify({ model: "openai/gpt-5.5" }),
+			"utf8",
+		);
+
+		await expect(listModelRows(cwd)).resolves.toContainEqual({
+			name: "default",
+			kind: "default",
+			model: "openai/gpt-5.5",
+		});
+	});
+
+	it("sets an agent model while preserving unrelated config", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			join(cwd, ".opencode", "opencode.json"),
+			JSON.stringify({
+				username: "mockingbird",
+				agent: {
+					"gb-scout": { mode: "subagent", model: "openai/old" },
+				},
+			}),
+			"utf8",
+		);
+
+		await setAgentModel(cwd, "gb-scout", "openai/gpt-5.4-mini");
+
+		const config = JSON.parse(
+			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
+		);
+		expect(config.username).toBe("mockingbird");
+		expect(config.agent["gb-scout"]).toEqual({
+			mode: "subagent",
+			model: "openai/gpt-5.4-mini",
+		});
+		expect(config.$schema).toBe("https://opencode.ai/config.json");
+	});
+
+	it("sets default and small model values without touching agent models", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			join(cwd, ".opencode", "opencode.json"),
+			JSON.stringify({ agent: { forbin: { model: "openai/gpt-5.5" } } }),
+			"utf8",
+		);
+
+		await setDefaultModel(cwd, "anthropic/claude-sonnet-4-6");
+		await setSmallModel(cwd, "openai/gpt-5.4-mini");
+
+		const config = JSON.parse(
+			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
+		);
+		expect(config.model).toBe("anthropic/claude-sonnet-4-6");
+		expect(config.small_model).toBe("openai/gpt-5.4-mini");
+		expect(config.agent.forbin.model).toBe("openai/gpt-5.5");
+	});
+
+	it("rejects invalid model strings without writing partial changes", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		const path = join(cwd, ".opencode", "opencode.json");
+		await writeFile(path, JSON.stringify({ username: "mockingbird" }), "utf8");
+
+		await expect(
+			setAgentModel(cwd, "gb-scout", "gpt-5.4-mini"),
+		).rejects.toThrow("Invalid model");
+		await expect(readFile(path, "utf8")).resolves.toBe(
+			JSON.stringify({ username: "mockingbird" }),
+		);
+	});
+
+	it("rejects malformed and unexpected config shapes", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		const path = join(cwd, ".opencode", "opencode.json");
+		await writeFile(path, "{", "utf8");
+
+		await expect(listModelRows(cwd)).rejects.toThrow("Could not parse");
+
+		await writeFile(path, JSON.stringify({ agent: [] }), "utf8");
+		await expect(
+			setAgentModel(cwd, "gb-scout", "openai/gpt-5.4-mini"),
+		).rejects.toThrow('expected "agent" to be an object');
+	});
+
+	it("wires model subcommands into the CLI", () => {
+		const help = createProgram().helpInformation();
+		expect(help).toContain("model");
+	});
+});
+
+describe("model TUI", () => {
+	it("parses opencode model output", () => {
+		expect(
+			parseOpencodeModelsOutput(
+				[
+					"opencode/claude-sonnet-4-6",
+					"openai/gpt-5.5",
+					"  anthropic/claude-opus-4-1  ",
+					"not-a-model",
+					"openai/gpt-5.5",
+				].join("\n"),
+			),
+		).toEqual([
+			"anthropic/claude-opus-4-1",
+			"openai/gpt-5.5",
+			"opencode/claude-sonnet-4-6",
+		]);
+	});
+
+	it("discovers opencode model options without requiring opencode in tests", async () => {
+		await expect(
+			discoverOpencodeModelOptions(async () => ({
+				stdout: "openai/gpt-5.5\nanthropic/claude-sonnet-4-6\n",
+			})),
+		).resolves.toEqual({
+			models: ["anthropic/claude-sonnet-4-6", "openai/gpt-5.5"],
+			message: "Loaded 2 model options from opencode.",
+		});
+	});
+
+	it("falls back clearly when opencode model discovery fails", async () => {
+		const result = await discoverOpencodeModelOptions(async () => {
+			throw new Error("opencode not found");
+		});
+
+		expect(result.models).toEqual([]);
+		expect(result.message).toContain("using local model values");
+	});
+
+	it("merges and deduplicates local and discovered model options", () => {
+		expect(
+			mergeModelOptions(
+				["openai/gpt-5.5", "openai/gpt-5.4-mini"],
+				["anthropic/claude-sonnet-4-6", "openai/gpt-5.5"],
+			),
+		).toEqual([
+			"anthropic/claude-sonnet-4-6",
+			"openai/gpt-5.4-mini",
+			"openai/gpt-5.5",
+		]);
+	});
+
+	it("uses discovered options and status message in TUI state", () => {
+		const state = createModelTuiState(
+			[
+				{
+					name: "default",
+					kind: "default",
+					mode: "primary",
+					model: "openai/gpt-5.5",
+					source: "system",
+				},
+			],
+			["anthropic/claude-sonnet-4-6"],
+			"Loaded 1 model option from opencode.",
+		);
+
+		expect(state.options).toEqual([
+			"anthropic/claude-sonnet-4-6",
+			"openai/gpt-5.5",
+		]);
+		expect(state.message).toBe("Loaded 1 model option from opencode.");
+	});
+
+	it("groups model options by provider", () => {
+		expect(
+			groupModelsByProvider([
+				"openai/gpt-5.5",
+				"anthropic/claude-sonnet-4-6",
+				"openai/gpt-5.4-mini",
+			]),
+		).toEqual({
+			anthropic: ["anthropic/claude-sonnet-4-6"],
+			openai: ["openai/gpt-5.4-mini", "openai/gpt-5.5"],
+		});
+	});
+
+	it("computes a scrolling window around the selected option", () => {
+		expect(optionWindow(["a", "b", "c", "d", "e"], 3, 3)).toEqual({
+			start: 2,
+			end: 5,
+			items: [
+				{ item: "c", index: 2 },
+				{ item: "d", index: 3 },
+				{ item: "e", index: 4 },
+			],
+		});
+	});
+
+	it("uses provider-first filtering and then scoped model selection", () => {
+		let state = createModelTuiState(
+			[
+				{
+					name: "gb-scout",
+					kind: "agent",
+					mode: "subagent",
+					model: "openai/gpt-5.4-mini",
+					source: "agent-file",
+				},
+			],
+			["anthropic/claude-sonnet-4-6", "openai/gpt-5.4-mini", "openai/gpt-5.5"],
+		);
+		state = updateModelTuiState(state, "", { name: "return" });
+		expect(state.mode).toBe("provider-picker");
+		state = updateModelTuiState(state, "a", { name: "a" });
+		state = updateModelTuiState(state, "", { name: "return" });
+		expect(state.mode).toBe("model-picker");
+		expect(state.selectedProvider).toBe("anthropic");
+		for (const char of "sonnet") {
+			state = updateModelTuiState(state, char, { name: char });
+		}
+		state = updateModelTuiState(state, "", { name: "return" });
+
+		expect(modelChangesFromState(state)).toEqual([
+			{
+				name: "gb-scout",
+				kind: "agent",
+				model: "anthropic/claude-sonnet-4-6",
+			},
+		]);
+	});
+
+	it("renders provider and model picker counts for long lists", () => {
+		let state = createModelTuiState(
+			[
+				{
+					name: "default",
+					kind: "default",
+					mode: "primary",
+					model: null,
+					source: "system",
+				},
+			],
+			Array.from({ length: 20 }, (_, index) => `p${index}/model`),
+		);
+		state = updateModelTuiState(state, "", { name: "return" });
+		state = updateModelTuiState(state, "", { name: "down" });
+		const providerOutput = renderModelTui(state, 100);
+
+		expect(providerOutput).toContain("Select provider");
+		expect(providerOutput).toContain("Showing");
+
+		state = updateModelTuiState(state, "", { name: "return" });
+		const modelOutput = renderModelTui(state, 100);
+		expect(modelOutput).toContain("Select model for");
+	});
+
+	it("escape returns from model picker to provider picker", () => {
+		let state = createModelTuiState(
+			[
+				{
+					name: "default",
+					kind: "default",
+					mode: "primary",
+					model: null,
+					source: "system",
+				},
+			],
+			["openai/gpt-5.5"],
+		);
+		state = updateModelTuiState(state, "", { name: "return" });
+		state = updateModelTuiState(state, "", { name: "return" });
+		state = updateModelTuiState(state, "", { name: "escape" });
+
+		expect(state.mode).toBe("provider-picker");
+	});
+
+	it("derives table rows from config and agent files without duplicating configured agents", () => {
+		expect(
+			deriveModelTableRows(
+				{
+					model: "openai/gpt-5.5",
+					agent: { forbin: { mode: "primary", model: "openai/config" } },
+				},
+				[
+					{
+						name: "forbin",
+						kind: "agent",
+						mode: "primary",
+						model: "openai/file",
+						source: "agent-file",
+					},
+					{
+						name: "gb-scout",
+						kind: "agent",
+						mode: "subagent",
+						model: "openai/gpt-5.4-mini",
+						source: "agent-file",
+					},
+				],
+			),
+		).toEqual([
+			{
+				name: "default",
+				kind: "default",
+				model: "openai/gpt-5.5",
+				mode: "primary",
+				source: "system",
+			},
+			{
+				name: "small_model",
+				kind: "small",
+				model: null,
+				mode: "system",
+				source: "system",
+			},
+			{
+				name: "forbin",
+				kind: "agent",
+				model: "openai/config",
+				mode: "primary",
+				source: "config",
+			},
+			{
+				name: "gb-scout",
+				kind: "agent",
+				mode: "subagent",
+				model: "openai/gpt-5.4-mini",
+				source: "agent-file",
+			},
+		]);
+	});
+
+	it("discovers Ghostbox-installed agent files for table rows", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
+		await writeFile(
+			join(cwd, ".opencode", "agent", "gb-scout.md"),
+			[
+				"---",
+				"mode: subagent",
+				"model: openai/gpt-5.4-mini",
+				"---",
+				"body",
+			].join("\n"),
+			"utf8",
+		);
+
+		await expect(listModelTableRows(cwd)).resolves.toContainEqual({
+			name: "gb-scout",
+			kind: "agent",
+			mode: "subagent",
+			model: "openai/gpt-5.4-mini",
+			source: "agent-file",
+		});
+	});
+
+	it("updates TUI edit state and save changes", () => {
+		let state = createModelTuiState([
+			{
+				name: "default",
+				kind: "default",
+				mode: "primary",
+				model: "openai/gpt-5.5",
+				source: "system",
+			},
+			{
+				name: "gb-scout",
+				kind: "agent",
+				mode: "subagent",
+				model: "openai/gpt-5.4-mini",
+				source: "agent-file",
+			},
+		]);
+		state = updateModelTuiState(state, "", { name: "down" });
+		state = updateModelTuiState(state, "", { name: "return" });
+		state = updateModelTuiState(state, "", { name: "tab" });
+		for (const char of "anthropic/claude-sonnet-4-6") {
+			state = updateModelTuiState(state, char, { name: char });
+		}
+		state = updateModelTuiState(state, "", { name: "return" });
+
+		expect(modelChangesFromState(state)).toEqual([
+			{
+				name: "gb-scout",
+				kind: "agent",
+				model: "anthropic/claude-sonnet-4-6",
+			},
+		]);
+		expect(updateModelTuiState(state, "s", { name: "s" }).saved).toBe(true);
+	});
+
+	it("renders a compact table for narrow terminals and empty model options", () => {
+		const state = createModelTuiState([
+			{
+				name: "default",
+				kind: "default",
+				mode: "primary",
+				model: null,
+				source: "system",
+			},
+		]);
+		const picker = updateModelTuiState(state, "", { name: "return" });
+		const output = renderModelTui(picker, 40);
+
+		expect(output).toContain("Agent / model");
+		expect(output).toContain("No matching providers");
+	});
+
+	it("applies TUI model changes through the shared config layer", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			join(cwd, ".opencode", "opencode.json"),
+			JSON.stringify({ username: "mockingbird" }),
+			"utf8",
+		);
+
+		await applyModelChanges(cwd, [
+			{ name: "default", kind: "default", model: "openai/gpt-5.5" },
+			{ name: "gb-scout", kind: "agent", model: "openai/gpt-5.4-mini" },
+		]);
+
+		const config = JSON.parse(
+			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
+		);
+		expect(config.username).toBe("mockingbird");
+		expect(config.model).toBe("openai/gpt-5.5");
+		expect(config.agent["gb-scout"].model).toBe("openai/gpt-5.4-mini");
+	});
+});
+
+describe("model router plugin", () => {
+	it("parses provider/model references", () => {
+		expect(parseModelRef("openai/gpt-5.5")).toEqual({
+			providerID: "openai",
+			modelID: "gpt-5.5",
+		});
+		expect(() => parseModelRef("gpt-5.5")).toThrow("Invalid model");
+	});
+
+	it("validates model references against provider catalog data", () => {
+		expect(
+			validateModelRefAgainstCatalog("openai/gpt-5.5", {
+				providers: [{ id: "openai", models: { "gpt-5.5": {} } }],
+			}),
+		).toEqual({ providerID: "openai", modelID: "gpt-5.5" });
+		expect(() =>
+			validateModelRefAgainstCatalog("anthropic/claude", {
+				providers: [{ id: "openai", models: { "gpt-5.5": {} } }],
+			}),
+		).toThrow("Unknown provider");
+		expect(() =>
+			validateModelRefAgainstCatalog("openai/unknown", {
+				providers: [{ id: "openai", models: { "gpt-5.5": {} } }],
+			}),
+		).toThrow("Unknown model");
+	});
+
+	it("sets and clears temporary override state without persistent config", () => {
+		const state = setSessionOverride(
+			{ overrides: {} },
+			"gb-scout",
+			"openai/gpt-5.4-mini",
+		);
+		expect(state.overrides["gb-scout"]).toBe("openai/gpt-5.4-mini");
+		expect(clearSessionOverride(state, "gb-scout")).toEqual({ overrides: {} });
+	});
+
+	it("generates a managed opencode plugin with model tools and hooks", () => {
+		const template = modelRouterPluginTemplate();
+
+		expect(template).toContain("<!-- ghostbox:managed model-router -->");
+		expect(template).toContain("gb_models_list");
+		expect(template).toContain("gb_model_set_session");
+		expect(template).toContain("gb_model_clear_session");
+		expect(template).toContain('"chat.message"');
+		expect(template).toContain('"chat.params"');
+		expect(template).toContain("does not edit .opencode/opencode.json");
 	});
 });
 
@@ -493,6 +1040,53 @@ describe("icculus templates", () => {
 });
 
 describe("tools feature", () => {
+	it("installs managed opencode model router plugin", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+
+		await installTools(cwd);
+
+		const plugin = await readFile(
+			join(cwd, ".opencode", "plugin", "gb-model-router.ts"),
+			"utf8",
+		);
+		expect(plugin).toContain("<!-- ghostbox:managed model-router -->");
+		expect(plugin).toContain("gb_model_set_session");
+		expect(plugin).toContain("Use gb model for persistent repo defaults");
+	});
+
+	it("refreshes managed model router plugin content", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode", "plugin"), { recursive: true });
+		await writeFile(
+			join(cwd, ".opencode", "plugin", "gb-model-router.ts"),
+			"<!-- ghostbox:managed model-router -->\nold",
+			"utf8",
+		);
+
+		await installTools(cwd);
+
+		await expect(
+			readFile(join(cwd, ".opencode", "plugin", "gb-model-router.ts"), "utf8"),
+		).resolves.toContain("gb_models_list");
+	});
+
+	it("does not overwrite unmanaged model router plugin files", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode", "plugin"), { recursive: true });
+		await writeFile(
+			join(cwd, ".opencode", "plugin", "gb-model-router.ts"),
+			"export default async () => ({})",
+			"utf8",
+		);
+
+		await expect(installTools(cwd)).rejects.toThrow(
+			"Refusing to overwrite unmanaged file",
+		);
+	});
+
 	it("creates opencode MCP config with Playwright and Context7", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
