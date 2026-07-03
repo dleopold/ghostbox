@@ -131,7 +131,7 @@ const REVIEW_TRIGGER_GUIDANCE = `Review trigger model:
 - Hard review triggers: generated Ghostbox workflow templates changed, including agents, commands, skills, or AGENTS.md managed guidance; permissions, safety rules, git/worktree behavior, or destructive command handling changed; public CLI behavior, command flags, output contracts, package/bin/build shape, public API, or model contracts changed; dependency or config changes affect runtime, install behavior, or package shape; security, secrets, auth, filesystem writes, or data-loss risk is involved; broad cross-subsystem changes or integration after parallel worker fan-in; relevant verification could not be run, failed, or remains materially uncertain.
 - Soft review triggers: repeated failed implementation attempts; broad or partially interpretive acceptance criteria; changes touch implementation and tests across multiple areas; significant file growth or decomposition concern; new abstraction, mode, branching policy, or workflow state; changed behavior is documented in README, Backlog docs, or generated guidance; Forbin is not confident that acceptance-criteria coverage is sufficient.
 - Low-risk changes should not trigger automatic review by default: typo or copy-only changes, small docs-only updates, narrow test-only additions, simple one-file internal implementation changes with full verification, and mechanical template text changes covered by focused tests with no behavior or safety change.
-- In auto review policy, invoke \`gb-reviewer\` when any hard trigger is present, or when two or more soft triggers are present.`;
+- In explicit auto review policy, such as \`/forbin-loop review=auto\`, invoke \`gb-reviewer\` when any hard trigger is present, or when two or more soft triggers are present.`;
 
 export const forbinFeature: InitFeature = {
 	target: "forbin",
@@ -274,7 +274,7 @@ Worker routing:
 Review before finalization:
 
 - Single-task Forbin should ask the user before invoking \`gb-reviewer\` under risk-triggered circumstances unless the task or user explicitly requires review.
-- Use the review trigger model to decide whether to recommend review. If review is explicitly required by the task or user, invoke \`gb-reviewer\` before finalization and treat unresolved must-fix findings as blocking material issues.
+- Use the review trigger model to decide whether to recommend review; in single-task Forbin, hard and soft triggers are evidence for asking, not permission to auto-review. If review is explicitly required by the task or user, invoke \`gb-reviewer\` before finalization and treat unresolved must-fix findings as blocking material issues.
 - When asking, summarize the objective trigger evidence and ask one concise question, such as: "This touches generated workflow templates and safety guidance; should I ask gb-reviewer for a read-only finalization review before I finish?"
 - If the user declines an optional review, record that decision in task notes and continue only if verification and acceptance criteria are otherwise complete.
 

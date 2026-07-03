@@ -1422,6 +1422,9 @@ describe("forbin templates", () => {
 		expect(template).toContain(
 			"unless the task or user explicitly requires review",
 		);
+		expect(template).toContain(
+			"hard and soft triggers are evidence for asking, not permission to auto-review",
+		);
 		expect(template).toContain("Review trigger model");
 		expect(template).toContain("objective trigger evidence");
 		expect(template).toContain("If the user declines an optional review");
@@ -1639,6 +1642,9 @@ describe("forbin templates", () => {
 			expect(template).toContain("repeated failed implementation attempts");
 			expect(template).toContain(
 				"Low-risk changes should not trigger automatic review",
+			);
+			expect(template).toContain(
+				"In explicit auto review policy, such as `/forbin-loop review=auto`, invoke `gb-reviewer`",
 			);
 			expect(template).toContain("small docs-only updates");
 			expect(template).toContain("narrow test-only additions");
