@@ -38,8 +38,6 @@ Improve /forbin-loop so users can see live loop progress and so the controller u
 - [x] #9 Verification includes the focused Forbin template tests and the normal project checks required for workflow template changes.
 <!-- AC:END -->
 
-
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
@@ -61,6 +59,12 @@ Verification: initial corepack pnpm check failed on Biome formatting in test/ini
 
 Final review: gb-reviewer returned pass with no must-fix or should-fix findings. Only nit was possible future test hardening for deny-all task permission and absence of hidden:true on gb-forbin-loop; not blocking. Documentation maintenance assessment completed using a Scribe-style read-only assessment because a dedicated Scribe subagent was not available in this tool list. Assessment: durable docs update is recommended for doc-3/doc-4 to capture new /forbin-loop visibility, progress, worker-spawning, fallback, and Backlog-note contracts; no decision record needed by default; no docs were written because explicit documentation-write approval was not requested in this pass.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented /forbin-loop visibility and worker-spawning guardrails. The generated loop controller is now a primary/user-visible orchestration agent, /forbin-loop sets subtask: false, and controller task permissions allow gb-task-runner/gb-reviewer while denying other task routes. Added progress milestone guidance, explicit prohibition on shelling out to `opencode run --agent gb-task-runner`, required explicit degraded fresh one-task fallback reporting, worker checkpoint guidance, and durable Backlog note boundaries. Expanded template tests for the visibility, spawning, fallback, progress, and worker checkpoint contracts while preserving dependency skip and single-task semantics. Verified with corepack pnpm vitest run test/init.test.ts -t "forbin", corepack pnpm check, corepack pnpm typecheck, and corepack pnpm test. gb-reviewer passed the diff. Documentation assessment recommends later doc-3/doc-4 updates if approved, but no docs were written in this pass.
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
