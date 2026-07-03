@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-03 20:46'
-updated_date: '2026-07-03 20:51'
+updated_date: '2026-07-03 20:53'
 labels:
   - forbin
   - workflow
@@ -54,6 +54,8 @@ Improve /forbin-loop so users can see live loop progress and so the controller u
 Preflight classification: ready. The task is bounded to generated Forbin workflow templates and template tests, with no broad subsystem redesign, dependency changes, or destructive operations. Planned scope remains src/features/forbin.ts and test/init.test.ts.
 
 Implemented focused template updates in src/features/forbin.ts and test/init.test.ts. /forbin-loop now targets a primary/user-visible gb-forbin-loop controller with subtask: false, controller task permissions allow gb-task-runner and gb-reviewer while denying other task routes, progress milestones are documented, unsupported `opencode run --agent gb-task-runner` spawning is explicitly forbidden, fallback reporting is required, and worker checkpoints are documented. Focused verification passed: corepack pnpm vitest run test/init.test.ts -t "forbin".
+
+Verification: initial corepack pnpm check failed on Biome formatting in test/init.test.ts; formatting was corrected. Final verification passed: corepack pnpm vitest run test/init.test.ts -t "forbin"; corepack pnpm check; corepack pnpm typecheck; corepack pnpm test. Note: pnpm was not available directly in PATH, so verification used corepack pnpm.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
