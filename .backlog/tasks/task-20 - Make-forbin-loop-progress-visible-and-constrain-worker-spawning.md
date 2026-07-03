@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-03 20:46'
-updated_date: '2026-07-03 20:47'
+updated_date: '2026-07-03 20:48'
 labels:
   - forbin
   - workflow
@@ -47,6 +47,12 @@ Improve /forbin-loop so users can see live loop progress and so the controller u
 4. Update template tests for the visibility, spawning, fallback, and progress contracts.
 5. Run focused Forbin tests and the relevant project verification commands.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preflight classification: ready. The task is bounded to generated Forbin workflow templates and template tests, with no broad subsystem redesign, dependency changes, or destructive operations. Planned scope remains src/features/forbin.ts and test/init.test.ts.
+<!-- SECTION:NOTES:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
