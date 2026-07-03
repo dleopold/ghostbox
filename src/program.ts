@@ -33,6 +33,10 @@ export function createProgram() {
 			"--force",
 			"initialize the current directory even when it is not the Git repository root",
 		)
+		.option(
+			"--no-backlog-auto-commit",
+			"leave Backlog.md autoCommit disabled instead of enabling it by default",
+		)
 		.action(async (targets: string[], options: InitOptions) => {
 			intro("ghostbox init");
 			try {

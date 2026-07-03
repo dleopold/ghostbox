@@ -18,6 +18,7 @@ export type InitTarget =
 
 export interface InitOptions {
 	force?: boolean;
+	backlogAutoCommit?: boolean;
 }
 
 export type CommandRunner = (
@@ -30,7 +31,11 @@ export interface InitFeature {
 	target: InitTarget;
 	command: string | null;
 	description: string;
-	run(cwd: string, runCommand: CommandRunner): Promise<void>;
+	run(
+		cwd: string,
+		runCommand: CommandRunner,
+		options: InitOptions,
+	): Promise<void>;
 }
 
 export interface InitUi {
@@ -125,7 +130,7 @@ export async function initCommand(deps: InitCommandDeps): Promise<void> {
 	for (const feature of features) {
 		const s = deps.ui.spinner();
 		s.start(feature.description);
-		await feature.run(deps.cwd, deps.runCommand);
+		await feature.run(deps.cwd, deps.runCommand, deps.options);
 		s.stop(`${feature.target} initialized`);
 	}
 

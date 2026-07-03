@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-03 02:42'
+updated_date: '2026-07-03 19:28'
 tags:
   - ghostbox
   - glossary
@@ -22,14 +22,16 @@ Tags: ghostbox, glossary, risks, safety, verification, forbin
 - **Ghostbox**: this CLI and workflow package; installs agent-assisted coding workflow artifacts into target repositories.
 - **`gb`**: shipped binary built from `src/main.ts` into `dist/main.js`.
 - **`gb init`**: main command that initializes selected targets in the current repository.
+- **`--no-backlog-auto-commit`**: `gb init` flag that leaves Backlog.md `autoCommit` unchanged; without it, the `backlog` target enables `autoCommit` after initialization.
 - **`gb model`**: model-management command. Without subcommands it opens a full-screen TUI; `list`, `set`, `set-default`, and `set-small` are scriptable forms for persistent `.opencode/opencode.json` defaults.
 - **Model picker options**: choices shown by the `gb model` TUI when editing a row. Options are loaded from `opencode models` when available and merged with local repo model values. Editing is provider-first, then model-scoped; both pickers are filterable and scroll-windowed. Custom entry remains available with Tab.
 - **Init target**: one selectable bootstrap unit: `codegraph`, `backlog`, `tools`, `icculus`, `forbin`, or `scribe`.
-- **`InitFeature`**: interface implemented by each target; includes `target`, optional external `command`, `description`, and `run` behavior.
+- **`InitFeature`**: interface implemented by each target; includes `target`, optional external `command`, `description`, and `run` behavior. Feature `run` methods receive `InitOptions` for option-dependent behavior such as Backlog auto-commit opt-out.
 - **Managed marker**: HTML comment such as `<!-- ghostbox:managed forbin -->` or `<!-- ghostbox:managed model-router -->` that proves Ghostbox owns a generated file path.
 - **Managed block**: `AGENTS.md` block delimited by `<!-- ghostbox:start NAME -->` and `<!-- ghostbox:end NAME -->`.
 - **CodeGraph**: repository indexing/exploration tool initialized by the `codegraph` target and preferred before grep/read when available.
 - **Backlog.md / Backlog**: CLI-backed task, docs, and decision system initialized by the `backlog` target.
+- **Backlog auto-commit**: Backlog.md `autoCommit` config. Ghostbox enables it by default for the `backlog` init target by running `backlog config set autoCommit true` after `backlog init`; `--no-backlog-auto-commit` opts out.
 - **opencode MCP tools**: configured tool integrations in `.opencode/opencode.json`; Ghostbox installs Playwright and Context7 entries.
 - **`gb-model-router`**: generated opencode plugin installed by the `tools` target at `.opencode/plugin/gb-model-router.ts`; it lists provider/model state and applies temporary active-session model overrides when opencode hook shapes allow it.
 - **Persistent model defaults**: repo-local opencode defaults in `.opencode/opencode.json` (`model`, `small_model`, and `agent.<name>.model`). Running opencode sessions need restart to pick them up.
@@ -49,9 +51,9 @@ Tags: ghostbox, glossary, risks, safety, verification, forbin
 
 ### Writes into user repositories
 
-`gb init` writes to target repositories, including `AGENTS.md`, `.opencode/**`, `.backlog/`, and CodeGraph state. Safety depends on the Git-root guard, managed markers, structured JSON conflict checks, and idempotent behavior.
+`gb init` writes to target repositories, including `AGENTS.md`, `.opencode/**`, `.backlog/`, Backlog.md project configuration, and CodeGraph state. Safety depends on the Git-root guard, managed markers, structured JSON conflict checks, opt-out flags for opinionated defaults, and idempotent behavior.
 
-Verification evidence: tests for `assertGitRoot`, managed templates, managed blocks, opencode conflict refusal, model-router plugin conflict refusal, and feature installs in `test/init.test.ts`.
+Verification evidence: tests for `assertGitRoot`, managed templates, managed blocks, opencode conflict refusal, model-router plugin conflict refusal, Backlog auto-commit default/opt-out behavior, and feature installs in `test/init.test.ts`.
 
 ### Model option discovery dependency
 
@@ -79,7 +81,7 @@ Mitigation: update template functions and matching tests together.
 
 ### Target registry drift
 
-Adding/removing an init target requires coordinated changes in the type union, default list, feature registry, Commander help, README, and tests. Missing any one can produce user-facing inconsistency.
+Adding/removing an init target requires coordinated changes in the type union, default list, feature registry, Commander help, README, docs, and tests. Missing any one can produce user-facing inconsistency.
 
 Mitigation: follow the target-change checklist in `Ghostbox Workflows and Conventions`.
 
@@ -89,7 +91,9 @@ Only selected features with non-null `command` are preflighted. Currently this c
 
 ### Backlog reinitialization behavior
 
-When `.backlog/` exists, `backlogFeature` omits fixed `--backlog-dir` and `--config-location` flags. This protects existing projects but makes behavior dependent on directory presence.
+When `.backlog/` exists, `backlogFeature` omits fixed `--backlog-dir` and `--config-location` flags. This protects existing projects from directory/config-location churn, but the feature still applies Ghostbox default Backlog.md `autoCommit` by running `backlog config set autoCommit true` unless `--no-backlog-auto-commit` is passed.
+
+Mitigation: use `--no-backlog-auto-commit` when bootstrapping an existing Backlog project that should preserve a disabled or team-managed `autoCommit` setting. Keep tests covering both default and opt-out behavior.
 
 ### Documentation freshness
 
@@ -121,7 +125,7 @@ Mitigation: `/forbin-loop` owns dependency graph evaluation and downstream skip 
 
 ## Evidence
 
-- `README.md` usage, installed workflow, safety, development, and workflow-role sections.
+- `README.md` usage, installed workflow, safety, development, and Backlog Initialization sections.
 - `AGENTS.md` project guidance.
 - `src/program.ts`, `src/commands/init.ts`, `src/commands/model.ts`, `src/commands/model-discovery.ts`, and `src/commands/model-tui.ts`.
 - `src/features/backlog.ts`, `src/features/tools.ts`, `src/features/model-router.ts`, `src/features/icculus.ts`, `src/features/forbin.ts`, `src/features/scribe.ts`, and `src/features/agents.ts`.

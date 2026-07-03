@@ -6,9 +6,9 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 ## Commands
 
 - Use `pnpm`; the lockfile declares `pnpm@9.15.9` and Node `>=20`.
-- Run the CLI in source with `pnpm dev -- init --help` or `pnpm dev -- init [targets...] [--force]`.
+- Run the CLI in source with `pnpm dev -- init --help` or `pnpm dev -- init [targets...] [--force] [--no-backlog-auto-commit]`.
 - Use `pnpm dev -- model` for the full-screen repo model TUI; `pnpm dev -- model list` and `set|set-default|set-small` are the scriptable forms.
-- Focused tests: `pnpm vitest run test/init.test.ts -t "parseInitTargets"`.
+- Focused tests: `pnpm vitest run test/init.test.ts -t "parseInitTargets"`; for Backlog init behavior use `pnpm vitest run test/init.test.ts -t "backlog|initCommand|feature commands|CLI"`.
 - Normal verification: `pnpm check`, `pnpm typecheck`, and `pnpm test`; run `pnpm build` when changing CLI entrypoints, build config, or emitted package shape.
 - Biome owns lint/format with tab indentation; `pnpm check` is read-only-ish diagnostics, `pnpm format` writes changes.
 
@@ -17,13 +17,14 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 - CLI wiring is `src/main.ts` -> `src/program.ts` -> `src/commands/init.ts`.
 - Model management lives in `src/commands/model.ts` and `src/commands/model-tui.ts`; persistent defaults are `.opencode/opencode.json`, while the generated model-router plugin handles active-session overrides only.
 - `gb init` defaults to targets in this order: `codegraph`, `backlog`, `tools`, `icculus`, `forbin`, `scribe`.
-- Each init target is an `InitFeature` under `src/features/`; when adding a target, update `InitTarget`, `DEFAULT_TARGETS`, `FEATURES`, Commander help text, and `test/init.test.ts`.
+- Each init target is an `InitFeature` under `src/features/`; when adding or changing init behavior, update `InitTarget`/`InitOptions`, `DEFAULT_TARGETS`, `FEATURES`, Commander help text, README, Backlog docs, and `test/init.test.ts`.
 - External preflight commands are only required for selected features whose `command` is non-null: currently `codegraph` and `backlog`.
 
 ## Init Safety
 
 - Keep `gb init` idempotent and conservative because it writes into target repositories.
 - `gb init` must run from the Git root unless `--force` is passed.
+- The `backlog` target enables Backlog.md `autoCommit` by default after `backlog init`; pass `--no-backlog-auto-commit` to preserve the repo setting.
 - Do not overwrite unmanaged user files; generated agent/command/skill files use `writeManagedTemplate` and must contain their `<!-- ghostbox:managed ... -->` marker before Ghostbox may replace them.
 - Text guidance in `AGENTS.md` is patched with managed blocks via `upsertManagedBlock`; preserve surrounding user content.
 - `.opencode/opencode.json` is structured JSON patching: preserve unrelated config and refuse conflicting Ghostbox MCP entries instead of overwriting.

@@ -3,7 +3,7 @@ id: doc-2
 title: Ghostbox Repo Map
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-02 21:15'
+updated_date: '2026-07-03 19:25'
 tags:
   - ghostbox
   - repo-map
@@ -25,9 +25,9 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI targeting Node 20+. `package.json`
 ## CLI entry flow
 
 - `src/main.ts` calls `runCli(process.argv)`.
-- `src/program.ts` builds a Commander program named `gb` and registers `gb init [targets...] [--force]` plus `gb model` model-management commands.
+- `src/program.ts` builds a Commander program named `gb` and registers `gb init [targets...] [--force] [--no-backlog-auto-commit]` plus `gb model` model-management commands.
 - `src/program.ts` injects runtime dependencies into `initCommand`: command existence checks, subprocess runner, Git-root lookup, current working directory, and Clack UI helpers.
-- `src/commands/init.ts` owns target parsing, preflight, Git-root guard, feature execution, and final `AGENTS.md` guidance patching.
+- `src/commands/init.ts` owns target parsing, preflight, Git-root guard, feature execution, option forwarding to feature runners, and final `AGENTS.md` guidance patching.
 - `src/commands/model.ts` owns repo model config parsing, validation, row derivation, and `.opencode/opencode.json` persistence.
 - `src/commands/model-discovery.ts` discovers picker options from `opencode models` when the opencode CLI is available.
 - `src/commands/model-tui.ts` owns the full-screen raw-terminal model table opened by `gb model`, including provider-first, filterable, scroll-windowed model selection.
@@ -39,7 +39,7 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI targeting Node 20+. `package.json`
 Feature behavior:
 
 - `codegraph`: requires `codegraph`; runs `codegraph init .`.
-- `backlog`: requires `backlog`; runs `backlog init` with Ghostbox defaults and omits fixed directory/config flags when `.backlog/` already exists.
+- `backlog`: requires `backlog`; runs `backlog init` with Ghostbox defaults, omits fixed directory/config flags when `.backlog/` already exists, then enables Backlog.md auto-commit with `backlog config set autoCommit true` unless `gb init` received `--no-backlog-auto-commit`.
 - `tools`: patches `.opencode/opencode.json` with Context7 and Playwright MCP entries plus standard build/plan agent task-routing permissions, and installs `.opencode/plugin/gb-model-router.ts` as a managed opencode plugin.
 - `icculus`: installs planning agent and `/icculus`, `/interrogate` commands.
 - `forbin`: installs execution orchestrator, `/forbin`, worker agents (`gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, `gb-tester`), and `gb-ui-debug` skill.
@@ -63,11 +63,12 @@ Feature behavior:
 - `src/lib/managed-template.ts`: file-level managed-marker safety guard.
 - `src/lib/managed-block.ts`: text-block upsert/remove helpers for `AGENTS.md` managed blocks.
 - `src/features/agents.ts`: writes project operational guidance blocks for selected targets and removes Backlog.md generated guidance when present.
+- `src/features/backlog.ts`: constructs Backlog init arguments and the post-init `autoCommit` config command.
 - `src/features/model-router.ts`: generated opencode plugin template and helper coverage for active-session model routing.
 
 ## Tests
 
-The single test file is `test/init.test.ts`. It covers target parsing, Git-root assertions, command preflight, Backlog init arguments, managed blocks, template installation/refusal behavior, opencode config patching, model config/TUI behavior, opencode model discovery parsing/fallback, provider-first scrolling model selection, model-router plugin template behavior, and template content expectations.
+The single test file is `test/init.test.ts`. It covers target parsing, Git-root assertions, command preflight, Backlog init arguments, Backlog auto-commit default and opt-out behavior, managed blocks, template installation/refusal behavior, opencode config patching, model config/TUI behavior, opencode model discovery parsing/fallback, provider-first scrolling model selection, model-router plugin template behavior, and template content expectations.
 
 ## Evidence
 
@@ -75,4 +76,5 @@ The single test file is `test/init.test.ts`. It covers target parsing, Git-root 
 - `src/program.ts`.
 - `src/commands/init.ts`, `src/commands/model.ts`, `src/commands/model-discovery.ts`, and `src/commands/model-tui.ts`.
 - `src/features/backlog.ts`, `src/features/codegraph.ts`, `src/features/tools.ts`, `src/features/model-router.ts`, `src/features/icculus.ts`, `src/features/forbin.ts`, `src/features/scribe.ts`, and `src/features/agents.ts`.
+- `README.md` Backlog Initialization section.
 - `src/lib/*.ts`; `test/init.test.ts`.

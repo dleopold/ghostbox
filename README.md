@@ -52,15 +52,17 @@ For a new Backlog project, Ghostbox runs:
 
 ```sh
 backlog init <project-name> --defaults --integration-mode cli --agent-instructions none --backlog-dir .backlog --config-location folder
+backlog config set autoCommit true
 ```
 
 When `.backlog/` already exists, Ghostbox treats the repository as an existing Backlog project and omits the fixed directory/config flags:
 
 ```sh
 backlog init <project-name> --defaults --integration-mode cli --agent-instructions none
+backlog config set autoCommit true
 ```
 
-Ghostbox then writes its own managed Backlog guidance into `AGENTS.md`, removing Backlog.md's default generated guidance block when present.
+Pass `--no-backlog-auto-commit` to leave Backlog.md's `autoCommit` setting unchanged. Ghostbox then writes its own managed Backlog guidance into `AGENTS.md`, removing Backlog.md's default generated guidance block when present.
 
 ## Installed Workflow
 

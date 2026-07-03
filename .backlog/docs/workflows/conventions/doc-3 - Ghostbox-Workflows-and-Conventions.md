@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-03 15:07'
+updated_date: '2026-07-03 19:26'
 tags:
   - ghostbox
   - workflows
@@ -26,7 +26,8 @@ Use pnpm. The lockfile/package metadata declares `pnpm@9.15.9` and Node `>=20`.
 Common commands:
 
 - Install dependencies: `pnpm install`.
-- Run CLI from source: `pnpm dev -- init --help` or `pnpm dev -- init [targets...] [--force]`.
+- Run CLI from source: `pnpm dev -- init --help` or `pnpm dev -- init [targets...] [--force] [--no-backlog-auto-commit]`.
+- Backlog init defaults to enabling Backlog.md auto-commit after `backlog init`; pass `--no-backlog-auto-commit` to leave that setting unchanged.
 - Open repo model TUI: `pnpm dev -- model`.
 - Script model config: `pnpm dev -- model list`, `pnpm dev -- model set <agent> <provider/model>`, `pnpm dev -- model set-default <provider/model>`, and `pnpm dev -- model set-small <provider/model>`.
 - Diagnostics: `pnpm check`.
@@ -34,6 +35,7 @@ Common commands:
 - Tests: `pnpm test`.
 - Build: `pnpm build`.
 - Focused init target parsing test: `pnpm vitest run test/init.test.ts -t "parseInitTargets"`.
+- Focused Backlog/init behavior tests: `pnpm vitest run test/init.test.ts -t "backlog|initCommand|feature commands|CLI"`.
 - Focused Forbin workflow template tests: `pnpm vitest run test/init.test.ts -t "forbin"`.
 
 Run `pnpm build` when changing CLI entrypoints, build config, or emitted package shape.
@@ -44,14 +46,16 @@ Biome owns lint/format. `biome.json` enables recommended lint rules, import orga
 
 ## Adding or changing init targets
 
-When adding a target, update all of these together:
+When adding a target or changing user-facing init behavior, update all of these together:
 
-- `InitTarget` union in `src/commands/init.ts`.
-- `DEFAULT_TARGETS` if it should run by default.
+- `InitTarget` union in `src/commands/init.ts` when target names change.
+- `DEFAULT_TARGETS` if default target selection changes.
 - `FEATURES` registry in `src/commands/init.ts`.
-- Commander help text in `src/program.ts`.
+- `InitOptions` and feature option forwarding in `src/commands/init.ts` when feature behavior depends on CLI options.
+- Commander help/options in `src/program.ts`.
 - Assertions and install behavior in `test/init.test.ts`.
 - README target list and workflow description when user-facing behavior changes.
+- Backlog durable docs and compact `AGENTS.md` project guidance when operational defaults change.
 
 External preflight commands should be required only for selected features whose `InitFeature.command` is non-null. Current external command targets are `codegraph` and `backlog`; local template/config targets use `command: null`.
 
@@ -103,11 +107,11 @@ Forbin is the Backlog task execution workflow installed by the `forbin` target. 
 ## Evidence
 
 - `package.json` scripts and bin metadata.
-- `README.md` requirements, usage, installed workflow, safety, and development sections.
+- `README.md` requirements, usage, installed workflow, safety, development, and Backlog Initialization sections.
 - `AGENTS.md` project guidance.
 - `biome.json` and `tsup.config.ts`.
 - `src/program.ts`, `src/commands/init.ts`, `src/commands/model.ts`, `src/commands/model-discovery.ts`, `src/commands/model-tui.ts`.
-- `src/lib/managed-template.ts`, `src/lib/managed-block.ts`, `src/features/tools.ts`, and `src/features/model-router.ts`.
+- `src/features/backlog.ts`, `src/lib/managed-template.ts`, `src/lib/managed-block.ts`, `src/features/tools.ts`, and `src/features/model-router.ts`.
 - `src/features/forbin.ts` Forbin, `/forbin`, `/forbin-loop`, `gb-forbin-loop`, and `gb-task-runner` templates.
-- `test/init.test.ts` template, config, model, model discovery, provider-first picker, Forbin workflow, and install coverage.
+- `test/init.test.ts` template, config, model, model discovery, provider-first picker, Backlog auto-commit, Forbin workflow, and install coverage.
 - TASK-16, TASK-17, and TASK-18 record the single-task Forbin, task-size preflight, and dependency-aware loop work.

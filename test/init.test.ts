@@ -37,7 +37,10 @@ import {
 	hasCodegraphGuidance,
 	removeDefaultBacklogGuidelines,
 } from "../src/features/agents.js";
-import { backlogInitArgs } from "../src/features/backlog.js";
+import {
+	backlogAutoCommitArgs,
+	backlogInitArgs,
+} from "../src/features/backlog.js";
 import {
 	commitCommandTemplate,
 	commitPushCommandTemplate,
@@ -212,6 +215,15 @@ describe("feature commands", () => {
 			"none",
 		]);
 	});
+
+	it("enables backlog auto-commit by config", () => {
+		expect(backlogAutoCommitArgs()).toEqual([
+			"config",
+			"set",
+			"autoCommit",
+			"true",
+		]);
+	});
 });
 
 describe("model config commands", () => {
@@ -341,6 +353,13 @@ describe("model config commands", () => {
 	it("wires model subcommands into the CLI", () => {
 		const help = createProgram().helpInformation();
 		expect(help).toContain("model");
+	});
+
+	it("wires backlog auto-commit opt-out into init help", () => {
+		const help = createProgram()
+			.commands.find((command) => command.name() === "init")
+			?.helpInformation();
+		expect(help).toContain("--no-backlog-auto-commit");
 	});
 });
 
@@ -2363,6 +2382,57 @@ describe("initCommand", () => {
 		expect(agents).toContain("do not convert it into Backlog tasks");
 	});
 
+	it("enables Backlog auto-commit by default", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const runCommand = vi.fn().mockResolvedValue(undefined);
+
+		await initCommand({
+			targets: ["backlog"],
+			options: {},
+			cwd,
+			commandExists: async () => true,
+			runCommand,
+			getGitRoot: async () => cwd,
+			ui: fakeUi(),
+		});
+
+		expect(runCommand).toHaveBeenCalledWith("backlog", backlogInitArgs(cwd), {
+			cwd,
+			stdio: "inherit",
+		});
+		expect(runCommand).toHaveBeenCalledWith(
+			"backlog",
+			backlogAutoCommitArgs(),
+			{
+				cwd,
+				stdio: "inherit",
+			},
+		);
+	});
+
+	it("can opt out of Backlog auto-commit", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const runCommand = vi.fn().mockResolvedValue(undefined);
+
+		await initCommand({
+			targets: ["backlog"],
+			options: { backlogAutoCommit: false },
+			cwd,
+			commandExists: async () => true,
+			runCommand,
+			getGitRoot: async () => cwd,
+			ui: fakeUi(),
+		});
+
+		expect(runCommand).toHaveBeenCalledTimes(1);
+		expect(runCommand).toHaveBeenCalledWith("backlog", backlogInitArgs(cwd), {
+			cwd,
+			stdio: "inherit",
+		});
+	});
+
 	it("runs only selected targets and patches AGENTS.md", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
@@ -2414,6 +2484,14 @@ describe("initCommand", () => {
 			cwd,
 			stdio: "inherit",
 		});
+		expect(runCommand).toHaveBeenCalledWith(
+			"backlog",
+			backlogAutoCommitArgs(),
+			{
+				cwd,
+				stdio: "inherit",
+			},
+		);
 	});
 });
 

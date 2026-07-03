@@ -1,7 +1,7 @@
 import { stat } from "node:fs/promises";
 import { basename } from "node:path";
 import { join } from "node:path";
-import type { InitFeature } from "../commands/init.js";
+import type { InitFeature, InitOptions } from "../commands/init.js";
 
 export function backlogInitArgs(
 	cwd: string,
@@ -28,11 +28,15 @@ export function backlogInitArgs(
 	return args;
 }
 
+export function backlogAutoCommitArgs(): string[] {
+	return ["config", "set", "autoCommit", "true"];
+}
+
 export const backlogFeature: InitFeature = {
 	target: "backlog",
 	command: "backlog",
 	description: "Running backlog init",
-	async run(cwd, runCommand) {
+	async run(cwd, runCommand, options: InitOptions) {
 		const isExistingProject = await backlogDirExists(cwd);
 		await runCommand(
 			"backlog",
@@ -45,6 +49,12 @@ export const backlogFeature: InitFeature = {
 				stdio: "inherit",
 			},
 		);
+		if (options.backlogAutoCommit !== false) {
+			await runCommand("backlog", backlogAutoCommitArgs(), {
+				cwd,
+				stdio: "inherit",
+			});
+		}
 	},
 };
 
