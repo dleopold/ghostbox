@@ -64,5 +64,5 @@ Final review: gb-reviewer returned pass with no must-fix or should-fix findings.
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Before finalization, ask Scribe to assess whether workflow docs or decisions need updates; write docs or decisions only with explicit approval.
+- [x] #1 Before finalization, ask Scribe to assess whether workflow docs or decisions need updates; write docs or decisions only with explicit approval.
 <!-- DOD:END -->
