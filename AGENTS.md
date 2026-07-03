@@ -59,4 +59,10 @@ When project or task context is relevant, use Backlog as read-only context befor
 
 <!-- ghostbox:start codegraph -->
 For code exploration, try `codegraph explore "..."` before grep/read. Do not rely on file discovery of `.codegraph/` because hidden or ignored directories may be missed. If `codegraph` is unavailable or fails, say so, ask whether to install or initialize it, and only then fall back to normal file exploration.
+
+Use CodeGraph as the first-pass map for code symbols, source, call paths, and impact. Treat source blocks it returns as primary evidence, but not as the only evidence source for the whole repository.
+
+Supplement CodeGraph with normal file search/read tools when behavior may be driven by config, docs, tests, generated or ignored files, migrations, scripts, Docker/Terraform, package metadata, exact strings, globs, templates, prompts, or other non-symbol/text-based assets.
+
+If CodeGraph results omit expected files, conflict with visible source, or appear stale, run `codegraph sync .`. For a full rebuild, use `codegraph index .`; only use `codegraph index --force` when intentionally bypassing the home/root safety guard.
 <!-- ghostbox:end codegraph -->

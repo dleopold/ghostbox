@@ -789,6 +789,11 @@ describe("managed blocks", () => {
 			hasCodegraphGuidance(
 				'For code exploration, try `codegraph explore "..."` before grep/read. Do not rely on file discovery of `.codegraph/` because hidden or ignored directories may be missed.',
 			),
+		).toBe(false);
+		expect(
+			hasCodegraphGuidance(
+				'For code exploration, try `codegraph explore "..."` before grep/read. Do not rely on file discovery of `.codegraph/` because hidden or ignored directories may be missed. Supplement CodeGraph with normal file search/read tools when behavior may be driven by config.',
+			),
 		).toBe(true);
 	});
 
@@ -2266,6 +2271,11 @@ describe("initCommand", () => {
 		expect(agents).toContain("ghostbox:start codegraph");
 		expect(agents).toContain('codegraph explore "..."');
 		expect(agents).toContain("Do not rely on file discovery of `.codegraph/`");
+		expect(agents).toContain(
+			"Supplement CodeGraph with normal file search/read tools",
+		);
+		expect(agents).toContain("codegraph sync .");
+		expect(agents).toContain("codegraph index .");
 		expect(agents).not.toContain("ghostbox:start backlog");
 	});
 
