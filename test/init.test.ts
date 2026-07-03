@@ -41,12 +41,16 @@ import {
 	commitCommandTemplate,
 	commitPushCommandTemplate,
 	forbinAgentTemplate,
+	forbinCommandTemplate,
+	forbinLoopCommandTemplate,
 	gbBuilderTemplate,
 	gbCommitPusherTemplate,
 	gbCommitterTemplate,
+	gbForbinLoopTemplate,
 	gbLibrarianTemplate,
 	gbOracleTemplate,
 	gbScoutTemplate,
+	gbTaskRunnerTemplate,
 	gbTesterTemplate,
 	gbUiDebugSkillTemplate,
 	installForbin,
@@ -1227,6 +1231,15 @@ describe("forbin templates", () => {
 			readFile(join(cwd, ".opencode", "agent", "gb-builder.md"), "utf8"),
 		).resolves.toContain("You are gb-builder");
 		await expect(
+			readFile(join(cwd, ".opencode", "agent", "gb-forbin-loop.md"), "utf8"),
+		).resolves.toBe(gbForbinLoopTemplate());
+		await expect(
+			readFile(join(cwd, ".opencode", "agent", "gb-task-runner.md"), "utf8"),
+		).resolves.toBe(gbTaskRunnerTemplate());
+		await expect(
+			readFile(join(cwd, ".opencode", "command", "forbin-loop.md"), "utf8"),
+		).resolves.toBe(forbinLoopCommandTemplate());
+		await expect(
 			readFile(join(cwd, ".opencode", "agent", "gb-committer.md"), "utf8"),
 		).resolves.toBe(gbCommitterTemplate());
 		await expect(
@@ -1311,6 +1324,133 @@ describe("forbin templates", () => {
 		expect(template).toContain("Do not archive completed work");
 	});
 
+	it("keeps normal forbin execution single-task", () => {
+		const template = forbinAgentTemplate();
+		const command = forbinCommandTemplate();
+
+		expect(template).toContain(
+			"Normal/main Forbin execution is single-task execution",
+		);
+		expect(template).toContain(
+			"work on exactly one assigned Backlog task, finalize it or report another terminal state, then stop",
+		);
+		expect(template).toContain(
+			"Default to exactly one Backlog task per normal Forbin run",
+		);
+		expect(template).toContain(
+			"even when the user is already talking to the main Forbin agent",
+		);
+		expect(template).toContain("Terminal task states");
+		expect(template).toContain("`done`");
+		expect(template).toContain("`blocked`");
+		expect(template).toContain("`failed`");
+		expect(template).toContain("`needs-split`");
+		expect(template).toContain("`unsafe`");
+		expect(template).toContain(
+			"After reporting any terminal state in normal/main Forbin execution, stop",
+		);
+		expect(template).toContain(
+			"Scribe assessment or documentation-write approval authorizes only the documentation maintenance",
+		);
+		expect(command).toContain("single-task Forbin run");
+		expect(command).toContain("then stop");
+		expect(command).toContain("/forbin-loop");
+	});
+
+	it("documents forbin task-size preflight and split policy", () => {
+		const template = forbinAgentTemplate();
+
+		expect(template).toContain("Task-size preflight");
+		expect(template).toContain(
+			"Before implementation file edits begin, classify the current Backlog task as `ready`, `needs-split`, `blocked`, or `unsafe`",
+		);
+		expect(template).toContain(
+			"`ready`: the task is bounded enough for one focused execution context and may proceed to implementation",
+		);
+		expect(template).toContain(
+			"`needs-split`: the task is oversized, ambiguous, spans multiple subsystems",
+		);
+		expect(template).toContain(
+			"Do not implement it in this pass; report why it needs subdivision",
+		);
+		expect(template).toContain("ask before creating or changing Backlog tasks");
+		expect(template).toContain(
+			"`blocked`: required information, dependency completion, tool access, or approval is missing",
+		);
+		expect(template).toContain(
+			"`unsafe`: continuing risks user data, repository state, secrets",
+		);
+		expect(template).toContain(
+			"Internal execution slices are allowed without creating Backlog tasks",
+		);
+		expect(template).toContain("Any auto-split behavior is opt-in");
+		expect(template).toContain(
+			"Do not silently create and execute new Backlog tasks",
+		);
+		expect(template).toContain("split-and-run mode");
+		expect(template).toContain(
+			"Apply this preflight policy in normal single-task Forbin execution and in any focused task runner used by `/forbin-loop`",
+		);
+		expect(template).toContain(
+			"`needs-split` is terminal for that task and must participate in downstream dependency skip propagation",
+		);
+	});
+
+	it("documents dependency-aware forbin loop orchestration", () => {
+		const controller = gbForbinLoopTemplate();
+		const runner = gbTaskRunnerTemplate();
+		const command = forbinLoopCommandTemplate();
+
+		expect(command).toContain("agent: gb-forbin-loop");
+		expect(command).toContain("subtask: true");
+		expect(command).toContain("dependency-aware Forbin loop");
+		expect(command).toContain("fresh per-task workers");
+		expect(command).toContain("propagate skips to downstream dependent tasks");
+		expect(controller).toContain("mode: subagent");
+		expect(controller).toContain("edit: deny");
+		expect(controller).toContain("You are gb-forbin-loop");
+		expect(controller).toContain("fresh focused task-runner subagent");
+		expect(controller).toContain("Initial loop mode is serial-only");
+		expect(controller).toContain(
+			"Before each task, check worktree cleanliness",
+		);
+		expect(controller).toContain("Check again after each worker returns");
+		expect(controller).toContain(
+			"Build the task queue and dependency graph from the requested tasks",
+		);
+		expect(controller).toContain(
+			"skipped, blocked, failed, left unfinalized, marked `needs-split`, or marked `unsafe`",
+		);
+		expect(controller).toContain(
+			"skip every downstream task that depends on it",
+		);
+		expect(controller).toContain(
+			"If a dependency is outside the requested queue, proceed only when that dependency is already `Done`",
+		);
+		expect(controller).toContain(
+			"Skip reports must include the skipped task ID, the upstream cause",
+		);
+		expect(controller).toContain("split-and-run requires an explicit mode");
+		expect(controller).toContain(
+			"Own queue ordering, dependency graph evaluation, skip/pause decisions, worktree safety checks, and the final loop report",
+		);
+		expect(controller).toContain("Worker prompt contract");
+		expect(runner).toContain("You are gb-task-runner");
+		expect(runner).toContain("execute exactly one assigned Backlog task");
+		expect(runner).toContain("fresh focused context for `/forbin-loop`");
+		expect(runner).toContain("Structured summary required");
+		expect(runner).toContain("Task ID");
+		expect(runner).toContain("Terminal status");
+		expect(runner).toContain("Files changed");
+		expect(runner).toContain("Validation run and results");
+		expect(runner).toContain(
+			"Acceptance criteria checked and finalization status",
+		);
+		expect(runner).toContain(
+			"Dependency or split implications for downstream tasks",
+		);
+	});
+
 	it("controls parallel execution waves conservatively", () => {
 		const template = forbinAgentTemplate();
 
@@ -1340,10 +1480,12 @@ describe("forbin templates", () => {
 	it("sets forbin and worker OpenAI model defaults", () => {
 		expect(forbinAgentTemplate()).toContain("mode: primary");
 		for (const template of [
+			gbForbinLoopTemplate(),
 			gbScoutTemplate(),
 			gbLibrarianTemplate(),
 			gbOracleTemplate(),
 			gbBuilderTemplate(),
+			gbTaskRunnerTemplate(),
 			gbTesterTemplate(),
 		]) {
 			expect(template).toContain("mode: subagent");
@@ -1372,11 +1514,23 @@ describe("forbin templates", () => {
 			textVerbosity: "low",
 			steps: 8,
 		});
+		expectAgentDefaults(gbForbinLoopTemplate(), {
+			model: "openai/gpt-5.5",
+			reasoningEffort: "high",
+			textVerbosity: "low",
+			steps: 20,
+		});
 		expectAgentDefaults(gbBuilderTemplate(), {
 			model: "openai/gpt-5.5",
 			reasoningEffort: "medium",
 			textVerbosity: "low",
 			steps: 16,
+		});
+		expectAgentDefaults(gbTaskRunnerTemplate(), {
+			model: "openai/gpt-5.5",
+			reasoningEffort: "high",
+			textVerbosity: "low",
+			steps: 24,
 		});
 		expectAgentDefaults(gbTesterTemplate(), {
 			model: "openai/gpt-5.5",
@@ -1390,6 +1544,7 @@ describe("forbin templates", () => {
 		for (const template of [
 			forbinAgentTemplate(),
 			gbBuilderTemplate(),
+			gbTaskRunnerTemplate(),
 			gbTesterTemplate(),
 		]) {
 			expect(template).toContain("edit: allow");
@@ -1418,6 +1573,7 @@ describe("forbin templates", () => {
 		}
 
 		for (const template of [
+			gbForbinLoopTemplate(),
 			gbScoutTemplate(),
 			gbLibrarianTemplate(),
 			gbOracleTemplate(),
@@ -1500,10 +1656,12 @@ describe("forbin templates", () => {
 	it("documents commit message defaults without requiring history reads", () => {
 		for (const template of [
 			forbinAgentTemplate(),
+			gbForbinLoopTemplate(),
 			gbScoutTemplate(),
 			gbLibrarianTemplate(),
 			gbOracleTemplate(),
 			gbBuilderTemplate(),
+			gbTaskRunnerTemplate(),
 			gbTesterTemplate(),
 			gbCommitterTemplate(),
 			gbCommitPusherTemplate(),
@@ -1978,6 +2136,14 @@ describe("initCommand", () => {
 		).resolves.toContain("You are forbin");
 		const agentsGuidance = await readFile(join(cwd, "AGENTS.md"), "utf8");
 		expect(agentsGuidance).toContain("ghostbox:start forbin");
+		expect(agentsGuidance).toContain(
+			"Normal/main Forbin execution is single-task",
+		);
+		expect(agentsGuidance).toContain("report its terminal state, and stop");
+		expect(agentsGuidance).toContain(
+			"Use /forbin-loop only for explicit multi-task queues",
+		);
+		expect(agentsGuidance).toContain("fresh per-task workers");
 		expect(agentsGuidance).toContain("parallel-safe waves");
 	});
 

@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-02 21:16'
+updated_date: '2026-07-03 02:40'
 tags:
   - ghostbox
   - workflows
@@ -11,11 +11,13 @@ tags:
   - verification
   - safety
   - generated-files
+  - forbin
+  - loop
 ---
 # Ghostbox Workflows and Conventions
 
 Type: workflows, conventions
-Tags: ghostbox, workflows, conventions, verification, safety, generated-files
+Tags: ghostbox, workflows, conventions, verification, safety, generated-files, forbin, loop
 
 ## Development commands
 
@@ -32,6 +34,7 @@ Common commands:
 - Tests: `pnpm test`.
 - Build: `pnpm build`.
 - Focused init target parsing test: `pnpm vitest run test/init.test.ts -t "parseInitTargets"`.
+- Focused Forbin workflow template tests: `pnpm vitest run test/init.test.ts -t "forbin"`.
 
 Run `pnpm build` when changing CLI entrypoints, build config, or emitted package shape.
 
@@ -81,6 +84,22 @@ Files under `.opencode/**` in this repository are installed workflow artifacts. 
 - Use CodeGraph before grep/read for code exploration when `.codegraph/` exists.
 - Normal plan/build workflows should not create Backlog tasks by default. Use icculus for substantial planning/decomposition and forbin for executing existing Backlog tasks.
 
+## Forbin execution workflows
+
+Forbin is the Backlog task execution workflow installed by the `forbin` target. Its source of truth is `src/features/forbin.ts`, with template assertions in `test/init.test.ts`.
+
+- Normal/main Forbin execution is single-task by default. Whether invoked through `/forbin` or by talking directly to the Forbin agent, it should work exactly one assigned Backlog task, finalize it or report a terminal state, then stop.
+- Scribe assessment or documentation-write approval during finalization authorizes only the documentation maintenance being discussed for the current task. It is not approval to start another implementation task.
+- Forbin terminal states are `done`, `blocked`, `failed`, `needs-split`, and `unsafe`.
+- Before implementation file edits begin, Forbin classifies task size and safety as `ready`, `needs-split`, `blocked`, or `unsafe`.
+- `ready` may proceed to implementation. `needs-split`, `blocked`, and `unsafe` do not proceed to implementation in that pass.
+- Forbin may create internal execution slices inside one assigned task, but those slices are not Backlog tasks and must stay inside the recorded task plan and one focused context.
+- Oversized, ambiguous, or multi-subsystem tasks should be reported as `needs-split`. Forbin asks before creating or changing Backlog tasks. Auto-split behavior is opt-in, and split-and-run requires explicit approval.
+- `/forbin-loop` is the explicit multi-task mode. It installs a `gb-forbin-loop` controller and `gb-task-runner` worker templates.
+- `/forbin-loop` is serial by default. The controller owns queue ordering, dependency graph evaluation, skip/pause decisions, worktree safety checks, and the final loop report.
+- Each loop task runs in a fresh focused `gb-task-runner` context. The worker owns exactly one Backlog task and returns a structured summary: task ID, terminal status, files changed, validation, finalization status, dependency or split implications, risks, and follow-up.
+- If an upstream task is skipped, blocked, failed, left unfinalized, `needs-split`, or `unsafe`, downstream tasks that depend on it are skipped. Dependencies outside the requested queue may proceed only when already `Done`; otherwise the loop skips or pauses with explanation.
+
 ## Evidence
 
 - `package.json` scripts and bin metadata.
@@ -89,4 +108,6 @@ Files under `.opencode/**` in this repository are installed workflow artifacts. 
 - `biome.json` and `tsup.config.ts`.
 - `src/program.ts`, `src/commands/init.ts`, `src/commands/model.ts`, `src/commands/model-discovery.ts`, `src/commands/model-tui.ts`.
 - `src/lib/managed-template.ts`, `src/lib/managed-block.ts`, `src/features/tools.ts`, and `src/features/model-router.ts`.
-- `test/init.test.ts` template, config, model, model discovery, provider-first picker, and install coverage.
+- `src/features/forbin.ts` Forbin, `/forbin`, `/forbin-loop`, `gb-forbin-loop`, and `gb-task-runner` templates.
+- `test/init.test.ts` template, config, model, model discovery, provider-first picker, Forbin workflow, and install coverage.
+- TASK-16, TASK-17, and TASK-18 record the single-task Forbin, task-size preflight, and dependency-aware loop work.
