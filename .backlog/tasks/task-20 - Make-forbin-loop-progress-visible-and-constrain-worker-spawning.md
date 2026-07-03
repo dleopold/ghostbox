@@ -1,9 +1,11 @@
 ---
 id: TASK-20
 title: Make /forbin-loop progress visible and constrain worker spawning
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-03 20:46'
+updated_date: '2026-07-03 20:47'
 labels:
   - forbin
   - workflow
