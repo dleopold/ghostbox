@@ -1,7 +1,7 @@
 ---
 id: TASK-20
 title: Make /forbin-loop progress visible and constrain worker spawning
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-03 20:46'
