@@ -27,16 +27,18 @@ Improve /forbin-loop so users can see live loop progress and so the controller u
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 /forbin-loop runs a user-visible loop controller, or an equivalent visible wrapper, so queue-level progress is visible from the parent session while the controller remains orchestration-only and does not implement code.
-- [ ] #2 The controller emits progress milestones for queue loading, dependency graph evaluation, starting each task, worker return status, skip propagation decisions, validation/finalization summaries, and the final loop report.
-- [ ] #3 Generated guidance forbids spawning `gb-task-runner` with `opencode run --agent gb-task-runner` unless a future verified CLI contract explicitly supports it.
-- [ ] #4 Worker spawning guidance directs the controller to use opencode task/subagent mechanisms for `gb-task-runner`, or an explicitly reported equivalent fresh one-task child context when that mechanism is unavailable.
-- [ ] #5 If the intended `gb-task-runner` invocation is unavailable, the controller pauses or reports a degraded fallback decision before continuing; it must not silently fall back to a primary `forbin` worker.
-- [ ] #6 Per-task worker guidance includes visible checkpoints for task load, preflight classification, implementation start, verification, finalization, and the required structured summary.
-- [ ] #7 Durable Backlog notes are used only for meaningful loop/task transitions such as loop start, task start/completion/block/skip, and final loop summary, not noisy internal scratch progress.
-- [ ] #8 Tests cover the /forbin-loop visibility contract, no unsupported CLI worker spawning, explicit fallback behavior, progress milestone guidance, and preservation of dependency skip propagation and single-task Forbin semantics.
-- [ ] #9 Verification includes the focused Forbin template tests and the normal project checks required for workflow template changes.
+- [x] #1 /forbin-loop runs a user-visible loop controller, or an equivalent visible wrapper, so queue-level progress is visible from the parent session while the controller remains orchestration-only and does not implement code.
+- [x] #2 The controller emits progress milestones for queue loading, dependency graph evaluation, starting each task, worker return status, skip propagation decisions, validation/finalization summaries, and the final loop report.
+- [x] #3 Generated guidance forbids spawning `gb-task-runner` with `opencode run --agent gb-task-runner` unless a future verified CLI contract explicitly supports it.
+- [x] #4 Worker spawning guidance directs the controller to use opencode task/subagent mechanisms for `gb-task-runner`, or an explicitly reported equivalent fresh one-task child context when that mechanism is unavailable.
+- [x] #5 If the intended `gb-task-runner` invocation is unavailable, the controller pauses or reports a degraded fallback decision before continuing; it must not silently fall back to a primary `forbin` worker.
+- [x] #6 Per-task worker guidance includes visible checkpoints for task load, preflight classification, implementation start, verification, finalization, and the required structured summary.
+- [x] #7 Durable Backlog notes are used only for meaningful loop/task transitions such as loop start, task start/completion/block/skip, and final loop summary, not noisy internal scratch progress.
+- [x] #8 Tests cover the /forbin-loop visibility contract, no unsupported CLI worker spawning, explicit fallback behavior, progress milestone guidance, and preservation of dependency skip propagation and single-task Forbin semantics.
+- [x] #9 Verification includes the focused Forbin template tests and the normal project checks required for workflow template changes.
 <!-- AC:END -->
+
+
 
 ## Implementation Plan
 
