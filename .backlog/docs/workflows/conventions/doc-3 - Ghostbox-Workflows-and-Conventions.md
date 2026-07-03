@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-03 02:40'
+updated_date: '2026-07-03 15:07'
 tags:
   - ghostbox
   - workflows
@@ -80,8 +80,8 @@ Files under `.opencode/**` in this repository are installed workflow artifacts. 
 
 ## Backlog and CodeGraph conventions for agents
 
-- Use Backlog docs/decisions for durable repository knowledge; do not edit `.backlog/**/*.md` directly.
-- Use CodeGraph before grep/read for code exploration when `.codegraph/` exists.
+- Use Backlog docs/decisions for durable repository knowledge. Prefer the `backlog` CLI; if it is unavailable but `.backlog/` exists, read `.backlog/docs/` and `.backlog/decisions/` directly and never edit `.backlog/**/*.md` by hand.
+- Try `codegraph explore "..."` before grep/read for code exploration; do not rely on discovering `.codegraph/` because hidden or ignored directories may be missed.
 - Normal plan/build workflows should not create Backlog tasks by default. Use icculus for substantial planning/decomposition and forbin for executing existing Backlog tasks.
 
 ## Forbin execution workflows

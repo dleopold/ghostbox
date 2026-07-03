@@ -34,6 +34,7 @@ import {
 } from "../src/commands/model.js";
 import {
 	ensureAgentGuidance,
+	hasCodegraphGuidance,
 	removeDefaultBacklogGuidelines,
 } from "../src/features/agents.js";
 import { backlogInitArgs } from "../src/features/backlog.js";
@@ -171,7 +172,9 @@ describe("preflight", () => {
 	it("fails when a selected command is missing", async () => {
 		await expect(
 			preflight(features, async (command) => command === "backlog"),
-		).rejects.toThrow("Missing required command: codegraph");
+		).rejects.toThrow(
+			"Missing required command: codegraph\nInstall CodeGraph or rerun without the codegraph target",
+		);
 	});
 });
 
@@ -771,8 +774,22 @@ describe("managed blocks", () => {
 
 		const agents = await readFile(join(cwd, "AGENTS.md"), "utf8");
 		expect(agents).not.toContain("old backlog guidance");
+		expectBacklogContextLookup(agents);
 		expect(agents).toContain("Treat Scribe dry-run output");
 		expect(agents).toContain("do not convert it into Backlog tasks");
+	});
+
+	it("treats directory-existence-only CodeGraph guidance as stale", () => {
+		expect(
+			hasCodegraphGuidance(
+				"When `.codegraph/` exists, use CodeGraph before grep/read for code exploration.",
+			),
+		).toBe(false);
+		expect(
+			hasCodegraphGuidance(
+				'For code exploration, try `codegraph explore "..."` before grep/read. Do not rely on file discovery of `.codegraph/` because hidden or ignored directories may be missed.',
+			),
+		).toBe(true);
 	});
 
 	it("migrates old steward AGENTS guidance to scribe", async () => {
@@ -853,7 +870,9 @@ describe("icculus templates", () => {
 		expect(template).toContain(
 			"Do lightweight exploration before creating tasks",
 		);
-		expect(template).toContain("use CodeGraph first for code exploration");
+		expect(template).toContain('Try `codegraph explore "..."` first');
+		expect(template).toContain("do not rely on discovering `.codegraph/`");
+		expect(template).toContain("ask whether to install or initialize it");
 		expect(template).toContain("Keep planning conversational");
 		expectBacklogContextLookup(template);
 		expectBacklogCommandHygiene(template);
@@ -1683,7 +1702,9 @@ describe("forbin templates", () => {
 
 		expect(template).toContain("Use when:");
 		expect(template).toContain("Avoid when:");
-		expect(template).toContain("Use CodeGraph first");
+		expect(template).toContain('Try `codegraph explore "..."` first');
+		expect(template).toContain("do not rely on discovering `.codegraph/`");
+		expect(template).toContain("ask whether to install or initialize it");
 		expect(template).toContain("Output format:");
 		expect(template).toContain("Blast radius");
 		expectBacklogContextLookup(template);
@@ -2016,7 +2037,8 @@ describe("scribe templates", () => {
 		expect(template).not.toContain("agent: gb-init");
 		expect(template).not.toContain("subtask: true");
 		expect(template).toContain("<!-- ghostbox:managed scribe -->");
-		expect(template).toContain(
+		expect(template).toContain("Refresh this repository context with Scribe");
+		expect(template).not.toContain(
 			"Refresh this Ghostbox-managed repository context with Scribe",
 		);
 		expect(template).toContain(
@@ -2029,6 +2051,7 @@ describe("scribe templates", () => {
 		expect(template).toContain("proposed `AGENTS.md` managed project block");
 		expect(template).toContain("Keep `/init` available");
 		expect(template).toContain("opencode's vanilla AGENTS.md setup");
+		expect(template).toContain("repo context refresh");
 	});
 
 	it("documents /init-gb AGENTS and Backlog refresh workflow in Scribe", () => {
@@ -2045,6 +2068,16 @@ describe("scribe templates", () => {
 		expect(template).toContain("If the request says `dry run` or `dry-run`");
 		expect(template).toContain("Never create Backlog decisions");
 		expect(template).toContain("Never create implementation tasks");
+		expect(template).toContain("Repo-native documentation rules");
+		expect(template).toContain(
+			"Generated Backlog docs must describe the target repository in its own terms",
+		);
+		expect(template).toContain(
+			"Do not mention Ghostbox, `gb init`, `/init-gb`, `/map-repo`, Scribe, icculus, forbin",
+		);
+		expect(template).toContain(
+			"Exception: if the target repository is Ghostbox itself",
+		);
 		expect(template).toContain(
 			"Edit `AGENTS.md` only during /init-gb and only within the Ghostbox managed project block",
 		);
@@ -2086,7 +2119,9 @@ describe("initCommand", () => {
 				getGitRoot: async () => "/repo",
 				ui: fakeUi(),
 			}),
-		).rejects.toThrow("Missing required command: backlog");
+		).rejects.toThrow(
+			"Missing required command: backlog\nInstall the Backlog.md CLI or rerun without the backlog target",
+		);
 		expect(runCommand).not.toHaveBeenCalled();
 	});
 
@@ -2229,6 +2264,8 @@ describe("initCommand", () => {
 		});
 		const agents = await readFile(join(cwd, "AGENTS.md"), "utf8");
 		expect(agents).toContain("ghostbox:start codegraph");
+		expect(agents).toContain('codegraph explore "..."');
+		expect(agents).toContain("Do not rely on file discovery of `.codegraph/`");
 		expect(agents).not.toContain("ghostbox:start backlog");
 	});
 
@@ -2298,6 +2335,11 @@ function expectBacklogContextLookup(template: string) {
 	expect(template).toContain("backlog doc view <doc-id>");
 	expect(template).toContain("Run Backlog commands directly");
 	expect(template).toContain("TERM=dumb");
+	expect(template).toContain("If the `backlog` CLI is unavailable");
+	expect(template).toContain(".backlog/docs/");
+	expect(template).toContain(".backlog/decisions/");
+	expect(template).toContain(".backlog/tasks/");
+	expect(template).toContain("`.backlog/**/*.md`");
 }
 
 function expectBacklogCommandHygiene(template: string) {

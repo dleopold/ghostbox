@@ -116,6 +116,7 @@ Backlog context lookup:
 - Use `backlog doc list --plain` and `backlog doc view <doc-id>` for durable repo docs.
 - Read explicit tasks with `backlog task view <task-id> --plain`.
 - Run Backlog commands directly with `backlog ...`; do not prefix them with environment assignments such as `TERM=dumb`, wrappers, or chained shell commands.
+- If the `backlog` CLI is unavailable but `.backlog/` exists, say the CLI is recommended, ask whether to install it when writes are needed, and read committed context directly from `.backlog/docs/` and `.backlog/decisions/`; read `.backlog/tasks/` only when task history is relevant.
 - Do not edit `.backlog/**/*.md` directly; only orchestrators update Backlog through the CLI when their workflow allows it.
 
 Git workflow:

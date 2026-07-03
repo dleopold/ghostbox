@@ -11,7 +11,7 @@ The shipped binary is `gb`. Its main command, `gb init`, installs CodeGraph, Bac
 - `codegraph` on `PATH` when initializing the `codegraph` target
 - `backlog` on `PATH` when initializing the `backlog` target
 
-Only selected targets are preflighted. Local template targets such as `tools`, `icculus`, `forbin`, and `scribe` do not require external commands.
+Only selected targets are preflighted. Local template targets such as `tools`, `icculus`, `forbin`, and `scribe` do not require external commands. If `codegraph` or `backlog` is missing for a selected target, `gb init` reports an actionable install-or-skip hint. Repositories with an existing `.backlog/` directory can still be read directly for context, but `.backlog` markdown must not be edited by hand.
 
 ## Usage
 
@@ -66,8 +66,8 @@ Ghostbox then writes its own managed Backlog guidance into `AGENTS.md`, removing
 
 `gb init` initializes the selected targets with:
 
-- CodeGraph repository indexing support and managed `AGENTS.md` guidance to use CodeGraph before grep/read for code exploration.
-- Backlog.md task, documentation, and decision workflow guidance.
+- CodeGraph repository indexing support and managed `AGENTS.md` guidance to try `codegraph explore` before grep/read for code exploration, without relying on visible `.codegraph/` discovery.
+- Backlog.md task, documentation, and decision workflow guidance, including read-only `.backlog/docs/` and `.backlog/decisions/` fallback pointers when the Backlog CLI is unavailable.
 - opencode MCP tools for Playwright and Context7.
 - `gb model`, a full-screen model table TUI with scriptable `list`, `set`, `set-default`, and `set-small` subcommands for persistent `.opencode/opencode.json` defaults. The TUI loads picker choices from `opencode models` when available, merges them with repo-local values, and uses provider-first, filterable, scrolling pickers with Tab for custom entry.
 - `gb-model-router`, an opencode plugin with temporary active-session model override tools; these overrides do not edit repo config and disappear when opencode exits.
@@ -119,3 +119,4 @@ pnpm dev -- model list
 
 - `/map-repo` maps architecture, entry points, workflows, conventions, glossary, risks, and verification commands into `.backlog/docs` through the Backlog CLI.
 - `AGENTS.md` stays operational; durable project knowledge belongs in Backlog docs and decisions.
+- Generated repository docs should describe the target repository in its own terms. They should not mention Ghostbox commands such as `gb init`, `/init-gb`, or `/map-repo` unless those commands are actual product concepts in that repository, as they are in this repo.

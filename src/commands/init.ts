@@ -147,8 +147,22 @@ export async function preflight(
 	}
 
 	if (missing.length > 0) {
-		throw new Error(
-			`Missing required command${missing.length === 1 ? "" : "s"}: ${missing.join(", ")}`,
-		);
+		throw new Error(formatMissingCommands(missing));
 	}
+}
+
+function formatMissingCommands(commands: string[]): string {
+	const summary = `Missing required command${commands.length === 1 ? "" : "s"}: ${commands.join(", ")}`;
+	const hints = commands.map(missingCommandHint);
+	return [summary, ...hints].join("\n");
+}
+
+function missingCommandHint(command: string): string {
+	if (command === "codegraph") {
+		return "Install CodeGraph or rerun without the codegraph target. If CodeGraph is unavailable, agents can fall back to normal file exploration after reporting that limitation.";
+	}
+	if (command === "backlog") {
+		return "Install the Backlog.md CLI or rerun without the backlog target. If this repo already has .backlog/, it can still be read directly for context, but do not edit .backlog files by hand.";
+	}
+	return `Install ${command} or rerun without the target that requires it.`;
 }

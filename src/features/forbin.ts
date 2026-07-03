@@ -16,6 +16,7 @@ const BACKLOG_CONTEXT_GUIDANCE = `Backlog context lookup:
 - Use \`backlog doc list --plain\` and \`backlog doc view <doc-id>\` for durable repo docs.
 - Read explicit tasks with \`backlog task view <task-id> --plain\`.
 - Run Backlog commands directly with \`backlog ...\`; do not prefix them with environment assignments such as \`TERM=dumb\`, wrappers, or chained shell commands.
+- If the \`backlog\` CLI is unavailable but \`.backlog/\` exists, say the CLI is recommended, ask whether to install it when writes are needed, and read committed context directly from \`.backlog/docs/\` and \`.backlog/decisions/\`; read \`.backlog/tasks/\` only when task history is relevant.
 - Do not edit \`.backlog/**/*.md\` directly; only orchestrators update Backlog through the CLI when their workflow allows it.`;
 
 const BACKLOG_COMMAND_GUIDANCE = `Backlog command permission hygiene:
@@ -585,7 +586,7 @@ Avoid when:
 
 Required behavior:
 
-- Use CodeGraph first when a .codegraph/ directory exists.
+- Try \`codegraph explore "..."\` first for code exploration; do not rely on discovering \`.codegraph/\` because hidden or ignored directories may be missed. If CodeGraph is unavailable or fails, say so, ask whether to install or initialize it, and only then fall back to normal file exploration.
 - Search Backlog docs and decisions when conventions, architecture, workflows, prior decisions, or task history may affect the exploration result.
 - Parallelize independent searches when practical.
 - Find all relevant matches needed for the caller to proceed, not just the first one.

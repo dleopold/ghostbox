@@ -32,10 +32,10 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 
 - `.opencode/**` files in this repo are installed workflow artifacts; the source of truth for changing generated content is the template functions in `src/features/*.ts` plus assertions in `test/init.test.ts`.
 - `gb model` changes persistent repo defaults and requires restarting opencode for running sessions; the `gb-model-router` opencode plugin provides temporary in-memory active-session overrides.
-- This repo uses Backlog.md; use it as read-only context when project/task history, docs, decisions, architecture, or workflow context is relevant, and use the `backlog` CLI rather than editing `.backlog` markdown directly.
+- This repo uses Backlog.md; use it as read-only context when project/task history, docs, decisions, architecture, or workflow context is relevant. Prefer the `backlog` CLI; if it is unavailable, read `.backlog/docs/` and `.backlog/decisions/` directly and never edit `.backlog` markdown by hand.
 - Normal plan/build workflows should not create Backlog tasks by default; suggest icculus for substantial planning or decomposition, and forbin for executing existing Backlog tasks.
 - Keep browser/UI debugging opt-in through the `gb-ui-debug` skill; do not launch Playwright/UI debugging unless explicitly requested or required by an assigned task.
-- `.codegraph/` exists in this repo; use `codegraph explore "..."` before grep/read when discovering code structure or call paths.
+- Use `codegraph explore "..."` before grep/read when discovering code structure or call paths; do not rely on discovering `.codegraph/` because hidden or ignored directories may be missed.
 <!-- ghostbox:end project -->
 
 <!-- ghostbox:start scribe -->
@@ -50,6 +50,8 @@ When project or task context is relevant, use Backlog as read-only context befor
 - List or read docs with `backlog doc list --plain` and `backlog doc view <doc-id>`.
 - Read explicit tasks with `backlog task view <task-id> --plain`.
 - Run Backlog commands directly with `backlog ...`; do not prefix them with environment assignments such as `TERM=dumb`, wrappers, or chained shell commands.
+- If the `backlog` CLI is unavailable but `.backlog/` exists, say the CLI is recommended, ask whether to install it when writes are needed, and read committed context directly from `.backlog/docs/` and `.backlog/decisions/`; read `.backlog/tasks/` only when task history is relevant.
+- Never modify `.backlog/**/*.md` directly; Backlog writes must go through the CLI.
 - Do not create or edit Backlog tasks, docs, or decisions in normal plan/build flow unless the user explicitly asks; use icculus for task planning and Scribe for repo docs/decisions.
 - Treat Scribe dry-run output, including `/map-repo dry run`, as advisory only; do not convert it into Backlog tasks, docs, or implementation unless the user explicitly approves that next step.
 - If Backlog docs conflict with code, treat code as current, mention the stale doc risk, and suggest Scribe if durable docs should be updated.

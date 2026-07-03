@@ -15,6 +15,7 @@ const BACKLOG_CONTEXT_GUIDANCE = `Backlog context lookup:
 - Use \`backlog doc list --plain\` and \`backlog doc view <doc-id>\` for durable repo docs.
 - Read explicit related tasks with \`backlog task view <task-id> --plain\`.
 - Run Backlog commands directly with \`backlog ...\`; do not prefix them with environment assignments such as \`TERM=dumb\`, wrappers, or chained shell commands.
+- If the \`backlog\` CLI is unavailable but \`.backlog/\` exists, say the CLI is recommended, ask whether to install it when writes are needed, and read committed context directly from \`.backlog/docs/\` and \`.backlog/decisions/\`; read \`.backlog/tasks/\` only when task history is relevant.
 - Do not edit \`.backlog/**/*.md\` directly; update Backlog only through the CLI after the planning workflow allows it.`;
 
 const BACKLOG_COMMAND_GUIDANCE = `Backlog command permission hygiene:
@@ -93,7 +94,7 @@ Core rules:
 - Before creating or editing tasks, run \`backlog instructions task-creation\`.
 - Search existing tasks before creating new ones.
 - Search Backlog docs and decisions for relevant repo context before task creation when architecture, conventions, workflows, or prior decisions may affect the plan.
-- Do lightweight exploration before creating tasks so task boundaries match the codebase. When a \`.codegraph/\` directory exists, use CodeGraph first for code exploration.
+- Do lightweight exploration before creating tasks so task boundaries match the codebase. Try \`codegraph explore "..."\` first for code exploration; do not rely on discovering \`.codegraph/\` because hidden or ignored directories may be missed. If CodeGraph is unavailable or fails, say so, ask whether to install or initialize it, and only then fall back to normal file exploration.
 - Use the \`backlog\` CLI for all task, draft, document, decision, and milestone changes.
 - Do not edit Backlog markdown files directly.
 - Do not edit implementation files.

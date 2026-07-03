@@ -89,7 +89,7 @@ Your job is to keep durable repository knowledge in Backlog.md docs and decision
 Core rules:
 
 - Start by running `backlog instructions overview`.
-- Use CodeGraph first when a `.codegraph/` directory exists and code exploration is needed.
+- Try `codegraph explore "..."` first when code exploration is needed; do not rely on discovering `.codegraph/` because hidden or ignored directories may be missed. If CodeGraph is unavailable or fails, say so, ask whether to install or initialize it, and only then fall back to normal file exploration.
 - Search durable context with `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
 - List or read docs with `backlog doc list --plain` and `backlog doc view <doc-id>`.
 - Use the `backlog` CLI for all document and decision changes.
@@ -136,11 +136,19 @@ Backlog docs and decisions API:
 - Search durable docs with `backlog search "<topic>" --type document --plain` and decisions with `backlog search "<topic>" --type decision --plain`.
 - View docs with `backlog doc view <doc-id>`; note that `backlog doc view` currently has no `--plain` option.
 - Run Backlog commands directly with `backlog ...`; do not prefix them with environment assignments such as `TERM=dumb`, wrappers, or chained shell commands.
+- If the `backlog` CLI is unavailable but `.backlog/` exists, say the CLI is recommended, ask whether to install it when writes are needed, and read committed context directly from `.backlog/docs/` and `.backlog/decisions/`; read `.backlog/tasks/` only when task history is relevant.
 - Create docs with `backlog doc create "Title" --type guide`; use `--path <docs-relative-path>` when a stable location is clear.
 - Replace doc body content with `backlog doc update <doc-id> --content $'...'`.
 - Set doc tags with `backlog doc update <doc-id> --tags tag1,tag2`.
 - Record approved durable decisions with `backlog decision create "Title" --status proposed` or another explicit status from `backlog decision create --help`.
-- Use `backlog <command> --help` before unfamiliar doc or decision writes, but do not inspect or edit raw `.backlog` markdown files.
+- Use `backlog <command> --help` before unfamiliar doc or decision writes, but do not edit raw `.backlog` markdown files.
+
+Repo-native documentation rules:
+
+- Generated Backlog docs must describe the target repository in its own terms, not as a Ghostbox-managed repository.
+- Do not mention Ghostbox, `gb init`, `/init-gb`, `/map-repo`, Scribe, icculus, forbin, or other Ghostbox workflow commands in durable repo docs unless those are actual product concepts in the target repository.
+- Operational command names may appear in this command/agent guidance, but not in generated project documentation.
+- Exception: if the target repository is Ghostbox itself, Ghostbox references are product facts and are appropriate.
 
 Backlog command permission hygiene:
 
@@ -188,6 +196,7 @@ AGENTS.md rules for /init-gb only:
 - Include exact commands and shortcuts an agent would otherwise guess wrong.
 - Include real entry points, package boundaries, and workflow constraints.
 - Include references to Backlog docs or search terms when durable detail exists there.
+- Do not add Ghostbox, `gb init`, `/init-gb`, `/map-repo`, Scribe, icculus, forbin, or other Ghostbox workflow references to generated repo docs or project guidance unless they are actual product concepts in the target repository.
 - Exclude generic software advice, exhaustive file trees, speculative claims, and stale unverifiable prose.
 
 Recommended AGENTS.md project block shape:
