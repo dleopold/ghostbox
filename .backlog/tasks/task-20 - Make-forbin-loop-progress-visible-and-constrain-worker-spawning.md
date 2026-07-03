@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-03 20:46'
-updated_date: '2026-07-03 20:53'
+updated_date: '2026-07-03 20:59'
 labels:
   - forbin
   - workflow
@@ -56,6 +56,8 @@ Preflight classification: ready. The task is bounded to generated Forbin workflo
 Implemented focused template updates in src/features/forbin.ts and test/init.test.ts. /forbin-loop now targets a primary/user-visible gb-forbin-loop controller with subtask: false, controller task permissions allow gb-task-runner and gb-reviewer while denying other task routes, progress milestones are documented, unsupported `opencode run --agent gb-task-runner` spawning is explicitly forbidden, fallback reporting is required, and worker checkpoints are documented. Focused verification passed: corepack pnpm vitest run test/init.test.ts -t "forbin".
 
 Verification: initial corepack pnpm check failed on Biome formatting in test/init.test.ts; formatting was corrected. Final verification passed: corepack pnpm vitest run test/init.test.ts -t "forbin"; corepack pnpm check; corepack pnpm typecheck; corepack pnpm test. Note: pnpm was not available directly in PATH, so verification used corepack pnpm.
+
+Final review: gb-reviewer returned pass with no must-fix or should-fix findings. Only nit was possible future test hardening for deny-all task permission and absence of hidden:true on gb-forbin-loop; not blocking. Documentation maintenance assessment completed using a Scribe-style read-only assessment because a dedicated Scribe subagent was not available in this tool list. Assessment: durable docs update is recommended for doc-3/doc-4 to capture new /forbin-loop visibility, progress, worker-spawning, fallback, and Backlog-note contracts; no decision record needed by default; no docs were written because explicit documentation-write approval was not requested in this pass.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
