@@ -56,3 +56,7 @@ When project or task context is relevant, use Backlog as read-only context befor
 - Treat Scribe dry-run output, including `/map-repo dry run`, as advisory only; do not convert it into Backlog tasks, docs, or implementation unless the user explicitly approves that next step.
 - If Backlog docs conflict with code, treat code as current, mention the stale doc risk, and suggest Scribe if durable docs should be updated.
 <!-- ghostbox:end backlog -->
+
+<!-- ghostbox:start codegraph -->
+For code exploration, try `codegraph explore "..."` before grep/read. Do not rely on file discovery of `.codegraph/` because hidden or ignored directories may be missed. If `codegraph` is unavailable or fails, say so, ask whether to install or initialize it, and only then fall back to normal file exploration.
+<!-- ghostbox:end codegraph -->

@@ -2,8 +2,8 @@
 description: Commits current repository changes when the user invokes /commit. Does not push.
 mode: subagent
 hidden: true
-model: openai/gpt-5.5
-reasoningEffort: medium
+model: openai/gpt-5.4-mini
+reasoningEffort: low
 textVerbosity: low
 permission:
   edit: deny

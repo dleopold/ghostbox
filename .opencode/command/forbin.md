@@ -4,6 +4,6 @@ agent: forbin
 ---
 <!-- ghostbox:managed forbin -->
 
-Execute this tracked Backlog work:
+Execute this tracked Backlog work as a single-task Forbin run. Finalize or report the terminal state for this task, then stop. Do not continue to another task unless the user explicitly requests it or invokes `/forbin-loop`:
 
 Request: $ARGUMENTS
