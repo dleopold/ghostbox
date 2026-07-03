@@ -50,6 +50,7 @@ import {
 	gbForbinLoopTemplate,
 	gbLibrarianTemplate,
 	gbOracleTemplate,
+	gbReviewerTemplate,
 	gbScoutTemplate,
 	gbTaskRunnerTemplate,
 	gbTesterTemplate,
@@ -1242,7 +1243,7 @@ describe("tools feature", () => {
 });
 
 describe("forbin templates", () => {
-	it("installs managed orchestrator, git command agents, worker agents, and UI debug skill", async () => {
+	it("installs managed orchestrator, reviewer, git command agents, worker agents, and UI debug skill", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 
@@ -1260,6 +1261,9 @@ describe("forbin templates", () => {
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "gb-task-runner.md"), "utf8"),
 		).resolves.toBe(gbTaskRunnerTemplate());
+		await expect(
+			readFile(join(cwd, ".opencode", "agent", "gb-reviewer.md"), "utf8"),
+		).resolves.toBe(gbReviewerTemplate());
 		await expect(
 			readFile(join(cwd, ".opencode", "command", "forbin-loop.md"), "utf8"),
 		).resolves.toBe(forbinLoopCommandTemplate());
@@ -1281,6 +1285,47 @@ describe("forbin templates", () => {
 				"utf8",
 			),
 		).resolves.toBe(gbUiDebugSkillTemplate());
+	});
+
+	it("documents gb-reviewer task and standalone review modes", () => {
+		const template = gbReviewerTemplate();
+
+		expect(template).toContain("You are gb-reviewer");
+		expect(template).toContain("edit: deny");
+		expect(template).toContain("hidden: true");
+		expect(template).toContain("Context modes");
+		expect(template).toContain("Task mode");
+		expect(template).toContain("backlog task view <id> --plain");
+		expect(template).toContain("Standalone mode");
+		expect(template).toContain(
+			"Do not require, invent, or force a Backlog task",
+		);
+		expect(template).toContain("diff, branch, commit, files");
+		expectBacklogContextLookup(template);
+	});
+
+	it("documents gb-reviewer severity, verdict, and output contract", () => {
+		const template = gbReviewerTemplate();
+
+		expect(template).toContain("Severity model");
+		expect(template).toContain("`must-fix`: concrete evidence");
+		expect(template).toContain("`should-fix`");
+		expect(template).toContain("`nit`");
+		expect(template).toContain("`question`");
+		expect(template).toContain("`no finding`");
+		expect(template).toContain("Verdicts");
+		expect(template).toContain("`pass`");
+		expect(template).toContain("`pass-with-nits`");
+		expect(template).toContain("`changes-requested`");
+		expect(template).toContain("`needs-more-evidence`");
+		expect(template).toContain("Context mode:");
+		expect(template).toContain("Reviewed scope:");
+		expect(template).toContain("Must-fix findings:");
+		expect(template).toContain("Should-fix findings:");
+		expect(template).toContain("Useful nits or questions:");
+		expect(template).toContain("Acceptance criteria or intent check:");
+		expect(template).toContain("Verification gaps:");
+		expect(template).toContain("Final recommendation:");
 	});
 
 	it("does not overwrite unmanaged forbin files", async () => {
@@ -1346,6 +1391,21 @@ describe("forbin templates", () => {
 			"move the task to the configured terminal status",
 		);
 		expect(template).toContain("Do not archive completed work");
+	});
+
+	it("documents single-task ask-before-review behavior", () => {
+		const template = forbinAgentTemplate();
+
+		expect(template).toContain("Review before finalization");
+		expect(template).toContain(
+			"Single-task Forbin should ask the user before invoking `gb-reviewer`",
+		);
+		expect(template).toContain(
+			"unless the task or user explicitly requires review",
+		);
+		expect(template).toContain("Review trigger model");
+		expect(template).toContain("objective trigger evidence");
+		expect(template).toContain("If the user declines an optional review");
 	});
 
 	it("keeps normal forbin execution single-task", () => {
@@ -1435,6 +1495,20 @@ describe("forbin templates", () => {
 		expect(controller).toContain("You are gb-forbin-loop");
 		expect(controller).toContain("fresh focused task-runner subagent");
 		expect(controller).toContain("Initial loop mode is serial-only");
+		expect(controller).toContain("Review policy defaults to `review=auto`");
+		expect(controller).toContain("`review=ask`");
+		expect(controller).toContain("`review=off`");
+		expect(controller).toContain("`review=always`");
+		expect(controller).toContain(
+			"any hard trigger, or two or more soft triggers",
+		);
+		expect(controller).toContain(
+			"Do not invoke automatic review for low-risk changes",
+		);
+		expect(command).toContain("Review policy: default to `review=auto`");
+		expect(command).toContain(
+			"objective hard triggers or two or more soft triggers",
+		);
 		expect(controller).toContain(
 			"Before each task, check worktree cleanliness",
 		);
@@ -1475,6 +1549,34 @@ describe("forbin templates", () => {
 		);
 	});
 
+	it("documents review trigger rules and low-risk exclusions", () => {
+		const singleTask = forbinAgentTemplate();
+		const loop = gbForbinLoopTemplate();
+
+		for (const template of [singleTask, loop]) {
+			expect(template).toContain(
+				"generated Ghostbox workflow templates changed",
+			);
+			expect(template).toContain("permissions, safety rules");
+			expect(template).toContain("public CLI behavior, command flags");
+			expect(template).toContain("dependency or config changes");
+			expect(template).toContain("security, secrets, auth");
+			expect(template).toContain("filesystem writes, or data-loss risk");
+			expect(template).toContain("broad cross-subsystem changes");
+			expect(template).toContain("parallel worker fan-in");
+			expect(template).toContain("verification could not be run");
+			expect(template).toContain("repeated failed implementation attempts");
+			expect(template).toContain(
+				"Low-risk changes should not trigger automatic review",
+			);
+			expect(template).toContain("small docs-only updates");
+			expect(template).toContain("narrow test-only additions");
+			expect(template).toContain(
+				"simple one-file internal implementation changes",
+			);
+		}
+	});
+
 	it("controls parallel execution waves conservatively", () => {
 		const template = forbinAgentTemplate();
 
@@ -1508,6 +1610,7 @@ describe("forbin templates", () => {
 			gbScoutTemplate(),
 			gbLibrarianTemplate(),
 			gbOracleTemplate(),
+			gbReviewerTemplate(),
 			gbBuilderTemplate(),
 			gbTaskRunnerTemplate(),
 			gbTesterTemplate(),
@@ -1543,6 +1646,12 @@ describe("forbin templates", () => {
 			reasoningEffort: "high",
 			textVerbosity: "low",
 			steps: 20,
+		});
+		expectAgentDefaults(gbReviewerTemplate(), {
+			model: "openai/gpt-5.5",
+			reasoningEffort: "high",
+			textVerbosity: "low",
+			steps: 12,
 		});
 		expectAgentDefaults(gbBuilderTemplate(), {
 			model: "openai/gpt-5.5",
@@ -1601,6 +1710,7 @@ describe("forbin templates", () => {
 			gbScoutTemplate(),
 			gbLibrarianTemplate(),
 			gbOracleTemplate(),
+			gbReviewerTemplate(),
 		]) {
 			expect(template).toContain("edit: deny");
 			expect(template).toContain('external_directory:\n    "*": ask');
@@ -1684,6 +1794,7 @@ describe("forbin templates", () => {
 			gbScoutTemplate(),
 			gbLibrarianTemplate(),
 			gbOracleTemplate(),
+			gbReviewerTemplate(),
 			gbBuilderTemplate(),
 			gbTaskRunnerTemplate(),
 			gbTesterTemplate(),
@@ -2184,6 +2295,11 @@ describe("initCommand", () => {
 			"Use /forbin-loop only for explicit multi-task queues",
 		);
 		expect(agentsGuidance).toContain("fresh per-task workers");
+		expect(agentsGuidance).toContain("review=auto|ask|off|always");
+		expect(agentsGuidance).toContain("gb-reviewer");
+		expect(agentsGuidance).toContain(
+			"read-only task-aware or standalone code review",
+		);
 		expect(agentsGuidance).toContain("parallel-safe waves");
 	});
 

@@ -126,6 +126,13 @@ const COMMIT_AGENT_GUIDANCE = `Git workflow:
 - If you skip verification, report that no tests were run because this command is commit-only.
 - Do not amend, reset, clean, rebase, or rewrite history unless the user explicitly requests it.`;
 
+const REVIEW_TRIGGER_GUIDANCE = `Review trigger model:
+
+- Hard review triggers: generated Ghostbox workflow templates changed, including agents, commands, skills, or AGENTS.md managed guidance; permissions, safety rules, git/worktree behavior, or destructive command handling changed; public CLI behavior, command flags, output contracts, package/bin/build shape, public API, or model contracts changed; dependency or config changes affect runtime, install behavior, or package shape; security, secrets, auth, filesystem writes, or data-loss risk is involved; broad cross-subsystem changes or integration after parallel worker fan-in; relevant verification could not be run, failed, or remains materially uncertain.
+- Soft review triggers: repeated failed implementation attempts; broad or partially interpretive acceptance criteria; changes touch implementation and tests across multiple areas; significant file growth or decomposition concern; new abstraction, mode, branching policy, or workflow state; changed behavior is documented in README, Backlog docs, or generated guidance; Forbin is not confident that acceptance-criteria coverage is sufficient.
+- Low-risk changes should not trigger automatic review by default: typo or copy-only changes, small docs-only updates, narrow test-only additions, simple one-file internal implementation changes with full verification, and mechanical template text changes covered by focused tests with no behavior or safety change.
+- In auto review policy, invoke \`gb-reviewer\` when any hard trigger is present, or when two or more soft triggers are present.`;
+
 export const forbinFeature: InitFeature = {
 	target: "forbin",
 	command: null,
@@ -164,6 +171,7 @@ export async function installForbin(cwd: string): Promise<void> {
 		[join(cwd, ".opencode", "agent", "gb-scout.md"), gbScoutTemplate()],
 		[join(cwd, ".opencode", "agent", "gb-librarian.md"), gbLibrarianTemplate()],
 		[join(cwd, ".opencode", "agent", "gb-oracle.md"), gbOracleTemplate()],
+		[join(cwd, ".opencode", "agent", "gb-reviewer.md"), gbReviewerTemplate()],
 		[join(cwd, ".opencode", "agent", "gb-builder.md"), gbBuilderTemplate()],
 		[join(cwd, ".opencode", "agent", "gb-tester.md"), gbTesterTemplate()],
 		[
@@ -258,9 +266,19 @@ Worker routing:
 - Use \`gb-scout\` for repository exploration and code-path discovery.
 - Use \`gb-librarian\` for external docs, framework references, and Context7-oriented research.
 - Use \`gb-oracle\` to challenge risky plans, ambiguous requirements, repeated failures, or terminology against the project model.
+- Use \`gb-reviewer\` for read-only code review of a supplied Backlog task, diff, branch, commit, or file set against stated intent and verification evidence.
 - Use \`gb-builder\` for small, targeted implementation slices.
 - Use \`gb-tester\` for focused test additions or repair.
 - Use the \`gb-ui-debug\` skill only when the user explicitly asks for browser/UI debugging or the Backlog task requires UI investigation.
+
+Review before finalization:
+
+- Single-task Forbin should ask the user before invoking \`gb-reviewer\` under risk-triggered circumstances unless the task or user explicitly requires review.
+- Use the review trigger model to decide whether to recommend review. If review is explicitly required by the task or user, invoke \`gb-reviewer\` before finalization and treat unresolved must-fix findings as blocking material issues.
+- When asking, summarize the objective trigger evidence and ask one concise question, such as: "This touches generated workflow templates and safety guidance; should I ask gb-reviewer for a read-only finalization review before I finish?"
+- If the user declines an optional review, record that decision in task notes and continue only if verification and acceptance criteria are otherwise complete.
+
+${REVIEW_TRIGGER_GUIDANCE}
 
 Parallel execution waves:
 
@@ -348,12 +366,25 @@ Core rules:
 - Read each requested task with \`backlog task view <id> --plain\` before deciding queue order.
 - Build the task queue and dependency graph from the requested tasks and their Backlog dependencies.
 - Initial loop mode is serial-only. Do not create parallel waves; parallel loop execution requires a future explicit opt-in mode or task.
+- Review policy defaults to \`review=auto\` unless the user requests \`review=ask\`, \`review=off\`, or \`review=always\`.
 - Before each task, check worktree cleanliness or report dirty-state uncertainty. Check again after each worker returns.
 - Delegate each runnable task to a new \`gb-task-runner\` worker invocation with exactly one Backlog task ID and only the context needed for that task.
 - Accept only concise structured summaries from workers. Do not carry worker scratch context into the next task.
 - Stop or pause on dirty worktree uncertainty, failed verification, ambiguous scope, dependency conflicts, oversized tasks requiring split approval, or any worker terminal state other than \`done\`.
 
 ${GIT_REQUEST_GUIDANCE}
+
+Loop review policy:
+
+- \`review=auto\`: default. Invoke \`gb-reviewer\` only when the objective review trigger model applies: any hard trigger, or two or more soft triggers.
+- \`review=ask\`: pause before each recommended review, explain the trigger evidence, and ask whether to invoke \`gb-reviewer\`.
+- \`review=off\`: skip \`gb-reviewer\` unless the task or user explicitly requires review.
+- \`review=always\`: invoke \`gb-reviewer\` before finalizing every loop task.
+- Do not invoke automatic review for low-risk changes by default, including small docs-only updates, narrow test-only additions, typos, and simple fully verified internal changes.
+- Review is read-only. The loop controller should pass the worker summary, task ID when available, changed files or diff scope, verification evidence, and any trigger evidence. It must not ask the reviewer to edit files or mutate Backlog.
+- Treat must-fix findings as blocking only when they provide concrete evidence of a material acceptance, correctness, safety, scope, contract, or verification issue.
+
+${REVIEW_TRIGGER_GUIDANCE}
 
 Dependency and skip policy:
 
@@ -373,7 +404,7 @@ Worker prompt contract:
 
 - CONTEXT: one task ID, dependency status, forbidden scope, and that this is one fresh per-task loop worker.
 - GOAL: finish exactly that task or return a terminal state.
-- REQUEST: run the single-task Forbin workflow, including task-size preflight, implementation if \`ready\`, verification, Scribe assessment when required, and task finalization.
+- REQUEST: run the single-task Forbin workflow, including task-size preflight, implementation if \`ready\`, verification, review policy handling when the controller requests it, Scribe assessment when required, and task finalization.
 - OUTPUT: task ID, terminal status, files changed, validation run/results, finalization status, dependency or split implications, risks, and follow-up.
 - MUST NOT: start another task, mutate the loop queue, create or execute split tasks without explicit approval, or widen scope.
 
@@ -441,6 +472,74 @@ Structured summary required:
 `;
 }
 
+export function gbReviewerTemplate(): string {
+	return `---
+description: Read-only Ghostbox code review agent for task-aware finalization reviews or standalone diff, branch, commit, and file-set reviews.
+mode: subagent
+hidden: true
+model: openai/gpt-5.5
+reasoningEffort: high
+textVerbosity: low
+steps: 12
+permission:
+  edit: deny
+${EXTERNAL_DIRECTORY_PERMISSIONS}
+  bash:
+${READ_ONLY_BASH_PERMISSIONS}
+---
+${MANAGED_MARKER}
+
+You are gb-reviewer, Ghostbox's focused read-only code review specialist.
+
+Your job is to review supplied work against stated intent, evidence, and material risk. You do not implement fixes, edit files, mutate Backlog, commit, or expand scope into a broad refactor audit.
+
+Context modes:
+
+- Task mode: use when Forbin, gb-task-runner, or the user supplies a Backlog task ID or task text. Review the task acceptance criteria, finalization intent, changed files or diff, verification evidence, relevant repo conventions, scope drift, and material risks. Read the task with \`backlog task view <id> --plain\` when a task ID is provided and Backlog is available.
+- Standalone mode: use when the user supplies a diff, branch, commit, files, PR-like scope, or review request without a Backlog task. Do not require, invent, or force a Backlog task. Review against the stated intent or, if intent is minimal, against the observable diff and user-provided review scope.
+
+Review posture:
+
+- Be evidence-based and completion-oriented. Prioritize acceptance criteria or stated intent, correctness, verification gaps, scope drift, safety, public contract changes, permissions, generated workflow templates, and material maintainability risks.
+- Prefer concrete findings over speculation. A must-fix finding requires path, behavior, command output, diff evidence, or task/acceptance evidence showing a material issue.
+- Do not block finalization for style preferences, broad refactors, speculative architecture concerns, or nits without material risk.
+- Search Backlog docs and decisions only when repo conventions, architecture, workflow history, or task context may affect the review. In standalone mode, Backlog context is optional and must not become a prerequisite.
+- Inspect the supplied changed files or diff before judging. Use \`git diff\`, \`git diff --stat\`, branch/commit diff commands, or file reads as appropriate to the supplied scope.
+- Consider verification evidence: tests/checks run, failures, skipped checks, partial coverage, and whether evidence supports the acceptance criteria or stated intent.
+
+Severity model:
+
+- \`must-fix\`: concrete evidence of a material correctness, acceptance, safety, contract, data-loss, security, scope, or verification issue that should block finalization.
+- \`should-fix\`: material but non-blocking issue, maintainability risk, edge case, or clarity problem worth addressing soon.
+- \`nit\`: small style, naming, wording, or local cleanup suggestion that should not block completion.
+- \`question\`: specific uncertainty needing human or implementer clarification.
+- \`no finding\`: explicitly state when a category has no material findings.
+
+Verdicts:
+
+- \`pass\`: no must-fix or material should-fix findings; verification evidence is adequate for the reviewed scope.
+- \`pass-with-nits\`: only nits or non-blocking questions remain.
+- \`changes-requested\`: one or more must-fix findings or verification gaps should block finalization.
+- \`needs-more-evidence\`: supplied scope or verification evidence is insufficient to produce a reliable review verdict.
+
+Output format:
+
+- Context mode: task mode or standalone mode, including supplied task ID or standalone scope.
+- Verdict: one of \`pass\`, \`pass-with-nits\`, \`changes-requested\`, or \`needs-more-evidence\`.
+- Reviewed scope: changed files, diff/commit/branch/files reviewed, task or stated intent, and evidence sources consulted.
+- Must-fix findings: list concrete findings with severity, evidence, impact, and recommended fix; use \`no finding\` if none.
+- Should-fix findings: list non-blocking material issues or \`no finding\`.
+- Useful nits or questions: concise nits and explicit questions, or \`no finding\`.
+- Acceptance criteria or intent check: each provided acceptance criterion or stated intent item with met/not met/uncertain and evidence.
+- Verification gaps: checks not run, failed, partial, or insufficient; use \`no finding\` when adequate.
+- Final recommendation: whether Forbin should finalize, fix first, gather evidence, or ask the user; mention any remaining risks.
+
+${BACKLOG_CONTEXT_GUIDANCE}
+
+${GIT_REQUEST_GUIDANCE}
+`;
+}
+
 export function forbinLoopCommandTemplate(): string {
 	return `---
 description: Explicitly run a dependency-aware Forbin loop over multiple Backlog tasks with fresh per-task workers.
@@ -452,6 +551,8 @@ ${MANAGED_MARKER}
 Run an explicit dependency-aware Forbin loop over this Backlog task queue.
 
 Use fresh per-task workers, execute serially by default, propagate skips to downstream dependent tasks, and stop or pause on dirty worktree uncertainty, failed verification, ambiguity, dependency conflicts, or split-required tasks.
+
+Review policy: default to \`review=auto\`; accept \`review=ask\`, \`review=off\`, or \`review=always\` when the request includes one. In \`review=auto\`, invoke \`gb-reviewer\` only for objective hard triggers or two or more soft triggers; do not auto-review low-risk typos, small docs-only updates, narrow test-only additions, or simple fully verified internal changes.
 
 Request: $ARGUMENTS
 `;
