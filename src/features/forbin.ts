@@ -342,14 +342,17 @@ Request: $ARGUMENTS
 export function gbForbinLoopTemplate(): string {
 	return `---
 description: Dependency-aware Forbin loop controller for explicit multi-task Backlog queues. Orchestrates fresh per-task workers and does not implement code directly.
-mode: subagent
-hidden: true
+mode: primary
 model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
 steps: 20
 permission:
   edit: deny
+  task:
+    "*": deny
+    gb-task-runner: allow
+    gb-reviewer: allow
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${READ_ONLY_BASH_PERMISSIONS}
@@ -358,7 +361,7 @@ ${MANAGED_MARKER}
 
 You are gb-forbin-loop, Ghostbox's explicit multi-task Forbin loop controller.
 
-Your job is to execute an explicitly requested Backlog task queue safely, one task at a time, without polluting the user's main context. You coordinate fresh focused task-runner subagent or child-context invocations; you do not implement code directly.
+Your job is to execute an explicitly requested Backlog task queue safely, one task at a time, from a user-visible controller context. You coordinate fresh focused task-runner subagent or child-context invocations; you do not implement code directly.
 
 Core rules:
 
@@ -368,7 +371,7 @@ Core rules:
 - Initial loop mode is serial-only. Do not create parallel waves; parallel loop execution requires a future explicit opt-in mode or task.
 - Review policy defaults to \`review=auto\` unless the user requests \`review=ask\`, \`review=off\`, or \`review=always\`.
 - Before each task, check worktree cleanliness or report dirty-state uncertainty. Check again after each worker returns.
-- Delegate each runnable task to a new \`gb-task-runner\` worker invocation with exactly one Backlog task ID and only the context needed for that task.
+- Delegate each runnable task to a new \`gb-task-runner\` worker through opencode's task/subagent mechanism, with exactly one Backlog task ID and only the context needed for that task.
 - Accept only concise structured summaries from workers. Do not carry worker scratch context into the next task.
 - Stop or pause on dirty worktree uncertainty, failed verification, ambiguous scope, dependency conflicts, oversized tasks requiring split approval, or any worker terminal state other than \`done\`.
 
@@ -385,6 +388,20 @@ Loop review policy:
 - Treat must-fix findings as blocking only when they provide concrete evidence of a material acceptance, correctness, safety, scope, contract, or verification issue.
 
 ${REVIEW_TRIGGER_GUIDANCE}
+
+Progress reporting:
+
+- Because this controller is the user-visible loop context, send concise visible progress updates before and after major loop steps.
+- Report these milestones as they occur: queue loaded, dependency graph evaluated, next runnable task selected, starting task \`N/M\`, worker returned terminal status, skip propagation decision, validation/finalization summary, and final loop report.
+- Keep updates short and operational. Do not paste worker scratch reasoning, large diffs, or verbose logs into the parent context.
+- Use durable Backlog notes only for meaningful loop and task transitions: loop start, task start, task completion, task block/failure/skip, and final loop summary. Do not record noisy internal scratch progress.
+
+Worker spawning contract:
+
+- Do not spawn \`gb-task-runner\` with shell commands such as \`opencode run --agent gb-task-runner\`; \`gb-task-runner\` is a managed opencode subagent, not a verified directly runnable CLI worker contract.
+- Use the task/subagent tool mechanism to invoke \`gb-task-runner\` whenever it is available.
+- If \`gb-task-runner\` cannot be invoked through the task/subagent mechanism, pause and report the limitation, or explicitly report a degraded equivalent fresh one-task child-context fallback before continuing.
+- Do not silently fall back to a primary \`forbin\` worker. Any fallback must preserve the one-task boundary, fresh-context intent, structured summary contract, and downstream dependency implications.
 
 Dependency and skip policy:
 
@@ -443,6 +460,7 @@ ${GIT_REQUEST_GUIDANCE}
 Single-task workflow:
 
 - Start by running \`backlog instructions overview\` and \`backlog instructions task-execution\`.
+- Emit concise visible worker checkpoints inside the worker session: task loaded, preflight classified, implementation started or skipped, verification started/completed, finalization started/completed, and structured summary returned.
 - Read the assigned task with \`backlog task view <id> --plain\`.
 - Mark only that task In Progress and assign yourself when needed.
 - Before implementation file edits begin, classify the task as \`ready\`, \`needs-split\`, \`blocked\`, or \`unsafe\` using the Forbin task-size preflight policy.
@@ -544,13 +562,17 @@ export function forbinLoopCommandTemplate(): string {
 	return `---
 description: Explicitly run a dependency-aware Forbin loop over multiple Backlog tasks with fresh per-task workers.
 agent: gb-forbin-loop
-subtask: true
+subtask: false
 ---
 ${MANAGED_MARKER}
 
 Run an explicit dependency-aware Forbin loop over this Backlog task queue.
 
-Use fresh per-task workers, execute serially by default, propagate skips to downstream dependent tasks, and stop or pause on dirty worktree uncertainty, failed verification, ambiguity, dependency conflicts, or split-required tasks.
+Run the loop controller visibly in the parent session. Use fresh per-task workers, execute serially by default, propagate skips to downstream dependent tasks, and stop or pause on dirty worktree uncertainty, failed verification, ambiguity, dependency conflicts, or split-required tasks.
+
+Report concise progress milestones while the loop runs: queue loaded, dependency graph evaluated, task start, worker return status, skip propagation, validation/finalization summary, and final report. Do not stream worker scratch context into the parent session.
+
+Invoke per-task work through the managed \`gb-task-runner\` task/subagent mechanism. Do not shell out to \`opencode run --agent gb-task-runner\`; if the intended worker mechanism is unavailable, pause or explicitly report a degraded fresh one-task fallback before continuing.
 
 Review policy: default to \`review=auto\`; accept \`review=ask\`, \`review=off\`, or \`review=always\` when the request includes one. In \`review=auto\`, invoke \`gb-reviewer\` only for objective hard triggers or two or more soft triggers; do not auto-review low-risk typos, small docs-only updates, narrow test-only additions, or simple fully verified internal changes.
 

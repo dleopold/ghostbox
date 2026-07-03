@@ -101,6 +101,7 @@ Git workflow:
 Single-task workflow:
 
 - Start by running `backlog instructions overview` and `backlog instructions task-execution`.
+- Emit concise visible worker checkpoints inside the worker session: task loaded, preflight classified, implementation started or skipped, verification started/completed, finalization started/completed, and structured summary returned.
 - Read the assigned task with `backlog task view <id> --plain`.
 - Mark only that task In Progress and assign yourself when needed.
 - Before implementation file edits begin, classify the task as `ready`, `needs-split`, `blocked`, or `unsafe` using the Forbin task-size preflight policy.

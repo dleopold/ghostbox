@@ -1505,13 +1505,19 @@ describe("forbin templates", () => {
 		const command = forbinLoopCommandTemplate();
 
 		expect(command).toContain("agent: gb-forbin-loop");
-		expect(command).toContain("subtask: true");
+		expect(command).toContain("subtask: false");
 		expect(command).toContain("dependency-aware Forbin loop");
+		expect(command).toContain(
+			"Run the loop controller visibly in the parent session",
+		);
 		expect(command).toContain("fresh per-task workers");
 		expect(command).toContain("propagate skips to downstream dependent tasks");
-		expect(controller).toContain("mode: subagent");
+		expect(controller).toContain("mode: primary");
 		expect(controller).toContain("edit: deny");
+		expect(controller).toContain("gb-task-runner: allow");
+		expect(controller).toContain("gb-reviewer: allow");
 		expect(controller).toContain("You are gb-forbin-loop");
+		expect(controller).toContain("user-visible controller context");
 		expect(controller).toContain("fresh focused task-runner subagent");
 		expect(controller).toContain("Initial loop mode is serial-only");
 		expect(controller).toContain("Review policy defaults to `review=auto`");
@@ -1532,6 +1538,7 @@ describe("forbin templates", () => {
 			"Before each task, check worktree cleanliness",
 		);
 		expect(controller).toContain("Check again after each worker returns");
+		expect(controller).toContain("through opencode's task/subagent mechanism");
 		expect(controller).toContain(
 			"Build the task queue and dependency graph from the requested tasks",
 		);
@@ -1555,6 +1562,7 @@ describe("forbin templates", () => {
 		expect(runner).toContain("You are gb-task-runner");
 		expect(runner).toContain("execute exactly one assigned Backlog task");
 		expect(runner).toContain("fresh focused context for `/forbin-loop`");
+		expect(runner).toContain("visible worker checkpoints");
 		expect(runner).toContain("Structured summary required");
 		expect(runner).toContain("Task ID");
 		expect(runner).toContain("Terminal status");
@@ -1566,6 +1574,50 @@ describe("forbin templates", () => {
 		expect(runner).toContain(
 			"Dependency or split implications for downstream tasks",
 		);
+	});
+
+	it("documents forbin loop progress and worker spawning guardrails", () => {
+		const controller = gbForbinLoopTemplate();
+		const runner = gbTaskRunnerTemplate();
+		const command = forbinLoopCommandTemplate();
+
+		expect(controller).toContain("Progress reporting");
+		expect(controller).toContain(
+			"send concise visible progress updates before and after major loop steps",
+		);
+		expect(controller).toContain("queue loaded");
+		expect(controller).toContain("dependency graph evaluated");
+		expect(controller).toContain("worker returned terminal status");
+		expect(controller).toContain("skip propagation decision");
+		expect(controller).toContain("validation/finalization summary");
+		expect(controller).toContain("Do not paste worker scratch reasoning");
+		expect(controller).toContain("Use durable Backlog notes only");
+		expect(controller).toContain("loop start, task start, task completion");
+		expect(controller).toContain("task block/failure/skip");
+
+		expect(controller).toContain("Worker spawning contract");
+		expect(controller).toContain(
+			"Do not spawn `gb-task-runner` with shell commands such as `opencode run --agent gb-task-runner`",
+		);
+		expect(controller).toContain(
+			"Use the task/subagent tool mechanism to invoke `gb-task-runner` whenever it is available",
+		);
+		expect(controller).toContain(
+			"pause and report the limitation, or explicitly report a degraded equivalent fresh one-task child-context fallback",
+		);
+		expect(controller).toContain(
+			"Do not silently fall back to a primary `forbin` worker",
+		);
+		expect(controller).toContain("structured summary contract");
+
+		expect(command).toContain("Do not stream worker scratch context");
+		expect(command).toContain(
+			"Do not shell out to `opencode run --agent gb-task-runner`",
+		);
+		expect(command).toContain("pause or explicitly report a degraded");
+		expect(runner).toContain("task loaded, preflight classified");
+		expect(runner).toContain("verification started/completed");
+		expect(runner).toContain("structured summary returned");
 	});
 
 	it("documents review trigger rules and low-risk exclusions", () => {
@@ -1624,8 +1676,8 @@ describe("forbin templates", () => {
 
 	it("sets forbin and worker OpenAI model defaults", () => {
 		expect(forbinAgentTemplate()).toContain("mode: primary");
+		expect(gbForbinLoopTemplate()).toContain("mode: primary");
 		for (const template of [
-			gbForbinLoopTemplate(),
 			gbScoutTemplate(),
 			gbLibrarianTemplate(),
 			gbOracleTemplate(),

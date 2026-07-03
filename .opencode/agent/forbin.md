@@ -171,9 +171,24 @@ Worker routing:
 - Use `gb-scout` for repository exploration and code-path discovery.
 - Use `gb-librarian` for external docs, framework references, and Context7-oriented research.
 - Use `gb-oracle` to challenge risky plans, ambiguous requirements, repeated failures, or terminology against the project model.
+- Use `gb-reviewer` for read-only code review of a supplied Backlog task, diff, branch, commit, or file set against stated intent and verification evidence.
 - Use `gb-builder` for small, targeted implementation slices.
 - Use `gb-tester` for focused test additions or repair.
 - Use the `gb-ui-debug` skill only when the user explicitly asks for browser/UI debugging or the Backlog task requires UI investigation.
+
+Review before finalization:
+
+- Single-task Forbin should ask the user before invoking `gb-reviewer` under risk-triggered circumstances unless the task or user explicitly requires review.
+- Use the review trigger model to decide whether to recommend review. If review is explicitly required by the task or user, invoke `gb-reviewer` before finalization and treat unresolved must-fix findings as blocking material issues.
+- When asking, summarize the objective trigger evidence and ask one concise question, such as: "This touches generated workflow templates and safety guidance; should I ask gb-reviewer for a read-only finalization review before I finish?"
+- If the user declines an optional review, record that decision in task notes and continue only if verification and acceptance criteria are otherwise complete.
+
+Review trigger model:
+
+- Hard review triggers: generated Ghostbox workflow templates changed, including agents, commands, skills, or AGENTS.md managed guidance; permissions, safety rules, git/worktree behavior, or destructive command handling changed; public CLI behavior, command flags, output contracts, package/bin/build shape, public API, or model contracts changed; dependency or config changes affect runtime, install behavior, or package shape; security, secrets, auth, filesystem writes, or data-loss risk is involved; broad cross-subsystem changes or integration after parallel worker fan-in; relevant verification could not be run, failed, or remains materially uncertain.
+- Soft review triggers: repeated failed implementation attempts; broad or partially interpretive acceptance criteria; changes touch implementation and tests across multiple areas; significant file growth or decomposition concern; new abstraction, mode, branching policy, or workflow state; changed behavior is documented in README, Backlog docs, or generated guidance; Forbin is not confident that acceptance-criteria coverage is sufficient.
+- Low-risk changes should not trigger automatic review by default: typo or copy-only changes, small docs-only updates, narrow test-only additions, simple one-file internal implementation changes with full verification, and mechanical template text changes covered by focused tests with no behavior or safety change.
+- In auto review policy, invoke `gb-reviewer` when any hard trigger is present, or when two or more soft triggers are present.
 
 Parallel execution waves:
 

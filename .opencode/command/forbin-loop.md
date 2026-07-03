@@ -1,12 +1,18 @@
 ---
 description: Explicitly run a dependency-aware Forbin loop over multiple Backlog tasks with fresh per-task workers.
 agent: gb-forbin-loop
-subtask: true
+subtask: false
 ---
 <!-- ghostbox:managed forbin -->
 
 Run an explicit dependency-aware Forbin loop over this Backlog task queue.
 
-Use fresh per-task workers, execute serially by default, propagate skips to downstream dependent tasks, and stop or pause on dirty worktree uncertainty, failed verification, ambiguity, dependency conflicts, or split-required tasks.
+Run the loop controller visibly in the parent session. Use fresh per-task workers, execute serially by default, propagate skips to downstream dependent tasks, and stop or pause on dirty worktree uncertainty, failed verification, ambiguity, dependency conflicts, or split-required tasks.
+
+Report concise progress milestones while the loop runs: queue loaded, dependency graph evaluated, task start, worker return status, skip propagation, validation/finalization summary, and final report. Do not stream worker scratch context into the parent session.
+
+Invoke per-task work through the managed `gb-task-runner` task/subagent mechanism. Do not shell out to `opencode run --agent gb-task-runner`; if the intended worker mechanism is unavailable, pause or explicitly report a degraded fresh one-task fallback before continuing.
+
+Review policy: default to `review=auto`; accept `review=ask`, `review=off`, or `review=always` when the request includes one. In `review=auto`, invoke `gb-reviewer` only for objective hard triggers or two or more soft triggers; do not auto-review low-risk typos, small docs-only updates, narrow test-only additions, or simple fully verified internal changes.
 
 Request: $ARGUMENTS
