@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-04 14:29'
-updated_date: '2026-07-04 15:42'
+updated_date: '2026-07-04 15:48'
 labels:
   - workflow
   - forbin
@@ -64,6 +64,8 @@ Preflight classification: ready. Scope is bounded to generated Icculus/Forbin su
 Planning refinement added after discussion: do not reopen completed TASK-21 for this nuance. Treat TASK-21 as the completed historical implementation, and implement the hybrid planning split in this follow-up: Icculus can draft a suggested approach, while Forbin validates/revises and owns the executable implementation plan of record.
 
 Preflight classification: ready. Reviewed TASK-22, TASK-21, doc-3/doc-4, and relevant templates/tests. CodeGraph identified the affected templates and tests. Proceeding with bounded edits to src/features/icculus.ts, src/features/forbin.ts, and test/init.test.ts.
+
+Implemented subagent scope-discipline guardrails in generated workflow templates and tests. Added shared scope discipline to task-runner/reviewer/scout/librarian/oracle/builder/tester; role-specific reviewer doc-scope limits; builder/tester owned-slice boundaries; read-only subagent boundaries; parent Forbin accountability; and hybrid planning split language for Icculus/Forbin. Verification so far: direct pnpm was unavailable in this shell, so ran corepack pnpm vitest run test/init.test.ts -t "icculus templates|forbin templates" (47 passed, 83 skipped), corepack pnpm check, corepack pnpm typecheck, corepack pnpm test (130 passed), and git diff --check.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
