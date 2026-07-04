@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-04 14:21'
+updated_date: '2026-07-04 16:38'
 tags:
   - ghostbox
   - glossary
@@ -42,9 +42,10 @@ Tags: ghostbox, glossary, risks, safety, verification, forbin, icculus, delegati
 - **Icculus soft delegation checkpoint**: planning checkpoint where Icculus considers focused read-only workers when evidence would improve task quality. Use `gb-scout` for unclear files, symbols, task boundaries, blast radius, or code behavior; use `gb-librarian` for external docs, framework/API behavior, version contracts, provider semantics, or CLI semantics; use `gb-oracle` for high-risk critique. Direct planning remains acceptable when the request is simple or already evidenced.
 - **forbin**: Backlog task execution orchestrator. Normal/main Forbin execution is single-task: it works one assigned Backlog task, reports a terminal state, and stops unless the user explicitly asks for another task or invokes `/forbin-loop`.
 - **Forbin pre-implementation delegation checkpoint**: execution checkpoint before non-trivial edits or worker delegation. Forbin records the executable how in the Backlog Implementation Plan, then decides whether direct execution is sufficient or whether `gb-scout`, `gb-builder`, or `gb-tester` would improve reliability.
-- **Selective delegation**: Ghostbox policy that encourages focused worker agents when they improve planning or implementation reliability without making delegation mandatory. It includes direct-execution escape hatches for small obvious one-file edits, already-known changes, and cases where worker overhead would exceed the benefit.
-- **Planning split**: Icculus-created tasks define durable what, why, constraints, acceptance criteria, dependencies, assumptions, and verification expectations. Forbin records the current executable how for the active task. Worker prompts stay tactical and must not redefine acceptance criteria or task scope.
-- **Parent accountability / fan-in verification**: when Forbin delegates, it remains responsible for verifying worker changes, diagnostics, acceptance criteria, scope boundaries, and any integration or fan-in work before recording progress or finalizing.
+- **Selective delegation**: Ghostbox policy that encourages focused worker agents when they improve planning or implementation reliability without making delegation mandatory. It includes direct-execution escape hatches for small obvious one-file edits, already-known changes, and cases where worker overhead would exceed the benefit, plus scope-discipline guardrails that keep workers inside their delegated purpose.
+- **Subagent scope discipline**: worker-agent contract that subagents work only within explicit prompt scope and their stated purpose, treat adjacent discoveries as report-back material, and stop when work reveals scope expansion, ambiguous ownership, extra files/docs/tasks, forbidden/shared areas, or plan changes requiring primary-agent direction.
+- **Planning split**: Icculus-created tasks define durable what, why, constraints, acceptance criteria, dependencies, assumptions, and verification expectations. Icculus may include a suggested implementation approach for handoff or user review, but Forbin validates or revises it against current code and owns the executable Backlog Implementation Plan. Worker prompts stay tactical and must not redefine acceptance criteria, task scope, implementation plans, follow-up task decisions, or delegation prompts.
+- **Parent accountability / fan-in verification**: when Forbin delegates, it remains responsible for verifying worker changes, diagnostics, acceptance criteria, scope boundaries, and any integration or fan-in work before recording progress or finalizing. Primary agents own plan updates, Backlog scope changes, follow-up task decisions, integration/fan-in verification, and acceptance-criteria completion.
 - **Direct-execution escape hatch**: explicit permission for Icculus or Forbin to proceed without spawning workers when the work is simple, already evidenced, obvious in blast radius, or delegation would add overhead without changing the plan or implementation.
 - **`/forbin-loop`**: explicit multi-task Forbin loop command. It runs a dependency-aware serial queue with a user-visible `gb-forbin-loop` controller and fresh `gb-task-runner` worker context per task.
 - **Forbin terminal state**: the final result Forbin reports for a task: `done`, `blocked`, `failed`, `needs-split`, or `unsafe`.
@@ -111,13 +112,13 @@ README, AGENTS.md, Backlog docs, template strings, and tests all describe workfl
 
 Selective delegation can drift in either direction: agents might spawn workers for trivial work and add overhead, or avoid workers when code evidence, external docs, or isolated implementation/test slices would improve reliability.
 
-Mitigation: Icculus and Forbin guidance should keep delegation soft rather than mandatory, preserve direct-execution escape hatches, and name the evidence gaps that justify `gb-scout`, `gb-librarian`, `gb-builder`, or `gb-tester`.
+Mitigation: Icculus and Forbin guidance should keep delegation soft rather than mandatory, preserve direct-execution escape hatches, name the evidence gaps that justify `gb-scout`, `gb-librarian`, `gb-builder`, or `gb-tester`, and require workers to report adjacent discoveries without broadening their own assignment.
 
 ### Worker scope laundering
 
-Worker prompts can accidentally redefine the Backlog task, broaden acceptance criteria, or transfer parent accountability to a subagent.
+Worker prompts can accidentally redefine the Backlog task, broaden acceptance criteria, transfer parent accountability to a subagent, or let adjacent discoveries become unapproved work.
 
-Mitigation: Icculus owns durable planning content, Forbin owns executable implementation planning, and worker prompts carry only tactical slice instructions. Forbin verifies worker output, diagnostics, scope boundaries, acceptance criteria, and fan-in work before finalization.
+Mitigation: Icculus owns durable planning content, Forbin owns executable implementation planning, and worker prompts carry only tactical slice instructions. Subagents must stay within explicit prompt scope and agent purpose, report back on scope expansion, ambiguous ownership, extra files/docs/tasks, forbidden/shared areas, or plan changes, and avoid redefining scope, acceptance criteria, implementation plans, follow-up task decisions, or delegation prompts. Forbin verifies worker output, diagnostics, scope boundaries, acceptance criteria, and fan-in work before finalization.
 
 ### Forbin approval laundering
 
@@ -150,4 +151,4 @@ Mitigation: `/forbin-loop` owns dependency graph evaluation and downstream skip 
 - `src/program.ts`, `src/commands/init.ts`, `src/commands/model.ts`, `src/commands/model-discovery.ts`, and `src/commands/model-tui.ts`.
 - `src/features/backlog.ts`, `src/features/tools.ts`, `src/features/model-router.ts`, `src/features/icculus.ts`, `src/features/forbin.ts`, `src/features/scribe.ts`, and `src/features/agents.ts`.
 - `src/lib/managed-template.ts`, `src/lib/git.ts`, and `test/init.test.ts`.
-- TASK-16, TASK-17, TASK-18, TASK-20, and TASK-21 for the current Forbin and selective delegation workflow semantics.
+- TASK-16, TASK-17, TASK-18, TASK-20, TASK-21, and TASK-22 for the current Forbin, selective delegation, and subagent scope-discipline workflow semantics.
