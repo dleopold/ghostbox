@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-03 19:28'
+updated_date: '2026-07-04 14:19'
 tags:
   - ghostbox
   - glossary
@@ -15,7 +15,7 @@ tags:
 # Ghostbox Glossary and Risks
 
 Type: glossary, risk register
-Tags: ghostbox, glossary, risks, safety, verification, forbin
+Tags: ghostbox, glossary, risks, safety, verification, forbin, icculus, delegation
 
 ## Glossary
 
@@ -37,13 +37,19 @@ Tags: ghostbox, glossary, risks, safety, verification, forbin
 - **Persistent model defaults**: repo-local opencode defaults in `.opencode/opencode.json` (`model`, `small_model`, and `agent.<name>.model`). Running opencode sessions need restart to pick them up.
 - **Session model overrides**: in-memory `gb-model-router` overrides for the active opencode process. They do not edit `.opencode/opencode.json` and disappear on restart.
 - **icculus**: planning-only agent that turns substantial work into Backlog tasks and supports `/icculus` and `/interrogate`.
+- **Icculus soft delegation checkpoint**: planning checkpoint where Icculus considers focused read-only workers when evidence would improve task quality. Use `gb-scout` for unclear files, symbols, task boundaries, blast radius, or code behavior; use `gb-librarian` for external docs, framework/API behavior, version contracts, provider semantics, or CLI semantics; use `gb-oracle` for high-risk critique. Direct planning remains acceptable when the request is simple or already evidenced.
 - **forbin**: Backlog task execution orchestrator. Normal/main Forbin execution is single-task: it works one assigned Backlog task, reports a terminal state, and stops unless the user explicitly asks for another task or invokes `/forbin-loop`.
-- **`/forbin-loop`**: explicit multi-task Forbin loop command. It runs a dependency-aware serial queue with a `gb-forbin-loop` controller and fresh `gb-task-runner` worker context per task.
+- **Forbin pre-implementation delegation checkpoint**: execution checkpoint before non-trivial edits or worker delegation. Forbin records the executable how in the Backlog Implementation Plan, then decides whether direct execution is sufficient or whether `gb-scout`, `gb-builder`, or `gb-tester` would improve reliability.
+- **Selective delegation**: Ghostbox policy that encourages focused worker agents when they improve planning or implementation reliability without making delegation mandatory. It includes direct-execution escape hatches for small obvious one-file edits, already-known changes, and cases where worker overhead would exceed the benefit.
+- **Planning split**: Icculus-created tasks define durable what, why, constraints, acceptance criteria, dependencies, assumptions, and verification expectations. Forbin records the current executable how for the active task. Worker prompts stay tactical and must not redefine acceptance criteria or task scope.
+- **Parent accountability / fan-in verification**: when Forbin delegates, it remains responsible for verifying worker changes, diagnostics, acceptance criteria, scope boundaries, and any integration or fan-in work before recording progress or finalizing.
+- **Direct-execution escape hatch**: explicit permission for Icculus or Forbin to proceed without spawning workers when the work is simple, already evidenced, obvious in blast radius, or delegation would add overhead without changing the plan or implementation.
+- **`/forbin-loop`**: explicit multi-task Forbin loop command. It runs a dependency-aware serial queue with a user-visible `gb-forbin-loop` controller and fresh `gb-task-runner` worker context per task.
 - **Forbin terminal state**: the final result Forbin reports for a task: `done`, `blocked`, `failed`, `needs-split`, or `unsafe`.
 - **`needs-split`**: Forbin terminal state for oversized, ambiguous, or multi-subsystem tasks that should not be implemented in the current pass and need approved Backlog subdivision.
 - **Task-size preflight**: Forbin check performed before implementation file edits. It classifies work as `ready`, `needs-split`, `blocked`, or `unsafe`.
 - **Worker agents**: `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, `gb-tester`, and loop-specific `gb-task-runner`.
-- **`gb-forbin-loop`**: hidden loop controller agent installed by the `forbin` target. It owns queue ordering, dependency graph evaluation, skip/pause decisions, worktree safety checks, and loop reporting.
+- **`gb-forbin-loop`**: user-visible loop controller agent installed by the `forbin` target. It owns queue ordering, dependency graph evaluation, skip/pause decisions, worktree safety checks, and loop reporting; it does not implement code directly.
 - **`gb-task-runner`**: hidden per-task worker agent installed by the `forbin` target. It owns exactly one Backlog task inside `/forbin-loop` and returns a structured summary to the controller.
 - **`gb-ui-debug`**: opt-in Playwright-oriented UI debugging skill.
 
@@ -99,6 +105,18 @@ Mitigation: use `--no-backlog-auto-commit` when bootstrapping an existing Backlo
 
 README, AGENTS.md, Backlog docs, template strings, and tests all describe workflow behavior. Code should be treated as current if docs conflict, and Scribe should refresh durable docs after behavior changes.
 
+### Selective delegation drift
+
+Selective delegation can drift in either direction: agents might spawn workers for trivial work and add overhead, or avoid workers when code evidence, external docs, or isolated implementation/test slices would improve reliability.
+
+Mitigation: Icculus and Forbin guidance should keep delegation soft rather than mandatory, preserve direct-execution escape hatches, and name the evidence gaps that justify `gb-scout`, `gb-librarian`, `gb-builder`, or `gb-tester`.
+
+### Worker scope laundering
+
+Worker prompts can accidentally redefine the Backlog task, broaden acceptance criteria, or transfer parent accountability to a subagent.
+
+Mitigation: Icculus owns durable planning content, Forbin owns executable implementation planning, and worker prompts carry only tactical slice instructions. Forbin verifies worker output, diagnostics, scope boundaries, acceptance criteria, and fan-in work before finalization.
+
 ### Forbin approval laundering
 
 Scribe documentation approval during Forbin finalization can be misread as approval to continue implementation. This risks starting unrelated or downstream work after the user only approved doc maintenance.
@@ -130,4 +148,4 @@ Mitigation: `/forbin-loop` owns dependency graph evaluation and downstream skip 
 - `src/program.ts`, `src/commands/init.ts`, `src/commands/model.ts`, `src/commands/model-discovery.ts`, and `src/commands/model-tui.ts`.
 - `src/features/backlog.ts`, `src/features/tools.ts`, `src/features/model-router.ts`, `src/features/icculus.ts`, `src/features/forbin.ts`, `src/features/scribe.ts`, and `src/features/agents.ts`.
 - `src/lib/managed-template.ts`, `src/lib/git.ts`, and `test/init.test.ts`.
-- TASK-16, TASK-17, and TASK-18 for the current Forbin workflow semantics.
+- TASK-16, TASK-17, TASK-18, TASK-20, and TASK-21 for the current Forbin and selective delegation workflow semantics.
