@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-04 14:29'
-updated_date: '2026-07-04 16:25'
+updated_date: '2026-07-04 16:26'
 labels:
   - workflow
   - forbin
@@ -68,6 +68,8 @@ Preflight classification: ready. Reviewed TASK-22, TASK-21, doc-3/doc-4, and rel
 Implemented subagent scope-discipline guardrails in generated workflow templates and tests. Added shared scope discipline to task-runner/reviewer/scout/librarian/oracle/builder/tester; role-specific reviewer doc-scope limits; builder/tester owned-slice boundaries; read-only subagent boundaries; parent Forbin accountability; and hybrid planning split language for Icculus/Forbin. Verification so far: direct pnpm was unavailable in this shell, so ran corepack pnpm vitest run test/init.test.ts -t "icculus templates|forbin templates" (47 passed, 83 skipped), corepack pnpm check, corepack pnpm typecheck, corepack pnpm test (130 passed), and git diff --check.
 
 User asked to re-init this change in the current repo. Ran corepack pnpm dev -- init icculus forbin from the repo root, which regenerated installed .opencode icculus/forbin agent artifacts from the updated templates. Post-reinit verification passed: corepack pnpm vitest run test/init.test.ts -t "icculus templates|forbin templates" (47 passed, 83 skipped), corepack pnpm check, and git diff --check.
+
+User invoked /commit-push after re-init. Commit-push result: committed and pushed 364d061 (feat: strengthen delegation boundaries) to origin workflow/selective-worker-delegation. Committed files included regenerated .opencode agent artifacts, src/features/forbin.ts, src/features/icculus.ts, and test/init.test.ts. Commit-only agent did not run tests; prior Forbin verification had already passed.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
