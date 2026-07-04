@@ -62,6 +62,8 @@ Preflight classification: ready. Scope is bounded to generated Icculus/Forbin su
 
 <!-- SECTION:NOTES:BEGIN -->
 Planning refinement added after discussion: do not reopen completed TASK-21 for this nuance. Treat TASK-21 as the completed historical implementation, and implement the hybrid planning split in this follow-up: Icculus can draft a suggested approach, while Forbin validates/revises and owns the executable implementation plan of record.
+
+Preflight classification: ready. Reviewed TASK-22, TASK-21, doc-3/doc-4, and relevant templates/tests. CodeGraph identified the affected templates and tests. Proceeding with bounded edits to src/features/icculus.ts, src/features/forbin.ts, and test/init.test.ts.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
