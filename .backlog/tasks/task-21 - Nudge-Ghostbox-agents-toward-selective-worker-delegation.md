@@ -1,7 +1,7 @@
 ---
 id: TASK-21
 title: Nudge Ghostbox agents toward selective worker delegation
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-03 23:32'
