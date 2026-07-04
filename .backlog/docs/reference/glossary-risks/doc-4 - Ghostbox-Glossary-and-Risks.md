@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-04 14:19'
+updated_date: '2026-07-04 14:21'
 tags:
   - ghostbox
   - glossary
@@ -11,6 +11,8 @@ tags:
   - safety
   - verification
   - forbin
+  - icculus
+  - delegation
 ---
 # Ghostbox Glossary and Risks
 
