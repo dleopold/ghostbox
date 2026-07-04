@@ -39,12 +39,14 @@ The outcome should preserve selective delegation from TASK-21 while adding a gen
 - [x] #3 gb-reviewer guidance clarifies that documentation inspection is appropriate only when docs are in the reviewed scope, acceptance criteria/DoD references docs, docs are cited as evidence, or stale docs could materially invalidate the reviewed change; otherwise doc drift is reported as a possible follow-up without broad auditing.
 - [x] #4 gb-builder and gb-tester guidance preserves owned-file/module boundaries and requires reporting conflicts or needed out-of-scope changes instead of editing beyond the delegated slice.
 - [x] #5 Read-only agents gb-scout, gb-librarian, and gb-oracle keep findings scoped to the requested evidence, research, or critique and return recommendations without redefining implementation scope or acceptance criteria.
-- [ ] #6 Parent/orchestrator accountability remains explicit: primary agents own plan updates, Backlog scope changes, follow-up task decisions, integration/fan-in verification, and acceptance-criteria completion.
+- [x] #6 Parent/orchestrator accountability remains explicit: primary agents own plan updates, Backlog scope changes, follow-up task decisions, integration/fan-in verification, and acceptance-criteria completion.
 - [ ] #7 Guidance preserves TASK-21 selective delegation behavior and direct-execution escape hatches; the new guardrails should constrain drift without making worker delegation mandatory.
 - [ ] #8 Tests cover generated template language for shared subagent scope discipline, reviewer doc-scope limits, builder/tester out-of-scope reporting, read-only agent boundaries, and parent accountability.
 - [ ] #9 Verification includes focused Forbin/Icculus template tests plus normal checks appropriate for generated workflow-template changes.
 - [ ] #10 Planning split guidance is softened to the hybrid model: Icculus may include a suggested implementation approach when it improves handoff or user review, but Forbin must validate or revise it against current code and owns the executable Backlog Implementation Plan before non-trivial edits or worker delegation.
 <!-- AC:END -->
+
+
 
 
 
