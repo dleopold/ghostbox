@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-04 14:21'
+updated_date: '2026-07-04 16:36'
 tags:
   - ghostbox
   - workflows
@@ -101,7 +101,9 @@ Icculus is the planning-only Backlog workflow installed by the `icculus` target.
 - Use `gb-scout` for read-only code evidence when relevant files, symbols, task boundaries, blast radius, or observed code behavior are unclear.
 - Use `gb-librarian` when external documentation, framework/API behavior, version-specific contracts, provider semantics, or CLI semantics affect task scope.
 - Use `gb-oracle` for high-risk critique, major ambiguity, architecture tradeoffs, destructive or irreversible choices, unclear terminology, and hidden scope expansion.
-- Icculus-created tasks should define durable what, why, constraints, acceptance criteria, assumptions, dependencies, and verification expectations. They should not prescribe tactical worker prompts as if implementation has already begun.
+- Planning worker prompts must stay inside the explicit planning question, worker purpose, and requested evidence. Adjacent discoveries, possible extra files/docs/tasks, and broader implementation ideas are report-back material for Icculus and the user, not approval for workers to broaden their assignment.
+- If a planning worker reports scope expansion, ambiguous ownership, forbidden/shared areas, extra files/docs/tasks, or needed plan changes, Icculus owns the next planning question or task-boundary update after user approval.
+- Icculus-created tasks should define durable what, why, constraints, acceptance criteria, assumptions, dependencies, and verification expectations. They may include a suggested implementation approach when it improves handoff or user review, but that approach is advisory: Forbin must validate or revise it against current code and owns the executable Backlog Implementation Plan before non-trivial edits or worker delegation.
 
 ## Forbin execution workflows
 
@@ -113,13 +115,19 @@ Forbin is the Backlog task execution workflow installed by the `forbin` target. 
 - Before implementation file edits begin, Forbin classifies task size and safety as `ready`, `needs-split`, `blocked`, or `unsafe`.
 - `ready` may proceed to implementation. `needs-split`, `blocked`, and `unsafe` do not proceed to implementation in that pass.
 - Forbin may create internal execution slices inside one assigned task, but those slices are not Backlog tasks and must stay inside the recorded task plan and one focused context.
-- Before non-trivial edits or worker delegation, Forbin records the current executable how in the Backlog Implementation Plan. Icculus-created tasks define durable what, why, and constraints; Forbin owns the implementation approach for the active task.
+- Before non-trivial edits or worker delegation, Forbin records the current executable how in the Backlog Implementation Plan. Icculus-created tasks define durable what, why, and constraints and may suggest an implementation approach for handoff, but Forbin validates or revises that approach against current code and owns the executable plan for the active task.
 - Forbin uses a soft pre-implementation delegation checkpoint. Delegation is encouraged when it improves reliability, but direct execution is fine for small obvious one-file edits, already-known changes, or cases where delegation overhead would exceed the benefit.
 - Use `gb-scout` for read-only exploration before editing when relevant files, blast radius, multi-module behavior, generated workflow or config changes, or prior failed attempts make direct editing less reliable.
 - Use `gb-builder` for clear non-trivial implementation slices with owned files/modules, forbidden or shared areas, scope constraints, expected verification, and instructions to stop on conflicts instead of widening scope.
 - Use `gb-tester` for focused test additions or repair with owned test files/modules, implementation assumptions, forbidden or shared areas, and expected diagnostics.
+- Subagents work only within explicit prompt scope and their stated purpose. Adjacent discoveries are report-back material unless the caller explicitly assigned that work.
+- Subagents stop and report back when work reveals scope expansion, ambiguous ownership, needed extra files/docs/tasks, forbidden/shared areas, or plan changes requiring primary-agent direction.
+- `gb-builder` and `gb-tester` edit only delegated owned files/modules or tests; when a slice needs out-of-scope files, shared areas, production-code changes from a test slice, documentation/task changes, or plan changes, they report the conflict to Forbin instead of expanding the slice.
+- Read-only workers such as `gb-scout`, `gb-librarian`, `gb-oracle`, and `gb-reviewer` keep findings scoped to the requested evidence, research, critique, or reviewed scope and return recommendations without redefining implementation scope, task ownership, or acceptance criteria.
+- `gb-reviewer` inspects documentation only when docs are in the reviewed scope, acceptance criteria or Definition of Done references docs, docs are cited as evidence, or stale docs could materially invalidate the reviewed change. Otherwise possible doc drift is a non-blocking follow-up, not a broad audit.
 - Forbin remains the parent owner when delegating: it verifies worker changes, diagnostics, acceptance criteria, scope boundaries, and any integration or fan-in work before recording progress or finalizing.
-- Worker prompts carry tactical slice instructions only. They must not redefine task acceptance criteria, durable what/why/constraints, or the Backlog task scope.
+- Parent/orchestrator accountability stays with Forbin: Forbin owns plan updates, Backlog scope changes, follow-up task decisions, integration/fan-in verification, and acceptance-criteria completion.
+- Worker prompts carry tactical slice instructions only. They must not redefine task acceptance criteria, durable what/why/constraints, implementation plans, follow-up task decisions, delegation prompts, or Backlog task scope.
 - Oversized, ambiguous, or multi-subsystem tasks should be reported as `needs-split`. Forbin asks before creating or changing Backlog tasks. Auto-split behavior is opt-in, and split-and-run requires explicit approval.
 - `/forbin-loop` is the explicit multi-task mode. It installs a user-visible `gb-forbin-loop` controller and `gb-task-runner` worker templates.
 - `/forbin-loop` is serial by default. The controller owns queue ordering, dependency graph evaluation, skip/pause decisions, worktree safety checks, and the final loop report.
@@ -136,6 +144,6 @@ Forbin is the Backlog task execution workflow installed by the `forbin` target. 
 - `src/program.ts`, `src/commands/init.ts`, `src/commands/model.ts`, `src/commands/model-discovery.ts`, `src/commands/model-tui.ts`.
 - `src/features/backlog.ts`, `src/lib/managed-template.ts`, `src/lib/managed-block.ts`, `src/features/tools.ts`, and `src/features/model-router.ts`.
 - `src/features/icculus.ts` Icculus and `/interrogate` templates.
-- `src/features/forbin.ts` Forbin, `/forbin`, `/forbin-loop`, `gb-forbin-loop`, `gb-task-runner`, `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` templates.
+- `src/features/forbin.ts` Forbin, `/forbin`, `/forbin-loop`, `gb-forbin-loop`, `gb-task-runner`, `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-reviewer`, `gb-builder`, and `gb-tester` templates.
 - `test/init.test.ts` template, config, model, model discovery, provider-first picker, Backlog auto-commit, Icculus workflow, Forbin workflow, and install coverage.
-- TASK-16, TASK-17, TASK-18, TASK-20, and TASK-21 record the single-task Forbin, task-size preflight, dependency-aware loop, loop visibility, and selective delegation work.
+- TASK-16, TASK-17, TASK-18, TASK-20, TASK-21, and TASK-22 record the single-task Forbin, task-size preflight, dependency-aware loop, loop visibility, selective delegation, and subagent scope-discipline work.
