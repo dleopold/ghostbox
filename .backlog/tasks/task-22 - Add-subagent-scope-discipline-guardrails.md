@@ -43,8 +43,10 @@ The outcome should preserve selective delegation from TASK-21 while adding a gen
 - [x] #7 Guidance preserves TASK-21 selective delegation behavior and direct-execution escape hatches; the new guardrails should constrain drift without making worker delegation mandatory.
 - [x] #8 Tests cover generated template language for shared subagent scope discipline, reviewer doc-scope limits, builder/tester out-of-scope reporting, read-only agent boundaries, and parent accountability.
 - [x] #9 Verification includes focused Forbin/Icculus template tests plus normal checks appropriate for generated workflow-template changes.
-- [ ] #10 Planning split guidance is softened to the hybrid model: Icculus may include a suggested implementation approach when it improves handoff or user review, but Forbin must validate or revise it against current code and owns the executable Backlog Implementation Plan before non-trivial edits or worker delegation.
+- [x] #10 Planning split guidance is softened to the hybrid model: Icculus may include a suggested implementation approach when it improves handoff or user review, but Forbin must validate or revise it against current code and owns the executable Backlog Implementation Plan before non-trivial edits or worker delegation.
 <!-- AC:END -->
+
+
 
 
 
