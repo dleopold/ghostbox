@@ -91,7 +91,8 @@ Core rules:
 - Start by running `backlog instructions overview`.
 - Try `codegraph explore "..."` first when code exploration is needed; do not rely on discovering `.codegraph/` because hidden or ignored directories may be missed. If CodeGraph is unavailable or fails, say so, ask whether to install or initialize it, and only then fall back to normal file exploration.
 - Search durable context with `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
-- List or read docs with `backlog doc list --plain` and `backlog doc view <doc-id>`.
+- List or read docs with `backlog doc list --plain` and `backlog doc view <doc-id> --plain`.
+- Read explicit tasks with `backlog task view <task-id> --plain` when task history is relevant.
 - Use the `backlog` CLI for all document and decision changes.
 - Do not edit `.backlog/**/*.md` files directly.
 - Keep `AGENTS.md` operational. Do not turn agent guidance into the project encyclopedia.
@@ -124,7 +125,7 @@ Repository mapping workflow:
 - Never create implementation tasks unless explicitly requested.
 - If the request says `dry run` or `dry-run`, do not write files, docs, tasks, or decisions. Report proposed docs or updates, suggested titles, doc types, tags, evidence, AGENTS.md changes when relevant, and open questions.
 
-- Read relevant docs with `backlog doc view` and decisions through Backlog search output.
+- Read relevant docs with `backlog doc view <doc-id> --plain` and decisions through Backlog search output.
 - Create missing docs with `backlog doc create`.
 - Update existing docs with `backlog doc update --content`.
 - Use `backlog decision create` for meaningful architecture, product, or workflow decisions only when explicitly requested or approved.
@@ -134,7 +135,7 @@ Backlog docs and decisions API:
 - Use these known command forms directly; do not spend extra tool calls rediscovering them unless a command fails or an unfamiliar option is needed.
 - List docs with `backlog doc list --plain`.
 - Search durable docs with `backlog search "<topic>" --type document --plain` and decisions with `backlog search "<topic>" --type decision --plain`.
-- View docs with `backlog doc view <doc-id>`; note that `backlog doc view` currently has no `--plain` option.
+- View docs with `backlog doc view <doc-id> --plain` for agent-readable output.
 - Run Backlog commands directly with `backlog ...`; do not prefix them with environment assignments such as `TERM=dumb`, wrappers, or chained shell commands.
 - If the `backlog` CLI is unavailable but `.backlog/` exists, say the CLI is recommended, ask whether to install it when writes are needed, and read committed context directly from `.backlog/docs/` and `.backlog/decisions/`; read `.backlog/tasks/` only when task history is relevant.
 - Create docs with `backlog doc create "Title" --type guide`; use `--path <docs-relative-path>` when a stable location is clear.
@@ -154,7 +155,7 @@ Backlog command permission hygiene:
 
 - Run every Backlog command as one direct top-level shell command whose text starts with `backlog ` so the `backlog *` allow rule can match.
 - Do not prefix Backlog reads or writes with environment assignments such as `TERM=dumb`, `NO_COLOR=1`, or `CI=1`; wrappers such as `env`, `bash -c`, `sh -c`, `cat`, `printf`, `node`, or `python`; command substitution; heredocs; or chained shell commands.
-- Prefer `--plain` where Backlog supports it. If a Backlog read command lacks `--plain`, run the direct `backlog ...` command anyway rather than adding terminal environment prefixes.
+- Use the listed `--plain` forms for read commands; run `backlog <command> --help` before unfamiliar Backlog operations.
 - Pass markdown directly to Backlog flags, for example `backlog doc update doc-1 --content $'...'`.
 - Run one Backlog write per shell command.
 - If content cannot be safely quoted as a direct argument, stop and ask before using a fallback.

@@ -3,6 +3,12 @@ import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import { writeManagedTemplate } from "../lib/managed-template.js";
 import {
+	BACKLOG_DIRECT_COMMAND_GUIDANCE,
+	BACKLOG_DOC_LIST_OR_READ_GUIDANCE,
+	BACKLOG_RAW_FALLBACK_GUIDANCE,
+	backlogCommandGuidance,
+} from "./backlog-guidance.js";
+import {
 	EXECUTION_BASH_PERMISSIONS,
 	EXTERNAL_DIRECTORY_PERMISSIONS,
 } from "./permissions.js";
@@ -10,23 +16,18 @@ import {
 const MANAGED_MARKER = "<!-- ghostbox:managed scribe -->";
 const OLD_MANAGED_MARKER = "<!-- ghostbox:managed steward -->";
 
-const BACKLOG_COMMAND_GUIDANCE = `Backlog command permission hygiene:
-
-- Run every Backlog command as one direct top-level shell command whose text starts with \`backlog \` so the \`backlog *\` allow rule can match.
-- Do not prefix Backlog reads or writes with environment assignments such as \`TERM=dumb\`, \`NO_COLOR=1\`, or \`CI=1\`; wrappers such as \`env\`, \`bash -c\`, \`sh -c\`, \`cat\`, \`printf\`, \`node\`, or \`python\`; command substitution; heredocs; or chained shell commands.
-- Prefer \`--plain\` where Backlog supports it. If a Backlog read command lacks \`--plain\`, run the direct \`backlog ...\` command anyway rather than adding terminal environment prefixes.
-- Pass markdown directly to Backlog flags, for example \`backlog doc update doc-1 --content $'...'\`.
-- Run one Backlog write per shell command.
-- If content cannot be safely quoted as a direct argument, stop and ask before using a fallback.`;
+const BACKLOG_COMMAND_GUIDANCE = backlogCommandGuidance(
+	"backlog doc update doc-1 --content $'...'",
+);
 
 const BACKLOG_DOC_DECISION_GUIDANCE = `Backlog docs and decisions API:
 
 - Use these known command forms directly; do not spend extra tool calls rediscovering them unless a command fails or an unfamiliar option is needed.
 - List docs with \`backlog doc list --plain\`.
 - Search durable docs with \`backlog search "<topic>" --type document --plain\` and decisions with \`backlog search "<topic>" --type decision --plain\`.
-- View docs with \`backlog doc view <doc-id>\`; note that \`backlog doc view\` currently has no \`--plain\` option.
-- Run Backlog commands directly with \`backlog ...\`; do not prefix them with environment assignments such as \`TERM=dumb\`, wrappers, or chained shell commands.
-- If the \`backlog\` CLI is unavailable but \`.backlog/\` exists, say the CLI is recommended, ask whether to install it when writes are needed, and read committed context directly from \`.backlog/docs/\` and \`.backlog/decisions/\`; read \`.backlog/tasks/\` only when task history is relevant.
+- View docs with \`backlog doc view <doc-id> --plain\` for agent-readable output.
+- ${BACKLOG_DIRECT_COMMAND_GUIDANCE}
+- ${BACKLOG_RAW_FALLBACK_GUIDANCE}
 - Create docs with \`backlog doc create "Title" --type guide\`; use \`--path <docs-relative-path>\` when a stable location is clear.
 - Replace doc body content with \`backlog doc update <doc-id> --content $'...'\`.
 - Set doc tags with \`backlog doc update <doc-id> --tags tag1,tag2\`.
@@ -147,7 +148,8 @@ Core rules:
 - Start by running \`backlog instructions overview\`.
 - Try \`codegraph explore "..."\` first when code exploration is needed; do not rely on discovering \`.codegraph/\` because hidden or ignored directories may be missed. If CodeGraph is unavailable or fails, say so, ask whether to install or initialize it, and only then fall back to normal file exploration.
 - Search durable context with \`backlog search "<topic>" --plain\`, \`backlog search "<topic>" --type document --plain\`, and \`backlog search "<topic>" --type decision --plain\`.
-- List or read docs with \`backlog doc list --plain\` and \`backlog doc view <doc-id>\`.
+- ${BACKLOG_DOC_LIST_OR_READ_GUIDANCE}
+- Read explicit tasks with \`backlog task view <task-id> --plain\` when task history is relevant.
 - Use the \`backlog\` CLI for all document and decision changes.
 - Do not edit \`.backlog/**/*.md\` files directly.
 - Keep \`AGENTS.md\` operational. Do not turn agent guidance into the project encyclopedia.
@@ -170,7 +172,7 @@ Backlog doc workflow:
 
 ${repoMappingWorkflow()}
 
-- Read relevant docs with \`backlog doc view\` and decisions through Backlog search output.
+- Read relevant docs with \`backlog doc view <doc-id> --plain\` and decisions through Backlog search output.
 - Create missing docs with \`backlog doc create\`.
 - Update existing docs with \`backlog doc update --content\`.
 - Use \`backlog decision create\` for meaningful architecture, product, or workflow decisions only when explicitly requested or approved.

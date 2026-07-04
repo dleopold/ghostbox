@@ -2,30 +2,27 @@ import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import { writeManagedTemplate as writeManagedTemplateFile } from "../lib/managed-template.js";
 import {
+	backlogCommandGuidance,
+	backlogContextGuidance,
+} from "./backlog-guidance.js";
+import {
 	EXTERNAL_DIRECTORY_PERMISSIONS,
 	READ_ONLY_BASH_PERMISSIONS,
 } from "./permissions.js";
 
 const MANAGED_MARKER = "<!-- ghostbox:managed icculus -->";
 
-const BACKLOG_CONTEXT_GUIDANCE = `Backlog context lookup:
+const BACKLOG_CONTEXT_GUIDANCE = backlogContextGuidance({
+	when: "When repo context, conventions, architecture, prior decisions, or task history may affect the plan, search Backlog before creating tasks.",
+	taskLine:
+		"Read explicit related tasks with `backlog task view <task-id> --plain`.",
+	editLine:
+		"Do not edit `.backlog/**/*.md` directly; update Backlog only through the CLI after the planning workflow allows it.",
+});
 
-- When repo context, conventions, architecture, prior decisions, or task history may affect the plan, search Backlog before creating tasks.
-- Use \`backlog search "<topic>" --plain\`, \`backlog search "<topic>" --type document --plain\`, and \`backlog search "<topic>" --type decision --plain\`.
-- Use \`backlog doc list --plain\` and \`backlog doc view <doc-id>\` for durable repo docs.
-- Read explicit related tasks with \`backlog task view <task-id> --plain\`.
-- Run Backlog commands directly with \`backlog ...\`; do not prefix them with environment assignments such as \`TERM=dumb\`, wrappers, or chained shell commands.
-- If the \`backlog\` CLI is unavailable but \`.backlog/\` exists, say the CLI is recommended, ask whether to install it when writes are needed, and read committed context directly from \`.backlog/docs/\` and \`.backlog/decisions/\`; read \`.backlog/tasks/\` only when task history is relevant.
-- Do not edit \`.backlog/**/*.md\` directly; update Backlog only through the CLI after the planning workflow allows it.`;
-
-const BACKLOG_COMMAND_GUIDANCE = `Backlog command permission hygiene:
-
-- Run every Backlog command as one direct top-level shell command whose text starts with \`backlog \` so the \`backlog *\` allow rule can match.
-- Do not prefix Backlog reads or writes with environment assignments such as \`TERM=dumb\`, \`NO_COLOR=1\`, or \`CI=1\`; wrappers such as \`env\`, \`bash -c\`, \`sh -c\`, \`cat\`, \`printf\`, \`node\`, or \`python\`; command substitution; heredocs; or chained shell commands.
-- Prefer \`--plain\` where Backlog supports it. If a Backlog read command lacks \`--plain\`, run the direct \`backlog ...\` command anyway rather than adding terminal environment prefixes.
-- Pass markdown directly to Backlog flags, for example \`backlog task edit TASK-1 --append-notes $'...'\`.
-- Run one Backlog write per shell command.
-- If content cannot be safely quoted as a direct argument, stop and ask before using a fallback.`;
+const BACKLOG_COMMAND_GUIDANCE = backlogCommandGuidance(
+	"backlog task edit TASK-1 --append-notes $'...'",
+);
 
 const GIT_REQUEST_GUIDANCE = `Git workflow:
 

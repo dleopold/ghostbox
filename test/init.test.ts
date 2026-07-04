@@ -2415,8 +2415,8 @@ describe("scribe templates", () => {
 		expect(scribe).toContain('backlog doc create "Title" --type guide');
 		expect(scribe).toContain("backlog doc update <doc-id> --content");
 		expect(scribe).toContain("backlog doc update <doc-id> --tags tag1,tag2");
-		expect(scribe).toContain("backlog doc view <doc-id>");
-		expect(scribe).toContain("currently has no `--plain` option");
+		expect(scribe).toContain("backlog doc view <doc-id> --plain");
+		expect(scribe).not.toContain("currently has no `--plain` option");
 		expect(scribe).toContain(
 			'backlog decision create "Title" --status proposed',
 		);
@@ -2796,7 +2796,8 @@ function expectBacklogContextLookup(template: string) {
 		'backlog search "<topic>" --type decision --plain',
 	);
 	expect(template).toContain("backlog doc list --plain");
-	expect(template).toContain("backlog doc view <doc-id>");
+	expect(template).toContain("backlog doc view <doc-id> --plain");
+	expect(template).toContain("backlog task view <task-id> --plain");
 	expect(template).toContain("Run Backlog commands directly");
 	expect(template).toContain("TERM=dumb");
 	expect(template).toContain("If the `backlog` CLI is unavailable");
@@ -2813,7 +2814,7 @@ function expectBacklogCommandHygiene(template: string) {
 	expect(template).toContain("Do not prefix Backlog reads or writes");
 	expect(template).toContain("TERM=dumb");
 	expect(template).toContain("NO_COLOR=1");
-	expect(template).toContain("environment prefixes");
+	expect(template).toContain("Use the listed `--plain` forms");
 	expect(template).toContain("heredocs");
 	expect(template).toContain("Run one Backlog write per shell command");
 	expect(template).toContain("stop and ask before using a fallback");
