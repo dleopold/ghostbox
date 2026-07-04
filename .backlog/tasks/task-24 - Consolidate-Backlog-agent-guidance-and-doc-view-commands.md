@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-04 18:37'
-updated_date: '2026-07-04 18:51'
+updated_date: '2026-07-04 18:53'
 labels:
   - agents
   - backlog
@@ -64,6 +64,8 @@ Verification passed: `corepack pnpm vitest run test/init.test.ts -t "backlog|icc
 Review trigger noted: generated Ghostbox workflow templates and command-hygiene guidance changed, so a read-only finalization review is recommended before completion.
 
 Read-only reviewer verdict: changes requested. Blocker: `expectBacklogContextLookup()` did not assert `backlog task view <task-id> --plain`, so AC #5 was not fully covered. Non-blocking reviewer note: Scribe intentionally retains some role-specific docs/decision search detail. Addressing blocker now.
+
+Addressed reviewer blocker by adding `backlog task view <task-id> --plain` coverage to the shared `expectBacklogContextLookup()` helper and adding explicit task-read guidance to Scribe core rules for relevant task history. Regenerated the Scribe managed artifact. Re-verified successfully with `corepack pnpm vitest run test/init.test.ts -t "backlog|icculus|forbin|scribe|agent guidance"`, `corepack pnpm typecheck`, and `corepack pnpm check`. Final stale-guidance searches found no old doc-view/no-plain guidance in `src` or `.opencode`.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
