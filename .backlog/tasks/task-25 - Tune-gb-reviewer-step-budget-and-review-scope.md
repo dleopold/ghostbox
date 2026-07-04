@@ -1,11 +1,11 @@
 ---
 id: TASK-25
 title: Tune gb-reviewer step budget and review scope
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-04 23:44'
-updated_date: '2026-07-04 23:52'
+updated_date: '2026-07-04 23:54'
 labels:
   - forbin
   - workflow
@@ -58,7 +58,15 @@ Implementation steps:
 Preflight: classified TASK-25 as ready. Context reviewed: TASK-19/TASK-22 history, Backlog workflow docs for gb-reviewer scope discipline, and current `gbReviewerTemplate()` plus matching tests. No blocker, split need, or unsafe condition found.
 
 Implemented TASK-25 template tuning. Updated `gbReviewerTemplate()` to `steps: 18`; added blocker-focused and verdict-budget guidance; narrowed default scope to task-owned/caller-supplied files/diffs, acceptance criteria or stated intent, supplied verification evidence, and material correctness/safety/contract/scope/verification risks; discouraged rerunning tests unless requested, missing, failed, contradictory, or materially insufficient; clarified outside-scope documentation drift is non-blocking by default. Updated Forbin review invocation guidance to pass owned files or diff scope, verification already run, unrelated dirty files/areas to ignore, and specific acceptance criteria or risks. Refreshed managed installed artifacts with `corepack pnpm dev init forbin --force` after one failed command using an extra `--` (`corepack pnpm dev -- init forbin --force`) treated `--force` as a target. Added template assertions for the new step budget and guardrails. Verification passed: `corepack pnpm vitest run test/init.test.ts -t "forbin"` (36 passed, 96 skipped), `corepack pnpm check`, `corepack pnpm typecheck`, and `corepack pnpm test` (132 passed). Scribe-style documentation assessment completed: doc-3/doc-4 updates are recommended to document the tuned gb-reviewer posture and risk, AGENTS/README do not need updates, no decision record needed, and docs are not a hard finalization blocker; no docs were written because explicit documentation-write approval was not requested.
+
+Optional gb-reviewer finalization review was recommended because generated Ghostbox workflow templates and reviewer behavior changed. User explicitly declined review and approved completing the task now; verification and acceptance criteria are otherwise complete.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Tuned the managed gb-reviewer workflow to reduce step-limit truncation while keeping reviews focused. The reviewer template now uses `steps: 18`, prioritizes blocker-focused finalization and required verdict output, stays within task-owned/caller-supplied scope, avoids unrelated dirty-file review, reruns tests only when evidence is requested/missing/failed/contradictory/insufficient, and treats outside-scope doc drift as non-blocking by default. Forbin guidance now asks callers to pass owned files or diff scope, verification already run, exclusions for unrelated dirty files/areas, and specific acceptance criteria or risks. Refreshed installed managed forbin/reviewer artifacts and added template assertions. Verified with focused Forbin template tests, Biome check, typecheck, and full test suite. Scribe-style assessment recommended optional doc-3/doc-4 follow-up updates but found no hard finalization blocker; no docs were written without explicit approval.
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
