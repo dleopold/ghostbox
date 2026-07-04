@@ -1,9 +1,11 @@
 ---
 id: TASK-24
 title: Consolidate Backlog agent guidance and doc-view commands
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-04 18:37'
+updated_date: '2026-07-04 18:39'
 labels:
   - agents
   - backlog
