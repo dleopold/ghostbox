@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-04 14:29'
-updated_date: '2026-07-04 16:31'
+updated_date: '2026-07-04 16:39'
 labels:
   - workflow
   - forbin
@@ -74,6 +74,8 @@ User invoked /commit-push after re-init. Commit-push result: committed and pushe
 Scribe documentation assessment completed read-only. Recommendation: update docs yes, decision record probably no unless we want to formalize as a named repo policy. Suggested updates: doc-3 Icculus planning workflow, Forbin execution workflows, and Evidence with TASK-22; doc-4 Glossary entry/tightening for subagent scope discipline/selective delegation and Worker scope laundering mitigation. Risk if not updated: moderate doc staleness around report-back/don’t-expand worker boundaries. No documentation or decision writes were performed without explicit approval.
 
 Finalization note: relevant verification passed before commit and after re-init where applicable. Full pre-commit validation passed: corepack pnpm vitest run test/init.test.ts -t "icculus templates|forbin templates"; corepack pnpm check; corepack pnpm typecheck; corepack pnpm test; git diff --check. After re-init of installed icculus/forbin artifacts, focused template tests, check, and git diff --check passed. User then invoked /commit-push, producing commit 364d061 and later Backlog auto-commit updates. Optional gb-reviewer finalization review was recommended because workflow templates/safety guidance changed; no explicit approval to invoke gb-reviewer was provided before user asked to continue, so no reviewer was run.
+
+Post-finalization approved documentation maintenance: user approved updating docs and re-init here. Updated doc-3 with Icculus/Forbin subagent scope-discipline policy, reviewer doc-scope boundaries, hybrid planning split, and TASK-22 evidence. Updated doc-4 glossary/risk register with Subagent scope discipline, expanded selective delegation/planning split/parent accountability, and worker scope laundering mitigation. Re-ran corepack pnpm dev -- init icculus forbin; no additional working-tree diff remained. Verification passed: corepack pnpm vitest run test/init.test.ts -t "icculus templates|forbin templates" and corepack pnpm check. Working tree clean.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
