@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-03 23:32'
-updated_date: '2026-07-04 01:43'
+updated_date: '2026-07-04 02:38'
 labels:
   - workflow
   - forbin
@@ -62,6 +62,8 @@ Preflight classification: ready. Scope is bounded to managed Icculus/Forbin work
 Preflight classification: ready. Created and switched to branch workflow/selective-worker-delegation from the current baseline before implementation. Reviewed TASK-16/TASK-20 context, existing template code, and template assertions; no relevant worker-delegation docs/decisions were found in Backlog search.
 
 Implemented selective delegation nudges in src/features/icculus.ts and src/features/forbin.ts, plus template assertions in test/init.test.ts. Focused verification passed: corepack pnpm vitest run test/init.test.ts -t "icculus templates|forbin templates" (42 passed, 83 skipped).
+
+Final review: gb-reviewer returned pass-with-nits with no must-fix or should-fix findings. Non-blocking nit: doc-3/doc-4 should be updated later with explicit approval to describe the selective delegation policy and refresh stale workflow wording. Scribe assessment also recommended doc-3/doc-4 updates; no documentation writes were performed in this task pass.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
