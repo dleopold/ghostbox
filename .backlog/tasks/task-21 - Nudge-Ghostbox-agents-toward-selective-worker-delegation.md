@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-03 23:32'
-updated_date: '2026-07-04 02:38'
+updated_date: '2026-07-04 02:39'
 labels:
   - workflow
   - forbin
@@ -33,7 +33,7 @@ Because this changes workflow behavior, do the implementation on a new branch fr
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Implementation begins from a new git branch created from the current baseline; final notes record the branch name used.
-- [ ] #2 Icculus generated guidance includes a soft delegation checkpoint that encourages gb-scout for unclear files, symbols, task boundaries, blast radius, or code-behavior evidence, and gb-librarian for external docs, framework/API behavior, version-specific contracts, or provider/CLI semantics that affect task scope.
+- [x] #2 Icculus generated guidance includes a soft delegation checkpoint that encourages gb-scout for unclear files, symbols, task boundaries, blast radius, or code-behavior evidence, and gb-librarian for external docs, framework/API behavior, version-specific contracts, or provider/CLI semantics that affect task scope.
 - [x] #3 Icculus guidance preserves planning-only boundaries: gb-builder and gb-tester are not used for normal planning or implementation, gb-oracle remains the high-risk/ambiguity critique path, and direct planning remains acceptable for simple or already-evidenced cases.
 - [x] #4 Forbin generated guidance includes a soft delegation checkpoint before implementation that encourages gb-scout when relevant files, blast radius, multi-module behavior, generated workflow/config changes, or prior failed attempts make direct editing less reliable.
 - [ ] #5 Forbin guidance encourages gb-builder for clear non-trivial implementation slices and gb-tester for focused test additions or repair, with explicit owner files/modules, forbidden/shared areas, and parent fan-in verification when delegation is used.
@@ -43,6 +43,8 @@ Because this changes workflow behavior, do the implementation on a new branch fr
 - [ ] #9 Verification includes focused init template tests for icculus/forbin plus normal project checks appropriate for workflow template changes.
 - [ ] #10 Forbin guidance preserves the planning split: Icculus-created tasks define durable what/why/constraints, Forbin records the current executable how in the Backlog Implementation Plan section before non-trivial edits or worker delegation, and worker prompts carry only tactical slice instructions without redefining acceptance criteria.
 <!-- AC:END -->
+
+
 
 
 
