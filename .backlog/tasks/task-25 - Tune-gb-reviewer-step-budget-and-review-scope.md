@@ -36,6 +36,26 @@ Improve the managed `gb-reviewer` workflow after recent opencode session review 
 - [ ] #8 Verification includes focused Forbin template tests plus normal checks appropriate for workflow-template changes.
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Preflight classification: ready. The task is bounded to the managed gb-reviewer template, focused template assertions, and installed generated artifact refresh if needed.
+
+Implementation steps:
+1. Update `gbReviewerTemplate()` to use `steps: 18`.
+2. Tighten gb-reviewer guidance so it is blocker-focused, favors task-owned/caller-supplied scope, avoids broad audits, reserves budget for the final verdict, and reruns tests only when evidence is missing, failed, contradictory, requested, or materially insufficient.
+3. Add/adjust template tests for the step budget and new verdict/scope/test/docs prompt guardrails.
+4. Refresh installed managed `.opencode/agent/gb-reviewer.md` only if source-template changes make the repo artifact stale.
+5. Run focused Forbin template tests, then normal checks appropriate for workflow template changes.
+6. Ask Scribe for a documentation-maintenance assessment before finalization; write docs only with explicit approval.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preflight: classified TASK-25 as ready. Context reviewed: TASK-19/TASK-22 history, Backlog workflow docs for gb-reviewer scope discipline, and current `gbReviewerTemplate()` plus matching tests. No blocker, split need, or unsafe condition found.
+<!-- SECTION:NOTES:END -->
+
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [ ] #1 Before finalization, ask Scribe to assess whether workflow docs, glossary, risks, or decisions need durable updates; write only with explicit approval.
