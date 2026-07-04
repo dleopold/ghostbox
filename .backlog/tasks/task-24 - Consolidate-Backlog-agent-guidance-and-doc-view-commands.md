@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-04 18:37'
-updated_date: '2026-07-04 18:53'
+updated_date: '2026-07-04 18:54'
 labels:
   - agents
   - backlog
@@ -18,6 +18,23 @@ references:
   - src/features/scribe.ts
   - test/init.test.ts
   - AGENTS.md
+modified_files:
+  - src/features/backlog-guidance.ts
+  - src/features/agents.ts
+  - src/features/icculus.ts
+  - src/features/forbin.ts
+  - src/features/scribe.ts
+  - test/init.test.ts
+  - AGENTS.md
+  - .opencode/agent/forbin.md
+  - .opencode/agent/icculus.md
+  - .opencode/agent/scribe.md
+  - .opencode/agent/gb-builder.md
+  - .opencode/agent/gb-tester.md
+  - .opencode/agent/gb-scout.md
+  - .opencode/agent/gb-librarian.md
+  - .opencode/agent/gb-oracle.md
+  - .opencode/agent/gb-reviewer.md
 priority: high
 ordinal: 16000
 ---
@@ -38,8 +55,6 @@ Consolidate duplicated Ghostbox Backlog instruction snippets so generated agents
 - [x] #6 A repository-wide search confirms no stale `backlog doc view <doc-id>` guidance remains except as part of `backlog doc view <doc-id> --plain`.
 - [x] #7 Focused verification passes with `corepack pnpm vitest run test/init.test.ts -t "backlog|icculus|forbin|scribe|agent guidance"` or a justified narrower command covering the changed templates.
 <!-- AC:END -->
-
-
 
 ## Implementation Plan
 
@@ -69,6 +84,14 @@ Read-only reviewer verdict: changes requested. Blocker: `expectBacklogContextLoo
 
 Addressed reviewer blocker by adding `backlog task view <task-id> --plain` coverage to the shared `expectBacklogContextLookup()` helper and adding explicit task-read guidance to Scribe core rules for relevant task history. Regenerated the Scribe managed artifact. Re-verified successfully with `corepack pnpm vitest run test/init.test.ts -t "backlog|icculus|forbin|scribe|agent guidance"`, `corepack pnpm typecheck`, and `corepack pnpm check`. Final stale-guidance searches found no old doc-view/no-plain guidance in `src` or `.opencode`.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Consolidated common Backlog agent guidance into `src/features/backlog-guidance.ts` and refactored generic AGENTS, Icculus, Forbin, and Scribe template sources to reuse shared context lookup and command-hygiene text. Standardized generated guidance on `backlog doc view <doc-id> --plain`, refreshed managed Icculus/Forbin/Scribe artifacts, and aligned AGENTS.md. Updated template tests to assert document search, decision search, doc list, doc view with `--plain`, task view with `--plain`, raw `.backlog/` fallback, and no raw markdown edits.
+
+Verification passed: focused init template tests (`corepack pnpm vitest run test/init.test.ts -t "backlog|icculus|forbin|scribe|agent guidance"`), `corepack pnpm typecheck`, `corepack pnpm check`, and targeted stale-guidance searches. A read-only reviewer found one missing test assertion; it was fixed and all checks passed again.
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
