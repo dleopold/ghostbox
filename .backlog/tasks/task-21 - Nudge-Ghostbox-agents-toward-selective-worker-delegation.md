@@ -41,8 +41,10 @@ Because this changes workflow behavior, do the implementation on a new branch fr
 - [x] #7 Prompt language includes direct-execution escape hatches so small obvious one-file edits, already-known changes, or cases where delegation would add overhead can proceed without spawning workers.
 - [x] #8 Tests cover the generated template language for the new Icculus and Forbin delegation nudges, direct-execution escape hatches, parent verification responsibility, and preservation of single-task and /forbin-loop constraints.
 - [x] #9 Verification includes focused init template tests for icculus/forbin plus normal project checks appropriate for workflow template changes.
-- [ ] #10 Forbin guidance preserves the planning split: Icculus-created tasks define durable what/why/constraints, Forbin records the current executable how in the Backlog Implementation Plan section before non-trivial edits or worker delegation, and worker prompts carry only tactical slice instructions without redefining acceptance criteria.
+- [x] #10 Forbin guidance preserves the planning split: Icculus-created tasks define durable what/why/constraints, Forbin records the current executable how in the Backlog Implementation Plan section before non-trivial edits or worker delegation, and worker prompts carry only tactical slice instructions without redefining acceptance criteria.
 <!-- AC:END -->
+
+
 
 
 
