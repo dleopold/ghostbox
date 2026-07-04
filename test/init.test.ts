@@ -1065,16 +1065,54 @@ describe("icculus templates", () => {
 	it("documents planner subagent routing boundaries", () => {
 		const template = icculusAgentTemplate();
 
+		expect(template).toContain("Soft delegation checkpoint");
+		expect(template).toContain("delegation is encouraged but not mandatory");
 		expect(template).toContain("Planner subagent routing");
 		expect(template).toContain(
-			"Use `gb-scout` for read-only codebase exploration",
+			"files, symbols, task boundaries, blast radius, or code-behavior evidence are unclear",
 		);
-		expect(template).toContain("Use `gb-librarian` for external documentation");
+		expect(template).toContain(
+			"external documentation, framework behavior, API contracts, version-specific details, provider semantics, or CLI semantics",
+		);
 		expect(template).toContain("Use `gb-oracle` to challenge high-risk plans");
 		expect(template).toContain(
-			"Do not use `gb-builder`, `gb-tester`, or `gb-ui-debug` for normal planning",
+			"Do not use `gb-builder` or `gb-tester` for planning or implementation",
 		);
-		expect(template).toContain("implementation and debugging belong to forbin");
+		expect(template).toContain(
+			"they are Forbin-side implementation and test agents",
+		);
+		expect(template).toContain("browser/UI debugging belongs to Forbin");
+		expect(template).toContain(
+			"Do not use `gb-builder` or `gb-tester` for normal planning or implementation",
+		);
+		expect(template).toContain(
+			"Direct planning is fine when the request is simple",
+		);
+		expect(template).toContain("already evidenced");
+		expect(template).toContain("Delegation scope discipline");
+		expect(template).toContain(
+			"Worker prompts must stay inside the explicit planning question",
+		);
+		expect(template).toContain(
+			"Treat adjacent discoveries, possible extra files/docs/tasks",
+		);
+		expect(template).toContain(
+			"Icculus owns the next planning question or task-boundary update",
+		);
+	});
+
+	it("allows advisory implementation approaches while preserving forbin plan ownership", () => {
+		const template = icculusAgentTemplate();
+
+		expect(template).toContain("suggested implementation approach");
+		expect(template).toContain("when it improves handoff or user review");
+		expect(template).toContain("that approach is advisory");
+		expect(template).toContain(
+			"Forbin must validate or revise it against current code",
+		);
+		expect(template).toContain(
+			"owns the executable Backlog Implementation Plan before non-trivial edits or worker delegation",
+		);
 	});
 
 	it("documents planner delegation prompt contracts", () => {
@@ -1368,8 +1406,159 @@ describe("forbin templates", () => {
 		expect(template).toContain("Delegation prompt contract");
 		expect(template).toContain("CONTEXT: task ID");
 		expect(template).toContain("REQUEST: exactly what to find");
+		expect(template).toContain(
+			"Worker prompts must carry only tactical slice instructions",
+		);
+		expect(template).toContain(
+			"must not redefine acceptance criteria, durable what/why/constraints, or task scope",
+		);
 		expect(template).toContain("For parallel implementation delegations");
 		expect(template).toContain("Treat subagent output as a claim");
+	});
+
+	it("documents selective pre-implementation delegation and direct execution escape hatches", () => {
+		const template = forbinAgentTemplate();
+
+		expect(template).toContain("Pre-implementation delegation checkpoint");
+		expect(template).toContain(
+			"Before non-trivial edits or worker delegation, record the current executable how in the Backlog Implementation Plan",
+		);
+		expect(template).toContain(
+			"Icculus-created tasks define durable what, why, and constraints",
+		);
+		expect(template).toContain(
+			"may include a suggested implementation approach when it improves handoff or user review",
+		);
+		expect(template).toContain(
+			"Forbin must validate or revise that approach against current code",
+		);
+		expect(template).toContain("owns the executable plan for the active task");
+		expect(template).toContain(
+			"direct execution is fine for small obvious one-file edits, already-known changes",
+		);
+		expect(template).toContain("delegation overhead would exceed the benefit");
+		expect(template).toContain(
+			"Ask `gb-scout` for read-only exploration before editing when relevant files, blast radius, multi-module behavior, generated workflow or config changes, or prior failed attempts make direct editing less reliable",
+		);
+		expect(template).toContain(
+			"Ask `gb-builder` for clear non-trivial implementation slices with owned files/modules, forbidden or shared areas",
+		);
+		expect(template).toContain(
+			"Ask `gb-tester` for focused test additions or repair with owned test files/modules",
+		);
+		expect(template).toContain(
+			"Forbin remains the parent owner: verify worker changes, diagnostics, acceptance criteria, scope boundaries, and any integration or fan-in work",
+		);
+		expect(template).toContain(
+			"Primary/orchestrator accountability stays with Forbin",
+		);
+		expect(template).toContain(
+			"Forbin owns plan updates, Backlog scope changes, follow-up task decisions, integration/fan-in verification, and acceptance-criteria completion",
+		);
+	});
+
+	it("documents shared subagent scope discipline guardrails", () => {
+		for (const template of [
+			gbTaskRunnerTemplate(),
+			gbReviewerTemplate(),
+			gbScoutTemplate(),
+			gbLibrarianTemplate(),
+			gbOracleTemplate(),
+			gbBuilderTemplate(),
+			gbTesterTemplate(),
+		]) {
+			expect(template).toContain("Subagent scope discipline");
+			expect(template).toContain(
+				"Work only within the explicit prompt scope and this agent's stated purpose",
+			);
+			expect(template).toContain(
+				"do not turn adjacent discoveries into unapproved research, implementation, tests, documentation, or task work",
+			);
+			expect(template).toContain(
+				"Stop and report back when the work reveals scope expansion, ambiguous ownership",
+			);
+			expect(template).toContain(
+				"Do not update Backlog scope, acceptance criteria, implementation plans",
+			);
+		}
+	});
+
+	it("limits gb-reviewer documentation inspection to reviewed scope and material risk", () => {
+		const template = gbReviewerTemplate();
+
+		expect(template).toContain("Documentation review scope");
+		expect(template).toContain(
+			"docs are inside the reviewed files or stated scope",
+		);
+		expect(template).toContain(
+			"the task acceptance criteria or Definition of Done references docs",
+		);
+		expect(template).toContain(
+			"docs are cited as verification or review evidence",
+		);
+		expect(template).toContain(
+			"stale docs could materially invalidate the reviewed change",
+		);
+		expect(template).toContain(
+			"do not turn possible documentation drift into a broad documentation audit",
+		);
+		expect(template).toContain("report it as a non-blocking follow-up");
+	});
+
+	it("keeps builder and tester inside delegated owned slices", () => {
+		const builder = gbBuilderTemplate();
+		const tester = gbTesterTemplate();
+
+		for (const template of [builder, tester]) {
+			expect(template).toContain("Owned-scope boundaries");
+			expect(template).toContain(
+				"Treat the caller prompt as the source of truth",
+			);
+			expect(template).toContain("forbidden/shared areas");
+			expect(template).toContain("stop and report the conflict to Forbin");
+			expect(template).toContain(
+				"Do not complete acceptance criteria, change Backlog plans, or decide follow-up tasks",
+			);
+		}
+
+		expect(builder).toContain(
+			"Edit only the assigned slice and directly necessary owned files/modules",
+		);
+		expect(builder).toContain("instead of editing beyond the delegated slice");
+		expect(tester).toContain(
+			"Edit only the assigned tests or directly necessary test fixtures",
+		);
+		expect(tester).toContain("instead of widening the test slice");
+	});
+
+	it("keeps read-only worker recommendations within requested evidence", () => {
+		for (const template of [
+			gbScoutTemplate(),
+			gbLibrarianTemplate(),
+			gbOracleTemplate(),
+			gbReviewerTemplate(),
+		]) {
+			expect(template).toContain("Read-only boundary");
+			expect(template).toContain(
+				"Keep findings scoped to the requested evidence, research, or critique",
+			);
+			expect(template).toContain(
+				"without redefining implementation scope, acceptance criteria, or task ownership",
+			);
+			expect(template).toContain(
+				"Do not make edits, mutate Backlog, or convert follow-up ideas into new work",
+			);
+		}
+
+		expect(gbScoutTemplate()).toContain(
+			"do not redefine the implementation plan or acceptance criteria",
+		);
+		expect(gbLibrarianTemplate()).toContain(
+			"Keep research focused on the requested library/API/tool behavior",
+		);
+		expect(gbOracleTemplate()).toContain(
+			"do not rewrite the task, acceptance criteria, or implementation plan yourself",
+		);
 	});
 
 	it("documents strengthened forbin execution orchestration", () => {
@@ -1387,6 +1576,9 @@ describe("forbin templates", () => {
 		);
 		expect(template).toContain(
 			"Accept worker output only after checking the changed files",
+		);
+		expect(template).toContain(
+			"verify worker changes, diagnostics, acceptance criteria, scope boundaries",
 		);
 		expect(template).toContain("Stop before expanding scope beyond the task");
 		expect(template).toContain(
@@ -1460,7 +1652,9 @@ describe("forbin templates", () => {
 		);
 		expect(command).toContain("single-task Forbin run");
 		expect(command).toContain("then stop");
-		expect(command).toContain("/forbin-loop");
+		expect(command).toContain(
+			"Do not continue to another task unless the user explicitly requests it or invokes `/forbin-loop`",
+		);
 	});
 
 	it("documents forbin task-size preflight and split policy", () => {
@@ -1523,6 +1717,10 @@ describe("forbin templates", () => {
 		expect(controller).toContain("user-visible controller context");
 		expect(controller).toContain("fresh focused task-runner subagent");
 		expect(controller).toContain("Initial loop mode is serial-only");
+		expect(controller).toContain("Do not create parallel waves");
+		expect(controller).toContain(
+			"parallel loop execution requires a future explicit opt-in mode or task",
+		);
 		expect(controller).toContain("Review policy defaults to `review=auto`");
 		expect(controller).toContain("`review=ask`");
 		expect(controller).toContain("`review=off`");
@@ -1561,6 +1759,10 @@ describe("forbin templates", () => {
 		expect(controller).toContain(
 			"Own queue ordering, dependency graph evaluation, skip/pause decisions, worktree safety checks, and the final loop report",
 		);
+		expect(controller).toContain(
+			"Preserve normal Forbin single-task semantics: `/forbin-loop` is the explicit multi-task entry point",
+		);
+		expect(controller).toContain("not behavior implied by `/forbin`");
 		expect(controller).toContain("Worker prompt contract");
 		expect(runner).toContain("You are gb-task-runner");
 		expect(runner).toContain("execute exactly one assigned Backlog task");

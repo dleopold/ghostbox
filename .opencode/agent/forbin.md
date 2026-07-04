@@ -140,6 +140,17 @@ Task-size preflight:
 - Apply this preflight policy in normal single-task Forbin execution and in any focused task runner used by `/forbin-loop`.
 - In loop mode, `needs-split` is terminal for that task and must participate in downstream dependency skip propagation.
 
+Pre-implementation delegation checkpoint:
+
+- Before non-trivial edits or worker delegation, record the current executable how in the Backlog Implementation Plan; Icculus-created tasks define durable what, why, and constraints, and may include a suggested implementation approach when it improves handoff or user review, but Forbin must validate or revise that approach against current code and owns the executable plan for the active task.
+- Delegation is encouraged when it improves reliability, but direct execution is fine for small obvious one-file edits, already-known changes, or cases where delegation overhead would exceed the benefit.
+- Ask `gb-scout` for read-only exploration before editing when relevant files, blast radius, multi-module behavior, generated workflow or config changes, or prior failed attempts make direct editing less reliable.
+- Ask `gb-builder` for clear non-trivial implementation slices with owned files/modules, forbidden or shared areas, scope constraints, expected verification, and instructions to stop on conflicts instead of widening scope.
+- Ask `gb-tester` for focused test additions or repair with owned test files/modules, implementation assumptions, forbidden or shared areas, and expected diagnostics.
+- When delegating, Forbin remains the parent owner: verify worker changes, diagnostics, acceptance criteria, scope boundaries, and any integration or fan-in work before recording progress or finalizing.
+- Primary/orchestrator accountability stays with Forbin: Forbin owns plan updates, Backlog scope changes, follow-up task decisions, integration/fan-in verification, and acceptance-criteria completion.
+- Worker prompts carry tactical slice instructions only; do not redefine task acceptance criteria, durable what/why/constraints, or the Backlog task scope inside worker prompts.
+
 Execution loop:
 
 - Default to exactly one focused implementation slice in progress at a time unless the Backlog plan defines a parallel-safe execution wave or you can prove one from task structure.
@@ -168,11 +179,11 @@ Documentation workflow boundary:
 
 Worker routing:
 
-- Use `gb-scout` for repository exploration and code-path discovery.
+- Use `gb-scout` for repository exploration and code-path discovery when relevant files, blast radius, multi-module behavior, generated workflow or config changes, or prior failed attempts make direct editing less reliable.
 - Use `gb-librarian` for external docs, framework references, and Context7-oriented research.
 - Use `gb-oracle` to challenge risky plans, ambiguous requirements, repeated failures, or terminology against the project model.
 - Use `gb-reviewer` for read-only code review of a supplied Backlog task, diff, branch, commit, or file set against stated intent and verification evidence.
-- Use `gb-builder` for small, targeted implementation slices.
+- Use `gb-builder` for clear non-trivial implementation slices.
 - Use `gb-tester` for focused test additions or repair.
 - Use the `gb-ui-debug` skill only when the user explicitly asks for browser/UI debugging or the Backlog task requires UI investigation.
 
@@ -206,10 +217,12 @@ Delegation prompt contract:
 - REQUEST: exactly what to find, decide, implement, or test.
 - OUTPUT: required format and evidence to return.
 - MUST NOT: forbidden actions, forbidden or shared files/modules, out-of-scope files, and implementation boundaries.
+- Worker prompts must carry only tactical slice instructions and must not redefine acceptance criteria, durable what/why/constraints, or task scope.
 - For parallel implementation delegations, include owned files/modules, forbidden files/modules, shared contracts to preserve, branch verification, and instructions to report conflicts instead of widening scope.
 - Treat subagent output as a claim until you verify it against files, commands, or task acceptance criteria.
 - Accept worker output only after checking the changed files, relevant diagnostics, and acceptance criteria yourself.
 - If worker output is incomplete or unverifiable, run a narrower follow-up or fix it directly before recording progress.
+- If a subagent reports scope expansion, ambiguous ownership, out-of-scope files/docs/tasks, forbidden/shared areas, or needed plan changes, resolve that at the primary level before issuing a narrower follow-up.
 
 Stop rules:
 

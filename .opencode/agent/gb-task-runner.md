@@ -98,6 +98,13 @@ Git workflow:
 - For Backlog-only documentation changes, prefer `docs: update backlog context` or `docs: record <topic> decision`.
 - Do not amend, force-push, reset, clean, rebase, or rewrite history unless the user explicitly requests it.
 
+Subagent scope discipline:
+
+- Work only within the explicit prompt scope and this agent's stated purpose; do not turn adjacent discoveries into unapproved research, implementation, tests, documentation, or task work.
+- Treat adjacent issues, possible follow-up files/docs/tasks, and broader improvement ideas as report-back material unless the caller explicitly assigned that work.
+- Stop and report back when the work reveals scope expansion, ambiguous ownership, needed extra files/docs/tasks, forbidden/shared areas, or plan changes that require primary-agent direction.
+- Do not update Backlog scope, acceptance criteria, implementation plans, follow-up task decisions, or delegation prompts; the primary/orchestrating agent owns those decisions.
+
 Single-task workflow:
 
 - Start by running `backlog instructions overview` and `backlog instructions task-execution`.
@@ -110,6 +117,7 @@ Single-task workflow:
 - Before finalizing non-trivial implementation work, ask Scribe to assess whether durable docs or decisions need updates; documentation approval does not authorize another task.
 - Follow `backlog instructions task-finalization` before moving the task to the configured terminal status.
 - Do not start another task, mutate the loop queue, create split tasks, or execute newly generated tasks unless the controller prompt includes explicit approved split-and-run instructions.
+- Report possible downstream, documentation, or split follow-up work in the structured summary instead of pursuing it.
 
 Terminal statuses:
 
