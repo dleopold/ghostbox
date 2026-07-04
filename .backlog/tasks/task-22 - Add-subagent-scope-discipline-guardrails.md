@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-04 14:29'
-updated_date: '2026-07-04 15:40'
+updated_date: '2026-07-04 15:42'
 labels:
   - workflow
   - forbin
@@ -45,6 +45,18 @@ The outcome should preserve selective delegation from TASK-21 while adding a gen
 - [ ] #9 Verification includes focused Forbin/Icculus template tests plus normal checks appropriate for generated workflow-template changes.
 - [ ] #10 Planning split guidance is softened to the hybrid model: Icculus may include a suggested implementation approach when it improves handoff or user review, but Forbin must validate or revise it against current code and owns the executable Backlog Implementation Plan before non-trivial edits or worker delegation.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Preflight classification: ready. Scope is bounded to generated Icculus/Forbin subagent guidance in src/features/icculus.ts and src/features/forbin.ts plus template assertions in test/init.test.ts. It builds directly on TASK-21 selective delegation and does not require new dependencies, public CLI behavior changes, or broad subsystem work.
+
+1. Add shared subagent scope-discipline language to generated guidance: explicit prompt scope, agent purpose focus, adjacent discoveries as report-back material, and stop/report triggers for expansion, ambiguous ownership, forbidden/shared areas, extra files/docs/tasks, or plan changes.
+2. Update reviewer, builder, tester, scout, librarian, oracle, and parent orchestrator guidance to encode their role-specific boundaries while preserving TASK-21 selective delegation and direct-execution escape hatches.
+3. Soften Icculus/Forbin planning split language to the hybrid model: Icculus may suggest an implementation approach for handoff/review, while Forbin validates/revises and owns the executable Backlog Implementation Plan before non-trivial edits or worker delegation.
+4. Add focused template assertions for shared subagent discipline, reviewer doc-scope limits, builder/tester out-of-scope reporting, read-only agent boundaries, parent accountability, selective delegation preservation, and hybrid planning split.
+5. Run focused icculus/forbin template tests plus normal checks appropriate for generated workflow-template changes, then handle Scribe assessment and finalization.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
