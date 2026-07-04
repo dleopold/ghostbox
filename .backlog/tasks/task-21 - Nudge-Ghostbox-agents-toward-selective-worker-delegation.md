@@ -68,6 +68,12 @@ Final review: gb-reviewer returned pass-with-nits with no must-fix or should-fix
 Final validation passed: corepack pnpm vitest run test/init.test.ts -t "icculus templates|forbin templates"; corepack pnpm check; corepack pnpm typecheck; corepack pnpm test; git diff --check. Changed files: src/features/icculus.ts, src/features/forbin.ts, test/init.test.ts. Branch used: workflow/selective-worker-delegation. Scribe assessment recommended later doc-3/doc-4 updates with explicit approval; no docs or decisions were written. gb-reviewer final verdict: pass-with-nits, no blocking findings.
 <!-- SECTION:NOTES:END -->
 
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented selective worker delegation nudges for managed Icculus and Forbin guidance. Icculus now has a soft planning-worker checkpoint for gb-scout/gb-librarian evidence while preserving direct planning, planning-only boundaries, and gb-oracle critique. Forbin now has a pre-implementation delegation checkpoint for gb-scout, gb-builder, and gb-tester, with direct-execution escape hatches, parent fan-in verification, preserved single-task and /forbin-loop constraints, and explicit planning-split language. Added template assertions covering the new guidance and preservation constraints. Verified with focused icculus/forbin template tests, check, typecheck, full test suite, git diff --check, and gb-reviewer pass-with-nits.
+<!-- SECTION:FINAL_SUMMARY:END -->
+
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [x] #1 Before finalization, ask Scribe to assess whether durable workflow docs or decisions should mention the selective delegation policy; write docs or decisions only with explicit approval.
