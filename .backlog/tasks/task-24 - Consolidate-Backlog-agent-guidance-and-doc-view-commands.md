@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-04 18:37'
-updated_date: '2026-07-04 18:39'
+updated_date: '2026-07-04 18:47'
 labels:
   - agents
   - backlog
@@ -56,6 +56,12 @@ Implementation plan:
 
 <!-- SECTION:NOTES:BEGIN -->
 Started TASK-24. Marked ready after inspecting task scope, Backlog context, and current guidance templates. Existing local Scribe cleanup from the preceding discussion is in-scope and will be incorporated into this task.
+
+Implemented shared Backlog guidance consolidation. Added `src/features/backlog-guidance.ts` for common search/doc-read/fallback/context/command-hygiene text; refactored `agents.ts`, `icculus.ts`, `forbin.ts`, and `scribe.ts` to reuse it while preserving role-specific policy. Regenerated Icculus/Forbin/Scribe managed agent artifacts with `corepack pnpm dev -- init icculus forbin scribe`; manually aligned the AGENTS.md managed Backlog block to avoid running the Backlog init target and changing unrelated Backlog config.
+
+Verification passed: `corepack pnpm vitest run test/init.test.ts -t "backlog|icculus|forbin|scribe|agent guidance"` (73 passed, 57 skipped), `corepack pnpm typecheck`, and `corepack pnpm check`. Targeted searches found no stale doc-view guidance in `src`, `.opencode`, or AGENTS.md; only TASK-24 text still mentions the removed stale form as acceptance-criteria wording.
+
+Review trigger noted: generated Ghostbox workflow templates and command-hygiene guidance changed, so a read-only finalization review is recommended before completion.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
