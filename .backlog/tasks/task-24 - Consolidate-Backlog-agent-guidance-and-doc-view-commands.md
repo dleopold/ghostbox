@@ -39,6 +39,25 @@ Consolidate duplicated Ghostbox Backlog instruction snippets so generated agents
 - [ ] #7 Focused verification passes with `corepack pnpm vitest run test/init.test.ts -t "backlog|icculus|forbin|scribe|agent guidance"` or a justified narrower command covering the changed templates.
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Task-size preflight: ready. The task is bounded to Ghostbox generated instruction templates, AGENTS guidance, and matching template tests.
+
+Implementation plan:
+1. Add a shared Backlog guidance source module for common context lookup and command-hygiene text, including `backlog doc view <doc-id> --plain`.
+2. Refactor generic AGENTS guidance, Icculus, Forbin, and Scribe templates to reuse the shared text while keeping role-specific policy local.
+3. Update installed managed artifacts in this repository by running the existing init/template generation path where practical, then inspect generated diffs.
+4. Update template tests to assert the shared doc-view plain command and stale-guidance absence.
+5. Verify with focused template tests and repository-wide stale guidance searches.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Started TASK-24. Marked ready after inspecting task scope, Backlog context, and current guidance templates. Existing local Scribe cleanup from the preceding discussion is in-scope and will be incorporated into this task.
+<!-- SECTION:NOTES:END -->
+
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [ ] #1 If generated Ghostbox workflow templates or AGENTS.md managed guidance change, request a read-only review unless the change is purely mechanical and fully covered by focused template tests.
