@@ -46,7 +46,11 @@ The outcome should preserve selective delegation from TASK-21 while adding a gen
 - [ ] #10 Planning split guidance is softened to the hybrid model: Icculus may include a suggested implementation approach when it improves handoff or user review, but Forbin must validate or revise it against current code and owns the executable Backlog Implementation Plan before non-trivial edits or worker delegation.
 <!-- AC:END -->
 
+## Implementation Notes
 
+<!-- SECTION:NOTES:BEGIN -->
+Planning refinement added after discussion: do not reopen completed TASK-21 for this nuance. Treat TASK-21 as the completed historical implementation, and implement the hybrid planning split in this follow-up: Icculus can draft a suggested approach, while Forbin validates/revises and owns the executable implementation plan of record.
+<!-- SECTION:NOTES:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
