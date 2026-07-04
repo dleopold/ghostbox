@@ -1,9 +1,11 @@
 ---
 id: TASK-25
 title: Tune gb-reviewer step budget and review scope
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-04 23:44'
+updated_date: '2026-07-04 23:47'
 labels:
   - forbin
   - workflow
