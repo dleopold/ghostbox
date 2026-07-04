@@ -98,5 +98,5 @@ Finalization note: relevant verification passed before commit and after re-init 
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Before finalization, ask Scribe to assess whether doc-3/doc-4 or a workflow decision need updates for the new subagent scope-discipline policy; write docs or decisions only with explicit approval.
+- [x] #1 Before finalization, ask Scribe to assess whether doc-3/doc-4 or a workflow decision need updates for the new subagent scope-discipline policy; write docs or decisions only with explicit approval.
 <!-- DOD:END -->
