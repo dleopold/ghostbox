@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-04 18:37'
-updated_date: '2026-07-04 18:47'
+updated_date: '2026-07-04 18:51'
 labels:
   - agents
   - backlog
@@ -62,6 +62,8 @@ Implemented shared Backlog guidance consolidation. Added `src/features/backlog-g
 Verification passed: `corepack pnpm vitest run test/init.test.ts -t "backlog|icculus|forbin|scribe|agent guidance"` (73 passed, 57 skipped), `corepack pnpm typecheck`, and `corepack pnpm check`. Targeted searches found no stale doc-view guidance in `src`, `.opencode`, or AGENTS.md; only TASK-24 text still mentions the removed stale form as acceptance-criteria wording.
 
 Review trigger noted: generated Ghostbox workflow templates and command-hygiene guidance changed, so a read-only finalization review is recommended before completion.
+
+Read-only reviewer verdict: changes requested. Blocker: `expectBacklogContextLookup()` did not assert `backlog task view <task-id> --plain`, so AC #5 was not fully covered. Non-blocking reviewer note: Scribe intentionally retains some role-specific docs/decision search detail. Addressing blocker now.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
