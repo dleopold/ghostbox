@@ -46,26 +46,6 @@ The outcome should preserve selective delegation from TASK-21 while adding a gen
 - [x] #10 Planning split guidance is softened to the hybrid model: Icculus may include a suggested implementation approach when it improves handoff or user review, but Forbin must validate or revise it against current code and owns the executable Backlog Implementation Plan before non-trivial edits or worker delegation.
 <!-- AC:END -->
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
@@ -95,6 +75,12 @@ Scribe documentation assessment completed read-only. Recommendation: update docs
 
 Finalization note: relevant verification passed before commit and after re-init where applicable. Full pre-commit validation passed: corepack pnpm vitest run test/init.test.ts -t "icculus templates|forbin templates"; corepack pnpm check; corepack pnpm typecheck; corepack pnpm test; git diff --check. After re-init of installed icculus/forbin artifacts, focused template tests, check, and git diff --check passed. User then invoked /commit-push, producing commit 364d061 and later Backlog auto-commit updates. Optional gb-reviewer finalization review was recommended because workflow templates/safety guidance changed; no explicit approval to invoke gb-reviewer was provided before user asked to continue, so no reviewer was run.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added explicit subagent scope-discipline guardrails to generated Ghostbox guidance. Shared worker guidance now requires staying within prompt scope and agent purpose, treating adjacent discoveries as report-back material, and stopping on scope expansion, ambiguous ownership, forbidden/shared areas, extra files/docs/tasks, or needed plan changes. gb-reviewer now limits documentation inspection to reviewed scope, docs-related AC/DoD/evidence, or materially invalidating stale docs; builder/tester now preserve delegated owned-slice boundaries; scout/librarian/oracle keep read-only findings scoped; Forbin parent accountability and hybrid Icculus/Forbin planning ownership are explicit. Regenerated installed icculus/forbin .opencode agent artifacts in this repo, added template assertions, verified with focused template tests, check, typecheck, full test suite, and git diff --check, and pushed commit 364d061 to origin workflow/selective-worker-delegation. Scribe assessed docs should be updated in doc-3/doc-4 if approved; no docs or decisions were written.
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
