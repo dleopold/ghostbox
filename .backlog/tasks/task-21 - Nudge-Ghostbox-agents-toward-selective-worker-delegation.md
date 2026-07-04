@@ -88,5 +88,5 @@ Final review: gb-reviewer returned pass-with-nits with no must-fix or should-fix
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Before finalization, ask Scribe to assess whether durable workflow docs or decisions should mention the selective delegation policy; write docs or decisions only with explicit approval.
+- [x] #1 Before finalization, ask Scribe to assess whether durable workflow docs or decisions should mention the selective delegation policy; write docs or decisions only with explicit approval.
 <!-- DOD:END -->
