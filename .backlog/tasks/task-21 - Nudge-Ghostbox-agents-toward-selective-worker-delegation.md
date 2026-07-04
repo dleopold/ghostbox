@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-03 23:32'
-updated_date: '2026-07-04 01:15'
+updated_date: '2026-07-04 01:38'
 labels:
   - workflow
   - forbin
@@ -44,7 +44,17 @@ Because this changes workflow behavior, do the implementation on a new branch fr
 - [ ] #10 Forbin guidance preserves the planning split: Icculus-created tasks define durable what/why/constraints, Forbin records the current executable how in the Backlog Implementation Plan section before non-trivial edits or worker delegation, and worker prompts carry only tactical slice instructions without redefining acceptance criteria.
 <!-- AC:END -->
 
+## Implementation Plan
 
+<!-- SECTION:PLAN:BEGIN -->
+Preflight classification: ready. Scope is bounded to managed Icculus/Forbin workflow template text plus template assertions in test/init.test.ts; no dependency, CLI package shape, or broad subsystem changes are needed. Branch: workflow/selective-worker-delegation.
+
+1. Add an Icculus soft delegation checkpoint that nudges gb-scout/gb-librarian for evidence gaps while preserving direct planning, gb-oracle critique, and no normal builder/tester implementation.
+2. Add a Forbin soft delegation checkpoint before implementation that nudges gb-scout for uncertainty and gb-builder/gb-tester for clear non-trivial slices, while preserving owner-file contracts, parent fan-in verification, single-task semantics, /forbin-loop serial/fresh-worker constraints, and direct-execution escape hatches.
+3. Update focused init template tests for the new language and preservation constraints.
+4. Run focused icculus/forbin template tests plus project checks appropriate for workflow-template changes.
+5. Ask Scribe for documentation-maintenance assessment, then record final notes, checked acceptance criteria, and terminal status.
+<!-- SECTION:PLAN:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
