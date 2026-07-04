@@ -56,6 +56,12 @@ Preflight classification: ready. Scope is bounded to managed Icculus/Forbin work
 5. Ask Scribe for documentation-maintenance assessment, then record final notes, checked acceptance criteria, and terminal status.
 <!-- SECTION:PLAN:END -->
 
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preflight classification: ready. Created and switched to branch workflow/selective-worker-delegation from the current baseline before implementation. Reviewed TASK-16/TASK-20 context, existing template code, and template assertions; no relevant worker-delegation docs/decisions were found in Backlog search.
+<!-- SECTION:NOTES:END -->
+
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [ ] #1 Before finalization, ask Scribe to assess whether durable workflow docs or decisions should mention the selective delegation policy; write docs or decisions only with explicit approval.
