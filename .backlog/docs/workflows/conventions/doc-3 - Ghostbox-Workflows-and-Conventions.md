@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-03 19:26'
+updated_date: '2026-07-04 14:17'
 tags:
   - ghostbox
   - workflows
@@ -17,7 +17,7 @@ tags:
 # Ghostbox Workflows and Conventions
 
 Type: workflows, conventions
-Tags: ghostbox, workflows, conventions, verification, safety, generated-files, forbin, loop
+Tags: ghostbox, workflows, conventions, verification, safety, generated-files, forbin, loop, icculus, delegation
 
 ## Development commands
 
@@ -29,7 +29,7 @@ Common commands:
 - Run CLI from source: `pnpm dev -- init --help` or `pnpm dev -- init [targets...] [--force] [--no-backlog-auto-commit]`.
 - Backlog init defaults to enabling Backlog.md auto-commit after `backlog init`; pass `--no-backlog-auto-commit` to leave that setting unchanged.
 - Open repo model TUI: `pnpm dev -- model`.
-- Script model config: `pnpm dev -- model list`, `pnpm dev -- model set <agent> <provider/model>`, `pnpm dev -- model set-default <provider/model>`, and `pnpm dev -- model set-small <provider/model>`.
+- Script model config: `pnpm dev -- model list`, `pnpm dev -- model set <agent> <provider/model>`, `pnpm dev -- model set-default <provider/model>`, and `pnpm dev -- model set-small`.
 - Diagnostics: `pnpm check`.
 - Typecheck: `pnpm typecheck`.
 - Tests: `pnpm test`.
@@ -37,6 +37,7 @@ Common commands:
 - Focused init target parsing test: `pnpm vitest run test/init.test.ts -t "parseInitTargets"`.
 - Focused Backlog/init behavior tests: `pnpm vitest run test/init.test.ts -t "backlog|initCommand|feature commands|CLI"`.
 - Focused Forbin workflow template tests: `pnpm vitest run test/init.test.ts -t "forbin"`.
+- Focused Icculus and Forbin template tests: `pnpm vitest run test/init.test.ts -t "icculus templates|forbin templates"`.
 
 Run `pnpm build` when changing CLI entrypoints, build config, or emitted package shape.
 
@@ -88,6 +89,18 @@ Files under `.opencode/**` in this repository are installed workflow artifacts. 
 - Try `codegraph explore "..."` before grep/read for code exploration; do not rely on discovering `.codegraph/` because hidden or ignored directories may be missed.
 - Normal plan/build workflows should not create Backlog tasks by default. Use icculus for substantial planning/decomposition and forbin for executing existing Backlog tasks.
 
+## Icculus planning workflow
+
+Icculus is the planning-only Backlog workflow installed by the `icculus` target. Its source of truth is `src/features/icculus.ts`, with template assertions in `test/init.test.ts`.
+
+- Icculus helps shape substantial work and converts plans into Backlog tasks only when the user explicitly asks or approves task creation.
+- Icculus does not implement code and does not use `gb-builder` or `gb-tester` for planning or implementation.
+- Icculus should use a soft delegation checkpoint before committing to task boundaries. Delegation is encouraged when evidence would improve planning quality, but direct planning remains acceptable for simple, already-evidenced, low-overhead cases.
+- Use `gb-scout` for read-only code evidence when relevant files, symbols, task boundaries, blast radius, or observed code behavior are unclear.
+- Use `gb-librarian` when external documentation, framework/API behavior, version-specific contracts, provider semantics, or CLI semantics affect task scope.
+- Use `gb-oracle` for high-risk critique, major ambiguity, architecture tradeoffs, destructive or irreversible choices, unclear terminology, and hidden scope expansion.
+- Icculus-created tasks should define durable what, why, constraints, acceptance criteria, assumptions, dependencies, and verification expectations. They should not prescribe tactical worker prompts as if implementation has already begun.
+
 ## Forbin execution workflows
 
 Forbin is the Backlog task execution workflow installed by the `forbin` target. Its source of truth is `src/features/forbin.ts`, with template assertions in `test/init.test.ts`.
@@ -98,11 +111,19 @@ Forbin is the Backlog task execution workflow installed by the `forbin` target. 
 - Before implementation file edits begin, Forbin classifies task size and safety as `ready`, `needs-split`, `blocked`, or `unsafe`.
 - `ready` may proceed to implementation. `needs-split`, `blocked`, and `unsafe` do not proceed to implementation in that pass.
 - Forbin may create internal execution slices inside one assigned task, but those slices are not Backlog tasks and must stay inside the recorded task plan and one focused context.
+- Before non-trivial edits or worker delegation, Forbin records the current executable how in the Backlog Implementation Plan. Icculus-created tasks define durable what, why, and constraints; Forbin owns the implementation approach for the active task.
+- Forbin uses a soft pre-implementation delegation checkpoint. Delegation is encouraged when it improves reliability, but direct execution is fine for small obvious one-file edits, already-known changes, or cases where delegation overhead would exceed the benefit.
+- Use `gb-scout` for read-only exploration before editing when relevant files, blast radius, multi-module behavior, generated workflow or config changes, or prior failed attempts make direct editing less reliable.
+- Use `gb-builder` for clear non-trivial implementation slices with owned files/modules, forbidden or shared areas, scope constraints, expected verification, and instructions to stop on conflicts instead of widening scope.
+- Use `gb-tester` for focused test additions or repair with owned test files/modules, implementation assumptions, forbidden or shared areas, and expected diagnostics.
+- Forbin remains the parent owner when delegating: it verifies worker changes, diagnostics, acceptance criteria, scope boundaries, and any integration or fan-in work before recording progress or finalizing.
+- Worker prompts carry tactical slice instructions only. They must not redefine task acceptance criteria, durable what/why/constraints, or the Backlog task scope.
 - Oversized, ambiguous, or multi-subsystem tasks should be reported as `needs-split`. Forbin asks before creating or changing Backlog tasks. Auto-split behavior is opt-in, and split-and-run requires explicit approval.
-- `/forbin-loop` is the explicit multi-task mode. It installs a `gb-forbin-loop` controller and `gb-task-runner` worker templates.
+- `/forbin-loop` is the explicit multi-task mode. It installs a user-visible `gb-forbin-loop` controller and `gb-task-runner` worker templates.
 - `/forbin-loop` is serial by default. The controller owns queue ordering, dependency graph evaluation, skip/pause decisions, worktree safety checks, and the final loop report.
 - Each loop task runs in a fresh focused `gb-task-runner` context. The worker owns exactly one Backlog task and returns a structured summary: task ID, terminal status, files changed, validation, finalization status, dependency or split implications, risks, and follow-up.
 - If an upstream task is skipped, blocked, failed, left unfinalized, `needs-split`, or `unsafe`, downstream tasks that depend on it are skipped. Dependencies outside the requested queue may proceed only when already `Done`; otherwise the loop skips or pauses with explanation.
+- Parallel implementation remains limited to explicit parallel-safe waves with non-overlapping ownership, clear forbidden/shared areas, independent branch verification, and final parent fan-in verification.
 
 ## Evidence
 
@@ -112,6 +133,7 @@ Forbin is the Backlog task execution workflow installed by the `forbin` target. 
 - `biome.json` and `tsup.config.ts`.
 - `src/program.ts`, `src/commands/init.ts`, `src/commands/model.ts`, `src/commands/model-discovery.ts`, `src/commands/model-tui.ts`.
 - `src/features/backlog.ts`, `src/lib/managed-template.ts`, `src/lib/managed-block.ts`, `src/features/tools.ts`, and `src/features/model-router.ts`.
-- `src/features/forbin.ts` Forbin, `/forbin`, `/forbin-loop`, `gb-forbin-loop`, and `gb-task-runner` templates.
-- `test/init.test.ts` template, config, model, model discovery, provider-first picker, Backlog auto-commit, Forbin workflow, and install coverage.
-- TASK-16, TASK-17, and TASK-18 record the single-task Forbin, task-size preflight, and dependency-aware loop work.
+- `src/features/icculus.ts` Icculus and `/interrogate` templates.
+- `src/features/forbin.ts` Forbin, `/forbin`, `/forbin-loop`, `gb-forbin-loop`, `gb-task-runner`, `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` templates.
+- `test/init.test.ts` template, config, model, model discovery, provider-first picker, Backlog auto-commit, Icculus workflow, Forbin workflow, and install coverage.
+- TASK-16, TASK-17, TASK-18, TASK-20, and TASK-21 record the single-task Forbin, task-size preflight, dependency-aware loop, loop visibility, and selective delegation work.
