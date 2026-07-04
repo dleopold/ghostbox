@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-03 23:32'
-updated_date: '2026-07-04 02:39'
+updated_date: '2026-07-04 02:40'
 labels:
   - workflow
   - forbin
@@ -44,26 +44,6 @@ Because this changes workflow behavior, do the implementation on a new branch fr
 - [x] #10 Forbin guidance preserves the planning split: Icculus-created tasks define durable what/why/constraints, Forbin records the current executable how in the Backlog Implementation Plan section before non-trivial edits or worker delegation, and worker prompts carry only tactical slice instructions without redefining acceptance criteria.
 <!-- AC:END -->
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
@@ -84,6 +64,8 @@ Preflight classification: ready. Created and switched to branch workflow/selecti
 Implemented selective delegation nudges in src/features/icculus.ts and src/features/forbin.ts, plus template assertions in test/init.test.ts. Focused verification passed: corepack pnpm vitest run test/init.test.ts -t "icculus templates|forbin templates" (42 passed, 83 skipped).
 
 Final review: gb-reviewer returned pass-with-nits with no must-fix or should-fix findings. Non-blocking nit: doc-3/doc-4 should be updated later with explicit approval to describe the selective delegation policy and refresh stale workflow wording. Scribe assessment also recommended doc-3/doc-4 updates; no documentation writes were performed in this task pass.
+
+Final validation passed: corepack pnpm vitest run test/init.test.ts -t "icculus templates|forbin templates"; corepack pnpm check; corepack pnpm typecheck; corepack pnpm test; git diff --check. Changed files: src/features/icculus.ts, src/features/forbin.ts, test/init.test.ts. Branch used: workflow/selective-worker-delegation. Scribe assessment recommended later doc-3/doc-4 updates with explicit approval; no docs or decisions were written. gb-reviewer final verdict: pass-with-nits, no blocking findings.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
