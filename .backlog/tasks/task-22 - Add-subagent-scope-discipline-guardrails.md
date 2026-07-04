@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-04 14:29'
-updated_date: '2026-07-04 16:26'
+updated_date: '2026-07-04 16:29'
 labels:
   - workflow
   - forbin
@@ -70,6 +70,8 @@ Implemented subagent scope-discipline guardrails in generated workflow templates
 User asked to re-init this change in the current repo. Ran corepack pnpm dev -- init icculus forbin from the repo root, which regenerated installed .opencode icculus/forbin agent artifacts from the updated templates. Post-reinit verification passed: corepack pnpm vitest run test/init.test.ts -t "icculus templates|forbin templates" (47 passed, 83 skipped), corepack pnpm check, and git diff --check.
 
 User invoked /commit-push after re-init. Commit-push result: committed and pushed 364d061 (feat: strengthen delegation boundaries) to origin workflow/selective-worker-delegation. Committed files included regenerated .opencode agent artifacts, src/features/forbin.ts, src/features/icculus.ts, and test/init.test.ts. Commit-only agent did not run tests; prior Forbin verification had already passed.
+
+Scribe documentation assessment completed read-only. Recommendation: update docs yes, decision record probably no unless we want to formalize as a named repo policy. Suggested updates: doc-3 Icculus planning workflow, Forbin execution workflows, and Evidence with TASK-22; doc-4 Glossary entry/tightening for subagent scope discipline/selective delegation and Worker scope laundering mitigation. Risk if not updated: moderate doc staleness around report-back/don’t-expand worker boundaries. No documentation or decision writes were performed without explicit approval.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
