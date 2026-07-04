@@ -30,14 +30,16 @@ Consolidate duplicated Ghostbox Backlog instruction snippets so generated agents
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Common Backlog read guidance is centralized in a shared source location and reused by agent templates where practical, rather than duplicated independently across Icculus, Forbin, Scribe, and generic AGENTS guidance.
-- [ ] #2 All generated and source guidance that tells agents how to read Backlog docs uses `backlog doc view <doc-id> --plain`.
-- [ ] #3 Stale guidance implying `backlog doc view` lacks `--plain`, or telling agents to use plain-less `backlog doc view <doc-id>` for captured doc reads, is removed from source templates, installed managed artifacts, and template tests.
-- [ ] #4 Role-specific guidance remains local: Icculus keeps planning/task-creation policy, Forbin keeps task-execution policy, and Scribe keeps documentation/decision creation policy.
-- [ ] #5 Template tests assert the shared Backlog context lookup includes document search, decision search, doc list, doc view with `--plain`, task view with `--plain`, raw `.backlog/` read-only fallback, and no raw markdown edits.
-- [ ] #6 A repository-wide search confirms no stale `backlog doc view <doc-id>` guidance remains except as part of `backlog doc view <doc-id> --plain`.
-- [ ] #7 Focused verification passes with `corepack pnpm vitest run test/init.test.ts -t "backlog|icculus|forbin|scribe|agent guidance"` or a justified narrower command covering the changed templates.
+- [x] #1 Common Backlog read guidance is centralized in a shared source location and reused by agent templates where practical, rather than duplicated independently across Icculus, Forbin, Scribe, and generic AGENTS guidance.
+- [x] #2 All generated and source guidance that tells agents how to read Backlog docs uses `backlog doc view <doc-id> --plain`.
+- [x] #3 Stale guidance implying `backlog doc view` lacks `--plain`, or telling agents to use plain-less `backlog doc view <doc-id>` for captured doc reads, is removed from source templates, installed managed artifacts, and template tests.
+- [x] #4 Role-specific guidance remains local: Icculus keeps planning/task-creation policy, Forbin keeps task-execution policy, and Scribe keeps documentation/decision creation policy.
+- [x] #5 Template tests assert the shared Backlog context lookup includes document search, decision search, doc list, doc view with `--plain`, task view with `--plain`, raw `.backlog/` read-only fallback, and no raw markdown edits.
+- [x] #6 A repository-wide search confirms no stale `backlog doc view <doc-id>` guidance remains except as part of `backlog doc view <doc-id> --plain`.
+- [x] #7 Focused verification passes with `corepack pnpm vitest run test/init.test.ts -t "backlog|icculus|forbin|scribe|agent guidance"` or a justified narrower command covering the changed templates.
 <!-- AC:END -->
+
+
 
 ## Implementation Plan
 
@@ -70,5 +72,5 @@ Addressed reviewer blocker by adding `backlog task view <task-id> --plain` cover
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 If generated Ghostbox workflow templates or AGENTS.md managed guidance change, request a read-only review unless the change is purely mechanical and fully covered by focused template tests.
+- [x] #1 If generated Ghostbox workflow templates or AGENTS.md managed guidance change, request a read-only review unless the change is purely mechanical and fully covered by focused template tests.
 <!-- DOD:END -->
