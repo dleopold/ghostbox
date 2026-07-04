@@ -1,11 +1,11 @@
 ---
 id: TASK-22
 title: Add subagent scope-discipline guardrails
-status: To Do
+status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-04 14:29'
-updated_date: '2026-07-04 14:38'
+updated_date: '2026-07-04 15:40'
 labels:
   - workflow
   - forbin
