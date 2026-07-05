@@ -1743,16 +1743,29 @@ describe("forbin templates", () => {
 		expect(command).toContain("agent: gb-forbin-loop");
 		expect(command).toContain("subtask: false");
 		expect(command).toContain("dependency-aware Forbin loop");
+		expect(command).toContain("only intended user entry point");
+		expect(command).toContain("hidden `gb-forbin-loop` controller");
+		expect(command).toContain(
+			"keeps queue-level progress visible in the parent/current session",
+		);
 		expect(command).toContain(
 			"Run the loop controller visibly in the parent session",
 		);
 		expect(command).toContain("fresh per-task workers");
 		expect(command).toContain("propagate skips to downstream dependent tasks");
-		expect(controller).toContain("mode: primary");
+		expect(controller).toContain("mode: subagent");
+		expect(controller).toContain("hidden: true");
 		expect(controller).toContain("edit: deny");
 		expect(controller).toContain("gb-task-runner: allow");
 		expect(controller).toContain("gb-reviewer: allow");
 		expect(controller).toContain("You are gb-forbin-loop");
+		expect(controller).toContain("Hidden controller contract");
+		expect(controller).toContain("not a directly selectable primary agent");
+		expect(controller).toContain("not a general subagent autocomplete target");
+		expect(controller).toContain("`subtask: false`");
+		expect(controller).toContain(
+			"queue-level controller progress remains visible in the parent/current session",
+		);
 		expect(controller).toContain("user-visible controller context");
 		expect(controller).toContain("fresh focused task-runner subagent");
 		expect(controller).toContain("Initial loop mode is serial-only");
@@ -1923,8 +1936,8 @@ describe("forbin templates", () => {
 
 	it("sets forbin and worker OpenAI model defaults", () => {
 		expect(forbinAgentTemplate()).toContain("mode: primary");
-		expect(gbForbinLoopTemplate()).toContain("mode: primary");
 		for (const template of [
+			gbForbinLoopTemplate(),
 			gbScoutTemplate(),
 			gbLibrarianTemplate(),
 			gbOracleTemplate(),

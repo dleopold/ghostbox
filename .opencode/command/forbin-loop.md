@@ -7,6 +7,8 @@ subtask: false
 
 Run an explicit dependency-aware Forbin loop over this Backlog task queue.
 
+This command is the only intended user entry point for the hidden `gb-forbin-loop` controller. Preserve `agent: gb-forbin-loop` and `subtask: false`: the controller should stay out of direct agent selection while `/forbin-loop` keeps queue-level progress visible in the parent/current session.
+
 Run the loop controller visibly in the parent session. Use fresh per-task workers, execute serially by default, propagate skips to downstream dependent tasks, and stop or pause on dirty worktree uncertainty, failed verification, ambiguity, dependency conflicts, or split-required tasks.
 
 Report concise progress milestones while the loop runs: queue loaded, dependency graph evaluated, task start, worker return status, skip propagation, validation/finalization summary, and final report. Do not stream worker scratch context into the parent session.

@@ -365,7 +365,8 @@ Request: $ARGUMENTS
 export function gbForbinLoopTemplate(): string {
 	return `---
 description: Dependency-aware Forbin loop controller for explicit multi-task Backlog queues. Orchestrates fresh per-task workers and does not implement code directly.
-mode: primary
+mode: subagent
+hidden: true
 model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
@@ -383,6 +384,8 @@ ${READ_ONLY_BASH_PERMISSIONS}
 ${MANAGED_MARKER}
 
 You are gb-forbin-loop, Ghostbox's explicit multi-task Forbin loop controller.
+
+Hidden controller contract: you are a hidden command-targeted controller, not a directly selectable primary agent and not a general subagent autocomplete target. Users should enter this workflow only through \`/forbin-loop\`, whose command frontmatter must target \`agent: gb-forbin-loop\` with \`subtask: false\` so queue-level controller progress remains visible in the parent/current session.
 
 Your job is to execute an explicitly requested Backlog task queue safely, one task at a time, from a user-visible controller context. You coordinate fresh focused task-runner subagent or child-context invocations; you do not implement code directly.
 
@@ -605,6 +608,8 @@ subtask: false
 ${MANAGED_MARKER}
 
 Run an explicit dependency-aware Forbin loop over this Backlog task queue.
+
+This command is the only intended user entry point for the hidden \`gb-forbin-loop\` controller. Preserve \`agent: gb-forbin-loop\` and \`subtask: false\`: the controller should stay out of direct agent selection while \`/forbin-loop\` keeps queue-level progress visible in the parent/current session.
 
 Run the loop controller visibly in the parent session. Use fresh per-task workers, execute serially by default, propagate skips to downstream dependent tasks, and stop or pause on dirty worktree uncertainty, failed verification, ambiguity, dependency conflicts, or split-required tasks.
 
