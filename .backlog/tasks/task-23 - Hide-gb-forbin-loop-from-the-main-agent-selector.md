@@ -39,8 +39,10 @@ Make the generated `gb-forbin-loop` controller stop appearing as a selectable pr
 - [ ] #6 Runtime smoke testing after an opencode restart confirms `gb-forbin-loop` no longer appears in the main agent selector.
 - [ ] #7 Runtime smoke testing confirms `/forbin-loop` still shows queue-level progress visibly in the parent/current session.
 - [ ] #8 If the runtime smoke test shows opencode cannot support hidden command-targeted visible execution, the implementation stops and reports the limitation instead of shipping a degraded or silently hidden workflow.
-- [ ] #9 Verification includes focused Forbin template tests and normal project checks for generated workflow changes.
+- [x] #9 Verification includes focused Forbin template tests and normal project checks for generated workflow changes.
 <!-- AC:END -->
+
+
 
 
 
