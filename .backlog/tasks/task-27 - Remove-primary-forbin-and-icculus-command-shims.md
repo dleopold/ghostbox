@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-05 05:21'
-updated_date: '2026-07-05 05:37'
+updated_date: '2026-07-05 14:26'
 labels:
   - workflow
   - opencode
@@ -68,6 +68,8 @@ Preflight classification: ready. Reviewed TASK-27, TASK-23, doc-3/doc-4, README/
 Implemented primary command-shim removal. Added removeManagedTemplate to src/lib/managed-template.ts; installIcculus/installForbin no longer write .opencode/command/icculus.md or .opencode/command/forbin.md and remove only stale files containing the matching managed marker, preserving unmanaged files. Updated source templates/guidance, README, AGENTS.md, tests, and regenerated current repo .opencode artifacts. Initial pnpm command was unavailable, so verification uses corepack pnpm; two attempted pnpm-dev invocations with an extra -- treated --force as a target, then corepack pnpm dev init --force icculus forbin succeeded.
 
 Verification so far: focused template tests passed with corepack pnpm vitest run test/init.test.ts -t "icculus templates|forbin templates" (53 passed, 83 skipped); corepack pnpm check passed after formatting fixes; corepack pnpm typecheck passed; corepack pnpm test passed (136 tests); corepack pnpm build passed. Scribe read-only assessment recommends updating doc-3 Forbin/Icculus workflow sections and doc-4 forbin/icculus glossary entries to remove /forbin and /icculus shim language; no decision record needed. No Backlog doc writes performed without explicit approval.
+
+Durable docs updated with explicit approval: doc-2 repo map, doc-3 workflows/conventions, and doc-4 glossary/risks now describe direct primary icculus/forbin agent usage, preserved /interrogate and special command-mediated workflows, and managed stale shim removal. No decision record was created because Scribe assessment found this was docs alignment rather than a durable architecture decision.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
