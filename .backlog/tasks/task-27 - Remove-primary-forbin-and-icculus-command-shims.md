@@ -62,6 +62,8 @@ Preflight: ready. Scope is bounded to the icculus/forbin init installers, manage
 
 <!-- SECTION:NOTES:BEGIN -->
 Planning context: user reported trouble using /forbin and /icculus and wants to rely on agents directly, while keeping /interrogate. Context7 opencode docs indicate command agent targets that are subagents run as subtasks by default and subtask: false disables that behavior; therefore subtask overrides should remain only on special command-mediated subagent workflows, not primary-agent shims. Adjacent TASK-23 covers /forbin-loop hidden-controller behavior and should be preserved rather than reopened by this task.
+
+Preflight classification: ready. Reviewed TASK-27, TASK-23, doc-3/doc-4, README/AGENTS guidance, CodeGraph output, and relevant src/features/test sections. The change is bounded to generated init workflow templates, obsolete managed command cleanup, and template/docs assertions; no split or blocker identified before implementation.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
