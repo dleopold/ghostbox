@@ -1,10 +1,11 @@
 ---
 id: TASK-27
 title: Remove primary forbin and icculus command shims
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-05 05:21'
-updated_date: '2026-07-05 05:22'
+updated_date: '2026-07-05 05:24'
 labels:
   - workflow
   - opencode
