@@ -1,7 +1,7 @@
 ---
 id: TASK-27
 title: Remove primary forbin and icculus command shims
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-05 05:21'
