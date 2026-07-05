@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-04 16:36'
+updated_date: '2026-07-05 14:23'
 tags:
   - ghostbox
   - workflows
@@ -41,7 +41,7 @@ Common commands:
 - Focused Forbin workflow template tests: `pnpm vitest run test/init.test.ts -t "forbin"`.
 - Focused Icculus and Forbin template tests: `pnpm vitest run test/init.test.ts -t "icculus templates|forbin templates"`.
 
-Run `pnpm build` when changing CLI entrypoints, build config, or emitted package shape.
+Run `pnpm build` when changing CLI entrypoints, build config, or emitted package shape. If plain `pnpm` is unavailable in the shell, `corepack pnpm ...` is the observed working fallback.
 
 ## Formatting and linting
 
@@ -78,6 +78,7 @@ External preflight commands should be required only for selected features whose 
 
 - Generated agent, command, skill, and plugin files use `writeManagedTemplate` and must include the expected `<!-- ghostbox:managed ... -->` marker.
 - Ghostbox refuses to overwrite unmanaged files at managed paths, including `.opencode/plugin/gb-model-router.ts`.
+- Obsolete generated files may be removed only through managed-marker-aware cleanup. Current stale cleanup removes `.opencode/command/forbin.md` and `.opencode/command/icculus.md` only when the matching Ghostbox managed marker is present; missing files and unmanaged user files are left alone.
 - `AGENTS.md` uses named managed blocks via `upsertManagedBlock`, preserving surrounding user content.
 - `.opencode/opencode.json` is patched as structured JSON; unrelated config is preserved, and conflicting Ghostbox MCP, task-routing, or model config shapes are refused.
 
@@ -89,13 +90,14 @@ Files under `.opencode/**` in this repository are installed workflow artifacts. 
 
 - Use Backlog docs/decisions for durable repository knowledge. Prefer the `backlog` CLI; if it is unavailable but `.backlog/` exists, read `.backlog/docs/` and `.backlog/decisions/` directly and never edit `.backlog/**/*.md` by hand.
 - Try `codegraph explore "..."` before grep/read for code exploration; do not rely on discovering `.codegraph/` because hidden or ignored directories may be missed.
-- Normal plan/build workflows should not create Backlog tasks by default. Use icculus for substantial planning/decomposition and forbin for executing existing Backlog tasks.
+- Normal plan/build workflows should not create Backlog tasks by default. Use the primary icculus agent for substantial planning/decomposition and the primary forbin agent for executing existing Backlog tasks.
 
 ## Icculus planning workflow
 
-Icculus is the planning-only Backlog workflow installed by the `icculus` target. Its source of truth is `src/features/icculus.ts`, with template assertions in `test/init.test.ts`.
+Icculus is the directly selectable planning-only Backlog workflow installed by the `icculus` target. Its source of truth is `src/features/icculus.ts`, with template assertions in `test/init.test.ts`. The `icculus` target installs the primary agent and `/interrogate`; it does not install a primary `/icculus` command shim.
 
 - Icculus helps shape substantial work and converts plans into Backlog tasks only when the user explicitly asks or approves task creation.
+- `/interrogate` is the deeper planning interview command and keeps targeting the icculus agent with no subtask override.
 - Icculus does not implement code and does not use `gb-builder` or `gb-tester` for planning or implementation.
 - Icculus should use a soft delegation checkpoint before committing to task boundaries. Delegation is encouraged when evidence would improve planning quality, but direct planning remains acceptable for simple, already-evidenced, low-overhead cases.
 - Use `gb-scout` for read-only code evidence when relevant files, symbols, task boundaries, blast radius, or observed code behavior are unclear.
@@ -107,9 +109,9 @@ Icculus is the planning-only Backlog workflow installed by the `icculus` target.
 
 ## Forbin execution workflows
 
-Forbin is the Backlog task execution workflow installed by the `forbin` target. Its source of truth is `src/features/forbin.ts`, with template assertions in `test/init.test.ts`.
+Forbin is the directly selectable Backlog task execution workflow installed by the `forbin` target. Its source of truth is `src/features/forbin.ts`, with template assertions in `test/init.test.ts`. The `forbin` target installs the primary agent, worker agents, `/forbin-loop`, `/commit`, `/commit-push`, and `gb-ui-debug`; it does not install a primary `/forbin` command shim.
 
-- Normal/main Forbin execution is single-task by default. Whether invoked through `/forbin` or by talking directly to the Forbin agent, it should work exactly one assigned Backlog task, finalize it or report a terminal state, then stop.
+- Normal/main Forbin execution is single-task by default. Direct conversations with the primary Forbin agent should work exactly one assigned Backlog task, finalize it or report a terminal state, then stop.
 - Scribe assessment or documentation-write approval during finalization authorizes only the documentation maintenance being discussed for the current task. It is not approval to start another implementation task.
 - Forbin terminal states are `done`, `blocked`, `failed`, `needs-split`, and `unsafe`.
 - Before implementation file edits begin, Forbin classifies task size and safety as `ready`, `needs-split`, `blocked`, or `unsafe`.
@@ -129,8 +131,9 @@ Forbin is the Backlog task execution workflow installed by the `forbin` target. 
 - Parent/orchestrator accountability stays with Forbin: Forbin owns plan updates, Backlog scope changes, follow-up task decisions, integration/fan-in verification, and acceptance-criteria completion.
 - Worker prompts carry tactical slice instructions only. They must not redefine task acceptance criteria, durable what/why/constraints, implementation plans, follow-up task decisions, delegation prompts, or Backlog task scope.
 - Oversized, ambiguous, or multi-subsystem tasks should be reported as `needs-split`. Forbin asks before creating or changing Backlog tasks. Auto-split behavior is opt-in, and split-and-run requires explicit approval.
-- `/forbin-loop` is the explicit multi-task mode. It installs a user-visible `gb-forbin-loop` controller and `gb-task-runner` worker templates.
-- `/forbin-loop` is serial by default. The controller owns queue ordering, dependency graph evaluation, skip/pause decisions, worktree safety checks, and the final loop report.
+- `/forbin-loop` is the explicit multi-task mode. It installs a user-visible hidden `gb-forbin-loop` controller and `gb-task-runner` worker templates.
+- `/forbin-loop` is serial by default. The command targets `agent: gb-forbin-loop` with `subtask: false`; the controller owns queue ordering, dependency graph evaluation, skip/pause decisions, worktree safety checks, and the final loop report.
+- `/commit` and `/commit-push` remain special command-mediated subagent workflows and keep `subtask: true`.
 - Each loop task runs in a fresh focused `gb-task-runner` context. The worker owns exactly one Backlog task and returns a structured summary: task ID, terminal status, files changed, validation, finalization status, dependency or split implications, risks, and follow-up.
 - If an upstream task is skipped, blocked, failed, left unfinalized, `needs-split`, or `unsafe`, downstream tasks that depend on it are skipped. Dependencies outside the requested queue may proceed only when already `Done`; otherwise the loop skips or pauses with explanation.
 - Parallel implementation remains limited to explicit parallel-safe waves with non-overlapping ownership, clear forbidden/shared areas, independent branch verification, and final parent fan-in verification.
@@ -144,6 +147,6 @@ Forbin is the Backlog task execution workflow installed by the `forbin` target. 
 - `src/program.ts`, `src/commands/init.ts`, `src/commands/model.ts`, `src/commands/model-discovery.ts`, `src/commands/model-tui.ts`.
 - `src/features/backlog.ts`, `src/lib/managed-template.ts`, `src/lib/managed-block.ts`, `src/features/tools.ts`, and `src/features/model-router.ts`.
 - `src/features/icculus.ts` Icculus and `/interrogate` templates.
-- `src/features/forbin.ts` Forbin, `/forbin`, `/forbin-loop`, `gb-forbin-loop`, `gb-task-runner`, `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-reviewer`, `gb-builder`, and `gb-tester` templates.
-- `test/init.test.ts` template, config, model, model discovery, provider-first picker, Backlog auto-commit, Icculus workflow, Forbin workflow, and install coverage.
-- TASK-16, TASK-17, TASK-18, TASK-20, TASK-21, and TASK-22 record the single-task Forbin, task-size preflight, dependency-aware loop, loop visibility, selective delegation, and subagent scope-discipline work.
+- `src/features/forbin.ts` Forbin, `/forbin-loop`, `/commit`, `/commit-push`, `gb-forbin-loop`, `gb-task-runner`, `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-reviewer`, `gb-builder`, `gb-tester`, and `gb-ui-debug` templates.
+- `test/init.test.ts` template, config, model, model discovery, provider-first picker, Backlog auto-commit, Icculus workflow, Forbin workflow, stale shim removal, and install coverage.
+- TASK-16, TASK-17, TASK-18, TASK-20, TASK-21, TASK-22, TASK-23, and TASK-27 record the current Forbin, Icculus, loop, selective delegation, hidden controller, and command-shim removal semantics.
