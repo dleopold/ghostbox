@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-04 18:33'
-updated_date: '2026-07-05 00:41'
+updated_date: '2026-07-05 00:44'
 labels:
   - forbin
   - workflow
@@ -45,11 +45,13 @@ Make the generated `gb-forbin-loop` controller stop appearing as a selectable pr
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Spike the opencode config behavior by changing `gb-forbin-loop` to a hidden subagent while keeping `/forbin-loop` at `subtask: false`; restart opencode and verify selector plus visible progress behavior.
-2. If the spike passes, update `src/features/forbin.ts` templates to generate the hidden subagent controller and clarify command-visible guidance.
-3. Update `test/init.test.ts` Forbin template assertions for hidden controller frontmatter and visible command intent.
-4. Run focused Forbin tests and normal project checks.
-5. Before finalization, ask Scribe to assess whether doc-3/doc-4 should be updated for the changed controller terminology.
+Preflight: ready. The task is bounded to the Forbin workflow templates/tests plus empirical smoke checks; it does not need splitting. Executable plan:
+1. Update `gbForbinLoopTemplate` so `gb-forbin-loop` is a hidden subagent (`mode: subagent`, `hidden: true`) while preserving task permissions, progress milestones, worker-spawning, review-policy, dependency-skip, and single-task semantics.
+2. Keep `/forbin-loop` targeted at `agent: gb-forbin-loop` with `subtask: false` and strengthen command/controller guidance that the hidden controller is entered only through the visible command.
+3. Update `test/init.test.ts` assertions for hidden-controller frontmatter, `subtask: false`, and command-visible controller intent.
+4. Run focused Forbin template tests and normal checks.
+5. Run available opencode smoke checks after regenerating installed workflow artifacts; if visible command execution cannot be empirically confirmed from this environment, report that limitation instead of claiming it.
+6. Ask Scribe to assess durable docs before finalization.
 <!-- SECTION:PLAN:END -->
 
 ## Definition of Done
