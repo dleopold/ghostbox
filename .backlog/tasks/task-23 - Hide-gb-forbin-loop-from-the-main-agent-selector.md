@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-04 18:33'
-updated_date: '2026-07-05 00:49'
+updated_date: '2026-07-05 00:55'
 labels:
   - forbin
   - workflow
@@ -44,18 +44,6 @@ Make the generated `gb-forbin-loop` controller stop appearing as a selectable pr
 - [x] #9 Verification includes focused Forbin template tests and normal project checks for generated workflow changes.
 <!-- AC:END -->
 
-
-
-
-
-
-
-
-
-
-
-
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
@@ -74,6 +62,8 @@ Preflight: ready. The task is bounded to the Forbin workflow templates/tests plu
 Loaded Backlog execution/finalization context and relevant docs doc-3/doc-4. Context7 opencode docs confirm: hidden applies only to `mode: subagent`; commands targeting a subagent invoke a subtask by default, and `subtask: false` disables that default. Current `opencode agent list` shows `gb-forbin-loop (primary)`, confirming the current selector-visible problem before the change.
 
 Implemented hidden controller template changes in `src/features/forbin.ts`, updated installed managed artifacts via `corepack pnpm dev init forbin --force`, and updated `test/init.test.ts` assertions. Verification so far: initial `pnpm` command was unavailable, so commands were run through `corepack pnpm`; focused test `corepack pnpm vitest run test/init.test.ts -t "forbin templates"` passed; `corepack pnpm check`, `corepack pnpm typecheck`, and `corepack pnpm test` passed. Fresh `opencode agent list` after regeneration reports `gb-forbin-loop (subagent)` rather than `(primary)`, matching the selector-hiding intent. Remaining blocker: I cannot safely prove `/forbin-loop` visible queue-level progress in the parent/current TUI session from this non-interactive run without launching the actual command and risking task execution/mutation.
+
+Re-ran current Forbin init in this repo on user request: `corepack pnpm dev init forbin --force` completed successfully. Follow-up `opencode agent list` still reports `gb-forbin-loop (subagent)`, with `forbin (primary)` and `gb-task-runner (subagent)` present. This confirms regenerated local artifacts match the hidden-controller template shape; interactive `/forbin-loop` visible-progress smoke remains outstanding.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
