@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-05 05:21'
-updated_date: '2026-07-05 14:26'
+updated_date: '2026-07-05 14:27'
 labels:
   - workflow
   - opencode
@@ -37,14 +37,16 @@ Ghostbox users should rely on the selectable primary forbin and icculus agents d
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The forbin init target no longer generates .opencode/command/forbin.md, while preserving the primary forbin agent, worker agents, /forbin-loop, /commit, /commit-push, and gb-ui-debug behavior.
-- [ ] #2 The icculus init target no longer generates .opencode/command/icculus.md, while preserving the primary icculus agent and the /interrogate command.
-- [ ] #3 gb init removes existing .opencode/command/forbin.md and .opencode/command/icculus.md only when each file contains its expected Ghostbox managed marker, leaves missing files alone, and refuses or preserves unmanaged user-created files.
-- [ ] #4 Command subtask metadata remains intentional: /forbin-loop keeps subtask: false, /commit and /commit-push keep subtask: true, and /interrogate has no subtask override.
-- [ ] #5 README.md, AGENTS.md managed/project guidance, and template assertions describe direct forbin/icculus agent usage instead of /forbin and /icculus command usage.
-- [ ] #6 Tests cover removal of managed stale command shims, preservation of unmanaged files, continued installation of /interrogate and special subagent commands, and unchanged primary-agent/worker-agent generation.
-- [ ] #7 Verification includes focused icculus/forbin template tests plus pnpm check, pnpm typecheck, pnpm test, and pnpm build.
+- [x] #1 The forbin init target no longer generates .opencode/command/forbin.md, while preserving the primary forbin agent, worker agents, /forbin-loop, /commit, /commit-push, and gb-ui-debug behavior.
+- [x] #2 The icculus init target no longer generates .opencode/command/icculus.md, while preserving the primary icculus agent and the /interrogate command.
+- [x] #3 gb init removes existing .opencode/command/forbin.md and .opencode/command/icculus.md only when each file contains its expected Ghostbox managed marker, leaves missing files alone, and refuses or preserves unmanaged user-created files.
+- [x] #4 Command subtask metadata remains intentional: /forbin-loop keeps subtask: false, /commit and /commit-push keep subtask: true, and /interrogate has no subtask override.
+- [x] #5 README.md, AGENTS.md managed/project guidance, and template assertions describe direct forbin/icculus agent usage instead of /forbin and /icculus command usage.
+- [x] #6 Tests cover removal of managed stale command shims, preservation of unmanaged files, continued installation of /interrogate and special subagent commands, and unchanged primary-agent/worker-agent generation.
+- [x] #7 Verification includes focused icculus/forbin template tests plus pnpm check, pnpm typecheck, pnpm test, and pnpm build.
 <!-- AC:END -->
+
+
 
 ## Implementation Plan
 
