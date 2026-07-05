@@ -46,8 +46,6 @@ Ghostbox users should rely on the selectable primary forbin and icculus agents d
 - [x] #7 Verification includes focused icculus/forbin template tests plus pnpm check, pnpm typecheck, pnpm test, and pnpm build.
 <!-- AC:END -->
 
-
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
@@ -73,6 +71,12 @@ Verification so far: focused template tests passed with corepack pnpm vitest run
 
 Durable docs updated with explicit approval: doc-2 repo map, doc-3 workflows/conventions, and doc-4 glossary/risks now describe direct primary icculus/forbin agent usage, preserved /interrogate and special command-mediated workflows, and managed stale shim removal. No decision record was created because Scribe assessment found this was docs alignment rather than a durable architecture decision.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Removed generated primary /forbin and /icculus command shims in favor of direct primary agent selection. Added managed-marker-only stale shim cleanup, preserved /interrogate, /forbin-loop, /commit, /commit-push, primary agents, workers, and gb-ui-debug, updated README/AGENTS/template assertions, regenerated installed artifacts, and refreshed doc-2/doc-3/doc-4 with approval. Verified with corepack pnpm vitest run test/init.test.ts -t "icculus templates|forbin templates", corepack pnpm check, corepack pnpm typecheck, corepack pnpm test, and corepack pnpm build.
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
