@@ -76,5 +76,5 @@ Durable docs updated with explicit approval: doc-2 repo map, doc-3 workflows/con
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Before finalizing, Scribe assesses whether durable Backlog workflow/glossary docs should be updated; write docs or decisions only with explicit approval.
+- [x] #1 Before finalizing, Scribe assesses whether durable Backlog workflow/glossary docs should be updated; write docs or decisions only with explicit approval.
 <!-- DOD:END -->
