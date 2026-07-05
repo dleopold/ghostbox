@@ -19,6 +19,8 @@ documentation:
 modified_files:
   - src/features/forbin.ts
   - test/init.test.ts
+  - .opencode/agent/gb-forbin-loop.md
+  - .opencode/command/forbin-loop.md
 priority: high
 ordinal: 15000
 ---
