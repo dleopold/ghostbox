@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-05 04:35'
-updated_date: '2026-07-05 04:41'
+updated_date: '2026-07-05 04:43'
 labels:
   - backlog
   - init
@@ -56,6 +56,8 @@ Implementation plan:
 
 <!-- SECTION:NOTES:BEGIN -->
 Started TASK-26. Marked ready after inspecting the task, current Backlog docs, autoCommit code path, CLI help, tests, README, and AGENTS guidance. No unrelated working-tree changes were visible before implementation.
+
+Implemented code/test/docs source slice: changed CLI flag to `--backlog-auto-commit`, made `backlogFeature` run `backlog config set autoCommit true` only when `backlogAutoCommit === true`, updated init tests for default preserve and explicit opt-in behavior, and updated README/AGENTS guidance. First focused test run exposed a wrapped-help assertion issue; adjusted the assertion to check stable help text.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
