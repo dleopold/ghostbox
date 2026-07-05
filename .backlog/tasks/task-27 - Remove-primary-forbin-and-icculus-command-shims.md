@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-05 05:21'
-updated_date: '2026-07-05 05:24'
+updated_date: '2026-07-05 05:25'
 labels:
   - workflow
   - opencode
@@ -49,12 +49,13 @@ Ghostbox users should rely on the selectable primary forbin and icculus agents d
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Inspect current forbin/icculus template installation paths and managed-template utilities.
-2. Update src/features/forbin.ts and src/features/icculus.ts so /forbin and /icculus are no longer generated, /interrogate remains installed, and managed stale command files are safely removed only when owned by Ghostbox.
-3. Preserve /forbin-loop, /commit, /commit-push, and /interrogate command frontmatter semantics exactly as intended.
-4. Update test/init.test.ts for install behavior, cleanup safety, and subtask metadata assertions.
-5. Update README.md and AGENTS.md guidance; ask Scribe during finalization whether durable Backlog docs doc-3/doc-4 should be refreshed.
-6. Run focused and full verification, then finalize the Backlog task with validation notes and terminal status.
+Preflight: ready. Scope is bounded to the icculus/forbin init installers, managed-template cleanup utility, README/AGENTS guidance, installed managed artifacts, and init template tests. Executable plan:
+1. Ask gb-scout for a read-only blast-radius check covering obsolete /forbin and /icculus command shims, generated artifact source-of-truth, and relevant tests.
+2. Add a managed stale-template removal path that deletes obsolete command files only when they contain the expected Ghostbox managed marker, leaves missing files alone, and preserves unmanaged files.
+3. Remove .opencode/command/forbin.md and .opencode/command/icculus.md from forbin/icculus installers while preserving primary agents, /forbin-loop, /commit, /commit-push, /interrogate, workers, and gb-ui-debug.
+4. Update tests for install outputs, managed cleanup, unmanaged preservation, command subtask metadata, and direct-agent guidance.
+5. Update README.md, AGENTS.md project guidance/source guidance, and regenerate installed managed artifacts in this repo.
+6. Run focused icculus/forbin template tests, pnpm check, pnpm typecheck, pnpm test, and pnpm build; then perform Scribe assessment and finalization.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
