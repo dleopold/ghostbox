@@ -39,6 +39,25 @@ Revert Ghostbox Backlog initialization so `gb init` preserves Backlog.md autoCom
 - [ ] #6 Focused verification passes for Backlog/init behavior, plus typecheck/check or a documented narrower verification if only text/templates changed.
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Task-size preflight: ready. The task is bounded to one CLI default reversal with coordinated docs and tests.
+
+Implementation plan:
+1. Change the Backlog init option semantics so auto-commit is preserved by default and enabled only with an explicit `--backlog-auto-commit` CLI option.
+2. Update Backlog feature tests and CLI help assertions for default preserve behavior and explicit opt-in behavior.
+3. Update README and AGENTS project guidance to describe opt-in auto-commit and expected visible `.backlog` diffs in normal workflows.
+4. Use Scribe assessment for durable Backlog docs/decision maintenance, then update docs through Backlog CLI if approved/needed.
+5. Verify with focused Backlog/init tests, typecheck/check, and targeted searches for stale `--no-backlog-auto-commit` guidance.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Started TASK-26. Marked ready after inspecting the task, current Backlog docs, autoCommit code path, CLI help, tests, README, and AGENTS guidance. No unrelated working-tree changes were visible before implementation.
+<!-- SECTION:NOTES:END -->
+
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [ ] #1 Ask Scribe whether this workflow-default reversal requires durable docs or decision updates, and apply any approved documentation changes through the Backlog CLI.
