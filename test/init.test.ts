@@ -1385,6 +1385,42 @@ describe("forbin templates", () => {
 		expect(template).toContain("Final recommendation:");
 	});
 
+	it("keeps gb-reviewer blocker-focused and verdict-oriented", () => {
+		const template = gbReviewerTemplate();
+
+		expect(template).toContain("steps: 18");
+		expect(template).toContain("blocker-focused finalization review");
+		expect(template).toContain("rather than an exhaustive broad audit");
+		expect(template).toContain(
+			"task-owned or caller-supplied files/diffs, acceptance criteria or stated intent, supplied verification evidence",
+		);
+		expect(template).toContain(
+			"Preserve enough response budget to produce the required verdict and final recommendation",
+		);
+		expect(template).toContain(
+			"Once material evidence is sufficient for a reliable verdict, stop expanding inspection",
+		);
+		expect(template).toContain(
+			"do not review unrelated dirty files unless the caller includes them or they materially affect the verdict",
+		);
+		expect(template).toContain("Do not rerun tests by default");
+		expect(template).toContain(
+			"requested, missing, failed, contradictory, or materially insufficient for the verdict",
+		);
+	});
+
+	it("guides Forbin to invoke gb-reviewer with a bounded prompt", () => {
+		const template = forbinAgentTemplate();
+
+		expect(template).toContain("blocker-focused review prompt");
+		expect(template).toContain("owned files or diff scope");
+		expect(template).toContain("verification already run");
+		expect(template).toContain("unrelated dirty files or areas to ignore");
+		expect(template).toContain(
+			"specific acceptance criteria or risks that need judgment",
+		);
+	});
+
 	it("does not overwrite unmanaged forbin files", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
@@ -1503,6 +1539,9 @@ describe("forbin templates", () => {
 			"do not turn possible documentation drift into a broad documentation audit",
 		);
 		expect(template).toContain("report it as a non-blocking follow-up");
+		expect(template).toContain(
+			"outside-scope documentation drift is not a blocker by default",
+		);
 	});
 
 	it("keeps builder and tester inside delegated owned slices", () => {
@@ -1930,7 +1969,7 @@ describe("forbin templates", () => {
 			model: "openai/gpt-5.5",
 			reasoningEffort: "high",
 			textVerbosity: "low",
-			steps: 12,
+			steps: 18,
 		});
 		expectAgentDefaults(gbBuilderTemplate(), {
 			model: "openai/gpt-5.5",

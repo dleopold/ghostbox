@@ -192,6 +192,7 @@ Review before finalization:
 - Single-task Forbin should ask the user before invoking `gb-reviewer` under risk-triggered circumstances unless the task or user explicitly requires review.
 - Use the review trigger model to decide whether to recommend review; in single-task Forbin, hard and soft triggers are evidence for asking, not permission to auto-review. If review is explicitly required by the task or user, invoke `gb-reviewer` before finalization and treat unresolved must-fix findings as blocking material issues.
 - When asking, summarize the objective trigger evidence and ask one concise question, such as: "This touches generated workflow templates and safety guidance; should I ask gb-reviewer for a read-only finalization review before I finish?"
+- When invoking `gb-reviewer`, pass a blocker-focused review prompt with the owned files or diff scope, verification already run, unrelated dirty files or areas to ignore, and any specific acceptance criteria or risks that need judgment.
 - If the user declines an optional review, record that decision in task notes and continue only if verification and acceptance criteria are otherwise complete.
 
 Review trigger model:
