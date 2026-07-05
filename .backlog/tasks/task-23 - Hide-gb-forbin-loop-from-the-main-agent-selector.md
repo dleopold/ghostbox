@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-04 18:33'
-updated_date: '2026-07-05 00:44'
+updated_date: '2026-07-05 00:48'
 labels:
   - forbin
   - workflow
@@ -58,6 +58,8 @@ Preflight: ready. The task is bounded to the Forbin workflow templates/tests plu
 
 <!-- SECTION:NOTES:BEGIN -->
 Loaded Backlog execution/finalization context and relevant docs doc-3/doc-4. Context7 opencode docs confirm: hidden applies only to `mode: subagent`; commands targeting a subagent invoke a subtask by default, and `subtask: false` disables that default. Current `opencode agent list` shows `gb-forbin-loop (primary)`, confirming the current selector-visible problem before the change.
+
+Implemented hidden controller template changes in `src/features/forbin.ts`, updated installed managed artifacts via `corepack pnpm dev init forbin --force`, and updated `test/init.test.ts` assertions. Verification so far: initial `pnpm` command was unavailable, so commands were run through `corepack pnpm`; focused test `corepack pnpm vitest run test/init.test.ts -t "forbin templates"` passed; `corepack pnpm check`, `corepack pnpm typecheck`, and `corepack pnpm test` passed. Fresh `opencode agent list` after regeneration reports `gb-forbin-loop (subagent)` rather than `(primary)`, matching the selector-hiding intent. Remaining blocker: I cannot safely prove `/forbin-loop` visible queue-level progress in the parent/current TUI session from this non-interactive run without launching the actual command and risking task execution/mutation.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
