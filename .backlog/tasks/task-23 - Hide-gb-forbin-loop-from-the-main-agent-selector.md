@@ -54,6 +54,12 @@ Preflight: ready. The task is bounded to the Forbin workflow templates/tests plu
 6. Ask Scribe to assess durable docs before finalization.
 <!-- SECTION:PLAN:END -->
 
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Loaded Backlog execution/finalization context and relevant docs doc-3/doc-4. Context7 opencode docs confirm: hidden applies only to `mode: subagent`; commands targeting a subagent invoke a subtask by default, and `subtask: false` disables that default. Current `opencode agent list` shows `gb-forbin-loop (primary)`, confirming the current selector-visible problem before the change.
+<!-- SECTION:NOTES:END -->
+
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [ ] #1 Scribe assesses whether durable workflow/glossary docs need updates before finalization; write docs or decisions only with explicit approval.
