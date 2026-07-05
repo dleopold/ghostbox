@@ -1689,6 +1689,8 @@ describe("forbin templates", () => {
 		expect(template).toContain(
 			"Scribe assessment or documentation-write approval authorizes only the documentation maintenance",
 		);
+		expect(command).toContain("agent: forbin");
+		expect(command).toContain("subtask: false");
 		expect(command).toContain("single-task Forbin run");
 		expect(command).toContain("then stop");
 		expect(command).toContain(

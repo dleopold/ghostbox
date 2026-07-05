@@ -1,6 +1,7 @@
 ---
 description: Ask forbin to execute an existing Backlog.md task or continue tracked implementation work.
 agent: forbin
+subtask: false
 ---
 <!-- ghostbox:managed forbin -->
 

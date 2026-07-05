@@ -353,6 +353,7 @@ export function forbinCommandTemplate(): string {
 	return `---
 description: Ask forbin to execute an existing Backlog.md task or continue tracked implementation work.
 agent: forbin
+subtask: false
 ---
 ${MANAGED_MARKER}
 
