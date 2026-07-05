@@ -4,6 +4,7 @@ title: Remove primary forbin and icculus command shims
 status: To Do
 assignee: []
 created_date: '2026-07-05 05:21'
+updated_date: '2026-07-05 05:22'
 labels:
   - workflow
   - opencode
@@ -60,3 +61,8 @@ Ghostbox users should rely on the selectable primary forbin and icculus agents d
 <!-- SECTION:NOTES:BEGIN -->
 Planning context: user reported trouble using /forbin and /icculus and wants to rely on agents directly, while keeping /interrogate. Context7 opencode docs indicate command agent targets that are subagents run as subtasks by default and subtask: false disables that behavior; therefore subtask overrides should remain only on special command-mediated subagent workflows, not primary-agent shims. Adjacent TASK-23 covers /forbin-loop hidden-controller behavior and should be preserved rather than reopened by this task.
 <!-- SECTION:NOTES:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 Before finalizing, Scribe assesses whether durable Backlog workflow/glossary docs should be updated; write docs or decisions only with explicit approval.
+<!-- DOD:END -->
