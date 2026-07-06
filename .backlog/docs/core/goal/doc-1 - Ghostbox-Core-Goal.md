@@ -3,7 +3,7 @@ id: doc-1
 title: Ghostbox Core Goal
 type: readme
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-06 18:59'
+updated_date: '2026-07-06 21:03'
 tags:
   - ghostbox
   - core-goal
@@ -50,13 +50,13 @@ Ghostbox is a personal TypeScript ESM CLI for bootstrapping a standard agent-ass
 
 ## Open Questions And Freshness Notes
 
-- `README.md` still contains stale lines describing a Scribe-managed `/init` override. Current code and tests show `/init` is retired and preserved for opencode vanilla setup.
+- README Scribe `/init` wording is aligned with current code as of 2026-07-06: `/init-gb` is the repo context refresh, and `/init` remains available for opencode vanilla setup.
 - No durable architecture decisions are recorded for these facts; no decision was created during this refresh.
 
 ## Evidence
 
 - `package.json` bin, package manager, scripts, and Node engine.
-- `README.md` usage, installed workflow, safety, and development sections; note the stale `/init` override text above.
+- `README.md` usage, installed workflow, safety, and development sections.
 - `AGENTS.md` project guidance commands, codebase shape, and workflow notes.
 - `src/program.ts` Commander wiring for `gb init` and `gb model`.
 - `src/commands/init.ts` default targets, feature registry, preflight, and final guidance patching.
