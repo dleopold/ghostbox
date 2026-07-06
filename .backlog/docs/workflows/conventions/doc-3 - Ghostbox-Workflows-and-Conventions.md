@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-06 18:38'
+updated_date: '2026-07-06 18:48'
 tags:
   - ghostbox
   - workflows
@@ -21,7 +21,7 @@ tags:
 Type: workflows, conventions
 Tags: ghostbox, workflows, conventions, verification, safety, generated-files, forbin, loop, icculus, delegation
 
-## Development commands
+## Development Commands
 
 Use pnpm. The lockfile/package metadata declares `pnpm@9.15.9` and Node `>=20`.
 
@@ -31,7 +31,7 @@ Common commands:
 - Run CLI from source: `pnpm dev -- init --help` or `pnpm dev -- init [targets...] [--force] [--no-backlog-auto-commit]`.
 - Backlog init defaults to enabling Backlog.md auto-commit after `backlog init`; pass `--no-backlog-auto-commit` to leave that setting unchanged.
 - Open repo model TUI: `pnpm dev -- model`.
-- Script model config: `pnpm dev -- model list`, `pnpm dev -- model set <agent> <provider/model>`, `pnpm dev -- model set-default <provider/model>`, and `pnpm dev -- model set-small <provider/model>`.
+- Script model config: `pnpm dev -- model list`, `pnpm dev -- model set <agent> <provider/model>`, `pnpm dev -- model set-default <provider/model>`, and `pnpm dev -- model set-small`.
 - Diagnostics: `pnpm check`.
 - Typecheck: `pnpm typecheck`.
 - Tests: `pnpm test`.
@@ -43,26 +43,26 @@ Common commands:
 
 Run `pnpm build` when changing CLI entrypoints, build config, or emitted package shape. If plain `pnpm` is unavailable in the shell, `corepack pnpm ...` is the observed working fallback.
 
-## Formatting and linting
+## Formatting And Linting
 
 Biome owns lint/format. `biome.json` enables recommended lint rules, import organization, and tab indentation. `pnpm check` is diagnostics-oriented; `pnpm format` writes formatting changes. Biome ignores `dist`, `node_modules`, `.codegraph`, and `.backlog`.
 
-## Adding or changing init targets
+## Adding Or Changing Init Targets
 
 When adding a target or changing user-facing init behavior, update all of these together:
 
 - `InitTarget` union in `src/commands/init.ts` when target names change.
 - `DEFAULT_TARGETS` if default target selection changes.
 - `FEATURES` registry in `src/commands/init.ts`.
-- `InitOptions` and feature option forwarding in `src/commands/init.ts` when feature behavior depends on CLI options.
+- `InitOptions`, `InitFeatureContext`, and feature option/context forwarding in `src/commands/init.ts` when feature behavior depends on CLI options, UI, or optional command availability.
 - Commander help/options in `src/program.ts`.
 - Assertions and install behavior in `test/init.test.ts`.
 - README target list and workflow description when user-facing behavior changes.
 - Backlog durable docs and compact `AGENTS.md` project guidance when operational defaults change.
 
-External preflight commands should be required only for selected features whose `InitFeature.command` is non-null. Current external command targets are `codegraph` and `backlog`; local template/config targets use `command: null`.
+External preflight commands should be required only for selected features whose `InitFeature.command` is non-null. Current required external preflight target: `backlog`. CodeGraph is optional and checks command availability inside `src/features/codegraph.ts`.
 
-## Model management workflow
+## Model Management Workflow
 
 - `gb model` edits persistent repo defaults in `.opencode/opencode.json`; restart opencode before expecting a running session to pick up those defaults.
 - Agent-specific defaults are stored under `agent.<name>.model`; global defaults are `model` and `small_model`.
@@ -74,34 +74,28 @@ External preflight commands should be required only for selected features whose 
 - The `gb-model-router` plugin handles active-session overrides only. Its overrides are in-memory, exposed through opencode tools, and disappear when opencode exits.
 - If persistent config and active-session overrides disagree, treat the plugin override as temporary runtime state and `.opencode/opencode.json` as the durable default.
 
-## Managed-file safety conventions
+## Managed-File Safety Conventions
 
-- Generated Markdown workflow files, including `.opencode/agent/*.md`, `.opencode/command/*.md`, and `.opencode/skills/**/SKILL.md`, use `writeManagedTemplate` and carry ownership metadata in frontmatter:
-
-```yaml
-ghostbox:
-  managed: forbin
-```
-
-- `writeManagedTemplate` treats that `ghostbox.managed` frontmatter as proof that Ghostbox owns the generated Markdown file path and may update it.
+- Generated Markdown workflow files, including `.opencode/agent/*.md`, `.opencode/command/*.md`, and `.opencode/skills/**/SKILL.md`, use `writeManagedTemplate` and carry ownership metadata in frontmatter.
+- `writeManagedTemplate` treats `ghostbox.managed` frontmatter as proof that Ghostbox owns the generated Markdown file path and may update it.
 - Legacy HTML markers such as `<!-- ghostbox:managed forbin -->` remain accepted for upgrades and stale-file cleanup, so existing installs can migrate without manual edits.
 - The generated TypeScript model-router plugin is not Markdown and still uses the comment marker `<!-- ghostbox:managed model-router -->` inside the plugin template.
 - Ghostbox refuses to overwrite unmanaged files at managed paths, including `.opencode/plugin/gb-model-router.ts`.
 - Obsolete generated files may be removed only through managed-ownership-aware cleanup. Current stale cleanup removes `.opencode/command/forbin.md` and `.opencode/command/icculus.md` only when matching Ghostbox ownership metadata is present; missing files and unmanaged user files are left alone.
-- `AGENTS.md` uses named managed blocks via `upsertManagedBlock`, preserving surrounding user content.
+- `AGENTS.md` uses named managed blocks via `upsertManagedBlock`, preserving surrounding user content. The `codegraph` target removes old Ghostbox-managed CodeGraph blocks instead of inserting new CodeGraph instructions.
 - `.opencode/opencode.json` is patched as structured JSON; unrelated config is preserved, and conflicting Ghostbox MCP, task-routing, or model config shapes are refused.
 
-## Source-of-truth convention for installed workflow files
+## Source-Of-Truth Convention For Installed Workflow Files
 
 Files under `.opencode/**` in this repository are installed workflow artifacts. To change generated content, edit the template functions under `src/features/*.ts` and update assertions in `test/init.test.ts`; do not treat installed `.opencode/**` files as the durable source of truth.
 
-## Backlog and CodeGraph conventions for agents
+## Backlog And Optional CodeGraph Conventions For Agents
 
 - Use Backlog docs/decisions for durable repository knowledge. Prefer the `backlog` CLI; if it is unavailable but `.backlog/` exists, read `.backlog/docs/` and `.backlog/decisions/` directly and never edit `.backlog/**/*.md` by hand.
-- Try `codegraph explore "..."` before grep/read for code exploration; do not rely on discovering `.codegraph/` because hidden or ignored directories may be missed.
+- Ghostbox does not insert CodeGraph exploration instructions. If CodeGraph is installed into opencode separately, its own global guidance controls when agents use it. Ghostbox workers should choose the cheapest useful local exploration path and must not require optional CodeGraph support.
 - Normal plan/build workflows should not create Backlog tasks by default. Use the primary icculus agent for substantial planning/decomposition and the primary forbin agent for executing existing Backlog tasks.
 
-## Icculus planning workflow
+## Icculus Planning Workflow
 
 Icculus is the directly selectable planning-only Backlog workflow installed by the `icculus` target. Its source of truth is `src/features/icculus.ts`, with template assertions in `test/init.test.ts`. The `icculus` target installs the primary agent and `/interrogate`; it does not install a primary `/icculus` command shim.
 
@@ -113,7 +107,7 @@ Icculus is the directly selectable planning-only Backlog workflow installed by t
 - Use `gb-librarian` when external documentation, framework/API behavior, version-specific contracts, provider semantics, or CLI semantics affect task scope.
 - Use `gb-oracle` for high-risk critique, major ambiguity, architecture tradeoffs, destructive or irreversible choices, unclear terminology, and hidden scope expansion.
 
-## Forbin execution workflows
+## Forbin Execution Workflows
 
 Forbin is the directly selectable Backlog task execution workflow installed by the `forbin` target. Its source of truth is `src/features/forbin.ts`, with template assertions in `test/init.test.ts`. The `forbin` target installs the primary agent, worker agents, `/forbin-loop`, `/commit`, `/commit-push`, and `gb-ui-debug`; it does not install a primary `/forbin` command shim.
 
@@ -128,21 +122,3 @@ Forbin is the directly selectable Backlog task execution workflow installed by t
 - Use `gb-tester` for focused test additions or repair with owned test files/modules, implementation assumptions, forbidden or shared areas, and expected diagnostics.
 - Read-only workers such as `gb-scout`, `gb-librarian`, `gb-oracle`, and `gb-reviewer` keep findings scoped to the requested evidence, research, critique, or reviewed scope and return recommendations without redefining implementation scope, task ownership, or acceptance criteria.
 - Forbin remains the parent owner when delegating: it verifies worker changes, diagnostics, acceptance criteria, scope boundaries, and any integration or fan-in work before recording progress or finalizing.
-- Oversized, ambiguous, or multi-subsystem tasks should be reported as `needs-split`. Forbin asks before creating or changing Backlog tasks.
-- `/forbin-loop` is the explicit multi-task mode. It installs a user-visible hidden `gb-forbin-loop` controller and `gb-task-runner` worker templates.
-- `/forbin-loop` is serial by default. The command targets `agent: gb-forbin-loop` with `subtask: false`; the controller owns queue ordering, dependency graph evaluation, skip/pause decisions, worktree safety checks, and the final loop report.
-- `/commit` and `/commit-push` remain special command-mediated subagent workflows and keep `subtask: true`.
-- Each loop task runs in a fresh focused `gb-task-runner` context. The worker owns exactly one Backlog task and returns a structured summary.
-- Parallel implementation remains limited to explicit parallel-safe waves with non-overlapping ownership, clear forbidden/shared areas, independent branch verification, and final parent fan-in verification.
-
-## Evidence
-
-- `package.json` scripts and bin metadata.
-- `README.md` requirements, usage, installed workflow, safety, development, and Backlog Initialization sections.
-- `AGENTS.md` project guidance.
-- `biome.json` and `tsup.config.ts`.
-- `src/program.ts`, `src/commands/init.ts`, `src/commands/model.ts`, `src/commands/model-discovery.ts`, `src/commands/model-tui.ts`.
-- `src/features/backlog.ts`, `src/lib/managed-template.ts`, `src/lib/managed-block.ts`, `src/features/tools.ts`, and `src/features/model-router.ts`.
-- `src/features/icculus.ts`, `src/features/forbin.ts`, and `src/features/scribe.ts` templates.
-- `test/init.test.ts` managed-frontmatter, legacy marker compatibility, template, config, model, model discovery, provider-first picker, Backlog auto-commit, Icculus workflow, Forbin workflow, stale shim removal, and install coverage.
-- TASK-16, TASK-17, TASK-18, TASK-20, TASK-21, TASK-22, TASK-23, and TASK-27 record the current Forbin, Icculus, loop, selective delegation, hidden controller, and command-shim removal semantics.
