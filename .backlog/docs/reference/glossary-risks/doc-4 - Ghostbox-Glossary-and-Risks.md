@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-06 21:06'
+updated_date: '2026-07-06 21:13'
 tags:
   - ghostbox
   - glossary
@@ -23,7 +23,7 @@ Tags: ghostbox, glossary, risks, safety, init, agents, delegation
 
 - **`gb`**: shipped binary built from `src/main.ts` into `dist/main.js`.
 - **`gb init`**: main command that initializes selected targets in the current repository.
-- **`--no-backlog-auto-commit`**: `gb init` flag that leaves Backlog.md `autoCommit` unchanged; without it, the `backlog` target enables `autoCommit` after initialization.
+- **`--backlog-auto-commit`**: `gb init` flag that explicitly opts in to Backlog.md `autoCommit` by running `backlog config set autoCommit true` after `backlog init`. Without it, the `backlog` target preserves the existing `autoCommit` setting.
 - **`gb model`**: model-management command. Without subcommands it opens a full-screen TUI; `list`, `set`, `set-default`, and `set-small` are scriptable forms for persistent `.opencode/opencode.json` defaults.
 - **Model picker options**: choices shown by the `gb model` TUI when editing a row. Options are loaded from `opencode models` when available and merged with local repo model values. Editing is provider-first, then model-scoped; both pickers are filterable and scroll-windowed. Custom entry remains available with Tab.
 - **Init target**: one selectable bootstrap unit: `codegraph`, `backlog`, `tools`, `icculus`, `forbin`, or `scribe`.
@@ -34,7 +34,8 @@ Tags: ghostbox, glossary, risks, safety, init, agents, delegation
 - **Managed stale-file removal**: deletion of an obsolete generated file only after confirming it contains expected Ghostbox ownership metadata. This is used for retired command shims and Scribe artifacts; missing or unmanaged user files are preserved.
 - **CodeGraph**: optional repository indexing/exploration tool. When the `codegraph` CLI is available, the `codegraph` target initializes a missing `.codegraph/` index or syncs an existing one. Ghostbox does not insert CodeGraph agent guidance; CodeGraph can install its own opencode guidance separately.
 - **Backlog.md / Backlog**: CLI-backed task, docs, and decision system initialized by the `backlog` target.
-- **Backlog auto-commit**: Backlog.md `autoCommit` config. Ghostbox enables it by default for the `backlog` init target by running `backlog config set autoCommit true` after `backlog init`; `--no-backlog-auto-commit` opts out.
+- **Backlog auto-commit**: Backlog.md `autoCommit` config. Ghostbox preserves it by default for the `backlog` init target. Users who want Backlog to commit task/doc/decision edits immediately can pass `--backlog-auto-commit`, which runs `backlog config set autoCommit true` after `backlog init`.
+- **Visible `.backlog` diffs**: expected normal state for Ghostbox agent workflows when Backlog auto-commit has not been explicitly enabled. Task, doc, and decision changes should remain visible for review, finalization, and the normal commit step.
 - **opencode MCP tools**: configured tool integrations in `.opencode/opencode.json`; Ghostbox installs Playwright and Context7 entries.
 - **`gb-model-router`**: generated opencode plugin installed by the `tools` target at `.opencode/plugin/gb-model-router.ts`; it lists provider/model state and applies temporary active-session model overrides when opencode hook shapes allow it.
 - **Persistent model defaults**: repo-local opencode defaults in `.opencode/opencode.json` (`model`, `small_model`, and `agent.<name>.model`). Running opencode sessions need restart to pick them up.
@@ -45,31 +46,21 @@ Tags: ghostbox, glossary, risks, safety, init, agents, delegation
 - **`/init`**: not a Ghostbox-managed command. Current Scribe templates intentionally keep `/init` available for opencode vanilla `AGENTS.md` setup by removing only retired managed `.opencode/command/init.md` files and preserving unmanaged ones.
 - **icculus**: directly selectable planning-only agent that turns substantial work into Backlog tasks. The `icculus` target installs the primary agent and `/interrogate`, not a primary `/icculus` command shim.
 - **`/interrogate`**: command that targets icculus for a deeper planning interview one decision at a time. It has no `subtask` override.
-- **Icculus soft delegation checkpoint**: planning checkpoint where Icculus considers focused read-only workers when evidence would improve task quality. Use `gb-scout` for unclear files, symbols, task boundaries, blast radius, or code behavior; use `gb-librarian` for external docs, framework/API behavior, version contracts, provider semantics, or CLI semantics; use `gb-oracle` for high-risk critique. Direct planning remains acceptable when the request is simple or already evidenced.
-- **forbin**: directly selectable Backlog task execution orchestrator. Normal/main Forbin execution is single-task: it works one assigned Backlog task, reports a terminal state, and stops unless the user explicitly asks for another task or invokes `/forbin-loop`. The `forbin` target installs the primary agent and special workflows, not a primary `/forbin` command shim.
-- **Forbin pre-implementation delegation checkpoint**: execution checkpoint before non-trivial edits or worker delegation. Forbin records the executable how in the Backlog Implementation Plan, then decides whether direct execution is sufficient or whether `gb-scout`, `gb-builder`, or `gb-tester` would improve reliability.
-- **Selective delegation**: policy that encourages focused worker agents when they improve planning or implementation reliability without making delegation mandatory. It includes direct-execution escape hatches for simple or already-evidenced work.
-- **Subagent scope discipline**: worker-agent contract that subagents work only within explicit prompt scope and their stated purpose, treat adjacent discoveries as report-back material, and stop when work reveals scope expansion or plan changes requiring primary-agent direction.
-- **Planning split**: Icculus-created tasks define durable what, why, constraints, acceptance criteria, dependencies, assumptions, and verification expectations. Forbin validates or revises the executable implementation plan against current code.
-- **Parent accountability / fan-in verification**: when Forbin delegates, it remains responsible for verifying worker changes, diagnostics, acceptance criteria, scope boundaries, and any integration or fan-in work before recording progress or finalizing.
-- **Direct-execution escape hatch**: explicit permission for Icculus or Forbin to proceed without spawning workers when the work is simple, already evidenced, obvious in blast radius, or delegation would add overhead without changing the plan or implementation.
+- **forbin**: directly selectable Backlog task execution orchestrator. Normal/main Forbin execution is single-task: it works one assigned Backlog task, reports a terminal state, and stops unless the user explicitly asks for another task or invokes `/forbin-loop`.
 - **`/forbin-loop`**: explicit multi-task Forbin loop command. It targets `agent: gb-forbin-loop` with `subtask: false` and runs a dependency-aware serial queue with a user-visible hidden `gb-forbin-loop` controller and fresh `gb-task-runner` worker context per task.
 - **`/commit` / `/commit-push`**: explicit command-mediated git publication workflows. They target hidden subagents and keep `subtask: true`.
 - **Forbin terminal state**: the final result Forbin reports for a task: `done`, `blocked`, `failed`, `needs-split`, or `unsafe`.
-- **`needs-split`**: Forbin terminal state for oversized, ambiguous, or multi-subsystem tasks that should not be implemented in the current pass and need approved Backlog subdivision.
 - **Task-size preflight**: Forbin check performed before implementation file edits. It classifies work as `ready`, `needs-split`, `blocked`, or `unsafe`.
 - **Worker agents**: `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-reviewer`, `gb-builder`, `gb-tester`, and loop-specific `gb-task-runner`.
-- **`gb-forbin-loop`**: hidden loop controller subagent installed by the `forbin` target. It owns queue ordering, dependency graph evaluation, skip/pause decisions, worktree safety checks, and loop reporting; users should enter it through `/forbin-loop`, not direct agent selection.
-- **`gb-task-runner`**: hidden per-task worker agent installed by the `forbin` target. It owns exactly one Backlog task inside `/forbin-loop` and returns a structured summary to the controller.
 - **`gb-ui-debug`**: opt-in Playwright-oriented UI debugging skill.
 
 ## Risk Register
 
 ### Writes Into User Repositories
 
-`gb init` writes to target repositories, including `AGENTS.md`, `.opencode/**`, `.backlog/`, Backlog.md project configuration, and optional CodeGraph state. Safety depends on the Git-root guard, managed ownership metadata, structured JSON conflict checks, opt-out flags for opinionated defaults, idempotent behavior, and managed-only stale file removal.
+`gb init` writes to target repositories, including `AGENTS.md`, `.opencode/**`, `.backlog/`, Backlog.md project configuration, and optional CodeGraph state. Safety depends on the Git-root guard, managed ownership metadata, structured JSON conflict checks, explicit opt-in flags for opinionated defaults, idempotent behavior, and managed-only stale file removal.
 
-Verification evidence: tests for `assertGitRoot`, managed templates, frontmatter-managed Markdown artifacts, legacy marker compatibility, managed stale-file removal, managed blocks, opencode conflict refusal, model-router plugin conflict refusal, optional CodeGraph init/sync/skip behavior, Backlog auto-commit default/opt-out behavior, retired Scribe `/init` cleanup, unmanaged `/init` preservation, and feature installs in `test/init.test.ts`.
+Verification evidence: tests for `assertGitRoot`, managed templates, frontmatter-managed Markdown artifacts, legacy marker compatibility, managed stale-file removal, managed blocks, opencode conflict refusal, model-router plugin conflict refusal, optional CodeGraph init/sync/skip behavior, Backlog auto-commit default preserve and explicit opt-in behavior, retired Scribe `/init` cleanup, unmanaged `/init` preservation, and feature installs in `test/init.test.ts`.
 
 ### Vanilla `/init` Boundary Drift
 
@@ -113,13 +104,17 @@ Only selected features with non-null `command` are preflighted. Currently this c
 
 ### Backlog Reinitialization Behavior
 
-When `.backlog/` exists, `backlogFeature` omits fixed `--backlog-dir` and `--config-location` flags. This protects existing projects from directory/config-location churn, but the feature still applies Ghostbox default Backlog.md `autoCommit` by running `backlog config set autoCommit true` unless `--no-backlog-auto-commit` is passed.
+When `.backlog/` exists, `backlogFeature` omits fixed `--backlog-dir` and `--config-location` flags. This protects existing projects from directory/config-location churn. It also preserves Backlog.md `autoCommit` by default and only runs `backlog config set autoCommit true` when `--backlog-auto-commit` is explicitly passed.
 
-Mitigation: use `--no-backlog-auto-commit` when bootstrapping an existing Backlog project that should preserve a disabled or team-managed `autoCommit` setting. Keep tests covering both default and opt-out behavior.
+Mitigation: use the default behavior when bootstrapping an existing Backlog project that should preserve a disabled or team-managed `autoCommit` setting. Use `--backlog-auto-commit` only when immediate Backlog commits are desired. Keep tests covering both default preserve and explicit opt-in behavior.
+
+### Backlog Diff Visibility Expectations
+
+Backlog.md task, doc, and decision edits may appear as `.backlog` working-tree changes after normal agent workflows. This is expected when Backlog auto-commit is not enabled and supports review, finalization, and normal commit workflow clarity. Agents should not treat visible `.backlog` diffs as inherently suspicious or missing cleanup.
 
 ### Documentation Freshness
 
-README, AGENTS.md, Backlog docs, template strings, and tests all describe workflow behavior. Code should be treated as current if docs conflict, and durable docs should be refreshed after behavior changes such as generated command additions, removals, or routing changes.
+README, AGENTS.md, Backlog docs, template strings, and tests all describe workflow behavior. Code should be treated as current if docs conflict, and durable docs should be refreshed after behavior changes such as generated command additions, removals, routing changes, or workflow default reversals.
 
 ### Selective Delegation Drift
 
@@ -135,10 +130,11 @@ Mitigation: Icculus owns durable planning content, Forbin owns executable implem
 
 ## Suggested Search Terms
 
-- `glossary`, `risk register`, `vanilla /init`, `retired Scribe artifacts`, `managed ownership metadata`, `external command availability`, `template source of truth`, `documentation freshness`.
+- `glossary`, `risk register`, `Backlog auto-commit opt-in`, `visible .backlog diffs`, `vanilla /init`, `retired Scribe artifacts`, `managed ownership metadata`, `external command availability`, `template source of truth`, `documentation freshness`.
 
 ## Open Questions And Freshness Notes
 
+- Backlog auto-commit is opt-in as of TASK-26; visible `.backlog` diffs are normal unless a user explicitly runs `gb init --backlog-auto-commit`.
 - No durable decision record exists for retiring the managed `/init` override; current behavior is evidenced by source and tests rather than a decision.
 - AGENTS project guidance may need a compact refresh after the README alignment if agents need that note removed from auto-loaded context.
 
