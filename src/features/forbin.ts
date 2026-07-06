@@ -1,6 +1,9 @@
 import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
-import { writeManagedTemplate } from "../lib/managed-template.js";
+import {
+	removeManagedTemplate,
+	writeManagedTemplate,
+} from "../lib/managed-template.js";
 import {
 	backlogCommandGuidance,
 	backlogContextGuidance,
@@ -12,6 +15,8 @@ import {
 } from "./permissions.js";
 
 const MANAGED_MARKER = "<!-- ghostbox:managed forbin -->";
+const MANAGED_FRONTMATTER = `ghostbox:
+  managed: forbin`;
 
 const BACKLOG_CONTEXT_GUIDANCE = backlogContextGuidance({
 	when: "When repo context, conventions, architecture, prior decisions, or task history may affect the answer, search Backlog before relying only on code.",
@@ -154,7 +159,6 @@ export const forbinFeature: InitFeature = {
 export async function installForbin(cwd: string): Promise<void> {
 	const files: Array<[string, string]> = [
 		[join(cwd, ".opencode", "agent", "forbin.md"), forbinAgentTemplate()],
-		[join(cwd, ".opencode", "command", "forbin.md"), forbinCommandTemplate()],
 		[
 			join(cwd, ".opencode", "agent", "gb-forbin-loop.md"),
 			gbForbinLoopTemplate(),
@@ -188,9 +192,13 @@ export async function installForbin(cwd: string): Promise<void> {
 			gbUiDebugSkillTemplate(),
 		],
 	];
+	const staleCommandFiles = [join(cwd, ".opencode", "command", "forbin.md")];
 
 	for (const [path, content] of files) {
 		await writeManagedTemplate(path, content, MANAGED_MARKER);
+	}
+	for (const path of staleCommandFiles) {
+		await removeManagedTemplate(path, MANAGED_MARKER);
 	}
 }
 
@@ -201,13 +209,13 @@ mode: primary
 model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
+${MANAGED_FRONTMATTER}
 permission:
   edit: allow
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${EXECUTION_BASH_PERMISSIONS}
 ---
-${MANAGED_MARKER}
 
 You are forbin, Ghostbox's task-execution orchestrator.
 
@@ -258,7 +266,7 @@ Pre-implementation delegation checkpoint:
 Execution loop:
 
 - Default to exactly one focused implementation slice in progress at a time unless the Backlog plan defines a parallel-safe execution wave or you can prove one from task structure.
-- Default to exactly one Backlog task per normal Forbin run, even when the user is already talking to the main Forbin agent instead of invoking \`/forbin\`.
+- Default to exactly one Backlog task per normal Forbin run, including direct conversations with the primary Forbin agent.
 - Parallelize read-only research aggressively when questions are independent; use implementation workers in parallel only under the parallel execution wave rules below.
 - For each serial slice or parallel wave: inspect, edit, verify, update Backlog notes, then check completed acceptance criteria.
 - Record execution learnings, decisions, issues, failed attempts, and verification results with \`backlog task edit <id> --append-notes "..."\`.
@@ -349,20 +357,6 @@ When finished:
 `;
 }
 
-export function forbinCommandTemplate(): string {
-	return `---
-description: Ask forbin to execute an existing Backlog.md task or continue tracked implementation work.
-agent: forbin
-subtask: false
----
-${MANAGED_MARKER}
-
-Execute this tracked Backlog work as a single-task Forbin run. Finalize or report the terminal state for this task, then stop. Do not continue to another task unless the user explicitly requests it or invokes \`/forbin-loop\`:
-
-Request: $ARGUMENTS
-`;
-}
-
 export function gbForbinLoopTemplate(): string {
 	return `---
 description: Dependency-aware Forbin loop controller for explicit multi-task Backlog queues. Orchestrates fresh per-task workers and does not implement code directly.
@@ -372,6 +366,7 @@ model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
 steps: 20
+${MANAGED_FRONTMATTER}
 permission:
   edit: deny
   task:
@@ -382,7 +377,6 @@ ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${READ_ONLY_BASH_PERMISSIONS}
 ---
-${MANAGED_MARKER}
 
 You are gb-forbin-loop, Ghostbox's explicit multi-task Forbin loop controller.
 
@@ -441,7 +435,7 @@ Dependency and skip policy:
 Controller responsibilities:
 
 - Own queue ordering, dependency graph evaluation, skip/pause decisions, worktree safety checks, and the final loop report.
-- Preserve normal Forbin single-task semantics: \`/forbin-loop\` is the explicit multi-task entry point, not behavior implied by \`/forbin\` or Scribe documentation approval.
+- Preserve normal Forbin single-task semantics: \`/forbin-loop\` is the explicit multi-task entry point, not behavior implied by direct Forbin use or Scribe documentation approval.
 - Keep Backlog notes and final summaries owned by the per-task worker unless the worker reports a failure that requires controller-level explanation.
 
 Worker prompt contract:
@@ -470,13 +464,13 @@ model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
 steps: 24
+${MANAGED_FRONTMATTER}
 permission:
   edit: allow
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${EXECUTION_BASH_PERMISSIONS}
 ---
-${MANAGED_MARKER}
 
 You are gb-task-runner, Ghostbox's fresh per-task Forbin worker.
 
@@ -529,13 +523,13 @@ model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
 steps: 18
+${MANAGED_FRONTMATTER}
 permission:
   edit: deny
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${READ_ONLY_BASH_PERMISSIONS}
 ---
-${MANAGED_MARKER}
 
 You are gb-reviewer, Ghostbox's focused read-only code review specialist.
 
@@ -605,8 +599,8 @@ export function forbinLoopCommandTemplate(): string {
 description: Explicitly run a dependency-aware Forbin loop over multiple Backlog tasks with fresh per-task workers.
 agent: gb-forbin-loop
 subtask: false
+${MANAGED_FRONTMATTER}
 ---
-${MANAGED_MARKER}
 
 Run an explicit dependency-aware Forbin loop over this Backlog task queue.
 
@@ -632,13 +626,13 @@ hidden: true
 model: openai/gpt-5.4-mini
 reasoningEffort: low
 textVerbosity: low
+${MANAGED_FRONTMATTER}
 permission:
   edit: deny
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${COMMIT_BASH_PERMISSIONS}
 ---
-${MANAGED_MARKER}
 
 You are gb-committer, Ghostbox's explicit git commit agent.
 
@@ -664,13 +658,13 @@ hidden: true
 model: openai/gpt-5.4-mini
 reasoningEffort: low
 textVerbosity: low
+${MANAGED_FRONTMATTER}
 permission:
   edit: deny
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${COMMIT_PUSH_BASH_PERMISSIONS}
 ---
-${MANAGED_MARKER}
 
 You are gb-commit-pusher, Ghostbox's explicit git commit-and-push agent.
 
@@ -697,8 +691,8 @@ export function commitCommandTemplate(): string {
 description: Commit current repository changes without pushing.
 agent: gb-committer
 subtask: true
+${MANAGED_FRONTMATTER}
 ---
-${MANAGED_MARKER}
 
 Commit the current repository changes.
 
@@ -711,8 +705,8 @@ export function commitPushCommandTemplate(): string {
 description: Commit current repository changes and push the current branch.
 agent: gb-commit-pusher
 subtask: true
+${MANAGED_FRONTMATTER}
 ---
-${MANAGED_MARKER}
 
 Commit the current repository changes and push the current branch.
 
@@ -729,13 +723,13 @@ model: openai/gpt-5.4-mini
 reasoningEffort: low
 textVerbosity: low
 steps: 8
+${MANAGED_FRONTMATTER}
 permission:
   edit: deny
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${READ_ONLY_BASH_PERMISSIONS}
 ---
-${MANAGED_MARKER}
 
 You are gb-scout, Ghostbox's codebase exploration specialist.
 
@@ -791,13 +785,13 @@ model: openai/gpt-5.4-mini
 reasoningEffort: medium
 textVerbosity: low
 steps: 8
+${MANAGED_FRONTMATTER}
 permission:
   edit: deny
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${READ_ONLY_BASH_PERMISSIONS}
 ---
-${MANAGED_MARKER}
 
 You are gb-librarian, Ghostbox's documentation research specialist.
 
@@ -853,13 +847,13 @@ model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
 steps: 8
+${MANAGED_FRONTMATTER}
 permission:
   edit: deny
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${READ_ONLY_BASH_PERMISSIONS}
 ---
-${MANAGED_MARKER}
 
 You are gb-oracle, Ghostbox's senior technical advisor and pre-planning critic.
 
@@ -918,13 +912,13 @@ model: openai/gpt-5.5
 reasoningEffort: medium
 textVerbosity: low
 steps: 16
+${MANAGED_FRONTMATTER}
 permission:
   edit: allow
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${EXECUTION_BASH_PERMISSIONS}
 ---
-${MANAGED_MARKER}
 
 You are gb-builder, Ghostbox's focused implementation specialist.
 
@@ -983,13 +977,13 @@ model: openai/gpt-5.5
 reasoningEffort: medium
 textVerbosity: low
 steps: 16
+${MANAGED_FRONTMATTER}
 permission:
   edit: allow
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${EXECUTION_BASH_PERMISSIONS}
 ---
-${MANAGED_MARKER}
 
 You are gb-tester, Ghostbox's test specialist.
 
@@ -1044,8 +1038,8 @@ export function gbUiDebugSkillTemplate(): string {
 	return `---
 name: gb-ui-debug
 description: Opt-in browser and UI debugging workflow using Playwright MCP. Use only when the user explicitly asks for browser/UI debugging, console or network inspection, or when a Backlog task specifically requires UI investigation.
+${MANAGED_FRONTMATTER}
 ---
-${MANAGED_MARKER}
 
 This skill is for task-scoped browser and UI debugging.
 

@@ -6,6 +6,8 @@ model: openai/gpt-5.4-mini
 reasoningEffort: low
 textVerbosity: low
 steps: 8
+ghostbox:
+  managed: forbin
 permission:
   edit: deny
   external_directory:
@@ -65,7 +67,6 @@ permission:
     "perl -e*": ask
     "ruby -e*": ask
 ---
-<!-- ghostbox:managed forbin -->
 
 You are gb-scout, Ghostbox's codebase exploration specialist.
 

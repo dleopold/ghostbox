@@ -25,7 +25,7 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 - Keep `gb init` idempotent and conservative because it writes into target repositories.
 - `gb init` must run from the Git root unless `--force` is passed.
 - The `backlog` target enables Backlog.md `autoCommit` by default after `backlog init`; pass `--no-backlog-auto-commit` to preserve the repo setting.
-- Do not overwrite unmanaged user files; generated agent/command/skill files use `writeManagedTemplate` and must contain their `<!-- ghostbox:managed ... -->` marker before Ghostbox may replace them.
+- Do not overwrite unmanaged user files; generated Markdown agent/command/skill files use `writeManagedTemplate` and must contain `ghostbox.managed` frontmatter before Ghostbox may replace them. Legacy HTML managed markers remain accepted for upgrades; the TypeScript model-router plugin still uses a comment marker.
 - Text guidance in `AGENTS.md` is patched with managed blocks via `upsertManagedBlock`; preserve surrounding user content.
 - `.opencode/opencode.json` is structured JSON patching: preserve unrelated config and refuse conflicting Ghostbox MCP entries instead of overwriting.
 
@@ -34,7 +34,7 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 - `.opencode/**` files in this repo are installed workflow artifacts; the source of truth for changing generated content is the template functions in `src/features/*.ts` plus assertions in `test/init.test.ts`.
 - `gb model` changes persistent repo defaults and requires restarting opencode for running sessions; the `gb-model-router` opencode plugin provides temporary in-memory active-session overrides.
 - This repo uses Backlog.md; use it as read-only context when project/task history, docs, decisions, architecture, or workflow context is relevant. Prefer the `backlog` CLI; if it is unavailable, read `.backlog/docs/` and `.backlog/decisions/` directly and never edit `.backlog` markdown by hand.
-- Normal plan/build workflows should not create Backlog tasks by default; suggest icculus for substantial planning or decomposition, and forbin for executing existing Backlog tasks.
+- Normal plan/build workflows should not create Backlog tasks by default; suggest the primary icculus agent for substantial planning or decomposition, and the primary forbin agent for executing existing Backlog tasks.
 - Keep browser/UI debugging opt-in through the `gb-ui-debug` skill; do not launch Playwright/UI debugging unless explicitly requested or required by an assigned task.
 - Use `codegraph explore "..."` before grep/read when discovering code structure or call paths; do not rely on discovering `.codegraph/` because hidden or ignored directories may be missed.
 <!-- ghostbox:end project -->

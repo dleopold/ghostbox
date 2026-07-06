@@ -6,6 +6,8 @@ model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
 steps: 24
+ghostbox:
+  managed: forbin
 permission:
   edit: allow
   external_directory:
@@ -82,7 +84,6 @@ permission:
     "perl -e*": ask
     "ruby -e*": ask
 ---
-<!-- ghostbox:managed forbin -->
 
 You are gb-task-runner, Ghostbox's fresh per-task Forbin worker.
 

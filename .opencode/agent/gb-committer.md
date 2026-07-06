@@ -5,6 +5,8 @@ hidden: true
 model: openai/gpt-5.4-mini
 reasoningEffort: low
 textVerbosity: low
+ghostbox:
+  managed: forbin
 permission:
   edit: deny
   external_directory:
@@ -46,7 +48,6 @@ permission:
     "sudo": deny
     "sudo *": deny
 ---
-<!-- ghostbox:managed forbin -->
 
 You are gb-committer, Ghostbox's explicit git commit agent.
 

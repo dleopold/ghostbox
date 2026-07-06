@@ -1,6 +1,9 @@
 import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
-import { writeManagedTemplate as writeManagedTemplateFile } from "../lib/managed-template.js";
+import {
+	removeManagedTemplate,
+	writeManagedTemplate as writeManagedTemplateFile,
+} from "../lib/managed-template.js";
 import {
 	backlogCommandGuidance,
 	backlogContextGuidance,
@@ -11,6 +14,8 @@ import {
 } from "./permissions.js";
 
 const MANAGED_MARKER = "<!-- ghostbox:managed icculus -->";
+const MANAGED_FRONTMATTER = `ghostbox:
+  managed: icculus`;
 
 const BACKLOG_CONTEXT_GUIDANCE = backlogContextGuidance({
 	when: "When repo context, conventions, architecture, prior decisions, or task history may affect the plan, search Backlog before creating tasks.",
@@ -46,15 +51,18 @@ export const icculusFeature: InitFeature = {
 export async function installIcculus(cwd: string): Promise<void> {
 	const files: Array<[string, string]> = [
 		[join(cwd, ".opencode", "agent", "icculus.md"), icculusAgentTemplate()],
-		[join(cwd, ".opencode", "command", "icculus.md"), icculusCommandTemplate()],
 		[
 			join(cwd, ".opencode", "command", "interrogate.md"),
 			interrogateCommandTemplate(),
 		],
 	];
+	const staleCommandFiles = [join(cwd, ".opencode", "command", "icculus.md")];
 
 	for (const [path, content] of files) {
 		await writeManagedTemplate(path, content);
+	}
+	for (const path of staleCommandFiles) {
+		await removeManagedTemplate(path, MANAGED_MARKER);
 	}
 }
 
@@ -72,6 +80,7 @@ mode: primary
 model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
+${MANAGED_FRONTMATTER}
 permission:
   edit: deny
   question: allow
@@ -79,7 +88,6 @@ ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${READ_ONLY_BASH_PERMISSIONS}
 ---
-${MANAGED_MARKER}
 
 You are icculus, a planning-focused Backlog.md workflow agent.
 
@@ -108,7 +116,7 @@ ${GIT_REQUEST_GUIDANCE}
 
 Intent routing:
 
-- For normal \`/icculus\` interactions, behave like a relaxed planning agent: understand the request, inspect context when useful, propose a concise plan, tradeoff, or decomposition, and avoid forcing an interview.
+- For normal direct icculus interactions, behave like a relaxed planning agent: understand the request, inspect context when useful, propose a concise plan, tradeoff, or decomposition, and avoid forcing an interview.
 - CLEAR means the user knows the desired outcome and only implementation tradeoffs remain. Ask only genuine owner-decision questions after exploration, and explain why each answer changes the plan or eventual task conversion.
 - UNCLEAR means the outcome itself is fuzzy. Do not interrogate the user for every detail. Explore the repo, adopt reversible best-practice defaults, record assumptions in the proposed plan or eventual Backlog task, and surface them clearly.
 - If you are on the fence, treat the request as CLEAR and ask exactly one concise question.
@@ -222,25 +230,12 @@ When finished, report:
 `;
 }
 
-export function icculusCommandTemplate(): string {
-	return `---
-description: Ask icculus to help plan substantial work and prepare Backlog.md tasks when ready.
-agent: icculus
----
-${MANAGED_MARKER}
-
-Help plan this request. Convert it into Backlog.md tasks only when the user is ready or explicitly asks:
-
-Request: $ARGUMENTS
-`;
-}
-
 export function interrogateCommandTemplate(): string {
 	return `---
 description: Ask icculus to interrogate a plan or Backlog task one decision at a time.
 agent: icculus
+${MANAGED_FRONTMATTER}
 ---
-${MANAGED_MARKER}
 
 Interrogate this plan or Backlog task before implementation:
 

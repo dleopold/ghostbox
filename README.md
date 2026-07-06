@@ -40,8 +40,8 @@ Valid targets are:
 - `codegraph`: runs `codegraph init .`.
 - `backlog`: runs `backlog init` with Ghostbox defaults.
 - `tools`: patches `.opencode/opencode.json` with Playwright and Context7 MCP entries plus standard task-routing permissions, and installs the managed `gb-model-router` opencode plugin.
-- `icculus`: installs the planning agent plus `/icculus` and `/interrogate` commands.
-- `forbin`: installs the task-execution orchestrator, worker agents, `/forbin` command, and opt-in UI debugging skill.
+- `icculus`: installs the planning agent plus the `/interrogate` command for deeper planning interviews.
+- `forbin`: installs the task-execution orchestrator, worker agents, special command-mediated workflows (`/forbin-loop`, `/commit`, and `/commit-push`), and opt-in UI debugging skill.
 - `scribe`: installs Scribe, a safe `/init` override, and repo-documentation commands.
 
 The current directory must be the Git repository root unless `--force` is passed.
@@ -73,16 +73,16 @@ Pass `--no-backlog-auto-commit` to leave Backlog.md's `autoCommit` setting uncha
 - opencode MCP tools for Playwright and Context7.
 - `gb model`, a full-screen model table TUI with scriptable `list`, `set`, `set-default`, and `set-small` subcommands for persistent `.opencode/opencode.json` defaults. The TUI loads picker choices from `opencode models` when available, merges them with repo-local values, and uses provider-first, filterable, scrolling pickers with Tab for custom entry.
 - `gb-model-router`, an opencode plugin with temporary active-session model override tools; these overrides do not edit repo config and disappear when opencode exits.
-- `icculus`, a planning-only agent that turns substantial work into Backlog.md tasks.
-- `forbin`, an execution orchestrator for existing Backlog.md tasks.
+- `icculus`, a directly selectable planning-only agent that turns substantial work into Backlog.md tasks.
+- `forbin`, a directly selectable execution orchestrator for existing Backlog.md tasks.
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` worker agents for exploration, external documentation research, plan critique, implementation, and tests.
 - `gb-ui-debug`, an opt-in Playwright-oriented UI debugging skill.
-- Scribe plus a read-only `/init` audit command and the `/map-repo` command for Backlog-native repository documentation.
+- Scribe plus `/init-gb` and `/map-repo` commands for Backlog-native repository documentation and compact repo guidance refreshes.
 
 ## Safety
 
 - `gb init` is intended to be idempotent and conservative.
-- Generated agent, command, and skill files include `<!-- ghostbox:managed ... -->`; Ghostbox refuses to overwrite unmanaged user files.
+- Generated Markdown agent, command, and skill files include `ghostbox.managed` frontmatter; Ghostbox refuses to overwrite unmanaged user files. Legacy HTML managed markers remain accepted for upgrades, and the TypeScript model-router plugin still uses a comment marker.
 - `AGENTS.md` is patched with managed blocks while preserving surrounding user content.
 - `.opencode/opencode.json` is patched as structured JSON; unrelated config is preserved, and conflicting Ghostbox MCP or task-routing entries are refused instead of overwritten.
 - `gb model` changes persistent repo defaults in `.opencode/opencode.json`; restart opencode for running sessions to pick up those defaults, or use the temporary active-session plugin override tools.

@@ -15,6 +15,8 @@ import {
 
 const MANAGED_MARKER = "<!-- ghostbox:managed scribe -->";
 const OLD_MANAGED_MARKER = "<!-- ghostbox:managed steward -->";
+const MANAGED_FRONTMATTER = `ghostbox:
+  managed: scribe`;
 
 const BACKLOG_COMMAND_GUIDANCE = backlogCommandGuidance(
 	"backlog doc update doc-1 --content $'...'",
@@ -126,18 +128,18 @@ function repoNativeDocsGuidance(): string {
 
 export function scribeAgentTemplate(): string {
 	return `---
-description: Scribe curates durable repository knowledge in Backlog.md docs and decisions. Use through map-repo and init-gb commands, or when explicitly delegated for repo documentation context.
-mode: primary
+description: Scribe curates durable repository knowledge in Backlog.md docs and decisions. Use directly, through map-repo and init-gb commands, or when explicitly delegated for repo documentation context.
+mode: all
 model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
+${MANAGED_FRONTMATTER}
 permission:
   edit: allow
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${EXECUTION_BASH_PERMISSIONS}
 ---
-${MANAGED_MARKER}
 
 You are Scribe, Ghostbox's repo documentation curator.
 
@@ -234,8 +236,8 @@ export function mapRepoCommandTemplate(): string {
 	return `---
 description: Ask Scribe to map the repository into durable Backlog.md docs.
 agent: scribe
+${MANAGED_FRONTMATTER}
 ---
-${MANAGED_MARKER}
 
 Map this repository into Backlog.md docs:
 
@@ -247,8 +249,8 @@ export function initGbCommandTemplate(): string {
 	return `---
 description: Refresh repository context in AGENTS.md and Backlog docs.
 agent: scribe
+${MANAGED_FRONTMATTER}
 ---
-${MANAGED_MARKER}
 
 Refresh this repository context with Scribe.
 

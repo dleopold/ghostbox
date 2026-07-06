@@ -6,6 +6,8 @@ model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
 steps: 20
+ghostbox:
+  managed: forbin
 permission:
   edit: deny
   task:
@@ -69,7 +71,6 @@ permission:
     "perl -e*": ask
     "ruby -e*": ask
 ---
-<!-- ghostbox:managed forbin -->
 
 You are gb-forbin-loop, Ghostbox's explicit multi-task Forbin loop controller.
 
@@ -141,7 +142,7 @@ Dependency and skip policy:
 Controller responsibilities:
 
 - Own queue ordering, dependency graph evaluation, skip/pause decisions, worktree safety checks, and the final loop report.
-- Preserve normal Forbin single-task semantics: `/forbin-loop` is the explicit multi-task entry point, not behavior implied by `/forbin` or Scribe documentation approval.
+- Preserve normal Forbin single-task semantics: `/forbin-loop` is the explicit multi-task entry point, not behavior implied by direct Forbin use or Scribe documentation approval.
 - Keep Backlog notes and final summaries owned by the per-task worker unless the worker reports a failure that requires controller-level explanation.
 
 Worker prompt contract:

@@ -1,8 +1,9 @@
 ---
 name: gb-ui-debug
 description: Opt-in browser and UI debugging workflow using Playwright MCP. Use only when the user explicitly asks for browser/UI debugging, console or network inspection, or when a Backlog task specifically requires UI investigation.
+ghostbox:
+  managed: forbin
 ---
-<!-- ghostbox:managed forbin -->
 
 This skill is for task-scoped browser and UI debugging.
 

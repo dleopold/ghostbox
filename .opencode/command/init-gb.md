@@ -1,8 +1,9 @@
 ---
 description: Refresh repository context in AGENTS.md and Backlog docs.
 agent: scribe
+ghostbox:
+  managed: scribe
 ---
-<!-- ghostbox:managed scribe -->
 
 Refresh this repository context with Scribe.
 

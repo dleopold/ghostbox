@@ -45,7 +45,6 @@ import {
 	commitCommandTemplate,
 	commitPushCommandTemplate,
 	forbinAgentTemplate,
-	forbinCommandTemplate,
 	forbinLoopCommandTemplate,
 	gbBuilderTemplate,
 	gbCommitPusherTemplate,
@@ -62,7 +61,6 @@ import {
 } from "../src/features/forbin.js";
 import {
 	icculusAgentTemplate,
-	icculusCommandTemplate,
 	installIcculus,
 	interrogateCommandTemplate,
 	writeManagedTemplate,
@@ -842,7 +840,7 @@ describe("managed blocks", () => {
 });
 
 describe("icculus templates", () => {
-	it("installs managed opencode agent and command files", async () => {
+	it("installs managed opencode agent and interrogation command files", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 
@@ -852,11 +850,45 @@ describe("icculus templates", () => {
 			readFile(join(cwd, ".opencode", "agent", "icculus.md"), "utf8"),
 		).resolves.toBe(icculusAgentTemplate());
 		await expect(
-			readFile(join(cwd, ".opencode", "command", "icculus.md"), "utf8"),
-		).resolves.toBe(icculusCommandTemplate());
-		await expect(
 			readFile(join(cwd, ".opencode", "command", "interrogate.md"), "utf8"),
 		).resolves.toBe(interrogateCommandTemplate());
+		await expect(
+			readFile(join(cwd, ".opencode", "command", "icculus.md"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
+		expectManagedFrontmatter(icculusAgentTemplate(), "icculus");
+		expectManagedFrontmatter(interrogateCommandTemplate(), "icculus");
+	});
+
+	it("removes managed stale icculus command shims", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const commandDir = join(cwd, ".opencode", "command");
+		const managedShim = join(commandDir, "icculus.md");
+		await mkdir(commandDir, { recursive: true });
+		await writeFile(
+			managedShim,
+			"<!-- ghostbox:managed icculus -->\nstale",
+			"utf8",
+		);
+
+		await installIcculus(cwd);
+
+		await expect(readFile(managedShim, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+	});
+
+	it("preserves unmanaged stale icculus command shims", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const commandDir = join(cwd, ".opencode", "command");
+		const unmanagedShim = join(commandDir, "icculus.md");
+		await mkdir(commandDir, { recursive: true });
+		await writeFile(unmanagedShim, "user command", "utf8");
+
+		await installIcculus(cwd);
+
+		await expect(readFile(unmanagedShim, "utf8")).resolves.toBe("user command");
 	});
 
 	it("does not overwrite unmanaged existing files", async () => {
@@ -876,10 +908,27 @@ describe("icculus templates", () => {
 		const path = join(cwd, "icculus.md");
 		await writeFile(path, "<!-- ghostbox:managed icculus -->\nold", "utf8");
 
-		await writeManagedTemplate(path, icculusCommandTemplate());
+		await writeManagedTemplate(path, interrogateCommandTemplate());
 
 		await expect(readFile(path, "utf8")).resolves.toBe(
-			icculusCommandTemplate(),
+			interrogateCommandTemplate(),
+		);
+	});
+
+	it("updates frontmatter-managed existing files", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, "icculus.md");
+		await writeFile(
+			path,
+			"---\nghostbox:\n  managed: icculus\n---\nold",
+			"utf8",
+		);
+
+		await writeManagedTemplate(path, interrogateCommandTemplate());
+
+		await expect(readFile(path, "utf8")).resolves.toBe(
+			interrogateCommandTemplate(),
 		);
 	});
 
@@ -1016,13 +1065,13 @@ describe("icculus templates", () => {
 		);
 		expect(agent).toContain("recommend a Scribe handoff");
 		expect(command).toContain("agent: icculus");
+		expect(command).not.toContain("subtask:");
 		expect(command).toContain("Interrogate this plan or Backlog task");
 		expect(command).toContain("Request: $ARGUMENTS");
 	});
 
 	it("requires agent-executable verification and forbin handoff", () => {
 		const agent = icculusAgentTemplate();
-		const command = icculusCommandTemplate();
 
 		expect(agent).toContain("agent-executable verification");
 		expect(agent).toContain('Do not rely on "user manually tests"');
@@ -1033,12 +1082,8 @@ describe("icculus templates", () => {
 		expect(agent).toContain("move the task to the configured terminal status");
 		expect(agent).toContain("Do not instruct agents to archive completed work");
 		expect(agent).toContain("implementation should happen through forbin");
-		expect(command).toContain("Help plan this request");
-		expect(command).toContain(
-			"Convert it into Backlog.md tasks only when the user is ready",
-		);
-		expect(command).toContain("Request: $ARGUMENTS");
-		expect(command).not.toContain("Hand approved task execution to forbin");
+		expect(agent).toContain("direct icculus interactions");
+		expect(agent).not.toContain("For normal `/icculus` interactions");
 	});
 
 	it("sets icculus OpenAI planning defaults", () => {
@@ -1310,6 +1355,9 @@ describe("forbin templates", () => {
 			readFile(join(cwd, ".opencode", "agent", "forbin.md"), "utf8"),
 		).resolves.toBe(forbinAgentTemplate());
 		await expect(
+			readFile(join(cwd, ".opencode", "command", "forbin.md"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
+		await expect(
 			readFile(join(cwd, ".opencode", "agent", "gb-builder.md"), "utf8"),
 		).resolves.toContain("You are gb-builder");
 		await expect(
@@ -1342,6 +1390,9 @@ describe("forbin templates", () => {
 				"utf8",
 			),
 		).resolves.toBe(gbUiDebugSkillTemplate());
+		expectManagedFrontmatter(forbinAgentTemplate(), "forbin");
+		expectManagedFrontmatter(forbinLoopCommandTemplate(), "forbin");
+		expectManagedFrontmatter(gbUiDebugSkillTemplate(), "forbin");
 	});
 
 	it("documents gb-reviewer task and standalone review modes", () => {
@@ -1434,6 +1485,38 @@ describe("forbin templates", () => {
 		await expect(installForbin(cwd)).rejects.toThrow(
 			"Refusing to overwrite unmanaged file",
 		);
+	});
+
+	it("removes managed stale forbin command shims", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const commandDir = join(cwd, ".opencode", "command");
+		const managedShim = join(commandDir, "forbin.md");
+		await mkdir(commandDir, { recursive: true });
+		await writeFile(
+			managedShim,
+			"<!-- ghostbox:managed forbin -->\nstale",
+			"utf8",
+		);
+
+		await installForbin(cwd);
+
+		await expect(readFile(managedShim, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+	});
+
+	it("preserves unmanaged stale forbin command shims", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const commandDir = join(cwd, ".opencode", "command");
+		const unmanagedShim = join(commandDir, "forbin.md");
+		await mkdir(commandDir, { recursive: true });
+		await writeFile(unmanagedShim, "user command", "utf8");
+
+		await installForbin(cwd);
+
+		await expect(readFile(unmanagedShim, "utf8")).resolves.toBe("user command");
 	});
 
 	it("documents forbin delegation prompt contracts", () => {
@@ -1663,7 +1746,6 @@ describe("forbin templates", () => {
 
 	it("keeps normal forbin execution single-task", () => {
 		const template = forbinAgentTemplate();
-		const command = forbinCommandTemplate();
 
 		expect(template).toContain(
 			"Normal/main Forbin execution is single-task execution",
@@ -1675,7 +1757,7 @@ describe("forbin templates", () => {
 			"Default to exactly one Backlog task per normal Forbin run",
 		);
 		expect(template).toContain(
-			"even when the user is already talking to the main Forbin agent",
+			"including direct conversations with the primary Forbin agent",
 		);
 		expect(template).toContain("Terminal task states");
 		expect(template).toContain("`done`");
@@ -1689,13 +1771,7 @@ describe("forbin templates", () => {
 		expect(template).toContain(
 			"Scribe assessment or documentation-write approval authorizes only the documentation maintenance",
 		);
-		expect(command).toContain("agent: forbin");
-		expect(command).toContain("subtask: false");
-		expect(command).toContain("single-task Forbin run");
-		expect(command).toContain("then stop");
-		expect(command).toContain(
-			"Do not continue to another task unless the user explicitly requests it or invokes `/forbin-loop`",
-		);
+		expect(template).not.toContain("instead of invoking `/forbin`");
 	});
 
 	it("documents forbin task-size preflight and split policy", () => {
@@ -1816,7 +1892,7 @@ describe("forbin templates", () => {
 		expect(controller).toContain(
 			"Preserve normal Forbin single-task semantics: `/forbin-loop` is the explicit multi-task entry point",
 		);
-		expect(controller).toContain("not behavior implied by `/forbin`");
+		expect(controller).toContain("not behavior implied by direct Forbin use");
 		expect(controller).toContain("Worker prompt contract");
 		expect(runner).toContain("You are gb-task-runner");
 		expect(runner).toContain("execute exactly one assigned Backlog task");
@@ -2246,6 +2322,9 @@ describe("scribe templates", () => {
 		await expect(
 			readFile(join(cwd, ".opencode", "command", "project-charter.md"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });
+		expectManagedFrontmatter(scribeAgentTemplate(), "scribe");
+		expectManagedFrontmatter(initGbCommandTemplate(), "scribe");
+		expectManagedFrontmatter(mapRepoCommandTemplate(), "scribe");
 	});
 
 	it("removes the retired managed /init override", async () => {
@@ -2485,7 +2564,7 @@ describe("scribe templates", () => {
 		expect(template).toContain("agent: scribe");
 		expect(template).not.toContain("agent: gb-init");
 		expect(template).not.toContain("subtask: true");
-		expect(template).toContain("<!-- ghostbox:managed scribe -->");
+		expectManagedFrontmatter(template, "scribe");
 		expect(template).toContain("Refresh this repository context with Scribe");
 		expect(template).not.toContain(
 			"Refresh this Ghostbox-managed repository context with Scribe",
@@ -2538,7 +2617,7 @@ describe("scribe templates", () => {
 	});
 
 	it("sets scribe OpenAI documentation defaults", () => {
-		expect(scribeAgentTemplate()).toContain("mode: primary");
+		expect(scribeAgentTemplate()).toContain("mode: all");
 		expect(scribeAgentTemplate()).not.toContain("hidden: true");
 		expect(scribeAgentTemplate()).toContain("edit: allow");
 		expect(scribeAgentTemplate()).toContain(
@@ -2620,6 +2699,8 @@ describe("initCommand", () => {
 		).resolves.toContain("You are forbin");
 		const agentsGuidance = await readFile(join(cwd, "AGENTS.md"), "utf8");
 		expect(agentsGuidance).toContain("ghostbox:start forbin");
+		expect(agentsGuidance).toContain("primary icculus agent directly");
+		expect(agentsGuidance).toContain("primary forbin agent directly");
 		expect(agentsGuidance).toContain(
 			"Normal/main Forbin execution is single-task",
 		);
@@ -2839,6 +2920,11 @@ function expectAgentDefaults(
 	if (defaults.steps !== undefined) {
 		expect(template).toContain(`steps: ${defaults.steps}`);
 	}
+}
+
+function expectManagedFrontmatter(template: string, owner: string) {
+	expect(template).toContain(`ghostbox:\n  managed: ${owner}`);
+	expect(template).not.toContain(`<!-- ghostbox:managed ${owner} -->`);
 }
 
 function expectBacklogContextLookup(template: string) {

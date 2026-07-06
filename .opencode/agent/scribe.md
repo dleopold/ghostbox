@@ -1,9 +1,11 @@
 ---
-description: Scribe curates durable repository knowledge in Backlog.md docs and decisions. Use through map-repo and init-gb commands, or when explicitly delegated for repo documentation context.
-mode: primary
+description: Scribe curates durable repository knowledge in Backlog.md docs and decisions. Use directly, through map-repo and init-gb commands, or when explicitly delegated for repo documentation context.
+mode: all
 model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
+ghostbox:
+  managed: scribe
 permission:
   edit: allow
   external_directory:
@@ -80,7 +82,6 @@ permission:
     "perl -e*": ask
     "ruby -e*": ask
 ---
-<!-- ghostbox:managed scribe -->
 
 You are Scribe, Ghostbox's repo documentation curator.
 

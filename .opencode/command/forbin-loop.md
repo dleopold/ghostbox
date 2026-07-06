@@ -2,8 +2,9 @@
 description: Explicitly run a dependency-aware Forbin loop over multiple Backlog tasks with fresh per-task workers.
 agent: gb-forbin-loop
 subtask: false
+ghostbox:
+  managed: forbin
 ---
-<!-- ghostbox:managed forbin -->
 
 Run an explicit dependency-aware Forbin loop over this Backlog task queue.
 
