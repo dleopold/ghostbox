@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-06 19:00'
+updated_date: '2026-07-06 21:05'
 tags:
   - ghostbox
   - workflows
@@ -137,14 +137,14 @@ Forbin is the directly selectable Backlog task execution workflow installed by t
 
 ## Open Questions And Freshness Notes
 
-- `README.md` should be refreshed to match the current Scribe `/init` behavior; code and tests are the current evidence.
+- README Scribe `/init` wording is aligned with current code as of 2026-07-06.
 - No package release or publishing workflow was found beyond `pnpm build` and local install/link helper scripts.
 
 ## Evidence
 
 - `package.json` scripts and package manager metadata.
 - `biome.json` formatter/linter settings.
-- `README.md` development commands and user-facing workflow text; note stale Scribe `/init` lines.
+- `README.md` development commands and user-facing workflow text.
 - `src/program.ts` CLI command surface.
 - `src/commands/init.ts` target registry, preflight, and execution flow.
 - `src/features/codegraph.ts`, `src/features/backlog.ts`, `src/features/tools.ts`, `src/features/scribe.ts`, `src/features/icculus.ts`, `src/features/forbin.ts`, `src/features/agents.ts`, and `src/features/backlog-guidance.ts`.
