@@ -49,7 +49,7 @@ export const backlogFeature: InitFeature = {
 				stdio: "inherit",
 			},
 		);
-		if (options.backlogAutoCommit !== false) {
+		if (options.backlogAutoCommit === true) {
 			await runCommand("backlog", backlogAutoCommitArgs(), {
 				cwd,
 				stdio: "inherit",

@@ -21,6 +21,7 @@ const BACKLOG_GUIDANCE = `When project or task context is relevant, use Backlog 
 - ${BACKLOG_DIRECT_COMMAND_GUIDANCE}
 - ${BACKLOG_RAW_FALLBACK_GUIDANCE}
 - Never modify \`.backlog/**/*.md\` directly; Backlog writes must go through the CLI.
+- Ghostbox leaves Backlog.md \`autoCommit\` unchanged by default; visible \`.backlog\` diffs are expected in normal agent workflows until the normal commit step.
 - Do not create or edit Backlog tasks, docs, or decisions in normal plan/build flow unless the user explicitly asks; use icculus for task planning and Scribe for repo docs/decisions.
 - Treat Scribe dry-run output, including \`/map-repo dry run\`, as advisory only; do not convert it into Backlog tasks, docs, or implementation unless the user explicitly approves that next step.
 - If Backlog docs conflict with code, treat code as current, mention the stale doc risk, and suggest Scribe if durable docs should be updated.`;

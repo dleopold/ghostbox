@@ -6,7 +6,7 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 ## Commands
 
 - Use `pnpm`; the lockfile declares `pnpm@9.15.9` and Node `>=20`.
-- Run the CLI in source with `pnpm dev -- init --help` or `pnpm dev -- init [targets...] [--force] [--no-backlog-auto-commit]`.
+- Run the CLI in source with `pnpm dev -- init --help` or `pnpm dev -- init [targets...] [--force] [--backlog-auto-commit]`.
 - Use `pnpm dev -- model` for the full-screen repo model TUI; `pnpm dev -- model list` and `set|set-default|set-small` are the scriptable forms.
 - Focused tests: `pnpm vitest run test/init.test.ts -t "parseInitTargets"`; for Backlog init behavior use `pnpm vitest run test/init.test.ts -t "backlog|initCommand|feature commands|CLI"`.
 - Normal verification: `pnpm check`, `pnpm typecheck`, and `pnpm test`; run `pnpm build` when changing CLI entrypoints, build config, or emitted package shape.
@@ -18,13 +18,13 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 - Model management lives in `src/commands/model.ts` and `src/commands/model-tui.ts`; persistent defaults are `.opencode/opencode.json`, while the generated model-router plugin handles active-session overrides only.
 - `gb init` defaults to targets in this order: `codegraph`, `backlog`, `tools`, `icculus`, `forbin`, `scribe`.
 - Each init target is an `InitFeature` under `src/features/`; when adding or changing init behavior, update `InitTarget`/`InitOptions`, `DEFAULT_TARGETS`, `FEATURES`, Commander help text, README, Backlog docs, and `test/init.test.ts`.
-- External preflight commands are only required for selected features whose `command` is non-null: currently `codegraph` and `backlog`.
+- External preflight commands are only required for selected features whose `command` is non-null: currently `backlog`. CodeGraph is optional and checked inside `src/features/codegraph.ts` at runtime.
 
 ## Init Safety
 
 - Keep `gb init` idempotent and conservative because it writes into target repositories.
 - `gb init` must run from the Git root unless `--force` is passed.
-- The `backlog` target enables Backlog.md `autoCommit` by default after `backlog init`; pass `--no-backlog-auto-commit` to preserve the repo setting.
+- The `backlog` target preserves Backlog.md `autoCommit` by default after `backlog init`; pass `--backlog-auto-commit` to opt in to automatic Backlog commits. Visible `.backlog` diffs are expected in normal agent workflows until the normal commit step.
 - Do not overwrite unmanaged user files; generated Markdown agent/command/skill files use `writeManagedTemplate` and must contain `ghostbox.managed` frontmatter before Ghostbox may replace them. Legacy HTML managed markers remain accepted for upgrades; the TypeScript model-router plugin still uses a comment marker.
 - Text guidance in `AGENTS.md` is patched with managed blocks via `upsertManagedBlock`; preserve surrounding user content.
 - `.opencode/opencode.json` is structured JSON patching: preserve unrelated config and refuse conflicting Ghostbox MCP entries instead of overwriting.
@@ -32,8 +32,10 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 ## Workflow Files
 
 - `.opencode/**` files in this repo are installed workflow artifacts; the source of truth for changing generated content is the template functions in `src/features/*.ts` plus assertions in `test/init.test.ts`.
+- The `scribe` target installs `/init-gb` and `/map-repo`; it intentionally removes only retired managed `/init`/`gb-init` artifacts so opencode vanilla `/init` remains available.
 - `gb model` changes persistent repo defaults and requires restarting opencode for running sessions; the `gb-model-router` opencode plugin provides temporary in-memory active-session overrides.
 - This repo uses Backlog.md; use it as read-only context when project/task history, docs, decisions, architecture, or workflow context is relevant. Prefer the `backlog` CLI; if it is unavailable, read `.backlog/docs/` and `.backlog/decisions/` directly and never edit `.backlog` markdown by hand.
+- Durable context: `doc-1` core goal, `doc-2` repo map, `doc-3` workflows/conventions, `doc-4` glossary/risks. Useful searches: `optional CodeGraph`, `retired /init`, `managed-file safety`, `model router`, `init target checklist`.
 - Normal plan/build workflows should not create Backlog tasks by default; suggest the primary icculus agent for substantial planning or decomposition, and the primary forbin agent for executing existing Backlog tasks.
 - Keep browser/UI debugging opt-in through the `gb-ui-debug` skill; do not launch Playwright/UI debugging unless explicitly requested or required by an assigned task.
 - Use `codegraph explore "..."` before grep/read when discovering code structure or call paths; do not rely on discovering `.codegraph/` because hidden or ignored directories may be missed.
@@ -53,6 +55,7 @@ When project or task context is relevant, use Backlog as read-only context befor
 - Run Backlog commands directly with `backlog ...`; do not prefix them with environment assignments such as `TERM=dumb`, wrappers, or chained shell commands.
 - If the `backlog` CLI is unavailable but `.backlog/` exists, say the CLI is recommended, ask whether to install it when writes are needed, and read committed context directly from `.backlog/docs/` and `.backlog/decisions/`; read `.backlog/tasks/` only when task history is relevant.
 - Never modify `.backlog/**/*.md` directly; Backlog writes must go through the CLI.
+- Ghostbox leaves Backlog.md `autoCommit` unchanged by default; visible `.backlog` diffs are expected in normal agent workflows until the normal commit step.
 - Do not create or edit Backlog tasks, docs, or decisions in normal plan/build flow unless the user explicitly asks; use icculus for task planning and Scribe for repo docs/decisions.
 - Treat Scribe dry-run output, including `/map-repo dry run`, as advisory only; do not convert it into Backlog tasks, docs, or implementation unless the user explicitly approves that next step.
 - If Backlog docs conflict with code, treat code as current, mention the stale doc risk, and suggest Scribe if durable docs should be updated.

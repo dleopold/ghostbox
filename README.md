@@ -41,7 +41,7 @@ Valid targets are:
 - `tools`: patches `.opencode/opencode.json` with Playwright and Context7 MCP entries plus standard task-routing permissions, and installs the managed `gb-model-router` opencode plugin.
 - `icculus`: installs the planning agent plus the `/interrogate` command for deeper planning interviews.
 - `forbin`: installs the task-execution orchestrator, worker agents, special command-mediated workflows (`/forbin-loop`, `/commit`, and `/commit-push`), and opt-in UI debugging skill.
-- `scribe`: installs Scribe, a safe `/init` override, and repo-documentation commands.
+- `scribe`: installs Scribe plus `/init-gb` and `/map-repo` repo-documentation commands; it preserves `/init` for opencode's vanilla AGENTS.md setup.
 
 The current directory must be the Git repository root unless `--force` is passed.
 
@@ -51,17 +51,17 @@ For a new Backlog project, Ghostbox runs:
 
 ```sh
 backlog init <project-name> --defaults --integration-mode cli --agent-instructions none --backlog-dir .backlog --config-location folder
-backlog config set autoCommit true
 ```
 
 When `.backlog/` already exists, Ghostbox treats the repository as an existing Backlog project and omits the fixed directory/config flags:
 
 ```sh
 backlog init <project-name> --defaults --integration-mode cli --agent-instructions none
-backlog config set autoCommit true
 ```
 
-Pass `--no-backlog-auto-commit` to leave Backlog.md's `autoCommit` setting unchanged. Ghostbox then writes its own managed Backlog guidance into `AGENTS.md`, removing Backlog.md's default generated guidance block when present.
+By default, Ghostbox preserves Backlog.md's existing `autoCommit` setting and does not run `backlog config set autoCommit true`. This keeps Backlog task, document, and decision edits visible in `.backlog` diffs for normal agent review, finalization, and commit workflows.
+
+Pass `--backlog-auto-commit` to explicitly opt in to Backlog.md auto-commit behavior. Ghostbox then runs `backlog config set autoCommit true` after `backlog init`. Ghostbox also writes its own managed Backlog guidance into `AGENTS.md`, removing Backlog.md's default generated guidance block when present.
 
 ## Installed Workflow
 
@@ -85,7 +85,7 @@ Pass `--no-backlog-auto-commit` to leave Backlog.md's `autoCommit` setting uncha
 - `AGENTS.md` is patched with managed blocks while preserving surrounding user content.
 - `.opencode/opencode.json` is patched as structured JSON; unrelated config is preserved, and conflicting Ghostbox MCP or task-routing entries are refused instead of overwritten.
 - `gb model` changes persistent repo defaults in `.opencode/opencode.json`; restart opencode for running sessions to pick up those defaults, or use the temporary active-session plugin override tools.
-- Ghostbox installs a managed `/init` override through Scribe so opencode's generic initializer does not overwrite or dilute Ghostbox-managed guidance; unmanaged existing command files are refused rather than overwritten.
+- Ghostbox does not install a managed `/init` command. The Scribe target removes only retired managed Ghostbox `/init` artifacts and preserves unmanaged `/init` files so opencode's vanilla AGENTS.md setup remains available.
 
 ## Development
 
@@ -101,7 +101,7 @@ Run the CLI from source with:
 
 ```sh
 pnpm dev -- init --help
-pnpm dev -- init [targets...] [--force] [--no-backlog-auto-commit]
+pnpm dev -- init [targets...] [--force] [--backlog-auto-commit]
 pnpm dev -- model
 pnpm dev -- model list
 ```
@@ -112,7 +112,7 @@ pnpm dev -- model list
 - `/interrogate` asks icculus to work through a plan or Backlog task one decision at a time before implementation.
 - `forbin` executes existing Backlog.md tasks and keeps task progress updated through the Backlog CLI.
 - Scribe curates durable repo knowledge in Backlog.md docs and decisions without implementing code.
-- `/init` asks Scribe to audit Ghostbox initialization and context read-only, then recommend `gb init`, `/map-repo dry run`, or an approved documentation workflow instead of rewriting `AGENTS.md`.
+- `/init-gb` asks Scribe to refresh durable Backlog repository docs and the compact managed project block in `AGENTS.md`; `/map-repo` performs the Backlog documentation half without editing `AGENTS.md`.
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` are focused worker agents for exploration, documentation research, plan review, implementation, and tests.
 - `gb-ui-debug` is an opt-in browser debugging skill that uses Playwright MCP only when explicitly requested or required by an assigned task.
 

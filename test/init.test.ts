@@ -352,11 +352,13 @@ describe("model config commands", () => {
 		expect(help).toContain("model");
 	});
 
-	it("wires backlog auto-commit opt-out into init help", () => {
+	it("wires backlog auto-commit opt-in into init help", () => {
 		const help = createProgram()
 			.commands.find((command) => command.name() === "init")
 			?.helpInformation();
-		expect(help).toContain("--no-backlog-auto-commit");
+		expect(help).toContain("--backlog-auto-commit");
+		expect(help).toContain("preserves the existing setting");
+		expect(help).not.toContain("--no-backlog-auto-commit");
 	});
 });
 
@@ -2778,11 +2780,13 @@ describe("initCommand", () => {
 		expect(agents).toContain("ghostbox:start backlog");
 		expectBacklogContextLookup(agents);
 		expect(agents).toContain("Do not create or edit Backlog tasks");
+		expect(agents).toContain("autoCommit` unchanged by default");
+		expect(agents).toContain("visible `.backlog` diffs are expected");
 		expect(agents).toContain("Treat Scribe dry-run output");
 		expect(agents).toContain("do not convert it into Backlog tasks");
 	});
 
-	it("enables Backlog auto-commit by default", async () => {
+	it("preserves Backlog auto-commit by default", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const runCommand = vi.fn().mockResolvedValue(undefined);
@@ -2790,6 +2794,36 @@ describe("initCommand", () => {
 		await initCommand({
 			targets: ["backlog"],
 			options: {},
+			cwd,
+			commandExists: async () => true,
+			runCommand,
+			getGitRoot: async () => cwd,
+			ui: fakeUi(),
+		});
+
+		expect(runCommand).toHaveBeenCalledWith("backlog", backlogInitArgs(cwd), {
+			cwd,
+			stdio: "inherit",
+		});
+		expect(runCommand).toHaveBeenCalledTimes(1);
+		expect(runCommand).not.toHaveBeenCalledWith(
+			"backlog",
+			backlogAutoCommitArgs(),
+			{
+				cwd,
+				stdio: "inherit",
+			},
+		);
+	});
+
+	it("can opt in to Backlog auto-commit", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const runCommand = vi.fn().mockResolvedValue(undefined);
+
+		await initCommand({
+			targets: ["backlog"],
+			options: { backlogAutoCommit: true },
 			cwd,
 			commandExists: async () => true,
 			runCommand,
@@ -2809,28 +2843,6 @@ describe("initCommand", () => {
 				stdio: "inherit",
 			},
 		);
-	});
-
-	it("can opt out of Backlog auto-commit", async () => {
-		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
-		tempDirs.push(cwd);
-		const runCommand = vi.fn().mockResolvedValue(undefined);
-
-		await initCommand({
-			targets: ["backlog"],
-			options: { backlogAutoCommit: false },
-			cwd,
-			commandExists: async () => true,
-			runCommand,
-			getGitRoot: async () => cwd,
-			ui: fakeUi(),
-		});
-
-		expect(runCommand).toHaveBeenCalledTimes(1);
-		expect(runCommand).toHaveBeenCalledWith("backlog", backlogInitArgs(cwd), {
-			cwd,
-			stdio: "inherit",
-		});
 	});
 
 	it("initializes optional CodeGraph without patching AGENTS.md", async () => {
@@ -2931,14 +2943,7 @@ describe("initCommand", () => {
 			cwd,
 			stdio: "inherit",
 		});
-		expect(runCommand).toHaveBeenCalledWith(
-			"backlog",
-			backlogAutoCommitArgs(),
-			{
-				cwd,
-				stdio: "inherit",
-			},
-		);
+		expect(runCommand).toHaveBeenCalledTimes(1);
 	});
 });
 

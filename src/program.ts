@@ -34,8 +34,8 @@ export function createProgram() {
 			"initialize the current directory even when it is not the Git repository root",
 		)
 		.option(
-			"--no-backlog-auto-commit",
-			"leave Backlog.md autoCommit disabled instead of enabling it by default",
+			"--backlog-auto-commit",
+			"opt in to Backlog.md autoCommit by running `backlog config set autoCommit true` after init; by default Ghostbox preserves the existing setting",
 		)
 		.action(async (targets: string[], options: InitOptions) => {
 			intro("ghostbox init");
