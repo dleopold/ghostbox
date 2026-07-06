@@ -3,7 +3,7 @@ id: doc-2
 title: Ghostbox Repo Map
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-06 18:59'
+updated_date: '2026-07-06 21:04'
 tags:
   - ghostbox
   - repo-map
@@ -75,7 +75,7 @@ The single test file is `test/init.test.ts`. It covers target parsing, Git-root 
 
 ## Open Questions And Freshness Notes
 
-- `README.md` is partly stale for Scribe `/init`: it still describes a managed `/init` override even though current `src/features/scribe.ts` and `test/init.test.ts` retire that override and preserve vanilla `/init`.
+- README now matches current Scribe `/init` behavior: `/init-gb` refreshes repo context, `/map-repo` maps docs only, and `/init` remains available for opencode vanilla setup.
 - No separate release workflow was found beyond build/test scripts and local install/link scripts in `package.json`.
 
 ## Evidence
