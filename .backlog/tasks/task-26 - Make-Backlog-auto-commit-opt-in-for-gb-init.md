@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-05 04:35'
-updated_date: '2026-07-06 21:09'
+updated_date: '2026-07-06 21:10'
 labels:
   - backlog
   - init
@@ -38,6 +38,19 @@ Revert Ghostbox Backlog initialization so `gb init` preserves Backlog.md autoCom
 - [ ] #5 Template/source tests cover default preserve behavior, explicit opt-in behavior, CLI help text, and relevant generated guidance.
 - [ ] #6 Focused verification passes for Backlog/init behavior, plus typecheck/check or a documented narrower verification if only text/templates changed.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Preflight: ready. The task is bounded to Backlog init option behavior plus matching tests/docs/templates.
+
+Implementation plan:
+1. Change the backlog init feature so it preserves existing Backlog autoCommit by default and only runs `backlog config set autoCommit true` when `InitOptions.backlogAutoCommit` is explicitly true.
+2. Replace the old CLI opt-out with an explicit opt-in option such as `--backlog-auto-commit`, and update help/development command examples so no contradictory opt-out text remains.
+3. Update README, managed AGENTS guidance/source text, and durable Backlog docs to describe Backlog auto-commit as opt-in and visible `.backlog` diffs as normal for agent workflows.
+4. Update init tests for default preserve behavior, explicit opt-in behavior, CLI help, generated AGENTS guidance, and documentation/template text.
+5. Run focused init/backlog tests plus typecheck/check; then finalize acceptance criteria and ask Scribe for documentation-maintenance assessment.
+<!-- SECTION:PLAN:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
