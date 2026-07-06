@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-05 04:35'
-updated_date: '2026-07-06 21:10'
+updated_date: '2026-07-06 21:14'
 labels:
   - backlog
   - init
@@ -51,6 +51,12 @@ Implementation plan:
 4. Update init tests for default preserve behavior, explicit opt-in behavior, CLI help, generated AGENTS guidance, and documentation/template text.
 5. Run focused init/backlog tests plus typecheck/check; then finalize acceptance criteria and ask Scribe for documentation-maintenance assessment.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented the behavior slice: `gb init` now preserves Backlog.md autoCommit by default and only runs `backlog config set autoCommit true` when `--backlog-auto-commit` sets `InitOptions.backlogAutoCommit` true. Updated Commander help, README, AGENTS managed guidance source/current guidance, durable docs doc-2/doc-3/doc-4, and init tests for default preserve, explicit opt-in, help text, and generated guidance. Verification so far: `pnpm` was unavailable on PATH; fallback `corepack pnpm vitest run test/init.test.ts -t "backlog|initCommand|feature commands|CLI"` passed (16 passed, 123 skipped); `corepack pnpm typecheck` passed; `corepack pnpm check` passed.
+<!-- SECTION:NOTES:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
