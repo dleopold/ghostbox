@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-06 18:52'
+updated_date: '2026-07-06 19:00'
 tags:
   - ghostbox
   - workflows
@@ -41,11 +41,11 @@ Common commands:
 - Focused Forbin workflow template tests: `pnpm vitest run test/init.test.ts -t "forbin"`.
 - Focused Icculus, Forbin, and Scribe template tests: `pnpm vitest run test/init.test.ts -t "icculus templates|forbin templates|scribe templates"`.
 
-Run `pnpm build` when changing CLI entrypoints, build config, or emitted package shape. If plain `pnpm` is unavailable in the shell, `corepack pnpm ...` is the observed working fallback.
+Run `pnpm build` when changing CLI entrypoints, build config, or emitted package shape. If plain `pnpm` is unavailable in the shell, `corepack pnpm ...` has been observed as a working fallback in task history.
 
 ## Formatting And Linting
 
-Biome owns lint/format. `biome.json` enables recommended lint rules, import organization, and tab indentation. `pnpm check` is diagnostics-oriented; `pnpm format` writes formatting changes. Biome ignores `dist`, `node_modules`, `.codegraph`, and `.backlog`.
+Biome owns lint/format. `biome.json` enables recommended lint rules, import organization, and tab indentation. `pnpm check` is diagnostics-oriented; `pnpm format` writes formatting changes. Biome ignores `dist`, `node_modules`, `.codegraph`, `.backlog`, and `.opencode`.
 
 ## Adding Or Changing Init Targets
 
@@ -61,6 +61,14 @@ When adding a target or changing user-facing init behavior, update all of these 
 - Backlog durable docs and compact `AGENTS.md` project guidance when operational defaults change.
 
 External preflight commands should be required only for selected features whose `InitFeature.command` is non-null. Current required external preflight target: `backlog`. CodeGraph is optional and checks command availability inside `src/features/codegraph.ts`.
+
+## Scribe Documentation Workflow
+
+- The `scribe` target installs `.opencode/agent/scribe.md`, `.opencode/command/init-gb.md`, and `.opencode/command/map-repo.md` from `src/features/scribe.ts`.
+- `/map-repo` maps repository facts into Backlog docs only. It must not update `AGENTS.md`.
+- `/init-gb` is `/map-repo` plus a compact update to the managed project block in `AGENTS.md` after using the same evidence for Backlog docs.
+- `/init` is intentionally not a Ghostbox-managed command now. `installScribe()` removes retired managed `.opencode/command/init.md` and `.opencode/agent/gb-init.md` artifacts only when they carry Ghostbox ownership metadata, and it preserves unmanaged files so opencode vanilla `AGENTS.md` setup remains available.
+- Scribe should use the Backlog CLI for docs and decisions, never edit `.backlog/**/*.md` directly, and never create decisions or implementation tasks without explicit approval.
 
 ## Model Management Workflow
 
@@ -81,7 +89,7 @@ External preflight commands should be required only for selected features whose 
 - Legacy HTML markers such as `<!-- ghostbox:managed forbin -->` remain accepted for upgrades and stale-file cleanup, so existing installs can migrate without manual edits.
 - The generated TypeScript model-router plugin is not Markdown and still uses the comment marker `<!-- ghostbox:managed model-router -->` inside the plugin template.
 - Ghostbox refuses to overwrite unmanaged files at managed paths, including `.opencode/plugin/gb-model-router.ts`.
-- Obsolete generated files may be removed only through managed-ownership-aware cleanup. Current stale cleanup removes `.opencode/command/forbin.md` and `.opencode/command/icculus.md` only when matching Ghostbox ownership metadata is present; missing files and unmanaged user files are left alone.
+- Obsolete generated files may be removed only through managed-ownership-aware cleanup. Current stale cleanup includes retired `.opencode/command/forbin.md`, `.opencode/command/icculus.md`, `.opencode/command/init.md`, `.opencode/command/project-charter.md`, and `.opencode/agent/gb-init.md` only when matching Ghostbox ownership metadata is present; missing files and unmanaged user files are left alone.
 - `AGENTS.md` uses named managed blocks via `upsertManagedBlock`, preserving surrounding user content. The `codegraph` target removes old Ghostbox-managed CodeGraph blocks instead of inserting new CodeGraph instructions.
 - `.opencode/opencode.json` is patched as structured JSON; unrelated config is preserved, and conflicting Ghostbox MCP, task-routing, or model config shapes are refused.
 
@@ -122,3 +130,23 @@ Forbin is the directly selectable Backlog task execution workflow installed by t
 - Use `gb-tester` for focused test additions or repair with owned test files/modules, implementation assumptions, forbidden or shared areas, and expected diagnostics.
 - Read-only workers such as `gb-scout`, `gb-librarian`, `gb-oracle`, and `gb-reviewer` keep findings scoped to the requested evidence, research, critique, or reviewed scope and return recommendations without redefining implementation scope, task ownership, or acceptance criteria.
 - Forbin remains the parent owner when delegating: it verifies worker changes, diagnostics, acceptance criteria, scope boundaries, and any integration or fan-in work before recording progress or finalizing.
+
+## Suggested Search Terms
+
+- `workflows`, `verification commands`, `init target checklist`, `Scribe documentation workflow`, `retired /init`, `managed-file safety`, `Forbin execution`, `Icculus planning`, `model management`.
+
+## Open Questions And Freshness Notes
+
+- `README.md` should be refreshed to match the current Scribe `/init` behavior; code and tests are the current evidence.
+- No package release or publishing workflow was found beyond `pnpm build` and local install/link helper scripts.
+
+## Evidence
+
+- `package.json` scripts and package manager metadata.
+- `biome.json` formatter/linter settings.
+- `README.md` development commands and user-facing workflow text; note stale Scribe `/init` lines.
+- `src/program.ts` CLI command surface.
+- `src/commands/init.ts` target registry, preflight, and execution flow.
+- `src/features/codegraph.ts`, `src/features/backlog.ts`, `src/features/tools.ts`, `src/features/scribe.ts`, `src/features/icculus.ts`, `src/features/forbin.ts`, `src/features/agents.ts`, and `src/features/backlog-guidance.ts`.
+- `test/init.test.ts` focused command examples and template/behavior assertions.
+- `.opencode/command/init-gb.md`, `.opencode/command/map-repo.md`, and `.opencode/agent/scribe.md` installed Scribe artifacts.
