@@ -1,9 +1,11 @@
 ---
 id: TASK-26
 title: Make Backlog auto-commit opt-in for gb init
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-05 04:35'
+updated_date: '2026-07-06 21:09'
 labels:
   - backlog
   - init
