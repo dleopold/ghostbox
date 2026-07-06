@@ -76,5 +76,5 @@ User explicitly waived optional gb-reviewer finalization review after the hard r
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Ask Scribe whether this workflow-default reversal requires durable docs or decision updates, and apply any approved documentation changes through the Backlog CLI.
+- [x] #1 Ask Scribe whether this workflow-default reversal requires durable docs or decision updates, and apply any approved documentation changes through the Backlog CLI.
 <!-- DOD:END -->
