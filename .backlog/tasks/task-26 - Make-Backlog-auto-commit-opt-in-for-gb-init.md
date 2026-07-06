@@ -34,10 +34,12 @@ Revert Ghostbox Backlog initialization so `gb init` preserves Backlog.md autoCom
 - [x] #1 By default, the backlog init target does not run `backlog config set autoCommit true` and existing Backlog autoCommit settings are preserved unless the user explicitly opts in.
 - [x] #2 A user-facing CLI option enables Backlog auto-commit explicitly, with Commander help and option naming that make the default behavior clear.
 - [x] #3 Any old opt-out behavior such as `--no-backlog-auto-commit` is removed or kept only as a compatibility path with clear tests and docs; the implementation must not leave contradictory help text.
-- [ ] #4 README, AGENTS.md managed guidance, and Backlog durable docs describe Backlog auto-commit as opt-in and explain that visible `.backlog` diffs are expected in normal agent workflows.
+- [x] #4 README, AGENTS.md managed guidance, and Backlog durable docs describe Backlog auto-commit as opt-in and explain that visible `.backlog` diffs are expected in normal agent workflows.
 - [ ] #5 Template/source tests cover default preserve behavior, explicit opt-in behavior, CLI help text, and relevant generated guidance.
 - [ ] #6 Focused verification passes for Backlog/init behavior, plus typecheck/check or a documented narrower verification if only text/templates changed.
 <!-- AC:END -->
+
+
 
 
 
