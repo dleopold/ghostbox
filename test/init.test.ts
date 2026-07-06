@@ -944,8 +944,8 @@ describe("icculus templates", () => {
 		expect(template).toContain('"*": allow');
 		expect(template).toContain('"rm *": deny');
 		expect(template).toContain('"sudo *": deny');
-		expect(template).toContain('"git reset*": ask');
-		expect(template).toContain('"codegraph *": allow');
+		expect(template).toContain('"git *": ask');
+		expect(template).toContain('"git status*": allow');
 		expect(template).toContain(
 			"Do lightweight exploration before creating tasks",
 		);
@@ -1104,8 +1104,9 @@ describe("icculus templates", () => {
 	it("keeps icculus git publication behind normal agent prompts", () => {
 		const template = icculusAgentTemplate();
 
-		expect(template).toContain('"git commit*": ask');
-		expect(template).toContain('"git push*": ask');
+		expect(template).toContain('"git *": ask');
+		expect(template).toContain('"git status*": allow');
+		expect(template).toContain('"git diff*": allow');
 		expect(template).toContain("Git workflow");
 		expect(template).toContain(
 			'Prefer the dedicated "/commit" and "/commit-push" commands',
@@ -1171,6 +1172,10 @@ describe("icculus templates", () => {
 
 		expect(template).toContain("Delegation prompt contract");
 		expect(template).toContain("CONTEXT: user request");
+		expect(template).toContain(
+			"Include any needed Backlog task excerpts, docs, decisions, or planning constraints directly in worker prompts",
+		);
+		expect(template).toContain("BACKLOG CONTEXT: only the task excerpts");
 		expect(template).toContain("GOAL: the task-boundary");
 		expect(template).toContain("MUST NOT: no implementation");
 	});
@@ -1415,7 +1420,7 @@ describe("forbin templates", () => {
 			"Do not require, invent, or force a Backlog task",
 		);
 		expect(template).toContain("diff, branch, commit, files");
-		expectBacklogContextLookup(template);
+		expectTacticalWorkerBacklogBoundary(template);
 	});
 
 	it("documents gb-reviewer severity, verdict, and output contract", () => {
@@ -1712,6 +1717,10 @@ describe("forbin templates", () => {
 		expect(template).toContain(
 			"Do not mark an acceptance criterion complete until implementation and verification evidence support it",
 		);
+		expect(template).toContain(
+			"Include any needed Backlog task excerpts, acceptance criteria, docs, decisions, or constraints directly in worker prompts",
+		);
+		expect(template).toContain("BACKLOG CONTEXT: only the task excerpts");
 		expectBacklogContextLookup(template);
 		expectBacklogCommandHygiene(template);
 	});
@@ -2098,13 +2107,11 @@ describe("forbin templates", () => {
 			expect(template).toContain("edit: allow");
 			expect(template).toContain('external_directory:\n    "*": ask');
 			expect(template).toContain('"*": allow');
-			expect(template).toContain('"git add*": ask');
-			expect(template).toContain('"git push*": ask');
-			expect(template).toContain('"git commit*": ask');
-			expect(template).toContain('"git reset*": ask');
-			expect(template).toContain('"git restore*": ask');
-			expect(template).toContain('"git switch*": ask');
-			expect(template).toContain('"git stash*": ask');
+			expect(template).toContain('"git *": ask');
+			expect(template).toContain('"git status*": allow');
+			expect(template).toContain('"git diff*": allow');
+			expect(template).toContain('"git log*": allow');
+			expect(template).not.toContain('"git add*": ask');
 			expect(template).toContain('"rm *": ask');
 			expect(template).toContain('"sudo *": deny');
 			expect(template).toContain('"su *": deny');
@@ -2130,15 +2137,13 @@ describe("forbin templates", () => {
 			expect(template).toContain("edit: deny");
 			expect(template).toContain('external_directory:\n    "*": ask');
 			expect(template).toContain('"*": allow');
-			expect(template).toContain('"git add*": ask');
-			expect(template).toContain('"git push*": ask');
-			expect(template).toContain('"git commit*": ask');
+			expect(template).toContain('"git *": ask');
+			expect(template).toContain('"git status*": allow');
+			expect(template).toContain('"git diff*": allow');
+			expect(template).not.toContain('"git add*": ask');
 			expect(template).toContain('"rm *": deny');
 			expect(template).toContain('"sudo *": deny');
 			expect(template).toContain('"su *": deny');
-			expect(template).toContain('"git reset*": ask');
-			expect(template).toContain('"git restore*": ask');
-			expect(template).toContain('"git switch*": ask');
 			expect(template).toContain('"zsh -c*": ask');
 		}
 	});
@@ -2160,11 +2165,11 @@ describe("forbin templates", () => {
 		});
 		expect(committer).toContain('external_directory:\n    "*": ask');
 		expect(committer).toContain("You are gb-committer");
-		expect(committer).toContain('"git rev-parse *": allow');
-		expect(committer).toContain('"git branch --show-current": allow');
-		expect(committer).toContain('"git symbolic-ref *": allow');
-		expect(committer).toContain('"git remote *": allow');
-		expect(committer).toContain('"git config --get *": allow');
+		expect(committer).toContain('"git rev-parse*": allow');
+		expect(committer).toContain('"git branch --show-current*": allow');
+		expect(committer).toContain('"git symbolic-ref*": allow');
+		expect(committer).toContain('"git remote*": allow');
+		expect(committer).toContain('"git config --get*": allow');
 		expect(committer).toContain('"git commit *": allow');
 		expect(committer).toContain('"git push*": deny');
 		expect(committer).toContain("Never push");
@@ -2183,11 +2188,11 @@ describe("forbin templates", () => {
 		});
 		expect(pusher).toContain('external_directory:\n    "*": ask');
 		expect(pusher).toContain("You are gb-commit-pusher");
-		expect(pusher).toContain('"git rev-parse *": allow');
-		expect(pusher).toContain('"git branch --show-current": allow');
-		expect(pusher).toContain('"git symbolic-ref *": allow');
-		expect(pusher).toContain('"git remote *": allow');
-		expect(pusher).toContain('"git config --get *": allow');
+		expect(pusher).toContain('"git rev-parse*": allow');
+		expect(pusher).toContain('"git branch --show-current*": allow');
+		expect(pusher).toContain('"git symbolic-ref*": allow');
+		expect(pusher).toContain('"git remote*": allow');
+		expect(pusher).toContain('"git config --get*": allow');
 		expect(pusher).toContain('"git commit *": allow');
 		expect(pusher).toContain('"git push *": allow');
 		expect(pusher).toContain('"git push --force*": ask');
@@ -2239,7 +2244,7 @@ describe("forbin templates", () => {
 		expect(template).toContain("do not require optional CodeGraph support");
 		expect(template).toContain("Output format:");
 		expect(template).toContain("Blast radius");
-		expectBacklogContextLookup(template);
+		expectTacticalWorkerBacklogBoundary(template);
 	});
 
 	it("documents gb-librarian research contract", () => {
@@ -2249,7 +2254,7 @@ describe("forbin templates", () => {
 		expect(template).toContain("Prefer official docs");
 		expect(template).toContain("Version context");
 		expect(template).toContain("Recommended default");
-		expectBacklogContextLookup(template);
+		expectTacticalWorkerBacklogBoundary(template);
 	});
 
 	it("documents gb-oracle advisor and pre-planning critic contract", () => {
@@ -2259,7 +2264,7 @@ describe("forbin templates", () => {
 		expect(template).toContain("hidden intent");
 		expect(template).toContain("Effort and confidence");
 		expect(template).toContain("Do not delegate or implement");
-		expectBacklogContextLookup(template);
+		expectTacticalWorkerBacklogBoundary(template);
 	});
 
 	it("documents gb-builder focused execution contract", () => {
@@ -2271,7 +2276,7 @@ describe("forbin templates", () => {
 		expect(template).toContain("smallest correct change");
 		expect(template).toContain("Do not suppress type errors");
 		expect(template).toContain("Not verified");
-		expectBacklogContextLookup(template);
+		expectTacticalWorkerBacklogBoundary(template);
 	});
 
 	it("documents gb-tester verification contract", () => {
@@ -2287,7 +2292,7 @@ describe("forbin templates", () => {
 			'Do not write vague checks like "verify it works"',
 		);
 		expect(template).toContain("Pre-existing failures");
-		expectBacklogContextLookup(template);
+		expectTacticalWorkerBacklogBoundary(template);
 	});
 
 	it("keeps gb-ui-debug opt-in with evidence output", () => {
@@ -2501,9 +2506,9 @@ describe("scribe templates", () => {
 
 		expect(template).toContain('external_directory:\n    "*": ask');
 		expect(template).toContain('"*": allow');
-		expect(template).toContain('"git commit*": ask');
-		expect(template).toContain('"git push*": ask');
-		expect(template).toContain('"git reset*": ask');
+		expect(template).toContain('"git *": ask');
+		expect(template).toContain('"git status*": allow');
+		expect(template).toContain('"git diff*": allow');
 		expect(template).toContain('"rm *": ask');
 		expect(template).toContain('"sudo *": deny');
 		expect(template).toContain('"zsh -c*": ask');
@@ -3002,6 +3007,25 @@ function expectBacklogContextLookup(template: string) {
 	expect(template).toContain(".backlog/decisions/");
 	expect(template).toContain(".backlog/tasks/");
 	expect(template).toContain("`.backlog/**/*.md`");
+}
+
+function expectTacticalWorkerBacklogBoundary(template: string) {
+	expect(template).toContain("Backlog access boundary");
+	expect(template).toContain(
+		"Treat the caller prompt as the source of truth for task context",
+	);
+	expect(template).toContain(
+		"Do not run generic Backlog searches or read Backlog docs/tasks by default",
+	);
+	expect(template).toContain(
+		"Use Backlog only when the caller explicitly asks for a specific task, doc, decision, or search",
+	);
+	expect(template).toContain(
+		"If Backlog context seems useful but not necessary, report the gap to the caller",
+	);
+	expect(template).toContain("Never mutate Backlog");
+	expect(template).not.toContain("Backlog context lookup:");
+	expect(template).not.toContain('backlog search "<topic>" --plain');
 }
 
 function expectBacklogCommandHygiene(template: string) {

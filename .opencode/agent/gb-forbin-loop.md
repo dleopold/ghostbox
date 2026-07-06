@@ -18,28 +18,16 @@ permission:
     "*": ask
   bash:
     "*": allow
-    "backlog *": allow
-    "codegraph *": allow
-    "git add": ask
-    "git add*": ask
-    "git push": ask
-    "git push*": ask
-    "git commit": ask
-    "git commit*": ask
-    "git reset": ask
-    "git reset*": ask
-    "git restore": ask
-    "git restore*": ask
-    "git checkout": ask
-    "git checkout*": ask
-    "git switch": ask
-    "git switch*": ask
-    "git clean": ask
-    "git clean*": ask
-    "git stash": ask
-    "git stash*": ask
-    "git rm": ask
-    "git rm*": ask
+    "git *": ask
+    "git status*": allow
+    "git diff*": allow
+    "git log*": allow
+    "git rev-parse*": allow
+    "git branch --show-current*": allow
+    "git symbolic-ref*": allow
+    "git remote*": allow
+    "git config --get*": allow
+    "git config --list*": allow
     "rm": deny
     "rm *": deny
     "rmdir": deny

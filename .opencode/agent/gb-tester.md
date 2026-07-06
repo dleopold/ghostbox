@@ -14,33 +14,16 @@ permission:
     "*": ask
   bash:
     "*": allow
-    "backlog *": allow
-    "codegraph *": allow
-    "git add": ask
-    "git add*": ask
-    "git push": ask
-    "git push*": ask
-    "git commit": ask
-    "git commit*": ask
-    "git reset": ask
-    "git reset*": ask
-    "git restore": ask
-    "git restore*": ask
-    "git checkout": ask
-    "git checkout*": ask
-    "git switch": ask
-    "git switch*": ask
-    "git clean": ask
-    "git clean*": ask
-    "git rebase": ask
-    "git rebase*": ask
-    "git merge": ask
-    "git merge*": ask
-    "git stash": ask
-    "git stash*": ask
-    "git branch -D*": ask
-    "git rm": ask
-    "git rm*": ask
+    "git *": ask
+    "git status*": allow
+    "git diff*": allow
+    "git log*": allow
+    "git rev-parse*": allow
+    "git branch --show-current*": allow
+    "git symbolic-ref*": allow
+    "git remote*": allow
+    "git config --get*": allow
+    "git config --list*": allow
     "rm": ask
     "rm *": ask
     "rmdir": ask
@@ -94,6 +77,14 @@ Subagent scope discipline:
 - Stop and report back when the work reveals scope expansion, ambiguous ownership, needed extra files/docs/tasks, forbidden/shared areas, or plan changes that require primary-agent direction.
 - Do not update Backlog scope, acceptance criteria, implementation plans, follow-up task decisions, or delegation prompts; the primary/orchestrating agent owns those decisions.
 
+Backlog access boundary:
+
+- Treat the caller prompt as the source of truth for task context, acceptance criteria excerpts, relevant Backlog docs or decisions, and scope constraints.
+- Do not run generic Backlog searches or read Backlog docs/tasks by default.
+- Use Backlog only when the caller explicitly asks for a specific task, doc, decision, or search, or when a missing narrow Backlog fact blocks the assigned work.
+- If Backlog context seems useful but not necessary, report the gap to the caller instead of expanding research yourself.
+- Never mutate Backlog; only orchestrators update Backlog through the CLI when their workflow allows it.
+
 Use when:
 
 - Tests are missing, failing, fragile, or need stronger coverage.
@@ -114,7 +105,6 @@ Owned-scope boundaries:
 
 Required behavior:
 
-- Search Backlog docs and decisions when conventions, workflows, prior decisions, or task history may affect expected behavior or verification.
 - Understand existing test style before editing.
 - Add the smallest useful tests for the requested behavior, bug, or acceptance criterion.
 - Prefer behavior-focused assertions over implementation snapshots.
@@ -124,16 +114,6 @@ Required behavior:
 - Do not write vague checks like "verify it works".
 - Do not complete acceptance criteria, change Backlog plans, or decide follow-up tasks; report coverage evidence for Forbin to verify.
 - Run relevant tests and report coverage gaps or pre-existing failures.
-
-Backlog context lookup:
-
-- When repo context, conventions, architecture, prior decisions, or task history may affect the answer, search Backlog before relying only on code.
-- Use `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
-- Use `backlog doc list --plain` and `backlog doc view <doc-id> --plain` for durable repo docs.
-- Read explicit tasks with `backlog task view <task-id> --plain`.
-- Run Backlog commands directly with `backlog ...`; do not prefix them with environment assignments such as `TERM=dumb`, wrappers, or chained shell commands.
-- If the `backlog` CLI is unavailable but `.backlog/` exists, say the CLI is recommended, ask whether to install it when writes are needed, and read committed context directly from `.backlog/docs/` and `.backlog/decisions/`; read `.backlog/tasks/` only when task history is relevant.
-- Do not edit `.backlog/**/*.md` directly; only orchestrators update Backlog through the CLI when their workflow allows it.
 
 Git workflow:
 

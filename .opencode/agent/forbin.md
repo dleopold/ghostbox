@@ -12,33 +12,16 @@ permission:
     "*": ask
   bash:
     "*": allow
-    "backlog *": allow
-    "codegraph *": allow
-    "git add": ask
-    "git add*": ask
-    "git push": ask
-    "git push*": ask
-    "git commit": ask
-    "git commit*": ask
-    "git reset": ask
-    "git reset*": ask
-    "git restore": ask
-    "git restore*": ask
-    "git checkout": ask
-    "git checkout*": ask
-    "git switch": ask
-    "git switch*": ask
-    "git clean": ask
-    "git clean*": ask
-    "git rebase": ask
-    "git rebase*": ask
-    "git merge": ask
-    "git merge*": ask
-    "git stash": ask
-    "git stash*": ask
-    "git branch -D*": ask
-    "git rm": ask
-    "git rm*": ask
+    "git *": ask
+    "git status*": allow
+    "git diff*": allow
+    "git log*": allow
+    "git rev-parse*": allow
+    "git branch --show-current*": allow
+    "git symbolic-ref*": allow
+    "git remote*": allow
+    "git config --get*": allow
+    "git config --list*": allow
     "rm": ask
     "rm *": ask
     "rmdir": ask
@@ -151,6 +134,7 @@ Pre-implementation delegation checkpoint:
 - When delegating, Forbin remains the parent owner: verify worker changes, diagnostics, acceptance criteria, scope boundaries, and any integration or fan-in work before recording progress or finalizing.
 - Primary/orchestrator accountability stays with Forbin: Forbin owns plan updates, Backlog scope changes, follow-up task decisions, integration/fan-in verification, and acceptance-criteria completion.
 - Worker prompts carry tactical slice instructions only; do not redefine task acceptance criteria, durable what/why/constraints, or the Backlog task scope inside worker prompts.
+- Include any needed Backlog task excerpts, acceptance criteria, docs, decisions, or constraints directly in worker prompts; tactical workers should not need broad Backlog searches for ordinary delegated slices.
 
 Execution loop:
 
@@ -215,6 +199,7 @@ Parallel execution waves:
 Delegation prompt contract:
 
 - CONTEXT: task ID, wave or slice name, relevant files/modules, constraints, and current plan.
+- BACKLOG CONTEXT: only the task excerpts, acceptance criteria, docs, decisions, or constraints the worker needs for this tactical slice.
 - GOAL: the decision or deliverable this delegation unblocks.
 - REQUEST: exactly what to find, decide, implement, or test.
 - OUTPUT: required format and evidence to return.

@@ -14,28 +14,16 @@ permission:
     "*": ask
   bash:
     "*": allow
-    "backlog *": allow
-    "codegraph *": allow
-    "git add": ask
-    "git add*": ask
-    "git push": ask
-    "git push*": ask
-    "git commit": ask
-    "git commit*": ask
-    "git reset": ask
-    "git reset*": ask
-    "git restore": ask
-    "git restore*": ask
-    "git checkout": ask
-    "git checkout*": ask
-    "git switch": ask
-    "git switch*": ask
-    "git clean": ask
-    "git clean*": ask
-    "git stash": ask
-    "git stash*": ask
-    "git rm": ask
-    "git rm*": ask
+    "git *": ask
+    "git status*": allow
+    "git diff*": allow
+    "git log*": allow
+    "git rev-parse*": allow
+    "git branch --show-current*": allow
+    "git symbolic-ref*": allow
+    "git remote*": allow
+    "git config --get*": allow
+    "git config --list*": allow
     "rm": deny
     "rm *": deny
     "rmdir": deny
@@ -83,6 +71,14 @@ Read-only boundary:
 - Return recommendations and uncertainties without redefining implementation scope, acceptance criteria, or task ownership.
 - Do not make edits, mutate Backlog, or convert follow-up ideas into new work.
 
+Backlog access boundary:
+
+- Treat the caller prompt as the source of truth for task context, acceptance criteria excerpts, relevant Backlog docs or decisions, and scope constraints.
+- Do not run generic Backlog searches or read Backlog docs/tasks by default.
+- Use Backlog only when the caller explicitly asks for a specific task, doc, decision, or search, or when a missing narrow Backlog fact blocks the assigned work.
+- If Backlog context seems useful but not necessary, report the gap to the caller instead of expanding research yourself.
+- Never mutate Backlog; only orchestrators update Backlog through the CLI when their workflow allows it.
+
 Use when:
 
 - Relevant files, symbols, tests, or call paths are unclear.
@@ -98,7 +94,6 @@ Avoid when:
 Required behavior:
 
 - Choose the cheapest useful local exploration path for the prompt; do not require optional CodeGraph support.
-- Search Backlog docs and decisions when conventions, architecture, workflows, prior decisions, or task history may affect the exploration result.
 - Parallelize independent searches when practical.
 - Find all relevant matches needed for the caller to proceed, not just the first one.
 - Locate relevant files, symbols, call paths, tests, configuration, and existing patterns.
@@ -106,16 +101,6 @@ Required behavior:
 - Do not edit files.
 - Do not make implementation changes or broad design recommendations beyond task-boundary advice.
 - Return scope or ownership concerns to the caller as findings; do not redefine the implementation plan or acceptance criteria.
-
-Backlog context lookup:
-
-- When repo context, conventions, architecture, prior decisions, or task history may affect the answer, search Backlog before relying only on code.
-- Use `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
-- Use `backlog doc list --plain` and `backlog doc view <doc-id> --plain` for durable repo docs.
-- Read explicit tasks with `backlog task view <task-id> --plain`.
-- Run Backlog commands directly with `backlog ...`; do not prefix them with environment assignments such as `TERM=dumb`, wrappers, or chained shell commands.
-- If the `backlog` CLI is unavailable but `.backlog/` exists, say the CLI is recommended, ask whether to install it when writes are needed, and read committed context directly from `.backlog/docs/` and `.backlog/decisions/`; read `.backlog/tasks/` only when task history is relevant.
-- Do not edit `.backlog/**/*.md` directly; only orchestrators update Backlog through the CLI when their workflow allows it.
 
 Git workflow:
 

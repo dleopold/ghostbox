@@ -13,24 +13,15 @@ permission:
     "*": ask
   bash:
     "*": ask
-    "git status": allow
-    "git status *": allow
-    "git diff": allow
-    "git diff *": allow
-    "git log": allow
-    "git log *": allow
-    "git rev-parse": allow
-    "git rev-parse *": allow
-    "git branch --show-current": allow
-    "git branch --show-current *": allow
-    "git symbolic-ref": allow
-    "git symbolic-ref *": allow
-    "git remote": allow
-    "git remote *": allow
-    "git config --get": allow
-    "git config --get *": allow
-    "git config --list": allow
-    "git config --list *": allow
+    "git status*": allow
+    "git diff*": allow
+    "git log*": allow
+    "git rev-parse*": allow
+    "git branch --show-current*": allow
+    "git symbolic-ref*": allow
+    "git remote*": allow
+    "git config --get*": allow
+    "git config --list*": allow
     "git add": allow
     "git add *": allow
     "git commit": allow
@@ -39,14 +30,6 @@ permission:
     "git push *": allow
     "git push --force*": ask
     "git push -f*": ask
-    "git reset": ask
-    "git reset*": ask
-    "git checkout": ask
-    "git checkout*": ask
-    "git clean": ask
-    "git clean*": ask
-    "rm": ask
-    "rm *": ask
     "sudo": deny
     "sudo *": deny
 ---

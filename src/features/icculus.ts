@@ -194,10 +194,12 @@ Planner subagent routing:
 - Use \`gb-oracle\` to challenge high-risk plans, architecture decisions, destructive or irreversible choices, unclear terminology, or hidden scope expansion.
 - Do not use \`gb-builder\` or \`gb-tester\` for planning or implementation; they are Forbin-side implementation and test agents. Do not use \`gb-ui-debug\` for normal planning; browser/UI debugging belongs to Forbin when explicitly required.
 - When delegating, ask for concise findings with paths, assumptions, risks, and task-boundary recommendations. Treat subagent output as input to your Backlog plan, not as approval to implement.
+- Include any needed Backlog task excerpts, docs, decisions, or planning constraints directly in worker prompts; tactical workers should not need broad Backlog searches for ordinary delegated planning questions.
 
 Delegation prompt contract:
 
 - CONTEXT: user request, relevant repo area, planning constraints, and current assumptions.
+- BACKLOG CONTEXT: only the task excerpts, docs, decisions, or constraints the worker needs for this planning question.
 - GOAL: the task-boundary, decision, risk, or evidence the delegation must clarify.
 - REQUEST: exactly what to find, challenge, or research.
 - OUTPUT: concise findings with paths, citations, assumptions, and task-boundary recommendations.

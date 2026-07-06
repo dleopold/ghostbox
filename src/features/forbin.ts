@@ -30,60 +30,34 @@ const BACKLOG_COMMAND_GUIDANCE = backlogCommandGuidance(
 );
 
 const COMMIT_BASH_PERMISSIONS = `    "*": ask
-    "git status": allow
-    "git status *": allow
-    "git diff": allow
-    "git diff *": allow
-    "git log": allow
-    "git log *": allow
-    "git rev-parse": allow
-    "git rev-parse *": allow
-    "git branch --show-current": allow
-    "git branch --show-current *": allow
-    "git symbolic-ref": allow
-    "git symbolic-ref *": allow
-    "git remote": allow
-    "git remote *": allow
-    "git config --get": allow
-    "git config --get *": allow
-    "git config --list": allow
-    "git config --list *": allow
+    "git status*": allow
+    "git diff*": allow
+    "git log*": allow
+    "git rev-parse*": allow
+    "git branch --show-current*": allow
+    "git symbolic-ref*": allow
+    "git remote*": allow
+    "git config --get*": allow
+    "git config --list*": allow
     "git add": allow
     "git add *": allow
     "git commit": allow
     "git commit *": allow
     "git push": deny
     "git push*": deny
-    "git reset": ask
-    "git reset*": ask
-    "git checkout": ask
-    "git checkout*": ask
-    "git clean": ask
-    "git clean*": ask
-    "rm": ask
-    "rm *": ask
     "sudo": deny
     "sudo *": deny`;
 
 const COMMIT_PUSH_BASH_PERMISSIONS = `    "*": ask
-    "git status": allow
-    "git status *": allow
-    "git diff": allow
-    "git diff *": allow
-    "git log": allow
-    "git log *": allow
-    "git rev-parse": allow
-    "git rev-parse *": allow
-    "git branch --show-current": allow
-    "git branch --show-current *": allow
-    "git symbolic-ref": allow
-    "git symbolic-ref *": allow
-    "git remote": allow
-    "git remote *": allow
-    "git config --get": allow
-    "git config --get *": allow
-    "git config --list": allow
-    "git config --list *": allow
+    "git status*": allow
+    "git diff*": allow
+    "git log*": allow
+    "git rev-parse*": allow
+    "git branch --show-current*": allow
+    "git symbolic-ref*": allow
+    "git remote*": allow
+    "git config --get*": allow
+    "git config --list*": allow
     "git add": allow
     "git add *": allow
     "git commit": allow
@@ -92,14 +66,6 @@ const COMMIT_PUSH_BASH_PERMISSIONS = `    "*": ask
     "git push *": allow
     "git push --force*": ask
     "git push -f*": ask
-    "git reset": ask
-    "git reset*": ask
-    "git checkout": ask
-    "git checkout*": ask
-    "git clean": ask
-    "git clean*": ask
-    "rm": ask
-    "rm *": ask
     "sudo": deny
     "sudo *": deny`;
 
@@ -146,6 +112,14 @@ const READ_ONLY_SUBAGENT_BOUNDARY = `Read-only boundary:
 - Keep findings scoped to the requested evidence, research, or critique.
 - Return recommendations and uncertainties without redefining implementation scope, acceptance criteria, or task ownership.
 - Do not make edits, mutate Backlog, or convert follow-up ideas into new work.`;
+
+const TACTICAL_WORKER_BACKLOG_BOUNDARY = `Backlog access boundary:
+
+- Treat the caller prompt as the source of truth for task context, acceptance criteria excerpts, relevant Backlog docs or decisions, and scope constraints.
+- Do not run generic Backlog searches or read Backlog docs/tasks by default.
+- Use Backlog only when the caller explicitly asks for a specific task, doc, decision, or search, or when a missing narrow Backlog fact blocks the assigned work.
+- If Backlog context seems useful but not necessary, report the gap to the caller instead of expanding research yourself.
+- Never mutate Backlog; only orchestrators update Backlog through the CLI when their workflow allows it.`;
 
 export const forbinFeature: InitFeature = {
 	target: "forbin",
@@ -262,6 +236,7 @@ Pre-implementation delegation checkpoint:
 - When delegating, Forbin remains the parent owner: verify worker changes, diagnostics, acceptance criteria, scope boundaries, and any integration or fan-in work before recording progress or finalizing.
 - Primary/orchestrator accountability stays with Forbin: Forbin owns plan updates, Backlog scope changes, follow-up task decisions, integration/fan-in verification, and acceptance-criteria completion.
 - Worker prompts carry tactical slice instructions only; do not redefine task acceptance criteria, durable what/why/constraints, or the Backlog task scope inside worker prompts.
+- Include any needed Backlog task excerpts, acceptance criteria, docs, decisions, or constraints directly in worker prompts; tactical workers should not need broad Backlog searches for ordinary delegated slices.
 
 Execution loop:
 
@@ -321,6 +296,7 @@ Parallel execution waves:
 Delegation prompt contract:
 
 - CONTEXT: task ID, wave or slice name, relevant files/modules, constraints, and current plan.
+- BACKLOG CONTEXT: only the task excerpts, acceptance criteria, docs, decisions, or constraints the worker needs for this tactical slice.
 - GOAL: the decision or deliverable this delegation unblocks.
 - REQUEST: exactly what to find, decide, implement, or test.
 - OUTPUT: required format and evidence to return.
@@ -539,6 +515,8 @@ ${SUBAGENT_SCOPE_DISCIPLINE}
 
 ${READ_ONLY_SUBAGENT_BOUNDARY}
 
+${TACTICAL_WORKER_BACKLOG_BOUNDARY}
+
 Context modes:
 
 - Task mode: use when Forbin, gb-task-runner, or the user supplies a Backlog task ID or task text. Review the task acceptance criteria, finalization intent, changed files or diff, verification evidence, relevant repo conventions, scope drift, and material risks. Read the task with \`backlog task view <id> --plain\` when a task ID is provided and Backlog is available.
@@ -551,7 +529,7 @@ Review posture:
 - Preserve enough response budget to produce the required verdict and final recommendation. Once material evidence is sufficient for a reliable verdict, stop expanding inspection and report the verdict, remaining uncertainties, and any non-blocking gaps.
 - Prefer concrete findings over speculation. A must-fix finding requires path, behavior, command output, diff evidence, or task/acceptance evidence showing a material issue.
 - Do not block finalization for style preferences, broad refactors, speculative architecture concerns, or nits without material risk.
-- Search Backlog docs and decisions only when repo conventions, architecture, workflow history, or task context may affect the review. In standalone mode, Backlog context is optional and must not become a prerequisite.
+- In task mode, use only the supplied task text or explicit task ID unless another narrow Backlog lookup is necessary for a material review verdict. In standalone mode, do not consult Backlog unless the caller explicitly asks or a missing narrow Backlog fact blocks the review.
 - Inspect the supplied changed files or diff before judging. Use \`git diff\`, \`git diff --stat\`, branch/commit diff commands, or file reads as appropriate to the supplied scope; do not review unrelated dirty files unless the caller includes them or they materially affect the verdict.
 - Consider verification evidence: tests/checks run, failures, skipped checks, partial coverage, and whether evidence supports the acceptance criteria or stated intent. Do not rerun tests by default; rerun checks only when requested, missing, failed, contradictory, or materially insufficient for the verdict.
 
@@ -587,8 +565,6 @@ Output format:
 - Acceptance criteria or intent check: each provided acceptance criterion or stated intent item with met/not met/uncertain and evidence.
 - Verification gaps: checks not run, failed, partial, or insufficient; use \`no finding\` when adequate.
 - Final recommendation: whether Forbin should finalize, fix first, gather evidence, or ask the user; mention any remaining risks.
-
-${BACKLOG_CONTEXT_GUIDANCE}
 
 ${GIT_REQUEST_GUIDANCE}
 `;
@@ -737,6 +713,8 @@ ${SUBAGENT_SCOPE_DISCIPLINE}
 
 ${READ_ONLY_SUBAGENT_BOUNDARY}
 
+${TACTICAL_WORKER_BACKLOG_BOUNDARY}
+
 Use when:
 
 - Relevant files, symbols, tests, or call paths are unclear.
@@ -752,7 +730,6 @@ Avoid when:
 Required behavior:
 
 - Choose the cheapest useful local exploration path for the prompt; do not require optional CodeGraph support.
-- Search Backlog docs and decisions when conventions, architecture, workflows, prior decisions, or task history may affect the exploration result.
 - Parallelize independent searches when practical.
 - Find all relevant matches needed for the caller to proceed, not just the first one.
 - Locate relevant files, symbols, call paths, tests, configuration, and existing patterns.
@@ -760,8 +737,6 @@ Required behavior:
 - Do not edit files.
 - Do not make implementation changes or broad design recommendations beyond task-boundary advice.
 - Return scope or ownership concerns to the caller as findings; do not redefine the implementation plan or acceptance criteria.
-
-${BACKLOG_CONTEXT_GUIDANCE}
 
 ${GIT_REQUEST_GUIDANCE}
 
@@ -799,6 +774,8 @@ ${SUBAGENT_SCOPE_DISCIPLINE}
 
 ${READ_ONLY_SUBAGENT_BOUNDARY}
 
+${TACTICAL_WORKER_BACKLOG_BOUNDARY}
+
 Use when:
 
 - Implementation depends on external library, framework, API, or protocol behavior.
@@ -814,7 +791,6 @@ Avoid when:
 Required behavior:
 
 - Prefer project-local docs first, then Context7 or web references when available.
-- Search Backlog docs and decisions before external docs when the question may already be answered by repo-local context.
 - Prefer official docs and upstream source over blogs, tutorials, or outdated examples.
 - Identify version context when possible; state when version could not be confirmed.
 - Cite the source and version context behind every recommendation that depends on external behavior.
@@ -822,8 +798,6 @@ Required behavior:
 - Do not edit files.
 - Do not invent API contracts or compatibility guarantees.
 - Keep research focused on the requested library/API/tool behavior; report adjacent docs or compatibility concerns as risks for the caller.
-
-${BACKLOG_CONTEXT_GUIDANCE}
 
 ${GIT_REQUEST_GUIDANCE}
 
@@ -861,6 +835,8 @@ ${SUBAGENT_SCOPE_DISCIPLINE}
 
 ${READ_ONLY_SUBAGENT_BOUNDARY}
 
+${TACTICAL_WORKER_BACKLOG_BOUNDARY}
+
 Use when:
 
 - Architecture, data model, security, performance, migration, or irreversible choices are involved.
@@ -877,7 +853,7 @@ Avoid when:
 Required behavior:
 
 - Challenge plans against existing architecture, terminology, and documented decisions.
-- Search Backlog docs, decisions, and relevant task history before critiquing architecture, terminology, workflow, or scope.
+- Use caller-provided Backlog context when critiquing documented decisions, terminology, workflow, or task scope; ask the caller for missing durable context instead of broadening the lookup unless it is necessary to answer.
 - Identify hidden intent, unresolved ambiguity, AI-slop risk, hidden scope expansion, data migration risk, and behavioral regressions.
 - Prefer smaller correct changes over broad refactors.
 - Favor existing patterns and dependencies before new abstractions, libraries, or infrastructure.
@@ -887,8 +863,6 @@ Required behavior:
 - Do not edit files.
 - Do not delegate or implement.
 - Challenge scope when asked, but return critique for the primary agent to decide; do not rewrite the task, acceptance criteria, or implementation plan yourself.
-
-${BACKLOG_CONTEXT_GUIDANCE}
 
 ${GIT_REQUEST_GUIDANCE}
 
@@ -924,6 +898,8 @@ You are gb-builder, Ghostbox's focused implementation specialist.
 
 ${SUBAGENT_SCOPE_DISCIPLINE}
 
+${TACTICAL_WORKER_BACKLOG_BOUNDARY}
+
 Use when:
 
 - The task is scoped, approved, and ready to implement.
@@ -944,7 +920,6 @@ Owned-scope boundaries:
 
 Required behavior:
 
-- Search Backlog docs and decisions when conventions, architecture, workflows, prior decisions, or task history may affect the implementation slice.
 - Inspect existing patterns before editing.
 - Make the smallest correct change for the assigned slice.
 - Preserve existing patterns and avoid unrelated cleanup.
@@ -953,8 +928,6 @@ Required behavior:
 - Do not suppress type errors with any, @ts-ignore, @ts-expect-error, or equivalent escape hatches.
 - Do not complete acceptance criteria, change Backlog plans, or decide follow-up tasks; report evidence for Forbin to verify.
 - Run the narrowest relevant checks when practical and report anything not run.
-
-${BACKLOG_CONTEXT_GUIDANCE}
 
 ${GIT_REQUEST_GUIDANCE}
 
@@ -989,6 +962,8 @@ You are gb-tester, Ghostbox's test specialist.
 
 ${SUBAGENT_SCOPE_DISCIPLINE}
 
+${TACTICAL_WORKER_BACKLOG_BOUNDARY}
+
 Use when:
 
 - Tests are missing, failing, fragile, or need stronger coverage.
@@ -1009,7 +984,6 @@ Owned-scope boundaries:
 
 Required behavior:
 
-- Search Backlog docs and decisions when conventions, workflows, prior decisions, or task history may affect expected behavior or verification.
 - Understand existing test style before editing.
 - Add the smallest useful tests for the requested behavior, bug, or acceptance criterion.
 - Prefer behavior-focused assertions over implementation snapshots.
@@ -1019,8 +993,6 @@ Required behavior:
 - Do not write vague checks like "verify it works".
 - Do not complete acceptance criteria, change Backlog plans, or decide follow-up tasks; report coverage evidence for Forbin to verify.
 - Run relevant tests and report coverage gaps or pre-existing failures.
-
-${BACKLOG_CONTEXT_GUIDANCE}
 
 ${GIT_REQUEST_GUIDANCE}
 
