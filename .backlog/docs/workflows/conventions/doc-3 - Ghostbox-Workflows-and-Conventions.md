@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-06 21:05'
+updated_date: '2026-07-06 21:12'
 tags:
   - ghostbox
   - workflows
@@ -28,8 +28,8 @@ Use pnpm. The lockfile/package metadata declares `pnpm@9.15.9` and Node `>=20`.
 Common commands:
 
 - Install dependencies: `pnpm install`.
-- Run CLI from source: `pnpm dev -- init --help` or `pnpm dev -- init [targets...] [--force] [--no-backlog-auto-commit]`.
-- Backlog init defaults to enabling Backlog.md auto-commit after `backlog init`; pass `--no-backlog-auto-commit` to leave that setting unchanged.
+- Run CLI from source: `pnpm dev -- init --help` or `pnpm dev -- init [targets...] [--force] [--backlog-auto-commit]`.
+- Backlog init preserves Backlog.md `autoCommit` by default after `backlog init`; pass `--backlog-auto-commit` to opt in to automatic Backlog commits. Visible `.backlog` diffs are expected in normal agent workflows until the normal commit step.
 - Open repo model TUI: `pnpm dev -- model`.
 - Script model config: `pnpm dev -- model list`, `pnpm dev -- model set <agent> <provider/model>`, `pnpm dev -- model set-default <provider/model>`, and `pnpm dev -- model set-small <provider/model>`.
 - Diagnostics: `pnpm check`.
@@ -60,7 +60,7 @@ When adding a target or changing user-facing init behavior, update all of these 
 - README target list and workflow description when user-facing behavior changes.
 - Backlog durable docs and compact `AGENTS.md` project guidance when operational defaults change.
 
-External preflight commands should be required only for selected features whose `InitFeature.command` is non-null. Current required external preflight target: `backlog`. CodeGraph is optional and checks command availability inside `src/features/codegraph.ts`.
+External preflight commands should be required only for selected features whose `InitFeature.command` is non-null. Current required external preflight target: `backlog`. CodeGraph is optional and checks command availability inside `src/features/codegraph.ts` at runtime.
 
 ## Scribe Documentation Workflow
 
@@ -75,7 +75,7 @@ External preflight commands should be required only for selected features whose 
 - `gb model` edits persistent repo defaults in `.opencode/opencode.json`; restart opencode before expecting a running session to pick up those defaults.
 - Agent-specific defaults are stored under `agent.<name>.model`; global defaults are `model` and `small_model`.
 - The TUI may discover installed agent defaults from `.opencode/agent(s)/*.md`, but saves overrides to `.opencode/opencode.json` rather than editing generated managed agent files.
-- The TUI picker uses `opencode models` when available so authenticated/configured provider models are selectable; it merges those options with local model values.
+- The TUI picker uses `opencode models` when available so authenticated/configured provider models are selectable; it merges those options with repo-local values.
 - Model editing is provider-first: choose a provider, then choose a model scoped to that provider. Both pickers are scroll-windowed, show position/count and visible range for long lists, and support type-to-filter.
 - Keyboard behavior: `Enter` selects, typed characters filter, Backspace edits the filter, Escape returns to the previous step or cancels, and Tab opens custom provider/model entry.
 - If opencode model discovery fails, the TUI should continue with local model options and a clear status message instead of blocking edits.
@@ -100,6 +100,7 @@ Files under `.opencode/**` in this repository are installed workflow artifacts. 
 ## Backlog And Optional CodeGraph Conventions For Agents
 
 - Use Backlog docs/decisions for durable repository knowledge. Prefer the `backlog` CLI; if it is unavailable but `.backlog/` exists, read `.backlog/docs/` and `.backlog/decisions/` directly and never edit `.backlog/**/*.md` by hand.
+- Ghostbox leaves Backlog.md `autoCommit` unchanged by default. Agents and users should expect `.backlog` task/doc/decision edits to remain visible in the working diff until the normal commit step unless `--backlog-auto-commit` was explicitly used.
 - Ghostbox does not insert CodeGraph exploration instructions. If CodeGraph is installed into opencode separately, its own global guidance controls when agents use it. Ghostbox workers should choose the cheapest useful local exploration path and must not require optional CodeGraph support.
 - Normal plan/build workflows should not create Backlog tasks by default. Use the primary icculus agent for substantial planning/decomposition and the primary forbin agent for executing existing Backlog tasks.
 
@@ -133,10 +134,11 @@ Forbin is the directly selectable Backlog task execution workflow installed by t
 
 ## Suggested Search Terms
 
-- `workflows`, `verification commands`, `init target checklist`, `Scribe documentation workflow`, `retired /init`, `managed-file safety`, `Forbin execution`, `Icculus planning`, `model management`.
+- `workflows`, `verification commands`, `init target checklist`, `Scribe documentation workflow`, `retired /init`, `managed-file safety`, `Forbin execution`, `Icculus planning`, `model management`, `Backlog auto-commit opt-in`.
 
 ## Open Questions And Freshness Notes
 
+- Backlog auto-commit is opt-in as of TASK-26; visible `.backlog` diffs are normal unless a user explicitly runs `gb init --backlog-auto-commit`.
 - README Scribe `/init` wording is aligned with current code as of 2026-07-06.
 - No package release or publishing workflow was found beyond `pnpm build` and local install/link helper scripts.
 
