@@ -39,18 +39,6 @@ Revert Ghostbox Backlog initialization so `gb init` preserves Backlog.md autoCom
 - [x] #6 Focused verification passes for Backlog/init behavior, plus typecheck/check or a documented narrower verification if only text/templates changed.
 <!-- AC:END -->
 
-
-
-
-
-
-
-
-
-
-
-
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
@@ -73,6 +61,12 @@ Scribe documentation assessment completed read-only: durable docs doc-2/doc-3/do
 
 User explicitly waived optional gb-reviewer finalization review after the hard review trigger was disclosed. Proceeding with finalization because verification passed, Scribe assessment found no required extra docs/decision work, and acceptance criteria are supported by implementation evidence. Changes were committed and pushed as 436eaa9 (`fix: preserve backlog auto-commit by default`).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Changed `gb init` Backlog behavior so autoCommit is preserved by default and only enabled by explicit `--backlog-auto-commit`. Updated Commander help, README, AGENTS managed guidance/source text, durable Backlog docs, and init tests to describe opt-in behavior and expected visible `.backlog` diffs. Verified with `corepack pnpm vitest run test/init.test.ts -t "backlog|initCommand|feature commands|CLI"`, `corepack pnpm typecheck`, and `corepack pnpm check`; plain `pnpm` was unavailable so corepack was used. Scribe assessed docs and found no extra required doc or decision updates. User waived optional gb-reviewer review. Changes committed and pushed as 436eaa9.
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
