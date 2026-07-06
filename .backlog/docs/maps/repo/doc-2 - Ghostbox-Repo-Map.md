@@ -3,7 +3,7 @@ id: doc-2
 title: Ghostbox Repo Map
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-05 14:21'
+updated_date: '2026-07-06 18:37'
 tags:
   - ghostbox
   - repo-map
@@ -41,7 +41,7 @@ Feature behavior:
 - `tools`: patches `.opencode/opencode.json` with Context7 and Playwright MCP entries plus standard build/plan agent task-routing permissions, and installs `.opencode/plugin/gb-model-router.ts` as a managed opencode plugin.
 - `icculus`: installs the directly selectable planning agent plus `/interrogate`; stale managed `.opencode/command/icculus.md` shims are removed, while unmanaged files at that path are preserved.
 - `forbin`: installs the directly selectable task-execution orchestrator, worker agents (`gb-scout`, `gb-librarian`, `gb-oracle`, `gb-reviewer`, `gb-builder`, `gb-tester`), special command-mediated workflows (`/forbin-loop`, `/commit`, `/commit-push`), and the `gb-ui-debug` skill; stale managed `.opencode/command/forbin.md` shims are removed, while unmanaged files at that path are preserved.
-- `scribe`: installs repo-documentation agent, safe `/init` override, `/init-gb`, and `/map-repo`; also removes old/retired managed Scribe/Steward artifacts.
+- `scribe`: installs the repo-documentation agent, `/init-gb`, and `/map-repo`; also removes old/retired managed Scribe/Steward artifacts.
 
 ## Model management flow
 
@@ -57,7 +57,7 @@ Feature behavior:
 
 - `src/lib/exec.ts`: command lookup and subprocess execution.
 - `src/lib/git.ts`: `git rev-parse --show-toplevel` lookup and Git-root assertion.
-- `src/lib/managed-template.ts`: file-level managed-marker safety guard for creation/update plus managed-marker-only stale file removal.
+- `src/lib/managed-template.ts`: file-level managed ownership safety guard for generated template creation/update plus managed-only stale file removal. Markdown workflow artifacts are owned through `ghostbox.managed` frontmatter; legacy HTML managed markers remain accepted for upgrades; TypeScript plugin artifacts still use a comment marker.
 - `src/lib/managed-block.ts`: text-block upsert/remove helpers for `AGENTS.md` managed blocks.
 - `src/features/agents.ts`: writes project operational guidance blocks for selected targets and removes Backlog.md generated guidance when present.
 - `src/features/backlog.ts`: constructs Backlog init arguments and the post-init `autoCommit` config command.
@@ -73,5 +73,6 @@ The single test file is `test/init.test.ts`. It covers target parsing, Git-root 
 - `src/program.ts`.
 - `src/commands/init.ts`, `src/commands/model.ts`, `src/commands/model-discovery.ts`, and `src/commands/model-tui.ts`.
 - `src/features/backlog.ts`, `src/features/codegraph.ts`, `src/features/tools.ts`, `src/features/model-router.ts`, `src/features/icculus.ts`, `src/features/forbin.ts`, `src/features/scribe.ts`, and `src/features/agents.ts`.
-- `src/lib/*.ts`; `test/init.test.ts`.
+- `src/lib/managed-template.ts`, `src/lib/managed-block.ts`, `src/lib/git.ts`; `test/init.test.ts`.
+- Installed `.opencode/agent/*.md`, `.opencode/command/*.md`, and `.opencode/skills/gb-ui-debug/SKILL.md` frontmatter after the managed metadata migration.
 - TASK-27 for primary `/forbin` and `/icculus` command shim removal.
