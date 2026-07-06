@@ -3,7 +3,7 @@ id: doc-2
 title: Ghostbox Repo Map
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-06 18:47'
+updated_date: '2026-07-06 18:59'
 tags:
   - ghostbox
   - repo-map
@@ -36,12 +36,12 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI targeting Node 20+. `package.json`
 
 Feature behavior:
 
-- `codegraph`: optional. If the `codegraph` CLI is available, runs `codegraph init .` when `.codegraph/` is absent and `codegraph sync .` when it exists. If unavailable, reports that CodeGraph can be installed separately and continues. The target does not insert CodeGraph agent guidance.
+- `codegraph`: optional. Its `InitFeature.command` is `null`, so preflight does not require the `codegraph` CLI. At runtime it checks `commandExists("codegraph")`, runs `codegraph init .` when `.codegraph/` is absent, runs `codegraph sync .` when it exists, and otherwise reports that CodeGraph can be installed separately. The target removes old Ghostbox-managed CodeGraph guidance blocks instead of inserting CodeGraph agent guidance.
 - `backlog`: requires `backlog`; runs `backlog init` with Ghostbox defaults, omits fixed directory/config flags when `.backlog/` already exists, then enables Backlog.md auto-commit with `backlog config set autoCommit true` unless `gb init` received `--no-backlog-auto-commit`.
 - `tools`: patches `.opencode/opencode.json` with Context7 and Playwright MCP entries plus standard build/plan agent task-routing permissions, and installs `.opencode/plugin/gb-model-router.ts` as a managed opencode plugin.
 - `icculus`: installs the directly selectable planning agent plus `/interrogate`; stale managed `.opencode/command/icculus.md` shims are removed, while unmanaged files at that path are preserved.
 - `forbin`: installs the directly selectable task-execution orchestrator, worker agents (`gb-scout`, `gb-librarian`, `gb-oracle`, `gb-reviewer`, `gb-builder`, `gb-tester`), special command-mediated workflows (`/forbin-loop`, `/commit`, `/commit-push`), and the `gb-ui-debug` skill; stale managed `.opencode/command/forbin.md` shims are removed, while unmanaged files at that path are preserved.
-- `scribe`: installs the repo-documentation agent, `/init-gb`, and `/map-repo`; also removes old/retired managed Scribe/Steward artifacts.
+- `scribe`: installs the repo-documentation agent plus `/init-gb` and `/map-repo`. It removes old managed Steward artifacts (`.opencode/agent/gb-steward.md`, `.opencode/command/grill-docs.md`) and retired managed Scribe artifacts (`.opencode/agent/gb-init.md`, `.opencode/command/init.md`, `.opencode/command/project-charter.md`) only when matching Ghostbox ownership metadata is present; unmanaged files at those paths are preserved. This keeps `/init` available for opencode vanilla `AGENTS.md` setup rather than claiming it as a Ghostbox command.
 
 ## Model Management Flow
 
@@ -59,21 +59,32 @@ Feature behavior:
 - `src/lib/git.ts`: `git rev-parse --show-toplevel` lookup and Git-root assertion.
 - `src/lib/managed-template.ts`: file-level managed ownership safety guard for generated template creation/update plus managed-only stale file removal.
 - `src/lib/managed-block.ts`: text-block upsert/remove helpers for `AGENTS.md` managed blocks.
-- `src/features/agents.ts`: writes project operational guidance blocks for selected targets and removes Backlog.md generated guidance and old Ghostbox-managed CodeGraph guidance when present.
+- `src/features/agents.ts`: writes project operational guidance blocks for selected targets, removes Backlog.md generated guidance, removes old Ghostbox-managed CodeGraph guidance, and adds Scribe/Forbin/Backlog concise routing blocks when absent or managed.
+- `src/features/backlog-guidance.ts`: shared Backlog command and fallback guidance used by generated agents and `AGENTS.md` blocks.
 - `src/features/codegraph.ts`: optional CodeGraph init/sync feature.
 - `src/features/backlog.ts`: constructs Backlog init arguments and the post-init `autoCommit` config command.
 - `src/features/model-router.ts`: generated opencode plugin template and helper coverage for active-session model routing.
 
 ## Tests
 
-The single test file is `test/init.test.ts`. It covers target parsing, Git-root assertions, required-command preflight, optional CodeGraph init/sync/skip behavior, Backlog init arguments, Backlog auto-commit default and opt-out behavior, managed blocks, managed template installation/refusal/removal behavior, opencode config patching, model config/TUI behavior, opencode model discovery parsing/fallback, provider-first scrolling model selection, model-router plugin behavior, and template content expectations.
+The single test file is `test/init.test.ts`. It covers target parsing, Git-root assertions, required-command preflight, optional CodeGraph init/sync/skip behavior, Backlog init arguments, Backlog auto-commit default and opt-out behavior, managed blocks, managed template installation/refusal/removal behavior, retired Scribe `/init` cleanup and unmanaged preservation, opencode config patching, model config/TUI behavior, opencode model discovery parsing/fallback, provider-first scrolling model selection, model-router plugin behavior, and template content expectations.
+
+## Suggested Search Terms
+
+- `repo map`, `InitFeature`, `DEFAULT_TARGETS`, `required command preflight`, `optional CodeGraph`, `scribe retired init`, `model router`, `opencode MCP`.
+
+## Open Questions And Freshness Notes
+
+- `README.md` is partly stale for Scribe `/init`: it still describes a managed `/init` override even though current `src/features/scribe.ts` and `test/init.test.ts` retire that override and preserve vanilla `/init`.
+- No separate release workflow was found beyond build/test scripts and local install/link scripts in `package.json`.
 
 ## Evidence
 
+- `package.json`, `tsup.config.ts`, and `biome.json`.
 - `src/main.ts`.
 - `src/program.ts`.
 - `src/commands/init.ts`, `src/commands/model.ts`, `src/commands/model-discovery.ts`, and `src/commands/model-tui.ts`.
-- `src/features/backlog.ts`, `src/features/codegraph.ts`, `src/features/tools.ts`, `src/features/model-router.ts`, `src/features/icculus.ts`, `src/features/forbin.ts`, `src/features/scribe.ts`, and `src/features/agents.ts`.
+- `src/features/backlog.ts`, `src/features/codegraph.ts`, `src/features/tools.ts`, `src/features/model-router.ts`, `src/features/icculus.ts`, `src/features/forbin.ts`, `src/features/scribe.ts`, `src/features/agents.ts`, and `src/features/backlog-guidance.ts`.
 - `src/lib/managed-template.ts`, `src/lib/managed-block.ts`, `src/lib/git.ts`; `test/init.test.ts`.
-- Installed `.opencode/agent/*.md`, `.opencode/command/*.md`, and `.opencode/skills/gb-ui-debug/SKILL.md` frontmatter after the managed metadata migration.
+- Installed `.opencode/agent/scribe.md`, `.opencode/command/init-gb.md`, and `.opencode/command/map-repo.md` matching current Scribe templates.
 - TASK-27 for primary `/forbin` and `/icculus` command shim removal.
