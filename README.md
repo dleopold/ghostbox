@@ -2,16 +2,15 @@
 
 Personal TypeScript CLI for bootstrapping a standard agent-assisted coding workflow into repositories.
 
-The shipped binary is `gb`. Its main command, `gb init`, installs CodeGraph, Backlog.md, opencode MCP tools, the active-session model-router plugin, and Ghostbox's planning, execution, and repository-documentation agents. The `gb model` command manages repo-local opencode model defaults.
+The shipped binary is `gb`. Its main command, `gb init`, installs Backlog.md, opencode MCP tools, the active-session model-router plugin, Ghostbox's planning, execution, and repository-documentation agents, and optional CodeGraph indexing when CodeGraph is available. The `gb model` command manages repo-local opencode model defaults.
 
 ## Requirements
 
 - Node.js 20 or newer
 - pnpm 9.15.9
-- `codegraph` on `PATH` when initializing the `codegraph` target
 - `backlog` on `PATH` when initializing the `backlog` target
 
-Only selected targets are preflighted. Local template targets such as `tools`, `icculus`, `forbin`, and `scribe` do not require external commands. If `codegraph` or `backlog` is missing for a selected target, `gb init` reports an actionable install-or-skip hint. Repositories with an existing `.backlog/` directory can still be read directly for context, but `.backlog` markdown must not be edited by hand.
+Only selected required targets are preflighted. Local template targets such as `tools`, `icculus`, `forbin`, and `scribe` do not require external commands. CodeGraph is optional: if `codegraph` is on `PATH`, `gb init codegraph` initializes or syncs the repository index; otherwise Ghostbox reports that CodeGraph can be installed separately and continues. If `backlog` is missing for a selected target, `gb init` reports an actionable install-or-skip hint. Repositories with an existing `.backlog/` directory can still be read directly for context, but `.backlog` markdown must not be edited by hand.
 
 ## Usage
 
@@ -37,7 +36,7 @@ gb init backlog --force
 
 Valid targets are:
 
-- `codegraph`: runs `codegraph init .`.
+- `codegraph`: when CodeGraph is installed, runs `codegraph init .` for a new index or `codegraph sync .` for an existing `.codegraph/`; otherwise reports that CodeGraph is optional.
 - `backlog`: runs `backlog init` with Ghostbox defaults.
 - `tools`: patches `.opencode/opencode.json` with Playwright and Context7 MCP entries plus standard task-routing permissions, and installs the managed `gb-model-router` opencode plugin.
 - `icculus`: installs the planning agent plus the `/interrogate` command for deeper planning interviews.
@@ -68,7 +67,7 @@ Pass `--no-backlog-auto-commit` to leave Backlog.md's `autoCommit` setting uncha
 
 `gb init` initializes the selected targets with:
 
-- CodeGraph repository indexing support and managed `AGENTS.md` guidance to try `codegraph explore` before grep/read for code exploration, without relying on visible `.codegraph/` discovery.
+- Optional CodeGraph repository indexing support when the `codegraph` CLI is installed; CodeGraph's own opencode installation supplies any CodeGraph-specific agent guidance.
 - Backlog.md task, documentation, and decision workflow guidance, including read-only `.backlog/docs/` and `.backlog/decisions/` fallback pointers when the Backlog CLI is unavailable.
 - opencode MCP tools for Playwright and Context7.
 - `gb model`, a full-screen model table TUI with scriptable `list`, `set`, `set-default`, and `set-small` subcommands for persistent `.opencode/opencode.json` defaults. The TUI loads picker choices from `opencode models` when available, merges them with repo-local values, and uses provider-first, filterable, scrolling pickers with Tab for custom entry.
@@ -102,7 +101,7 @@ Run the CLI from source with:
 
 ```sh
 pnpm dev -- init --help
-pnpm dev -- init [targets...] [--force]
+pnpm dev -- init [targets...] [--force] [--no-backlog-auto-commit]
 pnpm dev -- model
 pnpm dev -- model list
 ```

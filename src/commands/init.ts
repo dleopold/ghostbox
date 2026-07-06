@@ -35,7 +35,13 @@ export interface InitFeature {
 		cwd: string,
 		runCommand: CommandRunner,
 		options: InitOptions,
+		context: InitFeatureContext,
 	): Promise<void>;
+}
+
+export interface InitFeatureContext {
+	commandExists(command: string): Promise<boolean>;
+	ui: InitUi;
 }
 
 export interface InitUi {
@@ -130,7 +136,10 @@ export async function initCommand(deps: InitCommandDeps): Promise<void> {
 	for (const feature of features) {
 		const s = deps.ui.spinner();
 		s.start(feature.description);
-		await feature.run(deps.cwd, deps.runCommand, deps.options);
+		await feature.run(deps.cwd, deps.runCommand, deps.options, {
+			commandExists: deps.commandExists,
+			ui: deps.ui,
+		});
 		s.stop(`${feature.target} initialized`);
 	}
 
@@ -163,9 +172,6 @@ function formatMissingCommands(commands: string[]): string {
 }
 
 function missingCommandHint(command: string): string {
-	if (command === "codegraph") {
-		return "Install CodeGraph or rerun without the codegraph target. If CodeGraph is unavailable, agents can fall back to normal file exploration after reporting that limitation.";
-	}
 	if (command === "backlog") {
 		return "Install the Backlog.md CLI or rerun without the backlog target. If this repo already has .backlog/, it can still be read directly for context, but do not edit .backlog files by hand.";
 	}

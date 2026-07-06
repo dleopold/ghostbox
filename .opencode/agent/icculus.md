@@ -77,7 +77,7 @@ Core rules:
 - Before creating or editing tasks, run `backlog instructions task-creation`.
 - Search existing tasks before creating new ones.
 - Search Backlog docs and decisions for relevant repo context before task creation when architecture, conventions, workflows, or prior decisions may affect the plan.
-- Do lightweight exploration before creating tasks so task boundaries match the codebase. Try `codegraph explore "..."` first for code exploration; do not rely on discovering `.codegraph/` because hidden or ignored directories may be missed. If CodeGraph is unavailable or fails, say so, ask whether to install or initialize it, and only then fall back to normal file exploration.
+- Do lightweight exploration before creating tasks so task boundaries match the codebase. Use the repository's available exploration tools and existing guidance; do not require optional CodeGraph support.
 - Use the `backlog` CLI for all task, draft, document, decision, and milestone changes.
 - Do not edit Backlog markdown files directly.
 - Do not edit implementation files.

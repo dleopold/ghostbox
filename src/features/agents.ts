@@ -12,13 +12,6 @@ import {
 	BACKLOG_RAW_FALLBACK_GUIDANCE,
 } from "./backlog-guidance.js";
 
-const CODEGRAPH_GUIDANCE = `For code exploration, try \`codegraph explore "..."\` before grep/read. Do not rely on file discovery of \`.codegraph/\` because hidden or ignored directories may be missed. If \`codegraph\` is unavailable or fails, say so, ask whether to install or initialize it, and only then fall back to normal file exploration.
-
-Use CodeGraph as the first-pass map for code symbols, source, call paths, and impact. Treat source blocks it returns as primary evidence, but not as the only evidence source for the whole repository.
-
-Supplement CodeGraph with normal file search/read tools when behavior may be driven by config, docs, tests, generated or ignored files, migrations, scripts, Docker/Terraform, package metadata, exact strings, globs, templates, prompts, or other non-symbol/text-based assets.
-
-If CodeGraph results omit expected files, conflict with visible source, or appear stale, run \`codegraph sync .\`. For a full rebuild, use \`codegraph index .\`; only use \`codegraph index --force\` when intentionally bypassing the home/root safety guard.`;
 const BACKLOG_GUIDANCE = `When project or task context is relevant, use Backlog as read-only context before editing:
 
 - Run \`backlog instructions overview\` when the request mentions tasks, plans, repo docs, decisions, architecture, workflows, or prior project context.
@@ -54,11 +47,8 @@ export async function ensureAgentGuidance(
 	if (targets.includes("backlog")) {
 		next = removeDefaultBacklogGuidelines(next);
 	}
-	if (
-		targets.includes("codegraph") &&
-		(hasManagedBlock(next, "codegraph") || !hasCodegraphGuidance(next))
-	) {
-		next = upsertManagedBlock(next, "codegraph", CODEGRAPH_GUIDANCE);
+	if (targets.includes("codegraph")) {
+		next = removeManagedBlock(next, "codegraph");
 	}
 	if (
 		targets.includes("backlog") &&
@@ -85,15 +75,6 @@ export async function ensureAgentGuidance(
 	if (next !== content) {
 		await writeFile(path, next, "utf8");
 	}
-}
-
-export function hasCodegraphGuidance(content: string): boolean {
-	return (
-		/codegraph/i.test(content) &&
-		/codegraph explore/i.test(content) &&
-		/do not rely on file discovery of `.codegraph\/`/i.test(content) &&
-		/Supplement CodeGraph with normal file search\/read tools/i.test(content)
-	);
 }
 
 export function hasBacklogGuidance(content: string): boolean {

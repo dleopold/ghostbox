@@ -97,7 +97,7 @@ Avoid when:
 
 Required behavior:
 
-- Try `codegraph explore "..."` first for code exploration; do not rely on discovering `.codegraph/` because hidden or ignored directories may be missed. If CodeGraph is unavailable or fails, say so, ask whether to install or initialize it, and only then fall back to normal file exploration.
+- Choose the cheapest useful local exploration path for the prompt; do not require optional CodeGraph support.
 - Search Backlog docs and decisions when conventions, architecture, workflows, prior decisions, or task history may affect the exploration result.
 - Parallelize independent searches when practical.
 - Find all relevant matches needed for the caller to proceed, not just the first one.

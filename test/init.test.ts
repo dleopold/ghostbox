@@ -34,7 +34,6 @@ import {
 } from "../src/commands/model.js";
 import {
 	ensureAgentGuidance,
-	hasCodegraphGuidance,
 	removeDefaultBacklogGuidelines,
 } from "../src/features/agents.js";
 import {
@@ -159,7 +158,7 @@ describe("preflight", () => {
 	const features: InitFeature[] = [
 		{
 			target: "codegraph",
-			command: "codegraph",
+			command: null,
 			description: "CodeGraph",
 			run: vi.fn(),
 		},
@@ -171,11 +170,11 @@ describe("preflight", () => {
 		},
 	];
 
-	it("fails when a selected command is missing", async () => {
+	it("fails when a selected required command is missing", async () => {
 		await expect(
-			preflight(features, async (command) => command === "backlog"),
+			preflight(features, async (command) => command === "codegraph"),
 		).rejects.toThrow(
-			"Missing required command: codegraph\nInstall CodeGraph or rerun without the codegraph target",
+			"Missing required command: backlog\nInstall the Backlog.md CLI or rerun without the backlog target",
 		);
 	});
 });
@@ -797,22 +796,26 @@ describe("managed blocks", () => {
 		expect(agents).toContain("do not convert it into Backlog tasks");
 	});
 
-	it("treats directory-existence-only CodeGraph guidance as stale", () => {
-		expect(
-			hasCodegraphGuidance(
-				"When `.codegraph/` exists, use CodeGraph before grep/read for code exploration.",
-			),
-		).toBe(false);
-		expect(
-			hasCodegraphGuidance(
-				'For code exploration, try `codegraph explore "..."` before grep/read. Do not rely on file discovery of `.codegraph/` because hidden or ignored directories may be missed.',
-			),
-		).toBe(false);
-		expect(
-			hasCodegraphGuidance(
-				'For code exploration, try `codegraph explore "..."` before grep/read. Do not rely on file discovery of `.codegraph/` because hidden or ignored directories may be missed. Supplement CodeGraph with normal file search/read tools when behavior may be driven by config.',
-			),
-		).toBe(true);
+	it("removes old Ghostbox CodeGraph AGENTS guidance", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await writeFile(
+			join(cwd, "AGENTS.md"),
+			[
+				"# Existing",
+				"<!-- ghostbox:start codegraph -->",
+				'For code exploration, try `codegraph explore "..."` before grep/read.',
+				"<!-- ghostbox:end codegraph -->",
+				"after",
+			].join("\n"),
+			"utf8",
+		);
+
+		await ensureAgentGuidance(cwd, ["codegraph"]);
+
+		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toBe(
+			"# Existing\nafter",
+		);
 	});
 
 	it("migrates old steward AGENTS guidance to scribe", async () => {
@@ -944,9 +947,10 @@ describe("icculus templates", () => {
 		expect(template).toContain(
 			"Do lightweight exploration before creating tasks",
 		);
-		expect(template).toContain('Try `codegraph explore "..."` first');
-		expect(template).toContain("do not rely on discovering `.codegraph/`");
-		expect(template).toContain("ask whether to install or initialize it");
+		expect(template).toContain(
+			"Use the repository's available exploration tools",
+		);
+		expect(template).toContain("do not require optional CodeGraph support");
 		expect(template).toContain("Keep planning conversational");
 		expectBacklogContextLookup(template);
 		expectBacklogCommandHygiene(template);
@@ -2227,9 +2231,10 @@ describe("forbin templates", () => {
 
 		expect(template).toContain("Use when:");
 		expect(template).toContain("Avoid when:");
-		expect(template).toContain('Try `codegraph explore "..."` first');
-		expect(template).toContain("do not rely on discovering `.codegraph/`");
-		expect(template).toContain("ask whether to install or initialize it");
+		expect(template).toContain(
+			"Choose the cheapest useful local exploration path",
+		);
+		expect(template).toContain("do not require optional CodeGraph support");
 		expect(template).toContain("Output format:");
 		expect(template).toContain("Blast radius");
 		expectBacklogContextLookup(template);
@@ -2828,10 +2833,19 @@ describe("initCommand", () => {
 		});
 	});
 
-	it("runs only selected targets and patches AGENTS.md", async () => {
+	it("initializes optional CodeGraph without patching AGENTS.md", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
-		await writeFile(join(cwd, "AGENTS.md"), "# Agent Notes\n", "utf8");
+		await writeFile(
+			join(cwd, "AGENTS.md"),
+			[
+				"# Agent Notes",
+				"<!-- ghostbox:start codegraph -->",
+				"old codegraph guidance",
+				"<!-- ghostbox:end codegraph -->",
+			].join("\n"),
+			"utf8",
+		);
 		const runCommand = vi.fn().mockResolvedValue(undefined);
 
 		await initCommand({
@@ -2849,15 +2863,53 @@ describe("initCommand", () => {
 			stdio: "inherit",
 		});
 		const agents = await readFile(join(cwd, "AGENTS.md"), "utf8");
-		expect(agents).toContain("ghostbox:start codegraph");
-		expect(agents).toContain('codegraph explore "..."');
-		expect(agents).toContain("Do not rely on file discovery of `.codegraph/`");
-		expect(agents).toContain(
-			"Supplement CodeGraph with normal file search/read tools",
-		);
-		expect(agents).toContain("codegraph sync .");
-		expect(agents).toContain("codegraph index .");
+		expect(agents).not.toContain("ghostbox:start codegraph");
+		expect(agents).not.toContain("old codegraph guidance");
 		expect(agents).not.toContain("ghostbox:start backlog");
+	});
+
+	it("syncs an existing optional CodeGraph index", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".codegraph"));
+		const runCommand = vi.fn().mockResolvedValue(undefined);
+
+		await initCommand({
+			targets: ["codegraph"],
+			options: {},
+			cwd,
+			commandExists: async () => true,
+			runCommand,
+			getGitRoot: async () => cwd,
+			ui: fakeUi(),
+		});
+
+		expect(runCommand).toHaveBeenCalledWith("codegraph", ["sync", "."], {
+			cwd,
+			stdio: "inherit",
+		});
+	});
+
+	it("skips optional CodeGraph when it is not installed", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const runCommand = vi.fn().mockResolvedValue(undefined);
+		const ui = fakeUi();
+
+		await initCommand({
+			targets: ["codegraph"],
+			options: {},
+			cwd,
+			commandExists: async () => false,
+			runCommand,
+			getGitRoot: async () => cwd,
+			ui,
+		});
+
+		expect(runCommand).not.toHaveBeenCalled();
+		expect(ui.log.info).toHaveBeenCalledWith(
+			"CodeGraph is optional and was not found on PATH; install it and rerun `gb init codegraph` to initialize code intelligence.",
+		);
 	});
 
 	it("allows --force without a git root", async () => {

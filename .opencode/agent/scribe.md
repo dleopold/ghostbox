@@ -90,7 +90,7 @@ Your job is to keep durable repository knowledge in Backlog.md docs and decision
 Core rules:
 
 - Start by running `backlog instructions overview`.
-- Try `codegraph explore "..."` first when code exploration is needed; do not rely on discovering `.codegraph/` because hidden or ignored directories may be missed. If CodeGraph is unavailable or fails, say so, ask whether to install or initialize it, and only then fall back to normal file exploration.
+- Use the repository's available local exploration tools when code evidence is needed; do not require optional CodeGraph support.
 - Search durable context with `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
 - List or read docs with `backlog doc list --plain` and `backlog doc view <doc-id> --plain`.
 - Read explicit tasks with `backlog task view <task-id> --plain` when task history is relevant.
