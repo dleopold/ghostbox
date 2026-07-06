@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-06 18:48'
+updated_date: '2026-07-06 19:01'
 tags:
   - ghostbox
   - glossary
@@ -28,9 +28,10 @@ Tags: ghostbox, glossary, risks, safety, init, agents, delegation
 - **Model picker options**: choices shown by the `gb model` TUI when editing a row. Options are loaded from `opencode models` when available and merged with local repo model values. Editing is provider-first, then model-scoped; both pickers are filterable and scroll-windowed. Custom entry remains available with Tab.
 - **Init target**: one selectable bootstrap unit: `codegraph`, `backlog`, `tools`, `icculus`, `forbin`, or `scribe`.
 - **`InitFeature`**: interface implemented by each target; includes `target`, optional external `command`, `description`, and `run` behavior. Feature `run` methods receive `InitOptions` and `InitFeatureContext` for option-dependent behavior, UI, and optional command checks.
+- **Required-command preflight**: `src/commands/init.ts` check over selected features whose `InitFeature.command` is non-null. The current required external command is `backlog`; CodeGraph is optional and is checked by `src/features/codegraph.ts` at runtime.
 - **Managed ownership metadata**: proof that Ghostbox owns a generated file path and may update or remove it. Markdown workflow artifacts use frontmatter such as `ghostbox: { managed: forbin }` written as a YAML block. Legacy HTML comments such as `<!-- ghostbox:managed forbin -->` remain accepted for upgrades and stale cleanup. The generated TypeScript model-router plugin still uses a comment marker.
 - **Managed block**: `AGENTS.md` block delimited by `<!-- ghostbox:start NAME -->` and `<!-- ghostbox:end NAME -->`.
-- **Managed stale-file removal**: deletion of an obsolete generated file only after confirming it contains expected Ghostbox ownership metadata. This is used for retired `.opencode/command/forbin.md` and `.opencode/command/icculus.md` command shims; missing or unmanaged files are preserved.
+- **Managed stale-file removal**: deletion of an obsolete generated file only after confirming it contains expected Ghostbox ownership metadata. This is used for retired command shims and Scribe artifacts; missing or unmanaged user files are preserved.
 - **CodeGraph**: optional repository indexing/exploration tool. When the `codegraph` CLI is available, the `codegraph` target initializes a missing `.codegraph/` index or syncs an existing one. Ghostbox does not insert CodeGraph agent guidance; CodeGraph can install its own opencode guidance separately.
 - **Backlog.md / Backlog**: CLI-backed task, docs, and decision system initialized by the `backlog` target.
 - **Backlog auto-commit**: Backlog.md `autoCommit` config. Ghostbox enables it by default for the `backlog` init target by running `backlog config set autoCommit true` after `backlog init`; `--no-backlog-auto-commit` opts out.
@@ -38,6 +39,10 @@ Tags: ghostbox, glossary, risks, safety, init, agents, delegation
 - **`gb-model-router`**: generated opencode plugin installed by the `tools` target at `.opencode/plugin/gb-model-router.ts`; it lists provider/model state and applies temporary active-session model overrides when opencode hook shapes allow it.
 - **Persistent model defaults**: repo-local opencode defaults in `.opencode/opencode.json` (`model`, `small_model`, and `agent.<name>.model`). Running opencode sessions need restart to pick them up.
 - **Session model overrides**: in-memory `gb-model-router` overrides for the active opencode process. They do not edit `.opencode/opencode.json` and disappear on restart.
+- **Scribe**: repo-documentation agent installed by the `scribe` target. Scribe curates durable repository knowledge in Backlog docs/decisions and updates `AGENTS.md` only during `/init-gb`.
+- **`/map-repo`**: Scribe command that maps repository facts into Backlog docs. It does not update `AGENTS.md` and dry-run output is advisory only.
+- **`/init-gb`**: Scribe command that runs the `/map-repo` documentation workflow and then refreshes the managed project block in `AGENTS.md` from the same evidence.
+- **`/init`**: not a Ghostbox-managed command. Current Scribe templates intentionally keep `/init` available for opencode vanilla `AGENTS.md` setup by removing only retired managed `.opencode/command/init.md` files and preserving unmanaged ones.
 - **icculus**: directly selectable planning-only agent that turns substantial work into Backlog tasks. The `icculus` target installs the primary agent and `/interrogate`, not a primary `/icculus` command shim.
 - **`/interrogate`**: command that targets icculus for a deeper planning interview one decision at a time. It has no `subtask` override.
 - **Icculus soft delegation checkpoint**: planning checkpoint where Icculus considers focused read-only workers when evidence would improve task quality. Use `gb-scout` for unclear files, symbols, task boundaries, blast radius, or code behavior; use `gb-librarian` for external docs, framework/API behavior, version contracts, provider semantics, or CLI semantics; use `gb-oracle` for high-risk critique. Direct planning remains acceptable when the request is simple or already evidenced.
@@ -64,7 +69,13 @@ Tags: ghostbox, glossary, risks, safety, init, agents, delegation
 
 `gb init` writes to target repositories, including `AGENTS.md`, `.opencode/**`, `.backlog/`, Backlog.md project configuration, and optional CodeGraph state. Safety depends on the Git-root guard, managed ownership metadata, structured JSON conflict checks, opt-out flags for opinionated defaults, idempotent behavior, and managed-only stale file removal.
 
-Verification evidence: tests for `assertGitRoot`, managed templates, frontmatter-managed Markdown artifacts, legacy marker compatibility, managed stale-file removal, managed blocks, opencode conflict refusal, model-router plugin conflict refusal, optional CodeGraph init/sync/skip behavior, Backlog auto-commit default/opt-out behavior, and feature installs in `test/init.test.ts`.
+Verification evidence: tests for `assertGitRoot`, managed templates, frontmatter-managed Markdown artifacts, legacy marker compatibility, managed stale-file removal, managed blocks, opencode conflict refusal, model-router plugin conflict refusal, optional CodeGraph init/sync/skip behavior, Backlog auto-commit default/opt-out behavior, retired Scribe `/init` cleanup, unmanaged `/init` preservation, and feature installs in `test/init.test.ts`.
+
+### Vanilla `/init` Boundary Drift
+
+Ghostbox previously had a managed `/init` override. Current Scribe behavior reserves `/init` for opencode vanilla `AGENTS.md` setup and uses `/init-gb` for Ghostbox repo context refresh. Stale docs or generated artifacts can confuse agents or users about which command owns context refreshes.
+
+Mitigation: `installScribe()` removes only managed retired `.opencode/command/init.md` files, preserves unmanaged `/init`, and tests assert `/init-gb` carries the context-refresh prompt. Keep README, Backlog docs, AGENTS guidance, and Scribe templates aligned.
 
 ### Model Option Discovery Dependency
 
@@ -108,7 +119,7 @@ Mitigation: use `--no-backlog-auto-commit` when bootstrapping an existing Backlo
 
 ### Documentation Freshness
 
-README, AGENTS.md, Backlog docs, template strings, and tests all describe workflow behavior. Code should be treated as current if docs conflict, and durable docs should be refreshed after behavior changes such as generated command additions, removals, or routing changes.
+README, AGENTS.md, Backlog docs, template strings, and tests all describe workflow behavior. Code should be treated as current if docs conflict, and durable docs should be refreshed after behavior changes such as generated command additions, removals, or routing changes. Current known stale area: README still describes a managed `/init` override, while current source and tests preserve vanilla `/init` and use `/init-gb` for repository context refresh.
 
 ### Selective Delegation Drift
 
@@ -121,3 +132,22 @@ Mitigation: Icculus and Forbin guidance should keep delegation soft rather than 
 Worker prompts can accidentally redefine the Backlog task, broaden acceptance criteria, transfer parent accountability to a subagent, or let adjacent discoveries become unapproved work.
 
 Mitigation: Icculus owns durable planning content, Forbin owns executable implementation planning, and worker prompts carry only tactical slice instructions. Subagents must stay within explicit prompt scope and agent purpose, report back on scope expansion, ambiguous ownership, extra files/docs/tasks, forbidden/shared areas, or plan changes, and avoid redefining scope, acceptance criteria, implementation plans, follow-up task decisions, or delegation prompts. Forbin verifies worker output, diagnostics, scope boundaries, acceptance criteria, and fan-in work before finalization.
+
+## Suggested Search Terms
+
+- `glossary`, `risk register`, `vanilla /init`, `retired Scribe artifacts`, `managed ownership metadata`, `external command availability`, `template source of truth`, `documentation freshness`.
+
+## Open Questions And Freshness Notes
+
+- README `/init` wording should be reconciled with source and tests.
+- No durable decision record exists for retiring the managed `/init` override; current behavior is evidenced by source and tests rather than a decision.
+
+## Evidence
+
+- `src/features/scribe.ts` Scribe templates and retired managed artifact cleanup.
+- `src/features/codegraph.ts` optional CodeGraph runtime check.
+- `src/commands/init.ts` feature registry and preflight.
+- `src/features/backlog.ts`, `src/features/tools.ts`, `src/features/model-router.ts`, `src/features/icculus.ts`, `src/features/forbin.ts`, and `src/features/agents.ts`.
+- `test/init.test.ts` retired `/init`, unmanaged preservation, optional CodeGraph, Backlog init, managed templates, model, and workflow template assertions.
+- `.opencode/command/init-gb.md`, `.opencode/command/map-repo.md`, and `.opencode/agent/scribe.md` installed Scribe artifacts.
+- `README.md` stale `/init` lines are evidence of documentation freshness risk, not current behavior.
