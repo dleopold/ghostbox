@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-05 04:35'
-updated_date: '2026-07-06 21:15'
+updated_date: '2026-07-06 21:26'
 labels:
   - backlog
   - init
@@ -58,6 +58,8 @@ Implementation plan:
 Implemented the behavior slice: `gb init` now preserves Backlog.md autoCommit by default and only runs `backlog config set autoCommit true` when `--backlog-auto-commit` sets `InitOptions.backlogAutoCommit` true. Updated Commander help, README, AGENTS managed guidance source/current guidance, durable docs doc-2/doc-3/doc-4, and init tests for default preserve, explicit opt-in, help text, and generated guidance. Verification so far: `pnpm` was unavailable on PATH; fallback `corepack pnpm vitest run test/init.test.ts -t "backlog|initCommand|feature commands|CLI"` passed (16 passed, 123 skipped); `corepack pnpm typecheck` passed; `corepack pnpm check` passed.
 
 Scribe documentation assessment completed read-only: durable docs doc-2/doc-3/doc-4 plus README/AGENTS/source guidance are sufficient; no additional Backlog doc updates or decision record are required before finalizing. Review trigger remains: task changes public CLI behavior/help and generated guidance/docs, so Forbin should ask whether to run gb-reviewer before finalization.
+
+User explicitly waived optional gb-reviewer finalization review after the hard review trigger was disclosed. Proceeding with finalization because verification passed, Scribe assessment found no required extra docs/decision work, and acceptance criteria are supported by implementation evidence. Changes were committed and pushed as 436eaa9 (`fix: preserve backlog auto-commit by default`).
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
