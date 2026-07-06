@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-06 18:48'
+updated_date: '2026-07-06 18:52'
 tags:
   - ghostbox
   - workflows
@@ -31,7 +31,7 @@ Common commands:
 - Run CLI from source: `pnpm dev -- init --help` or `pnpm dev -- init [targets...] [--force] [--no-backlog-auto-commit]`.
 - Backlog init defaults to enabling Backlog.md auto-commit after `backlog init`; pass `--no-backlog-auto-commit` to leave that setting unchanged.
 - Open repo model TUI: `pnpm dev -- model`.
-- Script model config: `pnpm dev -- model list`, `pnpm dev -- model set <agent> <provider/model>`, `pnpm dev -- model set-default <provider/model>`, and `pnpm dev -- model set-small`.
+- Script model config: `pnpm dev -- model list`, `pnpm dev -- model set <agent> <provider/model>`, `pnpm dev -- model set-default <provider/model>`, and `pnpm dev -- model set-small <provider/model>`.
 - Diagnostics: `pnpm check`.
 - Typecheck: `pnpm typecheck`.
 - Tests: `pnpm test`.
