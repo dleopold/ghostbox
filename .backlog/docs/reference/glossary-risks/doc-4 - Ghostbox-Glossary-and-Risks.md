@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-06 19:01'
+updated_date: '2026-07-06 21:06'
 tags:
   - ghostbox
   - glossary
@@ -75,7 +75,7 @@ Verification evidence: tests for `assertGitRoot`, managed templates, frontmatter
 
 Ghostbox previously had a managed `/init` override. Current Scribe behavior reserves `/init` for opencode vanilla `AGENTS.md` setup and uses `/init-gb` for Ghostbox repo context refresh. Stale docs or generated artifacts can confuse agents or users about which command owns context refreshes.
 
-Mitigation: `installScribe()` removes only managed retired `.opencode/command/init.md` files, preserves unmanaged `/init`, and tests assert `/init-gb` carries the context-refresh prompt. Keep README, Backlog docs, AGENTS guidance, and Scribe templates aligned.
+Mitigation: `installScribe()` removes only managed retired `.opencode/command/init.md` files, preserves unmanaged `/init`, and tests assert `/init-gb` carries the context-refresh prompt. README and Backlog docs are aligned with this behavior as of 2026-07-06; keep AGENTS guidance and generated templates aligned during future refreshes.
 
 ### Model Option Discovery Dependency
 
@@ -119,7 +119,7 @@ Mitigation: use `--no-backlog-auto-commit` when bootstrapping an existing Backlo
 
 ### Documentation Freshness
 
-README, AGENTS.md, Backlog docs, template strings, and tests all describe workflow behavior. Code should be treated as current if docs conflict, and durable docs should be refreshed after behavior changes such as generated command additions, removals, or routing changes. Current known stale area: README still describes a managed `/init` override, while current source and tests preserve vanilla `/init` and use `/init-gb` for repository context refresh.
+README, AGENTS.md, Backlog docs, template strings, and tests all describe workflow behavior. Code should be treated as current if docs conflict, and durable docs should be refreshed after behavior changes such as generated command additions, removals, or routing changes.
 
 ### Selective Delegation Drift
 
@@ -139,8 +139,8 @@ Mitigation: Icculus owns durable planning content, Forbin owns executable implem
 
 ## Open Questions And Freshness Notes
 
-- README `/init` wording should be reconciled with source and tests.
 - No durable decision record exists for retiring the managed `/init` override; current behavior is evidenced by source and tests rather than a decision.
+- AGENTS project guidance may need a compact refresh after the README alignment if agents need that note removed from auto-loaded context.
 
 ## Evidence
 
@@ -150,4 +150,4 @@ Mitigation: Icculus owns durable planning content, Forbin owns executable implem
 - `src/features/backlog.ts`, `src/features/tools.ts`, `src/features/model-router.ts`, `src/features/icculus.ts`, `src/features/forbin.ts`, and `src/features/agents.ts`.
 - `test/init.test.ts` retired `/init`, unmanaged preservation, optional CodeGraph, Backlog init, managed templates, model, and workflow template assertions.
 - `.opencode/command/init-gb.md`, `.opencode/command/map-repo.md`, and `.opencode/agent/scribe.md` installed Scribe artifacts.
-- `README.md` stale `/init` lines are evidence of documentation freshness risk, not current behavior.
+- `README.md` Scribe `/init` alignment updated 2026-07-06.
