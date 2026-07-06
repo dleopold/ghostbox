@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-06 21:12'
+updated_date: '2026-07-06 21:59'
 tags:
   - ghostbox
   - workflows
@@ -104,6 +104,16 @@ Files under `.opencode/**` in this repository are installed workflow artifacts. 
 - Ghostbox does not insert CodeGraph exploration instructions. If CodeGraph is installed into opencode separately, its own global guidance controls when agents use it. Ghostbox workers should choose the cheapest useful local exploration path and must not require optional CodeGraph support.
 - Normal plan/build workflows should not create Backlog tasks by default. Use the primary icculus agent for substantial planning/decomposition and the primary forbin agent for executing existing Backlog tasks.
 
+### Tactical Worker Backlog Access Convention
+
+- Primary orchestrators own broad Backlog context lookup: `icculus` for planning and task creation, `forbin` and `gb-task-runner` for task execution and finalization, and Scribe for durable docs and decisions.
+- Tactical workers should not run broad Backlog searches by default. This applies to `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, `gb-tester`, and standalone `gb-reviewer` use.
+- Parent/orchestrator prompts should pass only the Backlog context a worker needs: task excerpts, acceptance criteria, relevant docs or decisions, constraints, and expected verification.
+- Tactical workers may use Backlog only when the caller explicitly asks for a specific task, doc, decision, or search, or when one missing narrow Backlog fact blocks the assigned work.
+- If Backlog context seems useful but not necessary, tactical workers should report the gap to the caller instead of expanding research themselves.
+- Workers must never mutate Backlog. Backlog scope, acceptance criteria, implementation plans, follow-up task decisions, and documentation updates remain owned by the relevant orchestrator workflow.
+- `gb-reviewer` task mode remains allowed to read an explicit `backlog task view <id> --plain` when the caller supplies a task ID; standalone review should not require, invent, or force a Backlog task.
+
 ## Icculus Planning Workflow
 
 Icculus is the directly selectable planning-only Backlog workflow installed by the `icculus` target. Its source of truth is `src/features/icculus.ts`, with template assertions in `test/init.test.ts`. The `icculus` target installs the primary agent and `/interrogate`; it does not install a primary `/icculus` command shim.
@@ -134,7 +144,7 @@ Forbin is the directly selectable Backlog task execution workflow installed by t
 
 ## Suggested Search Terms
 
-- `workflows`, `verification commands`, `init target checklist`, `Scribe documentation workflow`, `retired /init`, `managed-file safety`, `Forbin execution`, `Icculus planning`, `model management`, `Backlog auto-commit opt-in`.
+- `workflows`, `verification commands`, `init target checklist`, `Scribe documentation workflow`, `retired /init`, `managed-file safety`, `Forbin execution`, `Icculus planning`, `model management`, `Backlog auto-commit opt-in`, `tactical worker Backlog access`.
 
 ## Open Questions And Freshness Notes
 
@@ -151,4 +161,5 @@ Forbin is the directly selectable Backlog task execution workflow installed by t
 - `src/commands/init.ts` target registry, preflight, and execution flow.
 - `src/features/codegraph.ts`, `src/features/backlog.ts`, `src/features/tools.ts`, `src/features/scribe.ts`, `src/features/icculus.ts`, `src/features/forbin.ts`, `src/features/agents.ts`, and `src/features/backlog-guidance.ts`.
 - `test/init.test.ts` focused command examples and template/behavior assertions.
+- `.opencode/agent/gb-scout.md`, `.opencode/agent/gb-librarian.md`, `.opencode/agent/gb-oracle.md`, `.opencode/agent/gb-reviewer.md`, `.opencode/agent/gb-builder.md`, and `.opencode/agent/gb-tester.md` installed tactical worker artifacts.
 - `.opencode/command/init-gb.md`, `.opencode/command/map-repo.md`, and `.opencode/agent/scribe.md` installed Scribe artifacts.
