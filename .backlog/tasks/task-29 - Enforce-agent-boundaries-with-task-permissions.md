@@ -1,7 +1,7 @@
 ---
 id: TASK-29
 title: Enforce agent boundaries with task permissions
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-07-07 04:10'
@@ -49,3 +49,9 @@ Also: added .claude to biome.json ignore (harness-managed gitignored settings fi
 
 Verification: corepack pnpm vitest run test/init.test.ts (109 passed), corepack pnpm check, corepack pnpm typecheck, corepack pnpm test, git diff --check. Scratch-repo tsx src/main.ts init icculus forbin scribe verified generated permission blocks for icculus, forbin, scribe, gb-scout, gb-builder, gb-committer. Installed .opencode artifacts refreshed via pnpm dev -- init icculus forbin scribe.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Replaced prose-enforced spawn boundaries with permission.task blocks across all generated agent templates: default deny on every subagent (closing unbounded recursion), allowlists on forbin/gb-task-runner/icculus/scribe, controller-owned loop review (runner has no reviewer grant), and scribe: ask on orchestrators until TASK-32 batches documentation cadence. Redundant prose deleted (icculus has zero builder/tester mentions). New structural tests enforce default-deny on all mode:subagent templates. Verified via 109 tests, check, typecheck, scratch-repo install inspection, and refreshed installed artifacts.
+<!-- SECTION:FINAL_SUMMARY:END -->
