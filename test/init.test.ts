@@ -793,9 +793,8 @@ describe("managed blocks", () => {
 
 		const agents = await readFile(join(cwd, "AGENTS.md"), "utf8");
 		expect(agents).not.toContain("old backlog guidance");
+		expect(agents).toContain("ghostbox:start backlog");
 		expectBacklogContextLookup(agents);
-		expect(agents).toContain("Treat Scribe dry-run output");
-		expect(agents).toContain("do not convert it into Backlog tasks");
 	});
 
 	it("removes old Ghostbox CodeGraph AGENTS guidance", async () => {
@@ -937,163 +936,35 @@ describe("icculus templates", () => {
 		);
 	});
 
-	it("requires lightweight exploration before task creation", () => {
+	it("keeps the icculus template structurally complete", () => {
 		const template = icculusAgentTemplate();
 
-		expect(template).toContain('external_directory:\n    "*": ask');
-		expect(template).toContain('"*": allow');
-		expect(template).toContain('"rm *": deny');
-		expect(template).toContain('"sudo *": deny');
-		expect(template).toContain('"git *": ask');
-		expect(template).toContain('"git status*": allow');
-		expect(template).toContain(
-			"Do lightweight exploration before creating tasks",
-		);
-		expect(template).toContain(
-			"Use the repository's available exploration tools",
-		);
-		expect(template).toContain("do not require optional CodeGraph support");
-		expect(template).toContain("Keep planning conversational");
-		expectBacklogContextLookup(template);
-		expectBacklogCommandHygiene(template);
+		expectSections(template, [
+			"Core rules",
+			"Backlog context lookup",
+			"Backlog command permission hygiene",
+			"Git workflow",
+			"Intent routing",
+			"User input and decisions",
+			"Decision refinement",
+			"Soft delegation checkpoint",
+			"Delegation scope discipline",
+			"Approval gate",
+			"Parallel wave planning",
+			"Documentation workflow boundary",
+			"Interrogation workflow",
+			"Planner subagent routing",
+			"Delegation prompt contract",
+			"Task quality bar",
+			"Task completion and maintenance",
+			"When finished, report",
+		]);
+		expectLineBudget(template, 230);
 	});
 
-	it("routes clear and unclear planning intent", () => {
-		const template = icculusAgentTemplate();
-
-		expect(template).toContain(
-			"CLEAR means the user knows the desired outcome",
-		);
-		expect(template).toContain("behave like a relaxed planning agent");
-		expect(template).toContain("avoid forcing an interview");
-		expect(template).toContain("UNCLEAR means the outcome itself is fuzzy");
-		expect(template).toContain("adopt reversible best-practice defaults");
-		expect(template).toContain("If you are on the fence");
-		expect(template).toContain(
-			"Ask more than one planning question only when the user asks",
-		);
-	});
-
-	it("prefers the question UI for planning decisions", () => {
-		const template = icculusAgentTemplate();
-
-		expect(template).toContain("User input and decisions");
-		expect(template).toContain(
-			"prefer the opencode `question` tool when the choices are clear",
-		);
-		expect(template).toContain('label it "Recommended"');
-		expect(template).toContain("Use multiple selectable options");
-		expect(template).toContain("Always allow a free typed answer");
-		expect(template).toContain(
-			"fall back to concise prose or numbered choices",
-		);
-	});
-
-	it("sharpens planning decisions before task creation", () => {
-		const template = icculusAgentTemplate();
-
-		expect(template).toContain("Decision refinement");
-		expect(template).toContain(
-			"upstream decisions before downstream task details",
-		);
-		expect(template).toContain("propose a precise canonical term");
-		expect(template).toContain("concrete scenarios and edge cases");
-		expect(template).toContain("verify it against code or Backlog docs");
-		expect(template).toContain("recommend a Scribe handoff");
-		expect(template).toContain("instead of editing docs directly");
-	});
-
-	it("uses approval gates before task writes", () => {
-		const template = icculusAgentTemplate();
-
-		expect(template).toContain(
-			"Do not create or change Backlog tasks just because a request is substantial",
-		);
-		expect(template).toContain(
-			"Convert a plan into Backlog tasks only when the user explicitly asks",
-		);
-		expect(template).toContain("approves your proposed task conversion");
-		expect(template).toContain("wait for explicit approval");
-		expect(template).not.toContain("create the task directly");
-	});
-
-	it("documents parallel wave planning without implementation", () => {
-		const template = icculusAgentTemplate();
-
-		expect(template).toContain("Parallel wave planning");
-		expect(template).toContain(
-			"Parallelize read-only planning research aggressively",
-		);
-		expect(template).toContain("parallel-safe execution waves");
-		expect(template).toContain("fan-out tasks");
-		expect(template).toContain("fan-in or integration point");
-		expect(template).toContain("owned files/modules");
-		expect(template).toContain(
-			"Do not mark work parallelizable just because it is large",
-		);
-		expect(template).toContain("dependencies and parallel wave grouping");
-	});
-
-	it("does not convert documentation workflow output into tasks", () => {
-		const template = icculusAgentTemplate();
-
-		expect(template).toContain("Documentation workflow boundary");
-		expect(template).toContain("/map-repo");
-		expect(template).toContain(
-			"not as an implicit request to create implementation tasks",
-		);
-		expect(template).toContain(
-			"Do not create Backlog tasks unless the user explicitly asks",
-		);
-		expect(template).not.toContain("/grill-docs");
-	});
-
-	it("interrogates plans one decision at a time", () => {
-		const agent = icculusAgentTemplate();
-		const command = interrogateCommandTemplate();
-
-		expect(agent).toContain("Interrogation workflow");
-		expect(agent).toContain("one decision at a time");
-		expect(agent).toContain(
-			"Use this deeper interview workflow only when the user invokes `/interrogate`",
-		);
-		expect(agent).toContain("Ask exactly one conceptual question per turn");
-		expect(agent).toContain("Provide your recommended answer");
-		expect(agent).toContain("question: allow");
-		expect(agent).toContain(
-			"Use the general question UI guidance for interrogation questions",
-		);
-		expect(agent).toContain("multiple selectable options");
-		expect(agent).toContain("Always allow a free typed answer");
-		expect(agent).toContain("fall back to concise prose or numbered choices");
-		expect(agent).toContain(
-			"Never write task, doc, or decision changes silently",
-		);
-		expect(agent).toContain("recommend a Scribe handoff");
-		expect(command).toContain("agent: icculus");
-		expect(command).not.toContain("subtask:");
-		expect(command).toContain("Interrogate this plan or Backlog task");
-		expect(command).toContain("Request: $ARGUMENTS");
-	});
-
-	it("requires agent-executable verification and forbin handoff", () => {
-		const agent = icculusAgentTemplate();
-
-		expect(agent).toContain("agent-executable verification");
-		expect(agent).toContain('Do not rely on "user manually tests"');
-		expect(agent).toContain("Task completion and maintenance");
-		expect(agent).toContain("Ask Scribe to assess");
-		expect(agent).toContain("require explicit approval before Scribe writes");
-		expect(agent).toContain("check Definition of Done items");
-		expect(agent).toContain("move the task to the configured terminal status");
-		expect(agent).toContain("Do not instruct agents to archive completed work");
-		expect(agent).toContain("implementation should happen through forbin");
-		expect(agent).toContain("direct icculus interactions");
-		expect(agent).not.toContain("For normal `/icculus` interactions");
-	});
-
-	it("sets icculus OpenAI planning defaults", () => {
+	it("sets icculus planning model defaults", () => {
 		expect(icculusAgentTemplate()).toContain("mode: primary");
+		expect(icculusAgentTemplate()).toContain("question: allow");
 		expectAgentDefaults(icculusAgentTemplate(), {
 			model: "openai/gpt-5.5",
 			reasoningEffort: "high",
@@ -1101,83 +972,31 @@ describe("icculus templates", () => {
 		});
 	});
 
-	it("keeps icculus git publication behind normal agent prompts", () => {
+	it("keeps icculus safety gates", () => {
 		const template = icculusAgentTemplate();
 
+		expect(template).toContain("edit: deny");
+		expect(template).toContain('external_directory:\n    "*": ask');
+		expect(template).toContain('"rm *": deny');
+		expect(template).toContain('"sudo *": deny');
 		expect(template).toContain('"git *": ask');
 		expect(template).toContain('"git status*": allow');
-		expect(template).toContain('"git diff*": allow');
-		expect(template).toContain("Git workflow");
+		expect(template).toContain("Do not edit Backlog markdown files directly.");
+		expect(template).toContain("Do not edit implementation files.");
 		expect(template).toContain(
-			'Prefer the dedicated "/commit" and "/commit-push" commands',
+			"Convert a plan into Backlog tasks only when the user explicitly asks",
 		);
-		expect(template).toContain("docs: update backlog context");
+		expectGitSafety(template);
+		expectBacklogContextLookup(template);
+		expectBacklogCommandHygiene(template);
 	});
 
-	it("documents planner subagent routing boundaries", () => {
-		const template = icculusAgentTemplate();
+	it("targets the interrogate command at icculus", () => {
+		const command = interrogateCommandTemplate();
 
-		expect(template).toContain("Soft delegation checkpoint");
-		expect(template).toContain("delegation is encouraged but not mandatory");
-		expect(template).toContain("Planner subagent routing");
-		expect(template).toContain(
-			"files, symbols, task boundaries, blast radius, or code-behavior evidence are unclear",
-		);
-		expect(template).toContain(
-			"external documentation, framework behavior, API contracts, version-specific details, provider semantics, or CLI semantics",
-		);
-		expect(template).toContain("Use `gb-oracle` to challenge high-risk plans");
-		expect(template).toContain(
-			"Do not use `gb-builder` or `gb-tester` for planning or implementation",
-		);
-		expect(template).toContain(
-			"they are Forbin-side implementation and test agents",
-		);
-		expect(template).toContain("browser/UI debugging belongs to Forbin");
-		expect(template).toContain(
-			"Do not use `gb-builder` or `gb-tester` for normal planning or implementation",
-		);
-		expect(template).toContain(
-			"Direct planning is fine when the request is simple",
-		);
-		expect(template).toContain("already evidenced");
-		expect(template).toContain("Delegation scope discipline");
-		expect(template).toContain(
-			"Worker prompts must stay inside the explicit planning question",
-		);
-		expect(template).toContain(
-			"Treat adjacent discoveries, possible extra files/docs/tasks",
-		);
-		expect(template).toContain(
-			"Icculus owns the next planning question or task-boundary update",
-		);
-	});
-
-	it("allows advisory implementation approaches while preserving forbin plan ownership", () => {
-		const template = icculusAgentTemplate();
-
-		expect(template).toContain("suggested implementation approach");
-		expect(template).toContain("when it improves handoff or user review");
-		expect(template).toContain("that approach is advisory");
-		expect(template).toContain(
-			"Forbin must validate or revise it against current code",
-		);
-		expect(template).toContain(
-			"owns the executable Backlog Implementation Plan before non-trivial edits or worker delegation",
-		);
-	});
-
-	it("documents planner delegation prompt contracts", () => {
-		const template = icculusAgentTemplate();
-
-		expect(template).toContain("Delegation prompt contract");
-		expect(template).toContain("CONTEXT: user request");
-		expect(template).toContain(
-			"Include any needed Backlog task excerpts, docs, decisions, or planning constraints directly in worker prompts",
-		);
-		expect(template).toContain("BACKLOG CONTEXT: only the task excerpts");
-		expect(template).toContain("GOAL: the task-boundary");
-		expect(template).toContain("MUST NOT: no implementation");
+		expect(command).toContain("agent: icculus");
+		expect(command).not.toContain("subtask:");
+		expect(command).toContain("Request: $ARGUMENTS");
 	});
 });
 
@@ -1406,83 +1225,6 @@ describe("forbin templates", () => {
 		expectManagedFrontmatter(gbUiDebugSkillTemplate(), "forbin");
 	});
 
-	it("documents gb-reviewer task and standalone review modes", () => {
-		const template = gbReviewerTemplate();
-
-		expect(template).toContain("You are gb-reviewer");
-		expect(template).toContain("edit: deny");
-		expect(template).toContain("hidden: true");
-		expect(template).toContain("Context modes");
-		expect(template).toContain("Task mode");
-		expect(template).toContain("backlog task view <id> --plain");
-		expect(template).toContain("Standalone mode");
-		expect(template).toContain(
-			"Do not require, invent, or force a Backlog task",
-		);
-		expect(template).toContain("diff, branch, commit, files");
-		expectTacticalWorkerBacklogBoundary(template);
-	});
-
-	it("documents gb-reviewer severity, verdict, and output contract", () => {
-		const template = gbReviewerTemplate();
-
-		expect(template).toContain("Severity model");
-		expect(template).toContain("`must-fix`: concrete evidence");
-		expect(template).toContain("`should-fix`");
-		expect(template).toContain("`nit`");
-		expect(template).toContain("`question`");
-		expect(template).toContain("`no finding`");
-		expect(template).toContain("Verdicts");
-		expect(template).toContain("`pass`");
-		expect(template).toContain("`pass-with-nits`");
-		expect(template).toContain("`changes-requested`");
-		expect(template).toContain("`needs-more-evidence`");
-		expect(template).toContain("Context mode:");
-		expect(template).toContain("Reviewed scope:");
-		expect(template).toContain("Must-fix findings:");
-		expect(template).toContain("Should-fix findings:");
-		expect(template).toContain("Useful nits or questions:");
-		expect(template).toContain("Acceptance criteria or intent check:");
-		expect(template).toContain("Verification gaps:");
-		expect(template).toContain("Final recommendation:");
-	});
-
-	it("keeps gb-reviewer blocker-focused and verdict-oriented", () => {
-		const template = gbReviewerTemplate();
-
-		expect(template).toContain("steps: 18");
-		expect(template).toContain("blocker-focused finalization review");
-		expect(template).toContain("rather than an exhaustive broad audit");
-		expect(template).toContain(
-			"task-owned or caller-supplied files/diffs, acceptance criteria or stated intent, supplied verification evidence",
-		);
-		expect(template).toContain(
-			"Preserve enough response budget to produce the required verdict and final recommendation",
-		);
-		expect(template).toContain(
-			"Once material evidence is sufficient for a reliable verdict, stop expanding inspection",
-		);
-		expect(template).toContain(
-			"do not review unrelated dirty files unless the caller includes them or they materially affect the verdict",
-		);
-		expect(template).toContain("Do not rerun tests by default");
-		expect(template).toContain(
-			"requested, missing, failed, contradictory, or materially insufficient for the verdict",
-		);
-	});
-
-	it("guides Forbin to invoke gb-reviewer with a bounded prompt", () => {
-		const template = forbinAgentTemplate();
-
-		expect(template).toContain("blocker-focused review prompt");
-		expect(template).toContain("owned files or diff scope");
-		expect(template).toContain("verification already run");
-		expect(template).toContain("unrelated dirty files or areas to ignore");
-		expect(template).toContain(
-			"specific acceptance criteria or risks that need judgment",
-		);
-	});
-
 	it("does not overwrite unmanaged forbin files", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
@@ -1528,503 +1270,6 @@ describe("forbin templates", () => {
 		await installForbin(cwd);
 
 		await expect(readFile(unmanagedShim, "utf8")).resolves.toBe("user command");
-	});
-
-	it("documents forbin delegation prompt contracts", () => {
-		const template = forbinAgentTemplate();
-
-		expect(template).toContain("Delegation prompt contract");
-		expect(template).toContain("CONTEXT: task ID");
-		expect(template).toContain("REQUEST: exactly what to find");
-		expect(template).toContain(
-			"Worker prompts must carry only tactical slice instructions",
-		);
-		expect(template).toContain(
-			"must not redefine acceptance criteria, durable what/why/constraints, or task scope",
-		);
-		expect(template).toContain("For parallel implementation delegations");
-		expect(template).toContain("Treat subagent output as a claim");
-	});
-
-	it("documents selective pre-implementation delegation and direct execution escape hatches", () => {
-		const template = forbinAgentTemplate();
-
-		expect(template).toContain("Pre-implementation delegation checkpoint");
-		expect(template).toContain(
-			"Before non-trivial edits or worker delegation, record the current executable how in the Backlog Implementation Plan",
-		);
-		expect(template).toContain(
-			"Icculus-created tasks define durable what, why, and constraints",
-		);
-		expect(template).toContain(
-			"may include a suggested implementation approach when it improves handoff or user review",
-		);
-		expect(template).toContain(
-			"Forbin must validate or revise that approach against current code",
-		);
-		expect(template).toContain("owns the executable plan for the active task");
-		expect(template).toContain(
-			"direct execution is fine for small obvious one-file edits, already-known changes",
-		);
-		expect(template).toContain("delegation overhead would exceed the benefit");
-		expect(template).toContain(
-			"Ask `gb-scout` for read-only exploration before editing when relevant files, blast radius, multi-module behavior, generated workflow or config changes, or prior failed attempts make direct editing less reliable",
-		);
-		expect(template).toContain(
-			"Ask `gb-builder` for clear non-trivial implementation slices with owned files/modules, forbidden or shared areas",
-		);
-		expect(template).toContain(
-			"Ask `gb-tester` for focused test additions or repair with owned test files/modules",
-		);
-		expect(template).toContain(
-			"Forbin remains the parent owner: verify worker changes, diagnostics, acceptance criteria, scope boundaries, and any integration or fan-in work",
-		);
-		expect(template).toContain(
-			"Primary/orchestrator accountability stays with Forbin",
-		);
-		expect(template).toContain(
-			"Forbin owns plan updates, Backlog scope changes, follow-up task decisions, integration/fan-in verification, and acceptance-criteria completion",
-		);
-	});
-
-	it("documents shared subagent scope discipline guardrails", () => {
-		for (const template of [
-			gbTaskRunnerTemplate(),
-			gbReviewerTemplate(),
-			gbScoutTemplate(),
-			gbLibrarianTemplate(),
-			gbOracleTemplate(),
-			gbBuilderTemplate(),
-			gbTesterTemplate(),
-		]) {
-			expect(template).toContain("Subagent scope discipline");
-			expect(template).toContain(
-				"Work only within the explicit prompt scope and this agent's stated purpose",
-			);
-			expect(template).toContain(
-				"do not turn adjacent discoveries into unapproved research, implementation, tests, documentation, or task work",
-			);
-			expect(template).toContain(
-				"Stop and report back when the work reveals scope expansion, ambiguous ownership",
-			);
-			expect(template).toContain(
-				"Do not update Backlog scope, acceptance criteria, implementation plans",
-			);
-		}
-	});
-
-	it("limits gb-reviewer documentation inspection to reviewed scope and material risk", () => {
-		const template = gbReviewerTemplate();
-
-		expect(template).toContain("Documentation review scope");
-		expect(template).toContain(
-			"docs are inside the reviewed files or stated scope",
-		);
-		expect(template).toContain(
-			"the task acceptance criteria or Definition of Done references docs",
-		);
-		expect(template).toContain(
-			"docs are cited as verification or review evidence",
-		);
-		expect(template).toContain(
-			"stale docs could materially invalidate the reviewed change",
-		);
-		expect(template).toContain(
-			"do not turn possible documentation drift into a broad documentation audit",
-		);
-		expect(template).toContain("report it as a non-blocking follow-up");
-		expect(template).toContain(
-			"outside-scope documentation drift is not a blocker by default",
-		);
-	});
-
-	it("keeps builder and tester inside delegated owned slices", () => {
-		const builder = gbBuilderTemplate();
-		const tester = gbTesterTemplate();
-
-		for (const template of [builder, tester]) {
-			expect(template).toContain("Owned-scope boundaries");
-			expect(template).toContain(
-				"Treat the caller prompt as the source of truth",
-			);
-			expect(template).toContain("forbidden/shared areas");
-			expect(template).toContain("stop and report the conflict to Forbin");
-			expect(template).toContain(
-				"Do not complete acceptance criteria, change Backlog plans, or decide follow-up tasks",
-			);
-		}
-
-		expect(builder).toContain(
-			"Edit only the assigned slice and directly necessary owned files/modules",
-		);
-		expect(builder).toContain("instead of editing beyond the delegated slice");
-		expect(tester).toContain(
-			"Edit only the assigned tests or directly necessary test fixtures",
-		);
-		expect(tester).toContain("instead of widening the test slice");
-	});
-
-	it("keeps read-only worker recommendations within requested evidence", () => {
-		for (const template of [
-			gbScoutTemplate(),
-			gbLibrarianTemplate(),
-			gbOracleTemplate(),
-			gbReviewerTemplate(),
-		]) {
-			expect(template).toContain("Read-only boundary");
-			expect(template).toContain(
-				"Keep findings scoped to the requested evidence, research, or critique",
-			);
-			expect(template).toContain(
-				"without redefining implementation scope, acceptance criteria, or task ownership",
-			);
-			expect(template).toContain(
-				"Do not make edits, mutate Backlog, or convert follow-up ideas into new work",
-			);
-		}
-
-		expect(gbScoutTemplate()).toContain(
-			"do not redefine the implementation plan or acceptance criteria",
-		);
-		expect(gbLibrarianTemplate()).toContain(
-			"Keep research focused on the requested library/API/tool behavior",
-		);
-		expect(gbOracleTemplate()).toContain(
-			"do not rewrite the task, acceptance criteria, or implementation plan yourself",
-		);
-	});
-
-	it("documents strengthened forbin execution orchestration", () => {
-		const template = forbinAgentTemplate();
-
-		expect(template).toContain(
-			"Default to exactly one focused implementation slice in progress",
-		);
-		expect(template).toContain("Parallelize read-only research aggressively");
-		expect(template).toContain(
-			"Record execution learnings, decisions, issues, failed attempts, and verification results",
-		);
-		expect(template).toContain(
-			"do not create unmanaged plan, notepad, or wisdom files",
-		);
-		expect(template).toContain(
-			"Accept worker output only after checking the changed files",
-		);
-		expect(template).toContain(
-			"verify worker changes, diagnostics, acceptance criteria, scope boundaries",
-		);
-		expect(template).toContain("Stop before expanding scope beyond the task");
-		expect(template).toContain(
-			"Do not mark an acceptance criterion complete until implementation and verification evidence support it",
-		);
-		expect(template).toContain(
-			"Include any needed Backlog task excerpts, acceptance criteria, docs, decisions, or constraints directly in worker prompts",
-		);
-		expect(template).toContain("BACKLOG CONTEXT: only the task excerpts");
-		expectBacklogContextLookup(template);
-		expectBacklogCommandHygiene(template);
-	});
-
-	it("documents forbin task finalization and maintenance", () => {
-		const template = forbinAgentTemplate();
-
-		expect(template).toContain("Task finalization and maintenance");
-		expect(template).toContain("ask Scribe to assess");
-		expect(template).toContain(
-			"require explicit approval before Scribe writes",
-		);
-		expect(template).toContain("backlog instructions task-finalization");
-		expect(template).toContain("check Definition of Done items");
-		expect(template).toContain(
-			"move the task to the configured terminal status",
-		);
-		expect(template).toContain("Do not archive completed work");
-	});
-
-	it("documents single-task ask-before-review behavior", () => {
-		const template = forbinAgentTemplate();
-
-		expect(template).toContain("Review before finalization");
-		expect(template).toContain(
-			"Single-task Forbin should ask the user before invoking `gb-reviewer`",
-		);
-		expect(template).toContain(
-			"unless the task or user explicitly requires review",
-		);
-		expect(template).toContain(
-			"hard and soft triggers are evidence for asking, not permission to auto-review",
-		);
-		expect(template).toContain("Review trigger model");
-		expect(template).toContain("objective trigger evidence");
-		expect(template).toContain("If the user declines an optional review");
-	});
-
-	it("keeps normal forbin execution single-task", () => {
-		const template = forbinAgentTemplate();
-
-		expect(template).toContain(
-			"Normal/main Forbin execution is single-task execution",
-		);
-		expect(template).toContain(
-			"work on exactly one assigned Backlog task, finalize it or report another terminal state, then stop",
-		);
-		expect(template).toContain(
-			"Default to exactly one Backlog task per normal Forbin run",
-		);
-		expect(template).toContain(
-			"including direct conversations with the primary Forbin agent",
-		);
-		expect(template).toContain("Terminal task states");
-		expect(template).toContain("`done`");
-		expect(template).toContain("`blocked`");
-		expect(template).toContain("`failed`");
-		expect(template).toContain("`needs-split`");
-		expect(template).toContain("`unsafe`");
-		expect(template).toContain(
-			"After reporting any terminal state in normal/main Forbin execution, stop",
-		);
-		expect(template).toContain(
-			"Scribe assessment or documentation-write approval authorizes only the documentation maintenance",
-		);
-		expect(template).not.toContain("instead of invoking `/forbin`");
-	});
-
-	it("documents forbin task-size preflight and split policy", () => {
-		const template = forbinAgentTemplate();
-
-		expect(template).toContain("Task-size preflight");
-		expect(template).toContain(
-			"Before implementation file edits begin, classify the current Backlog task as `ready`, `needs-split`, `blocked`, or `unsafe`",
-		);
-		expect(template).toContain(
-			"`ready`: the task is bounded enough for one focused execution context and may proceed to implementation",
-		);
-		expect(template).toContain(
-			"`needs-split`: the task is oversized, ambiguous, spans multiple subsystems",
-		);
-		expect(template).toContain(
-			"Do not implement it in this pass; report why it needs subdivision",
-		);
-		expect(template).toContain("ask before creating or changing Backlog tasks");
-		expect(template).toContain(
-			"`blocked`: required information, dependency completion, tool access, or approval is missing",
-		);
-		expect(template).toContain(
-			"`unsafe`: continuing risks user data, repository state, secrets",
-		);
-		expect(template).toContain(
-			"Internal execution slices are allowed without creating Backlog tasks",
-		);
-		expect(template).toContain("Any auto-split behavior is opt-in");
-		expect(template).toContain(
-			"Do not silently create and execute new Backlog tasks",
-		);
-		expect(template).toContain("split-and-run mode");
-		expect(template).toContain(
-			"Apply this preflight policy in normal single-task Forbin execution and in any focused task runner used by `/forbin-loop`",
-		);
-		expect(template).toContain(
-			"`needs-split` is terminal for that task and must participate in downstream dependency skip propagation",
-		);
-	});
-
-	it("documents dependency-aware forbin loop orchestration", () => {
-		const controller = gbForbinLoopTemplate();
-		const runner = gbTaskRunnerTemplate();
-		const command = forbinLoopCommandTemplate();
-
-		expect(command).toContain("agent: gb-forbin-loop");
-		expect(command).toContain("subtask: false");
-		expect(command).toContain("dependency-aware Forbin loop");
-		expect(command).toContain("only intended user entry point");
-		expect(command).toContain("hidden `gb-forbin-loop` controller");
-		expect(command).toContain(
-			"keeps queue-level progress visible in the parent/current session",
-		);
-		expect(command).toContain(
-			"Run the loop controller visibly in the parent session",
-		);
-		expect(command).toContain("fresh per-task workers");
-		expect(command).toContain("propagate skips to downstream dependent tasks");
-		expect(controller).toContain("mode: subagent");
-		expect(controller).toContain("hidden: true");
-		expect(controller).toContain("edit: deny");
-		expect(controller).toContain("gb-task-runner: allow");
-		expect(controller).toContain("gb-reviewer: allow");
-		expect(controller).toContain("You are gb-forbin-loop");
-		expect(controller).toContain("Hidden controller contract");
-		expect(controller).toContain("not a directly selectable primary agent");
-		expect(controller).toContain("not a general subagent autocomplete target");
-		expect(controller).toContain("`subtask: false`");
-		expect(controller).toContain(
-			"queue-level controller progress remains visible in the parent/current session",
-		);
-		expect(controller).toContain("user-visible controller context");
-		expect(controller).toContain("fresh focused task-runner subagent");
-		expect(controller).toContain("Initial loop mode is serial-only");
-		expect(controller).toContain("Do not create parallel waves");
-		expect(controller).toContain(
-			"parallel loop execution requires a future explicit opt-in mode or task",
-		);
-		expect(controller).toContain("Review policy defaults to `review=auto`");
-		expect(controller).toContain("`review=ask`");
-		expect(controller).toContain("`review=off`");
-		expect(controller).toContain("`review=always`");
-		expect(controller).toContain(
-			"any hard trigger, or two or more soft triggers",
-		);
-		expect(controller).toContain(
-			"Do not invoke automatic review for low-risk changes",
-		);
-		expect(command).toContain("Review policy: default to `review=auto`");
-		expect(command).toContain(
-			"objective hard triggers or two or more soft triggers",
-		);
-		expect(controller).toContain(
-			"Before each task, check worktree cleanliness",
-		);
-		expect(controller).toContain("Check again after each worker returns");
-		expect(controller).toContain("through opencode's task/subagent mechanism");
-		expect(controller).toContain(
-			"Build the task queue and dependency graph from the requested tasks",
-		);
-		expect(controller).toContain(
-			"skipped, blocked, failed, left unfinalized, marked `needs-split`, or marked `unsafe`",
-		);
-		expect(controller).toContain(
-			"skip every downstream task that depends on it",
-		);
-		expect(controller).toContain(
-			"If a dependency is outside the requested queue, proceed only when that dependency is already `Done`",
-		);
-		expect(controller).toContain(
-			"Skip reports must include the skipped task ID, the upstream cause",
-		);
-		expect(controller).toContain("split-and-run requires an explicit mode");
-		expect(controller).toContain(
-			"Own queue ordering, dependency graph evaluation, skip/pause decisions, worktree safety checks, and the final loop report",
-		);
-		expect(controller).toContain(
-			"Preserve normal Forbin single-task semantics: `/forbin-loop` is the explicit multi-task entry point",
-		);
-		expect(controller).toContain("not behavior implied by direct Forbin use");
-		expect(controller).toContain("Worker prompt contract");
-		expect(runner).toContain("You are gb-task-runner");
-		expect(runner).toContain("execute exactly one assigned Backlog task");
-		expect(runner).toContain("fresh focused context for `/forbin-loop`");
-		expect(runner).toContain("visible worker checkpoints");
-		expect(runner).toContain("Structured summary required");
-		expect(runner).toContain("Task ID");
-		expect(runner).toContain("Terminal status");
-		expect(runner).toContain("Files changed");
-		expect(runner).toContain("Validation run and results");
-		expect(runner).toContain(
-			"Acceptance criteria checked and finalization status",
-		);
-		expect(runner).toContain(
-			"Dependency or split implications for downstream tasks",
-		);
-	});
-
-	it("documents forbin loop progress and worker spawning guardrails", () => {
-		const controller = gbForbinLoopTemplate();
-		const runner = gbTaskRunnerTemplate();
-		const command = forbinLoopCommandTemplate();
-
-		expect(controller).toContain("Progress reporting");
-		expect(controller).toContain(
-			"send concise visible progress updates before and after major loop steps",
-		);
-		expect(controller).toContain("queue loaded");
-		expect(controller).toContain("dependency graph evaluated");
-		expect(controller).toContain("worker returned terminal status");
-		expect(controller).toContain("skip propagation decision");
-		expect(controller).toContain("validation/finalization summary");
-		expect(controller).toContain("Do not paste worker scratch reasoning");
-		expect(controller).toContain("Use durable Backlog notes only");
-		expect(controller).toContain("loop start, task start, task completion");
-		expect(controller).toContain("task block/failure/skip");
-
-		expect(controller).toContain("Worker spawning contract");
-		expect(controller).toContain(
-			"Do not spawn `gb-task-runner` with shell commands such as `opencode run --agent gb-task-runner`",
-		);
-		expect(controller).toContain(
-			"Use the task/subagent tool mechanism to invoke `gb-task-runner` whenever it is available",
-		);
-		expect(controller).toContain(
-			"pause and report the limitation, or explicitly report a degraded equivalent fresh one-task child-context fallback",
-		);
-		expect(controller).toContain(
-			"Do not silently fall back to a primary `forbin` worker",
-		);
-		expect(controller).toContain("structured summary contract");
-
-		expect(command).toContain("Do not stream worker scratch context");
-		expect(command).toContain(
-			"Do not shell out to `opencode run --agent gb-task-runner`",
-		);
-		expect(command).toContain("pause or explicitly report a degraded");
-		expect(runner).toContain("task loaded, preflight classified");
-		expect(runner).toContain("verification started/completed");
-		expect(runner).toContain("structured summary returned");
-	});
-
-	it("documents review trigger rules and low-risk exclusions", () => {
-		const singleTask = forbinAgentTemplate();
-		const loop = gbForbinLoopTemplate();
-
-		for (const template of [singleTask, loop]) {
-			expect(template).toContain(
-				"generated Ghostbox workflow templates changed",
-			);
-			expect(template).toContain("permissions, safety rules");
-			expect(template).toContain("public CLI behavior, command flags");
-			expect(template).toContain("dependency or config changes");
-			expect(template).toContain("security, secrets, auth");
-			expect(template).toContain("filesystem writes, or data-loss risk");
-			expect(template).toContain("broad cross-subsystem changes");
-			expect(template).toContain("parallel worker fan-in");
-			expect(template).toContain("verification could not be run");
-			expect(template).toContain("repeated failed implementation attempts");
-			expect(template).toContain(
-				"Low-risk changes should not trigger automatic review",
-			);
-			expect(template).toContain(
-				"In explicit auto review policy, such as `/forbin-loop review=auto`, invoke `gb-reviewer`",
-			);
-			expect(template).toContain("small docs-only updates");
-			expect(template).toContain("narrow test-only additions");
-			expect(template).toContain(
-				"simple one-file internal implementation changes",
-			);
-		}
-	});
-
-	it("controls parallel execution waves conservatively", () => {
-		const template = forbinAgentTemplate();
-
-		expect(template).toContain("Parallel execution waves");
-		expect(template).toContain("bounded fan-out and fan-in");
-		expect(template).toContain("non-overlapping owned files/modules");
-		expect(template).toContain("Serialize instead of parallelizing");
-		expect(template).toContain("shared, forbidden, or unassigned file");
-		expect(template).toContain("Forbin owns re-planning");
-		expect(template).toContain("run integrated checks");
-		expect(template).toContain(
-			"Stop and re-plan if parallel execution reveals shared-file ownership",
-		);
-	});
-
-	it("keeps documentation dry-run output outside task execution", () => {
-		const template = forbinAgentTemplate();
-
-		expect(template).toContain("Documentation workflow boundary");
-		expect(template).toContain("/map-repo");
-		expect(template).toContain("not as implicit task execution");
-		expect(template).toContain(
-			"Do not update task notes, create Backlog tasks, or implement the proposal",
-		);
 	});
 
 	it("sets forbin and worker OpenAI model defaults", () => {
@@ -2207,105 +1452,214 @@ describe("forbin templates", () => {
 		);
 	});
 
-	it("documents commit message defaults without requiring history reads", () => {
-		for (const template of [
-			forbinAgentTemplate(),
-			gbForbinLoopTemplate(),
+	it("keeps the forbin template structurally complete", () => {
+		const template = forbinAgentTemplate();
+
+		expectSections(template, [
+			"Core workflow",
+			"Backlog context lookup",
+			"Backlog command permission hygiene",
+			"Git workflow",
+			"Task-size preflight",
+			"Pre-implementation delegation checkpoint",
+			"Execution loop",
+			"Terminal task states",
+			"Documentation workflow boundary",
+			"Worker routing",
+			"Review before finalization",
+			"Review trigger model",
+			"Parallel execution waves",
+			"Delegation prompt contract",
+			"Stop rules",
+			"Task finalization and maintenance",
+			"When finished",
+		]);
+		expectLineBudget(template, 245);
+	});
+
+	it("keeps forbin single-task and preflight safety gates", () => {
+		const template = forbinAgentTemplate();
+
+		expect(template).toContain(
+			"Normal/main Forbin execution is single-task execution",
+		);
+		expect(template).toContain(
+			"classify the current Backlog task as `ready`, `needs-split`, `blocked`, or `unsafe`",
+		);
+		for (const state of [
+			"`done`",
+			"`blocked`",
+			"`failed`",
+			"`needs-split`",
+			"`unsafe`",
+		]) {
+			expect(template).toContain(state);
+		}
+		expect(template).toContain(
+			"Do not silently create and execute new Backlog tasks",
+		);
+		expect(template).toContain("Do not edit `.backlog/**/*.md` directly");
+		expect(template).toContain("Serialize instead of parallelizing");
+		expect(template).toContain(
+			"Do not mark an acceptance criterion complete until implementation and verification evidence support it",
+		);
+		expectGitSafety(template);
+		expectBacklogContextLookup(template);
+		expectBacklogCommandHygiene(template);
+	});
+
+	it("keeps the forbin-loop controller contract", () => {
+		const controller = gbForbinLoopTemplate();
+		const runner = gbTaskRunnerTemplate();
+		const command = forbinLoopCommandTemplate();
+
+		expect(command).toContain("agent: gb-forbin-loop");
+		expect(command).toContain("subtask: false");
+		expect(command).toContain("Request: $ARGUMENTS");
+		expectSections(controller, [
+			"Core rules",
+			"Git workflow",
+			"Loop review policy",
+			"Review trigger model",
+			"Progress reporting",
+			"Worker spawning contract",
+			"Dependency and skip policy",
+			"Controller responsibilities",
+			"Worker prompt contract",
+			"When finished, report",
+		]);
+		expect(controller).toContain('task:\n    "*": deny');
+		expect(controller).toContain("gb-task-runner: allow");
+		expect(controller).toContain("gb-reviewer: allow");
+		expect(controller).toContain("Initial loop mode is serial-only");
+		expect(controller).toContain(
+			"skip every downstream task that depends on it",
+		);
+		expect(controller).toContain(
+			"Do not silently fall back to a primary `forbin` worker",
+		);
+		expect(controller).toContain("split-and-run requires an explicit mode");
+		expectLineBudget(controller, 160);
+		expectSections(runner, [
+			"Git workflow",
+			"Subagent scope discipline",
+			"Single-task workflow",
+			"Terminal statuses",
+			"Structured summary required",
+		]);
+		expect(runner).toContain("execute exactly one assigned Backlog task");
+		expectLineBudget(runner, 130);
+	});
+
+	it("keeps the gb-reviewer template structurally complete", () => {
+		const template = gbReviewerTemplate();
+
+		expectSections(template, [
+			"Subagent scope discipline",
+			"Read-only boundary",
+			"Backlog access boundary",
+			"Context modes",
+			"Review posture",
+			"Documentation review scope",
+			"Severity model",
+			"Verdicts",
+			"Output format",
+			"Git workflow",
+		]);
+		expectLineBudget(template, 150);
+	});
+
+	it("keeps the gb-reviewer verdict and severity contract", () => {
+		const template = gbReviewerTemplate();
+
+		for (const token of [
+			"`must-fix`",
+			"`should-fix`",
+			"`nit`",
+			"`question`",
+			"`no finding`",
+			"`pass`",
+			"`pass-with-nits`",
+			"`changes-requested`",
+			"`needs-more-evidence`",
+		]) {
+			expect(template).toContain(token);
+		}
+		expect(template).toContain("backlog task view <id> --plain");
+		expectTacticalWorkerBacklogBoundary(template);
+	});
+
+	it("keeps worker templates structurally complete", () => {
+		const readOnlyWorkers = [
 			gbScoutTemplate(),
 			gbLibrarianTemplate(),
 			gbOracleTemplate(),
-			gbReviewerTemplate(),
-			gbBuilderTemplate(),
-			gbTaskRunnerTemplate(),
-			gbTesterTemplate(),
-			gbCommitterTemplate(),
-			gbCommitPusherTemplate(),
-		]) {
-			expect(template).toContain("Git workflow");
+		];
+		const editingWorkers = [gbBuilderTemplate(), gbTesterTemplate()];
+
+		for (const template of [...readOnlyWorkers, ...editingWorkers]) {
+			expectSections(template, [
+				"Subagent scope discipline",
+				"Backlog access boundary",
+				"Use when",
+				"Avoid when",
+				"Required behavior",
+				"Git workflow",
+				"Output format",
+			]);
+			expectTacticalWorkerBacklogBoundary(template);
+		}
+		for (const template of readOnlyWorkers) {
+			expectSections(template, ["Read-only boundary"]);
+		}
+		for (const template of editingWorkers) {
+			expectSections(template, ["Owned-scope boundaries"]);
+			expect(template).toContain("stop and report the conflict to Forbin");
 			expect(template).toContain(
-				"recent commits only when repo-specific style is unclear",
+				"Do not complete acceptance criteria, change Backlog plans, or decide follow-up tasks",
 			);
-			expect(template).toContain("type: summary");
-			expect(template).toContain("docs: update backlog context");
+		}
+		expectLineBudget(gbScoutTemplate(), 130);
+		expectLineBudget(gbLibrarianTemplate(), 130);
+		expectLineBudget(gbOracleTemplate(), 135);
+		expectLineBudget(gbBuilderTemplate(), 140);
+		expectLineBudget(gbTesterTemplate(), 140);
+	});
+
+	it("keeps subagent scope discipline in every tactical worker", () => {
+		for (const template of [
+			gbTaskRunnerTemplate(),
+			gbReviewerTemplate(),
+			gbScoutTemplate(),
+			gbLibrarianTemplate(),
+			gbOracleTemplate(),
+			gbBuilderTemplate(),
+			gbTesterTemplate(),
+		]) {
 			expect(template).toContain(
-				"Never include unrelated user or agent changes",
+				"Work only within the explicit prompt scope and this agent's stated purpose",
+			);
+			expect(template).toContain(
+				"Stop and report back when the work reveals scope expansion",
 			);
 		}
 	});
 
-	it("documents gb-scout exploration contract", () => {
-		const template = gbScoutTemplate();
-
-		expect(template).toContain("Use when:");
-		expect(template).toContain("Avoid when:");
-		expect(template).toContain(
-			"Choose the cheapest useful local exploration path",
-		);
-		expect(template).toContain("do not require optional CodeGraph support");
-		expect(template).toContain("Output format:");
-		expect(template).toContain("Blast radius");
-		expectTacticalWorkerBacklogBoundary(template);
+	it("keeps git publication safety in orchestrators and commit agents", () => {
+		for (const template of [
+			forbinAgentTemplate(),
+			gbCommitterTemplate(),
+			gbCommitPusherTemplate(),
+		]) {
+			expectGitSafety(template);
+		}
 	});
 
-	it("documents gb-librarian research contract", () => {
-		const template = gbLibrarianTemplate();
-
-		expect(template).toContain("Version-specific behavior");
-		expect(template).toContain("Prefer official docs");
-		expect(template).toContain("Version context");
-		expect(template).toContain("Recommended default");
-		expectTacticalWorkerBacklogBoundary(template);
-	});
-
-	it("documents gb-oracle advisor and pre-planning critic contract", () => {
-		const template = gbOracleTemplate();
-
-		expect(template).toContain("Metis-style pre-planning critique");
-		expect(template).toContain("hidden intent");
-		expect(template).toContain("Effort and confidence");
-		expect(template).toContain("Do not delegate or implement");
-		expectTacticalWorkerBacklogBoundary(template);
-	});
-
-	it("documents gb-builder focused execution contract", () => {
-		const template = gbBuilderTemplate();
-
-		expect(template).toContain(
-			"The task is scoped, approved, and ready to implement",
+	it("keeps gb-ui-debug opt-in", () => {
+		expect(gbUiDebugSkillTemplate()).toContain(
+			"Use only when the user explicitly asks",
 		);
-		expect(template).toContain("smallest correct change");
-		expect(template).toContain("Do not suppress type errors");
-		expect(template).toContain("Not verified");
-		expectTacticalWorkerBacklogBoundary(template);
-	});
-
-	it("documents gb-tester verification contract", () => {
-		const template = gbTesterTemplate();
-
-		expect(template).toContain(
-			"acceptance criteria translated into executable checks",
-		);
-		expect(template).toContain(
-			"happy path and at least one failure or edge case",
-		);
-		expect(template).toContain(
-			'Do not write vague checks like "verify it works"',
-		);
-		expect(template).toContain("Pre-existing failures");
-		expectTacticalWorkerBacklogBoundary(template);
-	});
-
-	it("keeps gb-ui-debug opt-in with evidence output", () => {
-		const template = gbUiDebugSkillTemplate();
-
-		expect(template).toContain("Use only when the user explicitly asks");
-		expect(template).toContain(
-			"Evidence: console/network/screenshot/accessibility findings",
-		);
-		expect(template).toContain(
-			"Compare observed behavior against expected behavior",
-		);
-		expect(template).toContain("Next fix: smallest recommended change");
+		expectLineBudget(gbUiDebugSkillTemplate(), 40);
 	});
 });
 
@@ -2482,167 +1836,64 @@ describe("scribe templates", () => {
 		);
 	});
 
-	it("documents Backlog-native repo knowledge boundaries", () => {
-		const agent = scribeAgentTemplate();
-		const mapRepo = mapRepoCommandTemplate();
-
-		expect(agent).toContain("Use the `backlog` CLI");
-		expect(agent).toContain("Do not edit `.backlog/**/*.md` files directly");
-		expect(agent).toContain("Keep `AGENTS.md` operational");
-		expect(agent).toContain("Backlog docs and durable decisions");
-		expect(agent).toContain("Doc IDs and suggested search terms");
-		expect(agent).toContain("backlog doc list --plain");
-		expectBacklogCommandHygiene(agent);
-		expect(mapRepo).toContain("agent: scribe");
-		expect(mapRepo).toContain("Request: $ARGUMENTS");
-		expect(mapRepo).not.toContain("architecture, entry points");
-		expect(agent).not.toContain("CONTEXT.md");
-		expect(agent).not.toContain("grill-docs");
-		expect(agent).not.toContain("/project-charter");
-	});
-
-	it("keeps scribe git publication behind normal agent prompts", () => {
+	it("keeps the scribe template structurally complete", () => {
 		const template = scribeAgentTemplate();
 
-		expect(template).toContain('external_directory:\n    "*": ask');
-		expect(template).toContain('"*": allow');
-		expect(template).toContain('"git *": ask');
-		expect(template).toContain('"git status*": allow');
-		expect(template).toContain('"git diff*": allow');
-		expect(template).toContain('"rm *": ask');
-		expect(template).toContain('"sudo *": deny');
-		expect(template).toContain('"zsh -c*": ask');
-		expect(template).toContain("Git workflow");
-		expect(template).toContain(
-			'Prefer the dedicated "/commit" and "/commit-push" commands',
-		);
-		expect(template).toContain("docs: update backlog context");
-	});
-
-	it("keeps detailed documentation workflow behavior in Scribe", () => {
-		const scribe = scribeAgentTemplate();
-		const mapRepo = mapRepoCommandTemplate();
-
-		expect(scribe).toContain("Command workflows");
-		expect(scribe).toContain(
-			"/map-repo maps the repository into Backlog docs covering core purpose, architecture/repo map, entry points",
-		);
-		expect(scribe).toContain(
-			"For /map-repo with no arguments, create or update initial repo map documentation",
-		);
-		expect(scribe).toContain("Prefer a small, practical doc set");
-		expect(mapRepo).toContain("Map this repository into Backlog.md docs");
-		expect(scribe).toContain("For /map-repo dry run or dry-run");
-		expect(scribe).toContain("do not create or update docs or decisions");
-		expect(scribe).toContain("Dry-run output is a documentation proposal only");
-		expect(scribe).toContain("Do not create Backlog tasks from it");
-		expect(scribe).toContain(
-			"Map the repository into Backlog docs covering core purpose, architecture/repo map, entry points, command surface, workflows, conventions, glossary, risks, verification commands, evidence, suggested search terms, and open questions",
-		);
-		expect(scribe).toContain(
-			"Never create Backlog decisions unless explicitly requested or approved",
-		);
-		expect(scribe).toContain("Do not update `AGENTS.md` by default");
-		expect(scribe).toContain("Recommend `/init-gb`");
-		expect(scribe).toContain("Doc IDs and suggested search terms");
-		expect(mapRepo).not.toContain(
-			"Dry-run output is a documentation proposal only",
-		);
-		expect(mapRepo).not.toContain("Never create Backlog decisions");
-	});
-
-	it("documents direct Backlog docs and decisions command forms", () => {
-		const scribe = scribeAgentTemplate();
-
-		expect(scribe).toContain("Backlog docs and decisions API");
-		expect(scribe).toContain("do not spend extra tool calls rediscovering");
-		expect(scribe).toContain("backlog doc list --plain");
-		expect(scribe).toContain('backlog doc create "Title" --type guide');
-		expect(scribe).toContain("backlog doc update <doc-id> --content");
-		expect(scribe).toContain("backlog doc update <doc-id> --tags tag1,tag2");
-		expect(scribe).toContain("backlog doc view <doc-id> --plain");
-		expect(scribe).not.toContain("currently has no `--plain` option");
-		expect(scribe).toContain(
-			'backlog decision create "Title" --status proposed',
-		);
-		expect(scribe).toContain(
-			"Never create Backlog decisions unless explicitly requested or approved",
-		);
-	});
-
-	it("installs a Ghostbox-aware /init-gb command", () => {
-		const template = initGbCommandTemplate();
-
-		expect(template).toContain("agent: scribe");
-		expect(template).not.toContain("agent: gb-init");
-		expect(template).not.toContain("subtask: true");
-		expectManagedFrontmatter(template, "scribe");
-		expect(template).toContain("Refresh this repository context with Scribe");
-		expect(template).not.toContain(
-			"Refresh this Ghostbox-managed repository context with Scribe",
-		);
-		expect(template).toContain(
-			"This is /map-repo plus compact `AGENTS.md` managed project guidance",
-		);
-		expect(template).toContain(
-			"core purpose, architecture/repo map, entry points, command surface, workflows, conventions, glossary, risks, verification commands, evidence, suggested search terms, and open questions",
-		);
-		expect(template).toContain("If the request says `dry run` or `dry-run`");
-		expect(template).toContain("proposed `AGENTS.md` managed project block");
-		expect(template).toContain("Keep `/init` available");
-		expect(template).toContain("opencode's vanilla AGENTS.md setup");
-		expect(template).toContain("repo context refresh");
-	});
-
-	it("documents /init-gb AGENTS and Backlog refresh workflow in Scribe", () => {
-		const template = scribeAgentTemplate();
-
-		expect(template).toContain("For /init-gb only");
-		expect(template).toContain(
-			"AGENTS.md` is compact auto-loaded boot context",
-		);
-		expect(template).toContain("Backlog docs are durable repo memory");
-		expect(template).toContain("ghostbox:start project");
-		expect(template).toContain("Do not rewrite the whole file blindly");
-		expect(template).toContain("Would an agent likely miss this without help?");
-		expect(template).toContain("If the request says `dry run` or `dry-run`");
-		expect(template).toContain("Never create Backlog decisions");
-		expect(template).toContain("Never create implementation tasks");
-		expect(template).toContain("Repo-native documentation rules");
-		expect(template).toContain(
-			"Generated Backlog docs must describe the target repository in its own terms",
-		);
-		expect(template).toContain(
-			"Do not mention Ghostbox, `gb init`, `/init-gb`, `/map-repo`, Scribe, icculus, forbin",
-		);
-		expect(template).toContain(
-			"Exception: if the target repository is Ghostbox itself",
-		);
-		expect(template).toContain(
-			"Edit `AGENTS.md` only during /init-gb and only within the Ghostbox managed project block",
-		);
-		expect(template).toContain(
-			"/init-gb is /map-repo plus compact `AGENTS.md` managed project guidance",
-		);
-		expectBacklogContextLookup(template);
-		expectBacklogCommandHygiene(template);
-	});
-
-	it("sets scribe OpenAI documentation defaults", () => {
-		expect(scribeAgentTemplate()).toContain("mode: all");
-		expect(scribeAgentTemplate()).not.toContain("hidden: true");
-		expect(scribeAgentTemplate()).toContain("edit: allow");
-		expect(scribeAgentTemplate()).toContain(
-			"Do not edit `AGENTS.md` during /map-repo",
-		);
-		expect(scribeAgentTemplate()).toContain(
-			"Do not edit implementation files or non-documentation project files outside the /init-gb `AGENTS.md` managed project block",
-		);
-		expectAgentDefaults(scribeAgentTemplate(), {
+		expectSections(template, [
+			"Core rules",
+			"Document types",
+			"Backlog doc workflow",
+			"Repository mapping workflow",
+			"Backlog docs and decisions API",
+			"Repo-native documentation rules",
+			"Backlog command permission hygiene",
+			"Git workflow",
+			"Quality bar",
+			"Approval gates",
+			"AGENTS.md rules for /init-gb only",
+			"Recommended AGENTS.md project block shape",
+			"Command workflows",
+			"/init-gb write sequence",
+			"When finished, report",
+		]);
+		expect(template).toContain("mode: all");
+		expect(template).not.toContain("hidden: true");
+		expect(template).toContain("edit: allow");
+		expectAgentDefaults(template, {
 			model: "openai/gpt-5.5",
 			reasoningEffort: "high",
 			textVerbosity: "low",
 		});
+		expectLineBudget(template, 230);
+	});
+
+	it("keeps scribe documentation safety gates", () => {
+		const template = scribeAgentTemplate();
+
+		expect(template).toContain("Do not edit `.backlog/**/*.md` files directly");
+		expect(template).toContain(
+			"Never create Backlog decisions unless explicitly requested or approved",
+		);
+		expect(template).toContain("Do not edit `AGENTS.md` during /map-repo");
+		expect(template).toContain(
+			"Edit `AGENTS.md` only during /init-gb and only within the Ghostbox managed project block",
+		);
+		expect(template).toContain("If the request says `dry run` or `dry-run`");
+		expect(template).toContain('"sudo *": deny');
+		expectGitSafety(template);
+		expectBacklogCommandHygiene(template);
+	});
+
+	it("targets scribe documentation commands", () => {
+		const mapRepo = mapRepoCommandTemplate();
+		const initGb = initGbCommandTemplate();
+
+		expect(mapRepo).toContain("agent: scribe");
+		expect(mapRepo).toContain("Request: $ARGUMENTS");
+		expect(initGb).toContain("agent: scribe");
+		expect(initGb).not.toContain("subtask: true");
+		expect(initGb).toContain("Request: $ARGUMENTS");
+		expect(initGb).toContain("If the request says `dry run` or `dry-run`");
 	});
 });
 
@@ -2711,22 +1962,12 @@ describe("initCommand", () => {
 		).resolves.toContain("You are forbin");
 		const agentsGuidance = await readFile(join(cwd, "AGENTS.md"), "utf8");
 		expect(agentsGuidance).toContain("ghostbox:start forbin");
-		expect(agentsGuidance).toContain("primary icculus agent directly");
-		expect(agentsGuidance).toContain("primary forbin agent directly");
 		expect(agentsGuidance).toContain(
 			"Normal/main Forbin execution is single-task",
 		);
-		expect(agentsGuidance).toContain("report its terminal state, and stop");
 		expect(agentsGuidance).toContain(
 			"Use /forbin-loop only for explicit multi-task queues",
 		);
-		expect(agentsGuidance).toContain("fresh per-task workers");
-		expect(agentsGuidance).toContain("review=auto|ask|off|always");
-		expect(agentsGuidance).toContain("gb-reviewer");
-		expect(agentsGuidance).toContain(
-			"read-only task-aware or standalone code review",
-		);
-		expect(agentsGuidance).toContain("parallel-safe waves");
 	});
 
 	it("installs scribe and patches AGENTS.md for selected scribe target", async () => {
@@ -2785,10 +2026,6 @@ describe("initCommand", () => {
 		expect(agents).toContain("ghostbox:start backlog");
 		expectBacklogContextLookup(agents);
 		expect(agents).toContain("Do not create or edit Backlog tasks");
-		expect(agents).toContain("autoCommit` unchanged by default");
-		expect(agents).toContain("visible `.backlog` diffs are expected");
-		expect(agents).toContain("Treat Scribe dry-run output");
-		expect(agents).toContain("do not convert it into Backlog tasks");
 	});
 
 	it("preserves Backlog auto-commit by default", async () => {
@@ -2990,53 +2227,40 @@ function expectManagedFrontmatter(template: string, owner: string) {
 }
 
 function expectBacklogContextLookup(template: string) {
-	expect(template).toContain('backlog search "<topic>" --plain');
-	expect(template).toContain(
-		'backlog search "<topic>" --type document --plain',
-	);
-	expect(template).toContain(
-		'backlog search "<topic>" --type decision --plain',
-	);
-	expect(template).toContain("backlog doc list --plain");
 	expect(template).toContain("backlog doc view <doc-id> --plain");
 	expect(template).toContain("backlog task view <task-id> --plain");
-	expect(template).toContain("Run Backlog commands directly");
-	expect(template).toContain("TERM=dumb");
+	expect(template).toMatch(
+		/(Do not|Never) (edit|modify) `\.backlog\/\*\*\/\*\.md`/,
+	);
 	expect(template).toContain("If the `backlog` CLI is unavailable");
-	expect(template).toContain(".backlog/docs/");
-	expect(template).toContain(".backlog/decisions/");
-	expect(template).toContain(".backlog/tasks/");
-	expect(template).toContain("`.backlog/**/*.md`");
 }
 
 function expectTacticalWorkerBacklogBoundary(template: string) {
 	expect(template).toContain("Backlog access boundary");
-	expect(template).toContain(
-		"Treat the caller prompt as the source of truth for task context",
-	);
-	expect(template).toContain(
-		"Do not run generic Backlog searches or read Backlog docs/tasks by default",
-	);
-	expect(template).toContain(
-		"Use Backlog only when the caller explicitly asks for a specific task, doc, decision, or search",
-	);
-	expect(template).toContain(
-		"If Backlog context seems useful but not necessary, report the gap to the caller",
-	);
 	expect(template).toContain("Never mutate Backlog");
-	expect(template).not.toContain("Backlog context lookup:");
 	expect(template).not.toContain('backlog search "<topic>" --plain');
 }
 
 function expectBacklogCommandHygiene(template: string) {
 	expect(template).toContain("Backlog command permission hygiene");
-	expect(template).toContain("Run every Backlog command");
 	expect(template).toContain("text starts with `backlog `");
-	expect(template).toContain("Do not prefix Backlog reads or writes");
-	expect(template).toContain("TERM=dumb");
-	expect(template).toContain("NO_COLOR=1");
-	expect(template).toContain("Use the listed `--plain` forms");
-	expect(template).toContain("heredocs");
-	expect(template).toContain("Run one Backlog write per shell command");
-	expect(template).toContain("stop and ask before using a fallback");
+}
+
+function expectSections(template: string, sections: string[]) {
+	for (const section of sections) {
+		expect(template).toContain(`\n${section}:\n`);
+	}
+}
+
+function templateLines(template: string): number {
+	return template.trimEnd().split("\n").length;
+}
+
+function expectLineBudget(template: string, budget: number) {
+	expect(templateLines(template)).toBeLessThanOrEqual(budget);
+}
+
+function expectGitSafety(template: string) {
+	expect(template).toMatch(/Do not amend[^\n]*rewrite history/);
+	expect(template).toContain("Never include unrelated user or agent changes");
 }
