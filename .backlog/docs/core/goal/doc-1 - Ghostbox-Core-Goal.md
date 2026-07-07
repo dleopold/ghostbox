@@ -3,7 +3,7 @@ id: doc-1
 title: Ghostbox Core Goal
 type: readme
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-06 21:03'
+updated_date: '2026-07-07 05:53'
 tags:
   - ghostbox
   - core-goal
@@ -40,7 +40,7 @@ Ghostbox is a personal TypeScript ESM CLI for bootstrapping a standard agent-ass
 - `gb init` must run from the Git repository root unless `--force` is passed.
 - Only selected features whose `InitFeature.command` is non-null are required-command preflighted; currently the required external preflight command is `backlog`. CodeGraph is checked at feature runtime and skipped with an informational message when absent.
 - Do not overwrite unmanaged user files; generated Markdown agent, command, and skill files must contain `ghostbox.managed` frontmatter before Ghostbox may replace them. Legacy HTML managed markers remain accepted for upgrades, and the TypeScript model-router plugin still uses a comment marker.
-- `AGENTS.md` should remain operational guidance, not a project encyclopedia; durable repository knowledge belongs in Backlog docs and decisions.
+- `AGENTS.md` should remain operational guidance, not a project encyclopedia; durable repository knowledge belongs in Backlog docs and decisions, and those docs record non-derivable knowledge rather than re-derivable repo structure.
 - Persistent model defaults changed by `gb model` require opencode restart for running sessions; temporary active-session overrides belong to the `gb-model-router` plugin and disappear when opencode exits.
 - Browser/UI debugging is opt-in through `gb-ui-debug`; Ghostbox should not launch it unless explicitly requested or required by a tracked task.
 
@@ -55,11 +55,7 @@ Ghostbox is a personal TypeScript ESM CLI for bootstrapping a standard agent-ass
 
 ## Evidence
 
-- `package.json` bin, package manager, scripts, and Node engine.
-- `README.md` usage, installed workflow, safety, and development sections.
-- `AGENTS.md` project guidance commands, codebase shape, and workflow notes.
-- `src/program.ts` Commander wiring for `gb init` and `gb model`.
-- `src/commands/init.ts` default targets, feature registry, preflight, and final guidance patching.
-- `src/features/codegraph.ts`, `src/features/backlog.ts`, `src/features/tools.ts`, and `src/features/model-router.ts`.
-- `src/features/icculus.ts`, `src/features/forbin.ts`, and `src/features/scribe.ts` managed frontmatter templates and retired Scribe artifact cleanup.
-- `test/init.test.ts` model, tools, init, optional CodeGraph, retired `/init`, and template coverage.
+- `src/commands/init.ts` — default targets, feature registry, and preflight.
+- `src/program.ts` — Commander wiring for `gb init` and `gb model`.
+- `README.md` and `package.json` — usage, bin, and installed-workflow overview.
+- Rediscover with `backlog search "core goal" --plain` and by reading `src/features/*.ts`.
