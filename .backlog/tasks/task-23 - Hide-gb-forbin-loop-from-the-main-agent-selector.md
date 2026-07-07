@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-04 18:33'
-updated_date: '2026-07-07 05:39'
+updated_date: '2026-07-07 17:24'
 labels:
   - forbin
   - workflow
@@ -44,20 +44,15 @@ Make the generated `gb-forbin-loop` controller stop appearing as a selectable pr
 - [x] #9 Verification includes focused Forbin template tests and normal project checks for generated workflow changes.
 <!-- AC:END -->
 
-
-
-
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Preflight: ready. The task is bounded to the Forbin workflow templates/tests plus empirical smoke checks; it does not need splitting. Executable plan:
-1. Update `gbForbinLoopTemplate` so `gb-forbin-loop` is a hidden subagent (`mode: subagent`, `hidden: true`) while preserving task permissions, progress milestones, worker-spawning, review-policy, dependency-skip, and single-task semantics.
-2. Keep `/forbin-loop` targeted at `agent: gb-forbin-loop` with `subtask: false` and strengthen command/controller guidance that the hidden controller is entered only through the visible command.
-3. Update `test/init.test.ts` assertions for hidden-controller frontmatter, `subtask: false`, and command-visible controller intent.
-4. Run focused Forbin template tests and normal checks.
-5. Run available opencode smoke checks after regenerating installed workflow artifacts; if visible command execution cannot be empirically confirmed from this environment, report that limitation instead of claiming it.
-6. Ask Scribe to assess durable docs before finalization.
+Preflight: ready. The task is bounded to the Forbin workflow templates/tests plus empirical smoke checks and the user-approved gb-task-runner step-budget adjustment; it does not need splitting. Executable plan:
+1. Preserve  as a hidden subagent (, ) while preserving task permissions, progress milestones, worker-spawning, review-policy, dependency-skip, and single-task semantics.
+2. Keep  targeted at  with  and preserve command/controller guidance that the hidden controller is entered only through the visible command.
+3. Increase the generated  max step budget to 64 in the source template, installed managed artifact, and template test expectations.
+4. Run focused Forbin template tests and normal checks as appropriate for the generated workflow change.
+5. Confirm acceptance criteria and finalize TASK-23 with a concise summary, noting any remaining runtime-smoke limitations.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
