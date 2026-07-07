@@ -31,3 +31,16 @@ Phase P2a of the 2026-07-06 workflow review plan. Move rare-path sections out of
 - [x] #4 The new skill is installed by the forbin target, carries ghostbox.managed frontmatter, and is covered by structural install tests.
 - [x] #5 Generated command/skill/agent diffs show relocation only, no meaning changes; focused template tests and full suite pass.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented on branch workflow/p2a-relocation (stacked on workflow/p1-task-permissions).
+
+- Interrogation workflow moved from icculusAgentTemplate() into interrogateCommandTemplate() body; icculus keeps a one-line pointer in Intent routing. The "use only when invoked" bullet was folded into the pointer since the command body is inherently invocation-scoped.
+- Parallel execution wave rules (plus the wave-specific delegation-prompt bullet) moved into new managed lazy skill gb-parallel-waves (pattern per gb-ui-debug), installed by the forbin target; forbin Execution loop keeps a one-line pointer requiring the skill.
+- REVIEW_TRIGGER_GUIDANCE now renders only in gbForbinLoopTemplate(); forbin "Review before finalization" reduced to ask-the-user-first guidance (two bullets: ask/require + reviewer prompt contents).
+- Structural tests updated: install coverage + managed frontmatter for the new skill, skill content/budget test, section lists adjusted, relocation asserted (interrogation section absent from agent, present in command).
+
+Verification: pnpm check, pnpm typecheck, pnpm test (111 passed); regenerated .opencode via pnpm dev -- init icculus forbin and reviewed git diff — relocation-only changes plus the AC#3 review reduction.
+<!-- SECTION:NOTES:END -->
