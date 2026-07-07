@@ -130,8 +130,7 @@ const TASK_RUNNER_TASK_PERMISSIONS = `  task:
     gb-librarian: allow
     gb-oracle: allow
     gb-builder: allow
-    gb-tester: allow
-    scribe: ask`;
+    gb-tester: allow`;
 
 const TACTICAL_WORKER_BACKLOG_BOUNDARY = `Backlog access boundary:
 
@@ -439,7 +438,7 @@ Worker prompt contract:
 
 - CONTEXT: one task ID, dependency status, forbidden scope, and that this is one fresh per-task loop worker.
 - GOAL: finish exactly that task or return a terminal state.
-- REQUEST: run the single-task Forbin workflow, including task-size preflight, implementation if \`ready\`, verification, review policy handling when the controller requests it, Scribe assessment when required, and task finalization.
+- REQUEST: run the single-task Forbin workflow, including task-size preflight, implementation if \`ready\`, verification, and task finalization; the controller owns review invocation after the worker returns.
 - OUTPUT: task ID, terminal status, files changed, validation run/results, finalization status, dependency or split implications, risks, and follow-up.
 - MUST NOT: start another task, mutate the loop queue, create or execute split tasks without explicit approval, or widen scope.
 
@@ -487,7 +486,7 @@ Single-task workflow:
 - Before implementation file edits begin, classify the task as \`ready\`, \`needs-split\`, \`blocked\`, or \`unsafe\` using the Forbin task-size preflight policy.
 - If \`ready\`, inspect relevant code, update the Backlog plan of record, implement focused internal slices, run relevant verification, record notes, and check acceptance criteria supported by evidence.
 - If \`needs-split\`, \`blocked\`, or \`unsafe\`, do not implement. Record the reason and return that terminal status.
-- Before finalizing non-trivial implementation work, ask Scribe to assess whether durable docs or decisions need updates; documentation approval does not authorize another task.
+- Do not invoke Scribe from loop workers; note possible durable documentation drift in the structured summary for the controller and user to handle after the loop.
 - Follow \`backlog instructions task-finalization\` before moving the task to the configured terminal status.
 - Do not start another task, mutate the loop queue, create split tasks, or execute newly generated tasks unless the controller prompt includes explicit approved split-and-run instructions.
 - Report possible downstream, documentation, or split follow-up work in the structured summary instead of pursuing it.

@@ -993,6 +993,9 @@ describe("icculus templates", () => {
 		expect(template).toContain(
 			"Convert a plan into Backlog tasks only when the user explicitly asks",
 		);
+		expect(template).toContain(
+			"Do not instruct agents to archive completed work",
+		);
 		expectGitSafety(template);
 		expectBacklogContextLookup(template);
 		expectBacklogCommandHygiene(template);
@@ -1507,6 +1510,7 @@ describe("forbin templates", () => {
 		);
 		expect(template).toContain("Do not edit `.backlog/**/*.md` directly");
 		expect(template).toContain("Serialize instead of parallelizing");
+		expect(template).toContain("Do not archive completed work");
 		expect(template).toContain(
 			"Do not mark an acceptance criterion complete until implementation and verification evidence support it",
 		);
@@ -1544,6 +1548,9 @@ describe("forbin templates", () => {
 		);
 		expect(controller).toContain(
 			"Do not silently fall back to a primary `forbin` worker",
+		);
+		expect(controller).toContain(
+			"Do not spawn `gb-task-runner` with shell commands",
 		);
 		expect(controller).toContain("split-and-run requires an explicit mode");
 		expectLineBudget(controller, 160);
@@ -1593,6 +1600,9 @@ describe("forbin templates", () => {
 			expect(template).toContain(token);
 		}
 		expect(template).toContain("backlog task view <id> --plain");
+		expect(template).toContain(
+			"Do not require, invent, or force a Backlog task",
+		);
 		expectTacticalWorkerBacklogBoundary(template);
 	});
 
@@ -1670,18 +1680,7 @@ describe("forbin templates", () => {
 	});
 
 	it("enforces default-deny task permissions on every subagent", () => {
-		for (const template of [
-			gbForbinLoopTemplate(),
-			gbTaskRunnerTemplate(),
-			gbReviewerTemplate(),
-			gbScoutTemplate(),
-			gbLibrarianTemplate(),
-			gbOracleTemplate(),
-			gbBuilderTemplate(),
-			gbTesterTemplate(),
-			gbCommitterTemplate(),
-			gbCommitPusherTemplate(),
-		]) {
+		for (const template of [gbForbinLoopTemplate(), gbTaskRunnerTemplate()]) {
 			expect(template).toContain("mode: subagent");
 			expect(template).toContain('task:\n    "*": deny');
 		}
@@ -1695,6 +1694,7 @@ describe("forbin templates", () => {
 			gbCommitterTemplate(),
 			gbCommitPusherTemplate(),
 		]) {
+			expect(template).toContain("mode: subagent");
 			expect(template).toContain('task:\n    "*": deny\n  external_directory:');
 		}
 	});
@@ -1709,13 +1709,15 @@ describe("forbin templates", () => {
 			"gb-oracle: allow",
 			"gb-builder: allow",
 			"gb-tester: allow",
-			"scribe: ask",
 		]) {
 			expect(forbin).toContain(worker);
 			expect(runner).toContain(worker);
 		}
+		expect(forbin).toContain("scribe: ask");
 		expect(forbin).toContain("gb-reviewer: allow");
 		expect(runner).not.toContain("gb-reviewer: allow");
+		expect(runner).not.toContain("scribe: ask");
+		expect(runner).toContain("Do not invoke Scribe from loop workers");
 		for (const template of [forbin, runner]) {
 			expect(template).toContain('task:\n    "*": deny');
 			expect(template).not.toContain("icculus: allow");
@@ -1936,6 +1938,9 @@ describe("scribe templates", () => {
 		expect(template).toContain("Do not edit `.backlog/**/*.md` files directly");
 		expect(template).toContain(
 			"Never create Backlog decisions unless explicitly requested or approved",
+		);
+		expect(template).toContain(
+			"Never create implementation tasks unless explicitly requested",
 		);
 		expect(template).toContain("Do not edit `AGENTS.md` during /map-repo");
 		expect(template).toContain(

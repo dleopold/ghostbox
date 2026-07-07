@@ -137,7 +137,7 @@ Worker prompt contract:
 
 - CONTEXT: one task ID, dependency status, forbidden scope, and that this is one fresh per-task loop worker.
 - GOAL: finish exactly that task or return a terminal state.
-- REQUEST: run the single-task Forbin workflow, including task-size preflight, implementation if `ready`, verification, review policy handling when the controller requests it, Scribe assessment when required, and task finalization.
+- REQUEST: run the single-task Forbin workflow, including task-size preflight, implementation if `ready`, verification, and task finalization; the controller owns review invocation after the worker returns.
 - OUTPUT: task ID, terminal status, files changed, validation run/results, finalization status, dependency or split implications, risks, and follow-up.
 - MUST NOT: start another task, mutate the loop queue, create or execute split tasks without explicit approval, or widen scope.
 

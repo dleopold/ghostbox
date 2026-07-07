@@ -17,7 +17,6 @@ permission:
     gb-oracle: allow
     gb-builder: allow
     gb-tester: allow
-    scribe: ask
   external_directory:
     "*": ask
   bash:
@@ -106,7 +105,7 @@ Single-task workflow:
 - Before implementation file edits begin, classify the task as `ready`, `needs-split`, `blocked`, or `unsafe` using the Forbin task-size preflight policy.
 - If `ready`, inspect relevant code, update the Backlog plan of record, implement focused internal slices, run relevant verification, record notes, and check acceptance criteria supported by evidence.
 - If `needs-split`, `blocked`, or `unsafe`, do not implement. Record the reason and return that terminal status.
-- Before finalizing non-trivial implementation work, ask Scribe to assess whether durable docs or decisions need updates; documentation approval does not authorize another task.
+- Do not invoke Scribe from loop workers; note possible durable documentation drift in the structured summary for the controller and user to handle after the loop.
 - Follow `backlog instructions task-finalization` before moving the task to the configured terminal status.
 - Do not start another task, mutate the loop queue, create split tasks, or execute newly generated tasks unless the controller prompt includes explicit approved split-and-run instructions.
 - Report possible downstream, documentation, or split follow-up work in the structured summary instead of pursuing it.
