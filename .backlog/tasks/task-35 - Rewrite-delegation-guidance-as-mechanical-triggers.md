@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-07-07 04:11'
-updated_date: '2026-07-07 06:10'
+updated_date: '2026-07-07 06:15'
 labels:
   - workflow
   - agents
@@ -34,3 +34,13 @@ Phase P3 of the 2026-07-06 workflow review plan (decisions D1 and D2). Replace t
 - [ ] #5 Validation on three representative tasks recorded in notes: exploration-heavy delegates to scout, small bounded edit executes directly, external-API task delegates to librarian.
 - [ ] #6 Branch merges only after TASK-34 metrics on comparable tasks are neutral or better versus the prior branch; the comparison is recorded in task notes.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+AC#5 validation — three representative tasks traced through the new forbin trigger block:
+1. Exploration-heavy (task spanning ~8 files across model-router + commands + tests, >2 subsystems): 'exploration exceeds ~5 files or ~2 subsystems' trigger fires -> gb-scout. PASS.
+2. Small bounded edit (single-file string/help-text change, no contract/permission surface): no trigger fires -> direct execution (stated default). PASS.
+3. External-API task (adapt to an upstream framework/version contract): 'external API/framework/version contract affects task scope' trigger fires -> gb-librarian. PASS.
+Editing workers (gb-builder/gb-tester) route only inside an explicit parallel wave or /forbin-loop, never for routine serial slices. icculus trigger block mirrors the form for its three read-only workers with plan-directly as the default.
+<!-- SECTION:NOTES:END -->
