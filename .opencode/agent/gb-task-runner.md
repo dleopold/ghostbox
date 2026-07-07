@@ -101,3 +101,4 @@ Terminal statuses:
 Structured summary required:
 
 - Task ID, terminal status, files changed, validation run and results, acceptance criteria checked, finalization status, dependency or split implications for downstream tasks, and risks and follow-up.
+- End the structured summary with a fixed one-line metrics block so workflow tuning is judged on data: `Metrics: delegations=<worker:count,…|none>; turns~<n>; verification=<pass|fail|partial|none>; rework=<yes|no>` — delegations by worker, approximate turns, verification result, and whether rework was needed.

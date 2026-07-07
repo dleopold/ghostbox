@@ -1524,7 +1524,8 @@ describe("forbin templates", () => {
 			"Task finalization and maintenance",
 		]);
 		expect(template).toContain("roughly 30 lines or fewer");
-		expectBodyLineBudget(template, 80);
+		// Ceiling bumped by 2 in P6 (TASK-34) for the required finalization metrics line.
+		expectBodyLineBudget(template, 82);
 	});
 
 	it("keeps forbin single-task and preflight safety gates", () => {
@@ -1593,6 +1594,25 @@ describe("forbin templates", () => {
 		expect(runner).toContain("suggest `/map-repo` after a milestone");
 		expect(icculus).toContain("documentation-drift note");
 		expect(icculus).toContain("`/map-repo` after a milestone");
+	});
+
+	it("requires a fixed one-line metrics block in final summaries", () => {
+		const forbin = forbinAgentTemplate();
+		const runner = gbTaskRunnerTemplate();
+
+		for (const template of [forbin, runner]) {
+			expect(template).toContain(
+				"Metrics: delegations=<worker:count,…|none>; turns~<n>; verification=<pass|fail|partial|none>; rework=<yes|no>",
+			);
+			expect(template).toContain("fixed one-line metrics block");
+			expect(template).toContain(
+				"delegations by worker, approximate turns, verification result, and whether rework was needed",
+			);
+		}
+		// Forbin's closing report enumerates the metrics line alongside status.
+		expect(forbin).toContain(
+			"a one-line documentation-drift note, the metrics line, and remaining risks",
+		);
 	});
 
 	it("keeps the forbin-loop controller contract", () => {
