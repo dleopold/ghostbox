@@ -1,9 +1,11 @@
 ---
 id: TASK-28
 title: Refactor init template tests to structural invariants
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-07-07 04:10'
+updated_date: '2026-07-07 04:15'
 labels:
   - tests
   - workflow
