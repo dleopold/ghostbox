@@ -1,7 +1,7 @@
 ---
 id: TASK-28
 title: Refactor init template tests to structural invariants
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-07-07 04:10'
@@ -39,3 +39,9 @@ Branch: workflow/p0-structural-tests. Replaced seven prose-pinning test spans (i
 
 Canary verified: changed one non-safety icculus sentence (relaxed planning agent -> CANARY), 107 tests still passed, canary reverted. Zero diffs under src/features/. Verification: corepack pnpm vitest run test/init.test.ts (107 passed), corepack pnpm check (clean after pnpm format), corepack pnpm typecheck, corepack pnpm test (107 passed), git diff --check clean.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Refactored test/init.test.ts from prose pinning to structural invariants so prompt-template changes no longer fight the tests. Template tests now assert frontmatter/permission structure, section presence, line-budget ceilings, and an explicit safety-line allowlist; behavioral install/config/TUI tests are unchanged. Canary confirmed non-safety prose is free to change; zero template diffs; 107 tests, check, typecheck, and full suite pass. Unblocks TASK-29..35.
+<!-- SECTION:FINAL_SUMMARY:END -->
