@@ -1,7 +1,7 @@
 ---
 id: TASK-34
 title: Add task outcome metrics and branch A/B evaluation ritual
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-07-07 04:11'
