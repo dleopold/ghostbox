@@ -27,13 +27,15 @@ Phase P3 of the 2026-07-06 workflow review plan (decisions D1 and D2). Replace t
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Forbin's pre-implementation delegation checkpoint is replaced by a trigger block immediately after the role statement: default direct execution; gb-scout when expected exploration exceeds ~5 files or 2 subsystems; gb-librarian when an external API/version contract affects scope; gb-oracle on twice-failed slices or irreversible decisions; gb-builder/gb-tester only inside explicit parallel waves (via the gb-parallel-waves skill) or /forbin-loop.
-- [ ] #2 Icculus's soft delegation checkpoint is replaced by the same trigger form scoped to its three read-only workers, with direct planning as the default.
-- [ ] #3 Hedged encouragement language (delegation is encouraged but not mandatory, and equivalents) is removed from both templates.
-- [ ] #4 Single-task semantics, /forbin-loop boundaries, parent fan-in verification, and the planning split from TASK-21 are preserved.
-- [ ] #5 Validation on three representative tasks recorded in notes: exploration-heavy delegates to scout, small bounded edit executes directly, external-API task delegates to librarian.
+- [x] #1 Forbin's pre-implementation delegation checkpoint is replaced by a trigger block immediately after the role statement: default direct execution; gb-scout when expected exploration exceeds ~5 files or 2 subsystems; gb-librarian when an external API/version contract affects scope; gb-oracle on twice-failed slices or irreversible decisions; gb-builder/gb-tester only inside explicit parallel waves (via the gb-parallel-waves skill) or /forbin-loop.
+- [x] #2 Icculus's soft delegation checkpoint is replaced by the same trigger form scoped to its three read-only workers, with direct planning as the default.
+- [x] #3 Hedged encouragement language (delegation is encouraged but not mandatory, and equivalents) is removed from both templates.
+- [x] #4 Single-task semantics, /forbin-loop boundaries, parent fan-in verification, and the planning split from TASK-21 are preserved.
+- [x] #5 Validation on three representative tasks recorded in notes: exploration-heavy delegates to scout, small bounded edit executes directly, external-API task delegates to librarian.
 - [ ] #6 Branch merges only after TASK-34 metrics on comparable tasks are neutral or better versus the prior branch; the comparison is recorded in task notes.
 <!-- AC:END -->
+
+
 
 ## Implementation Notes
 
