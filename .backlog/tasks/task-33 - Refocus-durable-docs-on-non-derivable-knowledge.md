@@ -4,6 +4,7 @@ title: Refocus durable docs on non-derivable knowledge
 status: To Do
 assignee: []
 created_date: '2026-07-07 04:11'
+updated_date: '2026-07-07 05:02'
 labels:
   - docs
   - scribe
@@ -28,3 +29,9 @@ Phase P5 of the 2026-07-06 workflow review plan (decision D4). Durable Backlog d
 - [ ] #3 /map-repo dry run on this repo proposes no repo-map doc; backlog search spot-checks still surface glossary and risk content.
 - [ ] #4 Structural template tests updated for the new doc-type list; full suite passes.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Carry-over from the p0+p1 code review (2026-07-07): doc-4 (glossary/risks) line ~123 attributes gb-builder/gb-tester delegation justification jointly to Icculus and Forbin guidance; after TASK-29, icculus is permission-denied from spawning builder/tester, so that sentence is stale. Fix it during this docs refocus (or fold doc-4 content updates into the pruned doc set).
+<!-- SECTION:NOTES:END -->
