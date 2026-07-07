@@ -31,4 +31,5 @@ Phase P1 of the 2026-07-06 workflow review plan. Replace prose-enforced spawn bo
 - [ ] #3 Prose rules made redundant by these permissions (planning-only builder/tester bullets and equivalent worker no-delegation text) are removed from the templates.
 - [ ] #4 New structural test: every mode:subagent template contains a permission.task block whose default is deny.
 - [ ] #5 Verification: focused template tests, full suite, and a scratch-repo gb init confirming icculus can spawn gb-scout but not gb-builder.
+- [ ] #6 icculus permission.task allows only gb-scout, gb-librarian, and gb-oracle (plus scribe: ask for approved doc handoffs); forbin permission.task allows only its six workers plus scribe: ask, and denies icculus, gb-forbin-loop, and self-spawn by default-deny.
 <!-- AC:END -->
