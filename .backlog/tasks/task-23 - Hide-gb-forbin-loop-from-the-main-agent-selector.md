@@ -45,12 +45,6 @@ Make the generated `gb-forbin-loop` controller stop appearing as a selectable pr
 - [x] #9 Verification includes focused Forbin template tests and normal project checks for generated workflow changes.
 <!-- AC:END -->
 
-
-
-
-
-
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
@@ -75,6 +69,12 @@ User-invoked commit-push completed after implementation. Summary from gb-commit-
 
 User-requested close-out slice: increased `gb-task-runner` generated step budget from 24 to 64 in `src/features/forbin.ts`, regenerated the installed managed artifact with `corepack pnpm dev init forbin --force`, and updated `test/init.test.ts` expectations. Verification passed: `corepack pnpm vitest run test/init.test.ts -t "forbin templates"`, `corepack pnpm check`, `corepack pnpm typecheck`, and `corepack pnpm test`. Runtime smoke: `opencode agent list` reports `gb-forbin-loop (subagent)` and `gb-task-runner (subagent)`; `opencode run --command forbin-loop "SMOKE TEST ONLY: ..."` executed as `gb-forbin-loop`, printed visible queue/progress milestones in the current run output, spawned no workers, and made no file or Backlog edits.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Done. Generated Forbin workflow now keeps `gb-forbin-loop` as a hidden subagent, preserves `/forbin-loop` as the visible command-targeted entry point with `subtask: false`, and raises the generated `gb-task-runner` step budget to 64. Verified with focused Forbin template tests, `corepack pnpm check`, `corepack pnpm typecheck`, `corepack pnpm test`, `opencode agent list`, and a no-work `/forbin-loop` runtime smoke via `opencode run --command forbin-loop`. Documentation drift: durable workflow docs may need a later milestone-level refresh for hidden loop controller/task-runner step budget wording, but task-local generated guidance is current.
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
