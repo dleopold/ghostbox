@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-06 21:13'
+updated_date: '2026-07-07 05:51'
 tags:
   - ghostbox
   - glossary
@@ -40,8 +40,8 @@ Tags: ghostbox, glossary, risks, safety, init, agents, delegation
 - **`gb-model-router`**: generated opencode plugin installed by the `tools` target at `.opencode/plugin/gb-model-router.ts`; it lists provider/model state and applies temporary active-session model overrides when opencode hook shapes allow it.
 - **Persistent model defaults**: repo-local opencode defaults in `.opencode/opencode.json` (`model`, `small_model`, and `agent.<name>.model`). Running opencode sessions need restart to pick them up.
 - **Session model overrides**: in-memory `gb-model-router` overrides for the active opencode process. They do not edit `.opencode/opencode.json` and disappear on restart.
-- **Scribe**: repo-documentation agent installed by the `scribe` target. Scribe curates durable repository knowledge in Backlog docs/decisions and updates `AGENTS.md` only during `/init-gb`.
-- **`/map-repo`**: Scribe command that maps repository facts into Backlog docs. It does not update `AGENTS.md` and dry-run output is advisory only.
+- **Scribe**: repo-documentation agent installed by the `scribe` target. Scribe curates durable non-derivable repository knowledge in Backlog docs/decisions and updates `AGENTS.md` only during `/init-gb`.
+- **`/map-repo`**: Scribe command that curates the durable non-derivable Backlog doc set (core goal, decisions/rationale, glossary, risk register, invariants/non-goals). It produces a repo-map doc only on explicit request, does not update `AGENTS.md`, and dry-run output is advisory only.
 - **`/init-gb`**: Scribe command that runs the `/map-repo` documentation workflow and then refreshes the managed project block in `AGENTS.md` from the same evidence.
 - **`/init`**: not a Ghostbox-managed command. Current Scribe templates intentionally keep `/init` available for opencode vanilla `AGENTS.md` setup by removing only retired managed `.opencode/command/init.md` files and preserving unmanaged ones.
 - **icculus**: directly selectable planning-only agent that turns substantial work into Backlog tasks. The `icculus` target installs the primary agent and `/interrogate`, not a primary `/icculus` command shim.
@@ -50,8 +50,8 @@ Tags: ghostbox, glossary, risks, safety, init, agents, delegation
 - **`/forbin-loop`**: explicit multi-task Forbin loop command. It targets `agent: gb-forbin-loop` with `subtask: false` and runs a dependency-aware serial queue with a user-visible hidden `gb-forbin-loop` controller and fresh `gb-task-runner` worker context per task.
 - **`/commit` / `/commit-push`**: explicit command-mediated git publication workflows. They target hidden subagents and keep `subtask: true`.
 - **Forbin terminal state**: the final result Forbin reports for a task: `done`, `blocked`, `failed`, `needs-split`, or `unsafe`.
-- **Task-size preflight**: Forbin check performed before implementation file edits. It classifies work as `ready`, `needs-split`, `blocked`, or `unsafe`.
-- **Worker agents**: `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-reviewer`, `gb-builder`, `gb-tester`, and loop-specific `gb-task-runner`.
+- **Task-size preflight**: Forbin check performed before implementation file edits. It classifies work as `light`, `ready`, `needs-split`, `blocked`, or `unsafe`. `light` is single-file or trivially bounded work with no contract, permission, safety, or generated-template surface; it skips the Implementation Plan of record and mid-work note appends but keeps verification, a final summary, and the status move.
+- **Worker agents**: `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-reviewer`, `gb-builder`, `gb-tester`, and loop-specific `gb-task-runner`. Icculus may spawn only the read-only planning workers (`gb-scout`, `gb-librarian`, `gb-oracle`); `gb-builder` and `gb-tester` are Forbin-only implementation workers.
 - **`gb-ui-debug`**: opt-in Playwright-oriented UI debugging skill.
 
 ## Risk Register
@@ -114,13 +114,13 @@ Backlog.md task, doc, and decision edits may appear as `.backlog` working-tree c
 
 ### Documentation Freshness
 
-README, AGENTS.md, Backlog docs, template strings, and tests all describe workflow behavior. Code should be treated as current if docs conflict, and durable docs should be refreshed after behavior changes such as generated command additions, removals, routing changes, or workflow default reversals.
+README, AGENTS.md, Backlog docs, template strings, and tests all describe workflow behavior. Code should be treated as current if docs conflict, and durable docs should be refreshed after behavior changes such as generated command additions, removals, routing changes, or workflow default reversals. Durable docs record non-derivable knowledge (decisions, glossary, risks, invariants/non-goals); repo structure is re-derivable from code and is not maintained as a default doc, so a per-task Scribe assessment is replaced by a one-line documentation-drift note plus running `/map-repo` after a milestone.
 
 ### Selective Delegation Drift
 
 Selective delegation can drift in either direction: agents might spawn workers for trivial work and add overhead, or avoid workers when code evidence, external docs, or isolated implementation/test slices would improve reliability.
 
-Mitigation: Icculus and Forbin guidance should keep delegation soft rather than mandatory, preserve direct-execution escape hatches, name the evidence gaps that justify `gb-scout`, `gb-librarian`, `gb-builder`, or `gb-tester`, and require workers to report adjacent discoveries without broadening their own assignment.
+Mitigation: Icculus and Forbin guidance should keep delegation soft rather than mandatory, preserve direct-execution escape hatches, and require workers to report adjacent discoveries without broadening their own assignment. Icculus justifies only read-only planning workers (`gb-scout`, `gb-librarian`, `gb-oracle`); `gb-builder` and `gb-tester` are Forbin-only implementation workers, since TASK-29 permission-denies Icculus from spawning them.
 
 ### Worker Scope Laundering
 
@@ -130,20 +130,17 @@ Mitigation: Icculus owns durable planning content, Forbin owns executable implem
 
 ## Suggested Search Terms
 
-- `glossary`, `risk register`, `Backlog auto-commit opt-in`, `visible .backlog diffs`, `vanilla /init`, `retired Scribe artifacts`, `managed ownership metadata`, `external command availability`, `template source of truth`, `documentation freshness`.
+- `glossary`, `risk register`, `Backlog auto-commit opt-in`, `visible .backlog diffs`, `vanilla /init`, `retired Scribe artifacts`, `managed ownership metadata`, `external command availability`, `template source of truth`, `documentation freshness`, `light task tier`, `selective delegation`.
 
 ## Open Questions And Freshness Notes
 
 - Backlog auto-commit is opt-in as of TASK-26; visible `.backlog` diffs are normal unless a user explicitly runs `gb init --backlog-auto-commit`.
 - No durable decision record exists for retiring the managed `/init` override; current behavior is evidenced by source and tests rather than a decision.
-- AGENTS project guidance may need a compact refresh after the README alignment if agents need that note removed from auto-loaded context.
+- The repo-map doc (doc-2) was retired in TASK-33: repo structure is re-derivable from code, so it is not maintained as a durable doc.
 
 ## Evidence
 
-- `src/features/scribe.ts` Scribe templates and retired managed artifact cleanup.
-- `src/features/codegraph.ts` optional CodeGraph runtime check.
-- `src/commands/init.ts` feature registry and preflight.
-- `src/features/backlog.ts`, `src/features/tools.ts`, `src/features/model-router.ts`, `src/features/icculus.ts`, `src/features/forbin.ts`, and `src/features/agents.ts`.
-- `test/init.test.ts` retired `/init`, unmanaged preservation, optional CodeGraph, Backlog init, managed templates, model, and workflow template assertions.
-- `.opencode/command/init-gb.md`, `.opencode/command/map-repo.md`, and `.opencode/agent/scribe.md` installed Scribe artifacts.
-- `README.md` Scribe `/init` alignment updated 2026-07-06.
+- `src/features/scribe.ts`, `src/features/forbin.ts`, `src/features/icculus.ts` — durable-doc types, delegation permissions, and task-size preflight.
+- `src/commands/init.ts` — feature registry, preflight, and target list.
+- `test/init.test.ts` — template, delegation, and safety-gate assertions.
+- Rediscover with `backlog search "risk register" --plain` and `backlog search "glossary" --plain`.
