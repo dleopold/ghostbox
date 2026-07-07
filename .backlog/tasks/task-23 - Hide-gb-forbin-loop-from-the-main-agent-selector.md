@@ -48,9 +48,9 @@ Make the generated `gb-forbin-loop` controller stop appearing as a selectable pr
 
 <!-- SECTION:PLAN:BEGIN -->
 Preflight: ready. The task is bounded to the Forbin workflow templates/tests plus empirical smoke checks and the user-approved gb-task-runner step-budget adjustment; it does not need splitting. Executable plan:
-1. Preserve  as a hidden subagent (, ) while preserving task permissions, progress milestones, worker-spawning, review-policy, dependency-skip, and single-task semantics.
-2. Keep  targeted at  with  and preserve command/controller guidance that the hidden controller is entered only through the visible command.
-3. Increase the generated  max step budget to 64 in the source template, installed managed artifact, and template test expectations.
+1. Preserve `gbForbinLoopTemplate` as a hidden subagent (`mode: subagent`, `hidden: true`) while preserving task permissions, progress milestones, worker-spawning, review-policy, dependency-skip, and single-task semantics.
+2. Keep `/forbin-loop` targeted at `agent: gb-forbin-loop` with `subtask: false` and preserve command/controller guidance that the hidden controller is entered only through the visible command.
+3. Increase the generated `gb-task-runner` max step budget to 64 in the source template, installed managed artifact, and template test expectations.
 4. Run focused Forbin template tests and normal checks as appropriate for the generated workflow change.
 5. Confirm acceptance criteria and finalize TASK-23 with a concise summary, noting any remaining runtime-smoke limitations.
 <!-- SECTION:PLAN:END -->
