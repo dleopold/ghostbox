@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-07-07 04:11'
-updated_date: '2026-07-07 05:15'
+updated_date: '2026-07-07 05:35'
 labels:
   - workflow
   - agents
@@ -26,14 +26,16 @@ Phase P2b of the 2026-07-06 workflow review plan. Subtract standing instructions
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The git-workflow block is removed from the seven tactical worker templates and kept only in icculus, forbin, scribe, gb-committer, and gb-commit-pusher.
-- [ ] #2 Backlog command permission hygiene collapses to a single line in backlog-guidance.ts: run backlog as one direct top-level command so the allow rule matches.
-- [ ] #3 Duplicated Backlog command catalogs are removed from agent bodies; the backlog instructions overview pointer and safety invariants (CLI-only writes, never hand-edit .backlog) remain.
-- [ ] #4 Primary and high-capability templates omit model: and inherit repo defaults; gb-scout, gb-librarian, gb-committer, and gb-commit-pusher keep explicit cheap-tier model pins.
-- [ ] #5 gb-scout steps raises from 8 to 12; the delegation prompt contract adds a ~30-line ceiling on worker prompts.
-- [ ] #6 Test line ceilings tighten to <=80 lines for primary agent bodies and <=40 for worker bodies, and pass.
-- [ ] #7 Verification: full suite plus scratch-repo gb init diffing each generated file to confirm only intended removals.
+- [x] #1 The git-workflow block is removed from the seven tactical worker templates and kept only in icculus, forbin, scribe, gb-committer, and gb-commit-pusher.
+- [x] #2 Backlog command permission hygiene collapses to a single line in backlog-guidance.ts: run backlog as one direct top-level command so the allow rule matches.
+- [x] #3 Duplicated Backlog command catalogs are removed from agent bodies; the backlog instructions overview pointer and safety invariants (CLI-only writes, never hand-edit .backlog) remain.
+- [x] #4 Primary and high-capability templates omit model: and inherit repo defaults; gb-scout, gb-librarian, gb-committer, and gb-commit-pusher keep explicit cheap-tier model pins.
+- [x] #5 gb-scout steps raises from 8 to 12; the delegation prompt contract adds a ~30-line ceiling on worker prompts.
+- [x] #6 Test line ceilings tighten to <=80 lines for primary agent bodies and <=40 for worker bodies, and pass.
+- [x] #7 Verification: full suite plus scratch-repo gb init diffing each generated file to confirm only intended removals.
 <!-- AC:END -->
+
+
 
 ## Implementation Notes
 
