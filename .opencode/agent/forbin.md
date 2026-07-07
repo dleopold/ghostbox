@@ -8,6 +8,15 @@ ghostbox:
   managed: forbin
 permission:
   edit: allow
+  task:
+    "*": deny
+    gb-scout: allow
+    gb-librarian: allow
+    gb-oracle: allow
+    gb-reviewer: allow
+    gb-builder: allow
+    gb-tester: allow
+    scribe: ask
   external_directory:
     "*": ask
   bash:

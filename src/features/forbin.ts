@@ -11,6 +11,7 @@ import {
 import {
 	EXECUTION_BASH_PERMISSIONS,
 	EXTERNAL_DIRECTORY_PERMISSIONS,
+	NO_TASK_PERMISSIONS,
 	READ_ONLY_BASH_PERMISSIONS,
 } from "./permissions.js";
 
@@ -113,6 +114,25 @@ const READ_ONLY_SUBAGENT_BOUNDARY = `Read-only boundary:
 - Return recommendations and uncertainties without redefining implementation scope, acceptance criteria, or task ownership.
 - Do not make edits, mutate Backlog, or convert follow-up ideas into new work.`;
 
+const FORBIN_TASK_PERMISSIONS = `  task:
+    "*": deny
+    gb-scout: allow
+    gb-librarian: allow
+    gb-oracle: allow
+    gb-reviewer: allow
+    gb-builder: allow
+    gb-tester: allow
+    scribe: ask`;
+
+const TASK_RUNNER_TASK_PERMISSIONS = `  task:
+    "*": deny
+    gb-scout: allow
+    gb-librarian: allow
+    gb-oracle: allow
+    gb-builder: allow
+    gb-tester: allow
+    scribe: ask`;
+
 const TACTICAL_WORKER_BACKLOG_BOUNDARY = `Backlog access boundary:
 
 - Treat the caller prompt as the source of truth for task context, acceptance criteria excerpts, relevant Backlog docs or decisions, and scope constraints.
@@ -186,6 +206,7 @@ textVerbosity: low
 ${MANAGED_FRONTMATTER}
 permission:
   edit: allow
+${FORBIN_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${EXECUTION_BASH_PERMISSIONS}
@@ -443,6 +464,7 @@ steps: 24
 ${MANAGED_FRONTMATTER}
 permission:
   edit: allow
+${TASK_RUNNER_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${EXECUTION_BASH_PERMISSIONS}
@@ -502,6 +524,7 @@ steps: 18
 ${MANAGED_FRONTMATTER}
 permission:
   edit: deny
+${NO_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${READ_ONLY_BASH_PERMISSIONS}
@@ -605,6 +628,7 @@ textVerbosity: low
 ${MANAGED_FRONTMATTER}
 permission:
   edit: deny
+${NO_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${COMMIT_BASH_PERMISSIONS}
@@ -637,6 +661,7 @@ textVerbosity: low
 ${MANAGED_FRONTMATTER}
 permission:
   edit: deny
+${NO_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${COMMIT_PUSH_BASH_PERMISSIONS}
@@ -702,6 +727,7 @@ steps: 8
 ${MANAGED_FRONTMATTER}
 permission:
   edit: deny
+${NO_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${READ_ONLY_BASH_PERMISSIONS}
@@ -763,6 +789,7 @@ steps: 8
 ${MANAGED_FRONTMATTER}
 permission:
   edit: deny
+${NO_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${READ_ONLY_BASH_PERMISSIONS}
@@ -824,6 +851,7 @@ steps: 8
 ${MANAGED_FRONTMATTER}
 permission:
   edit: deny
+${NO_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${READ_ONLY_BASH_PERMISSIONS}
@@ -861,7 +889,7 @@ Required behavior:
 - Tag recommendations with effort: Quick, Short, Medium, or Large.
 - Tag recommendations with confidence: high, medium, or low.
 - Do not edit files.
-- Do not delegate or implement.
+- Do not implement.
 - Challenge scope when asked, but return critique for the primary agent to decide; do not rewrite the task, acceptance criteria, or implementation plan yourself.
 
 ${GIT_REQUEST_GUIDANCE}
@@ -889,6 +917,7 @@ steps: 16
 ${MANAGED_FRONTMATTER}
 permission:
   edit: allow
+${NO_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${EXECUTION_BASH_PERMISSIONS}
@@ -953,6 +982,7 @@ steps: 16
 ${MANAGED_FRONTMATTER}
 permission:
   edit: allow
+${NO_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${EXECUTION_BASH_PERMISSIONS}

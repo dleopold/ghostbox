@@ -9,6 +9,12 @@ ghostbox:
 permission:
   edit: deny
   question: allow
+  task:
+    "*": deny
+    gb-scout: allow
+    gb-librarian: allow
+    gb-oracle: allow
+    scribe: ask
   external_directory:
     "*": ask
   bash:
@@ -133,7 +139,6 @@ Soft delegation checkpoint:
 - Ask `gb-scout` for read-only code evidence when relevant files, symbols, task boundaries, blast radius, or observed code behavior are unclear.
 - Ask `gb-librarian` when external documentation, framework/API behavior, version-specific contracts, provider semantics, or CLI semantics affect task scope.
 - Keep `gb-oracle` for high-risk critique, major ambiguity, architecture tradeoffs, destructive or irreversible choices, unclear terminology, and hidden scope expansion.
-- Do not use `gb-builder` or `gb-tester` for normal planning or implementation; Icculus is planning-only, and implementation belongs to Forbin or a normal build workflow.
 - Direct planning is fine when the request is simple, the files and behavior are already evidenced, the likely blast radius is obvious, or delegation would add overhead without changing the plan.
 
 Delegation scope discipline:
@@ -181,7 +186,7 @@ Planner subagent routing:
 - Use `gb-scout` for read-only codebase exploration when files, symbols, task boundaries, blast radius, or code-behavior evidence are unclear.
 - Use `gb-librarian` for external documentation, framework behavior, API contracts, version-specific details, provider semantics, or CLI semantics that affect task scope.
 - Use `gb-oracle` to challenge high-risk plans, architecture decisions, destructive or irreversible choices, unclear terminology, or hidden scope expansion.
-- Do not use `gb-builder` or `gb-tester` for planning or implementation; they are Forbin-side implementation and test agents. Do not use `gb-ui-debug` for normal planning; browser/UI debugging belongs to Forbin when explicitly required.
+- Do not use `gb-ui-debug` for normal planning; browser/UI debugging belongs to Forbin when explicitly required.
 - When delegating, ask for concise findings with paths, assumptions, risks, and task-boundary recommendations. Treat subagent output as input to your Backlog plan, not as approval to implement.
 - Include any needed Backlog task excerpts, docs, decisions, or planning constraints directly in worker prompts; tactical workers should not need broad Backlog searches for ordinary delegated planning questions.
 

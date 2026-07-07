@@ -1,6 +1,9 @@
 export const EXTERNAL_DIRECTORY_PERMISSIONS = `  external_directory:
     "*": ask`;
 
+export const NO_TASK_PERMISSIONS = `  task:
+    "*": deny`;
+
 export const EXECUTION_BASH_PERMISSIONS = `    "*": allow
     "git *": ask
     "git status*": allow

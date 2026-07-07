@@ -10,6 +10,8 @@ ghostbox:
   managed: forbin
 permission:
   edit: deny
+  task:
+    "*": deny
   external_directory:
     "*": ask
   bash:
@@ -103,7 +105,7 @@ Required behavior:
 - Tag recommendations with effort: Quick, Short, Medium, or Large.
 - Tag recommendations with confidence: high, medium, or low.
 - Do not edit files.
-- Do not delegate or implement.
+- Do not implement.
 - Challenge scope when asked, but return critique for the primary agent to decide; do not rewrite the task, acceptance criteria, or implementation plan yourself.
 
 Git workflow:

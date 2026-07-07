@@ -136,6 +136,10 @@ textVerbosity: low
 ${MANAGED_FRONTMATTER}
 permission:
   edit: allow
+  task:
+    "*": deny
+    gb-scout: allow
+    gb-librarian: allow
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${EXECUTION_BASH_PERMISSIONS}

@@ -8,6 +8,10 @@ ghostbox:
   managed: scribe
 permission:
   edit: allow
+  task:
+    "*": deny
+    gb-scout: allow
+    gb-librarian: allow
   external_directory:
     "*": ask
   bash:

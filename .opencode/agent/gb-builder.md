@@ -10,6 +10,8 @@ ghostbox:
   managed: forbin
 permission:
   edit: allow
+  task:
+    "*": deny
   external_directory:
     "*": ask
   bash:

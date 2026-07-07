@@ -981,6 +981,13 @@ describe("icculus templates", () => {
 		expect(template).toContain('"sudo *": deny');
 		expect(template).toContain('"git *": ask');
 		expect(template).toContain('"git status*": allow');
+		expect(template).toContain('task:\n    "*": deny');
+		expect(template).toContain("gb-scout: allow");
+		expect(template).toContain("gb-librarian: allow");
+		expect(template).toContain("gb-oracle: allow");
+		expect(template).toContain("scribe: ask");
+		expect(template).not.toContain("gb-builder: allow");
+		expect(template).not.toContain("gb-tester: allow");
 		expect(template).toContain("Do not edit Backlog markdown files directly.");
 		expect(template).toContain("Do not edit implementation files.");
 		expect(template).toContain(
@@ -1474,7 +1481,7 @@ describe("forbin templates", () => {
 			"Task finalization and maintenance",
 			"When finished",
 		]);
-		expectLineBudget(template, 245);
+		expectLineBudget(template, 250);
 	});
 
 	it("keeps forbin single-task and preflight safety gates", () => {
@@ -1548,7 +1555,7 @@ describe("forbin templates", () => {
 			"Structured summary required",
 		]);
 		expect(runner).toContain("execute exactly one assigned Backlog task");
-		expectLineBudget(runner, 130);
+		expectLineBudget(runner, 135);
 	});
 
 	it("keeps the gb-reviewer template structurally complete", () => {
@@ -1660,6 +1667,62 @@ describe("forbin templates", () => {
 			"Use only when the user explicitly asks",
 		);
 		expectLineBudget(gbUiDebugSkillTemplate(), 40);
+	});
+
+	it("enforces default-deny task permissions on every subagent", () => {
+		for (const template of [
+			gbForbinLoopTemplate(),
+			gbTaskRunnerTemplate(),
+			gbReviewerTemplate(),
+			gbScoutTemplate(),
+			gbLibrarianTemplate(),
+			gbOracleTemplate(),
+			gbBuilderTemplate(),
+			gbTesterTemplate(),
+			gbCommitterTemplate(),
+			gbCommitPusherTemplate(),
+		]) {
+			expect(template).toContain("mode: subagent");
+			expect(template).toContain('task:\n    "*": deny');
+		}
+		for (const template of [
+			gbReviewerTemplate(),
+			gbScoutTemplate(),
+			gbLibrarianTemplate(),
+			gbOracleTemplate(),
+			gbBuilderTemplate(),
+			gbTesterTemplate(),
+			gbCommitterTemplate(),
+			gbCommitPusherTemplate(),
+		]) {
+			expect(template).toContain('task:\n    "*": deny\n  external_directory:');
+		}
+	});
+
+	it("scopes orchestrator task allowlists to their own workers", () => {
+		const forbin = forbinAgentTemplate();
+		const runner = gbTaskRunnerTemplate();
+
+		for (const worker of [
+			"gb-scout: allow",
+			"gb-librarian: allow",
+			"gb-oracle: allow",
+			"gb-builder: allow",
+			"gb-tester: allow",
+			"scribe: ask",
+		]) {
+			expect(forbin).toContain(worker);
+			expect(runner).toContain(worker);
+		}
+		expect(forbin).toContain("gb-reviewer: allow");
+		expect(runner).not.toContain("gb-reviewer: allow");
+		for (const template of [forbin, runner]) {
+			expect(template).toContain('task:\n    "*": deny');
+			expect(template).not.toContain("icculus: allow");
+			expect(template).not.toContain("forbin: allow");
+			expect(template).not.toContain("gb-forbin-loop: allow");
+			expect(template).not.toContain("gb-task-runner: allow");
+		}
 	});
 });
 
@@ -1880,6 +1943,10 @@ describe("scribe templates", () => {
 		);
 		expect(template).toContain("If the request says `dry run` or `dry-run`");
 		expect(template).toContain('"sudo *": deny');
+		expect(template).toContain('task:\n    "*": deny');
+		expect(template).toContain("gb-scout: allow");
+		expect(template).toContain("gb-librarian: allow");
+		expect(template).not.toContain("gb-builder: allow");
 		expectGitSafety(template);
 		expectBacklogCommandHygiene(template);
 	});
