@@ -3,7 +3,7 @@ id: doc-2
 title: Ghostbox Repo Map (Retired)
 type: other
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-07 05:53'
+updated_date: '2026-07-07 05:54'
 tags:
   - ghostbox
   - retired
@@ -20,10 +20,10 @@ Durable docs now record only non-derivable knowledge:
 
 - doc-1 — Ghostbox Core Goal.
 - doc-3 — Ghostbox Workflows and Conventions (includes the "Repo Structure Is Re-Derivable" pointer and the init-target checklist).
-- doc-4 — Ghostbox Glossary and Risks (glossary, risk register, invariants/non-goals).
+- doc-4 — Ghostbox Glossary and Risks.
 
 To regenerate a repo map on demand, read the source directly or ask Scribe via `/map-repo` with an explicit request for a repo-map/architecture doc.
 
 ## Suggested Search Terms
 
-- `repo map retired`, `repo structure re-derivable`, `CLI entry flow`, `InitFeature`, `DEFAULT_TARGETS`.
+- `repo map retired`, `repo structure re-derivable`, `CLI entry flow`.
