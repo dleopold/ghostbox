@@ -40,7 +40,7 @@ Valid targets are:
 - `backlog`: runs `backlog init` with Ghostbox defaults.
 - `tools`: patches `.opencode/opencode.json` with Playwright and Context7 MCP entries plus standard task-routing permissions, and installs the managed `gb-model-router` opencode plugin.
 - `icculus`: installs the planning agent plus the `/interrogate` command for deeper planning interviews.
-- `forbin`: installs the task-execution orchestrator, worker agents, special command-mediated workflows (`/forbin-loop`, `/commit`, and `/commit-push`), and opt-in UI debugging skill.
+- `forbin`: installs the task-execution orchestrator, worker agents, special command-mediated workflows (`/forbin-loop`, `/commit`, and `/commit-push`), and lazy skills for opt-in UI debugging and parallel execution waves.
 - `scribe`: installs Scribe plus `/init-gb` and `/map-repo` repo-documentation commands; it preserves `/init` for opencode's vanilla AGENTS.md setup.
 
 The current directory must be the Git repository root unless `--force` is passed.
@@ -76,6 +76,7 @@ Pass `--backlog-auto-commit` to explicitly opt in to Backlog.md auto-commit beha
 - `forbin`, a directly selectable execution orchestrator for existing Backlog.md tasks.
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` worker agents for exploration, external documentation research, plan critique, implementation, and tests.
 - `gb-ui-debug`, an opt-in Playwright-oriented UI debugging skill.
+- `gb-parallel-waves`, a lazy skill holding the parallel implementation wave rules forbin loads only when a plan defines a parallel-safe execution wave.
 - Scribe plus `/init-gb` and `/map-repo` commands for Backlog-native repository documentation and compact repo guidance refreshes.
 
 ## Safety
@@ -115,6 +116,7 @@ pnpm dev -- model list
 - `/init-gb` asks Scribe to refresh durable Backlog repository docs and the compact managed project block in `AGENTS.md`; `/map-repo` performs the Backlog documentation half without editing `AGENTS.md`.
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` are focused worker agents for exploration, documentation research, plan review, implementation, and tests.
 - `gb-ui-debug` is an opt-in browser debugging skill that uses Playwright MCP only when explicitly requested or required by an assigned task.
+- `gb-parallel-waves` is a lazy skill with forbin's parallel execution wave rules; it loads only when a parallel-safe wave is planned or proven from task structure.
 
 ## Repo Documentation
 

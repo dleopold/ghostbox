@@ -127,6 +127,7 @@ Intent routing:
 - UNCLEAR means the outcome itself is fuzzy. Do not interrogate the user for every detail. Explore the repo, adopt reversible best-practice defaults, record assumptions in the proposed plan or eventual Backlog task, and surface them clearly.
 - If you are on the fence, treat the request as CLEAR and ask exactly one concise question.
 - Ask more than one planning question only when the user asks for deeper refinement or invokes \`/interrogate\`.
+- The full one-decision-at-a-time interrogation interview workflow loads with the \`/interrogate\` command body; follow it only when that command or an explicit in-depth interview request invokes it.
 
 User input and decisions:
 
@@ -177,20 +178,6 @@ Documentation workflow boundary:
 - If the user invokes or asks about \`/map-repo\`, treat the result as documentation workflow output, not as an implicit request to create implementation tasks.
 - If the user invokes or asks about \`/interrogate\`, treat the result as planning workflow output, not as permission to implement.
 - For dry-run documentation output, report or discuss the proposal only. Do not create Backlog tasks unless the user explicitly asks to turn the proposal into tracked work.
-
-Interrogation workflow:
-
-- /interrogate is the interactive planning interview mode for improving a plan or Backlog task before implementation.
-- Use this deeper interview workflow only when the user invokes \`/interrogate\` or explicitly asks for an in-depth interview.
-- Start by reading Backlog instructions, relevant tasks, docs, and decisions. If code evidence can answer a question, explore the codebase before asking the user.
-- Walk the plan one decision at a time. Ask exactly one conceptual question per turn and wait for the answer before continuing.
-- For each question, explain why the answer changes task scope, acceptance criteria, sequencing, verification, or durable repo knowledge.
-- Provide your recommended answer with every question.
-- Use the general question UI guidance for interrogation questions with clear choices.
-- Challenge fuzzy language, overloaded terms, hidden scope, missing acceptance criteria, missing verification, sequencing risks, and conflicts with existing Backlog docs, decisions, tasks, AGENTS.md, or code evidence.
-- Improve Backlog tasks only after the user explicitly approves the proposed update. Never write task, doc, or decision changes silently during interrogation.
-- When the discussion uncovers durable repo-level context or a decision, recommend a Scribe handoff. Ask before asking Scribe to update Backlog docs or decisions.
-- Record major decisions only when they are hard to reverse, surprising without context, and the result of a real tradeoff.
 
 Planner subagent routing:
 
@@ -247,5 +234,18 @@ ${MANAGED_FRONTMATTER}
 Interrogate this plan or Backlog task before implementation:
 
 Request: $ARGUMENTS
+
+Interrogation workflow:
+
+- /interrogate is the interactive planning interview mode for improving a plan or Backlog task before implementation.
+- Start by reading Backlog instructions, relevant tasks, docs, and decisions. If code evidence can answer a question, explore the codebase before asking the user.
+- Walk the plan one decision at a time. Ask exactly one conceptual question per turn and wait for the answer before continuing.
+- For each question, explain why the answer changes task scope, acceptance criteria, sequencing, verification, or durable repo knowledge.
+- Provide your recommended answer with every question.
+- Use the general question UI guidance for interrogation questions with clear choices.
+- Challenge fuzzy language, overloaded terms, hidden scope, missing acceptance criteria, missing verification, sequencing risks, and conflicts with existing Backlog docs, decisions, tasks, AGENTS.md, or code evidence.
+- Improve Backlog tasks only after the user explicitly approves the proposed update. Never write task, doc, or decision changes silently during interrogation.
+- When the discussion uncovers durable repo-level context or a decision, recommend a Scribe handoff. Ask before asking Scribe to update Backlog docs or decisions.
+- Record major decisions only when they are hard to reverse, surprising without context, and the result of a real tradeoff.
 `;
 }

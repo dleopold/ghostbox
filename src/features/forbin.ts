@@ -184,6 +184,10 @@ export async function installForbin(cwd: string): Promise<void> {
 			join(cwd, ".opencode", "skills", "gb-ui-debug", "SKILL.md"),
 			gbUiDebugSkillTemplate(),
 		],
+		[
+			join(cwd, ".opencode", "skills", "gb-parallel-waves", "SKILL.md"),
+			gbParallelWavesSkillTemplate(),
+		],
 	];
 	const staleCommandFiles = [join(cwd, ".opencode", "command", "forbin.md")];
 
@@ -262,7 +266,7 @@ Execution loop:
 
 - Default to exactly one focused implementation slice in progress at a time unless the Backlog plan defines a parallel-safe execution wave or you can prove one from task structure.
 - Default to exactly one Backlog task per normal Forbin run, including direct conversations with the primary Forbin agent.
-- Parallelize read-only research aggressively when questions are independent; use implementation workers in parallel only under the parallel execution wave rules below.
+- Parallelize read-only research aggressively when questions are independent; use implementation workers in parallel only after loading the \`gb-parallel-waves\` skill and following its wave rules.
 - For each serial slice or parallel wave: inspect, edit, verify, update Backlog notes, then check completed acceptance criteria.
 - Record execution learnings, decisions, issues, failed attempts, and verification results with \`backlog task edit <id> --append-notes "..."\`.
 - Update the Backlog task plan before continuing when the approach changes materially.
@@ -296,22 +300,8 @@ Worker routing:
 
 Review before finalization:
 
-- Single-task Forbin should ask the user before invoking \`gb-reviewer\` under risk-triggered circumstances unless the task or user explicitly requires review.
-- Use the review trigger model to decide whether to recommend review; in single-task Forbin, hard and soft triggers are evidence for asking, not permission to auto-review. If review is explicitly required by the task or user, invoke \`gb-reviewer\` before finalization and treat unresolved must-fix findings as blocking material issues.
-- When asking, summarize the objective trigger evidence and ask one concise question, such as: "This touches generated workflow templates and safety guidance; should I ask gb-reviewer for a read-only finalization review before I finish?"
-- When invoking \`gb-reviewer\`, pass a blocker-focused review prompt with the owned files or diff scope, verification already run, unrelated dirty files or areas to ignore, and any specific acceptance criteria or risks that need judgment.
-- If the user declines an optional review, record that decision in task notes and continue only if verification and acceptance criteria are otherwise complete.
-
-${REVIEW_TRIGGER_GUIDANCE}
-
-Parallel execution waves:
-
-- Execute parallel implementation only as an explicit wave with bounded fan-out and fan-in; do not run open-ended parallel builders.
-- A wave is allowed only when each slice has non-overlapping owned files/modules, clear forbidden or shared areas, explicit contracts, and independent branch verification.
-- Serialize instead of parallelizing when slices touch the same files, tests, snapshots, public APIs, data models, migrations, config, build pipeline, dependencies, or unresolved architecture/naming decisions.
-- If a parallel worker discovers it needs a shared, forbidden, or unassigned file, that worker must stop and report the conflict instead of editing it.
-- Forbin owns re-planning, shared-file changes, integration fixes, Backlog updates, and final verification after the wave fans in.
-- After every wave, inspect each worker's changes, reconcile assumptions, run integrated checks, and only then mark acceptance criteria complete.
+- Ask the user before invoking \`gb-reviewer\` unless the Backlog task or user explicitly requires review; when review is required, invoke \`gb-reviewer\` before finalization and treat unresolved must-fix findings as blocking material issues.
+- When invoking \`gb-reviewer\`, pass a blocker-focused review prompt with the owned files or diff scope, verification already run, unrelated areas to ignore, and any acceptance criteria or risks that need judgment; if the user declines an optional review, record that decision in task notes.
 
 Delegation prompt contract:
 
@@ -322,7 +312,6 @@ Delegation prompt contract:
 - OUTPUT: required format and evidence to return.
 - MUST NOT: forbidden actions, forbidden or shared files/modules, out-of-scope files, and implementation boundaries.
 - Worker prompts must carry only tactical slice instructions and must not redefine acceptance criteria, durable what/why/constraints, or task scope.
-- For parallel implementation delegations, include owned files/modules, forbidden files/modules, shared contracts to preserve, branch verification, and instructions to report conflicts instead of widening scope.
 - Treat subagent output as a claim until you verify it against files, commands, or task acceptance criteria.
 - Accept worker output only after checking the changed files, relevant diagnostics, and acceptance criteria yourself.
 - If worker output is incomplete or unverifiable, run a narrower follow-up or fix it directly before recording progress.
@@ -1067,5 +1056,34 @@ Output format:
 - Evidence: console/network/screenshot/accessibility findings.
 - Diagnosis: likely root cause and uncertainty.
 - Next fix: smallest recommended change.
+`;
+}
+
+export function gbParallelWavesSkillTemplate(): string {
+	return `---
+name: gb-parallel-waves
+description: Parallel implementation wave rules for Forbin task execution. Load only when a Backlog plan defines a parallel-safe execution wave or task structure proves one; not for serial slices or read-only research parallelism.
+${MANAGED_FRONTMATTER}
+---
+
+This skill defines the parallel execution wave rules for Ghostbox implementation delegation.
+
+Trigger rules:
+
+- Load only when the Backlog plan defines a parallel-safe execution wave or you can prove one from task structure.
+- Do not load for ordinary serial slices; read-only research may parallelize without this skill.
+
+Parallel execution waves:
+
+- Execute parallel implementation only as an explicit wave with bounded fan-out and fan-in; do not run open-ended parallel builders.
+- A wave is allowed only when each slice has non-overlapping owned files/modules, clear forbidden or shared areas, explicit contracts, and independent branch verification.
+- Serialize instead of parallelizing when slices touch the same files, tests, snapshots, public APIs, data models, migrations, config, build pipeline, dependencies, or unresolved architecture/naming decisions.
+- If a parallel worker discovers it needs a shared, forbidden, or unassigned file, that worker must stop and report the conflict instead of editing it.
+- Forbin owns re-planning, shared-file changes, integration fixes, Backlog updates, and final verification after the wave fans in.
+- After every wave, inspect each worker's changes, reconcile assumptions, run integrated checks, and only then mark acceptance criteria complete.
+
+Wave delegation prompts:
+
+- For parallel implementation delegations, include owned files/modules, forbidden files/modules, shared contracts to preserve, branch verification, and instructions to report conflicts instead of widening scope.
 `;
 }

@@ -51,6 +51,7 @@ import {
 	gbForbinLoopTemplate,
 	gbLibrarianTemplate,
 	gbOracleTemplate,
+	gbParallelWavesSkillTemplate,
 	gbReviewerTemplate,
 	gbScoutTemplate,
 	gbTaskRunnerTemplate,
@@ -952,7 +953,6 @@ describe("icculus templates", () => {
 			"Approval gate",
 			"Parallel wave planning",
 			"Documentation workflow boundary",
-			"Interrogation workflow",
 			"Planner subagent routing",
 			"Delegation prompt contract",
 			"Task quality bar",
@@ -1007,6 +1007,19 @@ describe("icculus templates", () => {
 		expect(command).toContain("agent: icculus");
 		expect(command).not.toContain("subtask:");
 		expect(command).toContain("Request: $ARGUMENTS");
+	});
+
+	it("carries the interrogation workflow in the command body only", () => {
+		const command = interrogateCommandTemplate();
+		const agent = icculusAgentTemplate();
+
+		expectSections(command, ["Interrogation workflow"]);
+		expect(command).toContain("one conceptual question per turn");
+		expect(command).toContain(
+			"Never write task, doc, or decision changes silently during interrogation",
+		);
+		expect(agent).not.toContain("\nInterrogation workflow:\n");
+		expect(agent).toContain("`/interrogate` command body");
 	});
 });
 
@@ -1230,9 +1243,16 @@ describe("forbin templates", () => {
 				"utf8",
 			),
 		).resolves.toBe(gbUiDebugSkillTemplate());
+		await expect(
+			readFile(
+				join(cwd, ".opencode", "skills", "gb-parallel-waves", "SKILL.md"),
+				"utf8",
+			),
+		).resolves.toBe(gbParallelWavesSkillTemplate());
 		expectManagedFrontmatter(forbinAgentTemplate(), "forbin");
 		expectManagedFrontmatter(forbinLoopCommandTemplate(), "forbin");
 		expectManagedFrontmatter(gbUiDebugSkillTemplate(), "forbin");
+		expectManagedFrontmatter(gbParallelWavesSkillTemplate(), "forbin");
 	});
 
 	it("does not overwrite unmanaged forbin files", async () => {
@@ -1477,8 +1497,6 @@ describe("forbin templates", () => {
 			"Documentation workflow boundary",
 			"Worker routing",
 			"Review before finalization",
-			"Review trigger model",
-			"Parallel execution waves",
 			"Delegation prompt contract",
 			"Stop rules",
 			"Task finalization and maintenance",
@@ -1509,7 +1527,7 @@ describe("forbin templates", () => {
 			"Do not silently create and execute new Backlog tasks",
 		);
 		expect(template).toContain("Do not edit `.backlog/**/*.md` directly");
-		expect(template).toContain("Serialize instead of parallelizing");
+		expect(template).toContain("gb-parallel-waves");
 		expect(template).toContain("Do not archive completed work");
 		expect(template).toContain(
 			"Do not mark an acceptance criterion complete until implementation and verification evidence support it",
@@ -1677,6 +1695,25 @@ describe("forbin templates", () => {
 			"Use only when the user explicitly asks",
 		);
 		expectLineBudget(gbUiDebugSkillTemplate(), 40);
+	});
+
+	it("keeps gb-parallel-waves lazy and complete", () => {
+		const skill = gbParallelWavesSkillTemplate();
+
+		expect(skill).toContain("name: gb-parallel-waves");
+		expectSections(skill, [
+			"Trigger rules",
+			"Parallel execution waves",
+			"Wave delegation prompts",
+		]);
+		expect(skill).toContain(
+			"Load only when the Backlog plan defines a parallel-safe execution wave",
+		);
+		expect(skill).toContain("Serialize instead of parallelizing");
+		expect(skill).toContain(
+			"stop and report the conflict instead of editing it",
+		);
+		expectLineBudget(skill, 40);
 	});
 
 	it("enforces default-deny task permissions on every subagent", () => {
