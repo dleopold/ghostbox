@@ -1,10 +1,11 @@
 ---
 id: TASK-31
 title: 'Prompt diet: strip dead weight and enforce line budgets'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-07-07 04:11'
-updated_date: '2026-07-07 05:01'
+updated_date: '2026-07-07 05:15'
 labels:
   - workflow
   - agents
