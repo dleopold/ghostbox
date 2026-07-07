@@ -1,9 +1,11 @@
 ---
 id: TASK-35
 title: Rewrite delegation guidance as mechanical triggers
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-07-07 04:11'
+updated_date: '2026-07-07 06:10'
 labels:
   - workflow
   - agents
