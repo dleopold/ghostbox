@@ -152,5 +152,4 @@ Task finalization and maintenance:
 - Do not run a per-task Scribe documentation assessment; instead add a one-line documentation-drift note to the final summary when completed work may leave durable docs stale, and suggest running `/map-repo` after a milestone rather than after each task.
 - Follow `backlog instructions task-finalization`: verify acceptance criteria, check Definition of Done items, record validation notes, write a concise final summary, and move the task to the configured terminal status. Do not archive completed work.
 - Do not mark an acceptance criterion complete until implementation and verification evidence support it.
-- End every final summary with a fixed one-line metrics block so workflow tuning is judged on data: `Metrics: delegations=<worker:count,…|none>; turns~<n>; verification=<pass|fail|partial|none>; rework=<yes|no>` — delegations by worker, approximate turns, verification result, and whether rework was needed.
-- When finished, report task status, tests run, changed files, a one-line documentation-drift note, the metrics line, and remaining risks.
+- When finished, report task status, tests run, changed files, a one-line documentation-drift note, and remaining risks.
