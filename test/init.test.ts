@@ -943,30 +943,24 @@ describe("icculus templates", () => {
 		expectSections(template, [
 			"Core rules",
 			"Backlog context lookup",
-			"Backlog command permission hygiene",
 			"Git workflow",
 			"Intent routing",
 			"User input and decisions",
-			"Decision refinement",
-			"Soft delegation checkpoint",
-			"Delegation scope discipline",
-			"Approval gate",
-			"Parallel wave planning",
-			"Documentation workflow boundary",
 			"Planner subagent routing",
 			"Delegation prompt contract",
+			"Approval gate",
+			"Parallel wave planning",
 			"Task quality bar",
-			"Task completion and maintenance",
 			"When finished, report",
 		]);
-		expectLineBudget(template, 230);
+		expect(template).toContain("roughly 30 lines or fewer");
+		expectBodyLineBudget(template, 80);
 	});
 
 	it("sets icculus planning model defaults", () => {
 		expect(icculusAgentTemplate()).toContain("mode: primary");
 		expect(icculusAgentTemplate()).toContain("question: allow");
 		expectAgentDefaults(icculusAgentTemplate(), {
-			model: "openai/gpt-5.5",
 			reasoningEffort: "high",
 			textVerbosity: "low",
 		});
@@ -1197,6 +1191,54 @@ describe("tools feature", () => {
 	});
 });
 
+// Single source of truth for every forbin-installed subagent template, so
+// safety tests fail closed when a new subagent is added without coverage.
+const FORBIN_SUBAGENT_TEMPLATES: ReadonlyArray<
+	[name: string, template: () => string]
+> = [
+	["gb-forbin-loop", gbForbinLoopTemplate],
+	["gb-task-runner", gbTaskRunnerTemplate],
+	["gb-reviewer", gbReviewerTemplate],
+	["gb-scout", gbScoutTemplate],
+	["gb-librarian", gbLibrarianTemplate],
+	["gb-oracle", gbOracleTemplate],
+	["gb-builder", gbBuilderTemplate],
+	["gb-tester", gbTesterTemplate],
+	["gb-committer", gbCommitterTemplate],
+	["gb-commit-pusher", gbCommitPusherTemplate],
+];
+
+const TACTICAL_WORKER_NAMES: readonly string[] = [
+	"gb-task-runner",
+	"gb-reviewer",
+	"gb-scout",
+	"gb-librarian",
+	"gb-oracle",
+	"gb-builder",
+	"gb-tester",
+];
+
+const READ_ONLY_WORKER_NAMES: readonly string[] = [
+	"gb-scout",
+	"gb-librarian",
+	"gb-oracle",
+];
+
+const EDITING_WORKER_NAMES: readonly string[] = ["gb-builder", "gb-tester"];
+
+// Subagents whose task permissions include explicit allow entries; every
+// other subagent must deny all task spawning outright.
+const TASK_ALLOWLISTED_SUBAGENTS: readonly string[] = [
+	"gb-forbin-loop",
+	"gb-task-runner",
+];
+
+function subagentTemplates(names: readonly string[]): string[] {
+	return FORBIN_SUBAGENT_TEMPLATES.filter(([name]) => names.includes(name)).map(
+		([, template]) => template(),
+	);
+}
+
 describe("forbin templates", () => {
 	it("installs managed orchestrator, reviewer, git command agents, worker agents, and UI debug skill", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
@@ -1302,23 +1344,13 @@ describe("forbin templates", () => {
 		await expect(readFile(unmanagedShim, "utf8")).resolves.toBe("user command");
 	});
 
-	it("sets forbin and worker OpenAI model defaults", () => {
+	it("unpins high-capability models and keeps cheap-tier worker pins", () => {
 		expect(forbinAgentTemplate()).toContain("mode: primary");
-		for (const template of [
-			gbForbinLoopTemplate(),
-			gbScoutTemplate(),
-			gbLibrarianTemplate(),
-			gbOracleTemplate(),
-			gbReviewerTemplate(),
-			gbBuilderTemplate(),
-			gbTaskRunnerTemplate(),
-			gbTesterTemplate(),
-		]) {
-			expect(template).toContain("mode: subagent");
-			expect(template).toContain("hidden: true");
+		for (const [, template] of FORBIN_SUBAGENT_TEMPLATES) {
+			expect(template()).toContain("mode: subagent");
+			expect(template()).toContain("hidden: true");
 		}
 		expectAgentDefaults(forbinAgentTemplate(), {
-			model: "openai/gpt-5.5",
 			reasoningEffort: "high",
 			textVerbosity: "low",
 		});
@@ -1326,7 +1358,7 @@ describe("forbin templates", () => {
 			model: "openai/gpt-5.4-mini",
 			reasoningEffort: "low",
 			textVerbosity: "low",
-			steps: 8,
+			steps: 12,
 		});
 		expectAgentDefaults(gbLibrarianTemplate(), {
 			model: "openai/gpt-5.4-mini",
@@ -1335,37 +1367,31 @@ describe("forbin templates", () => {
 			steps: 8,
 		});
 		expectAgentDefaults(gbOracleTemplate(), {
-			model: "openai/gpt-5.5",
 			reasoningEffort: "high",
 			textVerbosity: "low",
 			steps: 8,
 		});
 		expectAgentDefaults(gbForbinLoopTemplate(), {
-			model: "openai/gpt-5.5",
 			reasoningEffort: "high",
 			textVerbosity: "low",
 			steps: 20,
 		});
 		expectAgentDefaults(gbReviewerTemplate(), {
-			model: "openai/gpt-5.5",
 			reasoningEffort: "high",
 			textVerbosity: "low",
 			steps: 18,
 		});
 		expectAgentDefaults(gbBuilderTemplate(), {
-			model: "openai/gpt-5.5",
 			reasoningEffort: "medium",
 			textVerbosity: "low",
 			steps: 16,
 		});
 		expectAgentDefaults(gbTaskRunnerTemplate(), {
-			model: "openai/gpt-5.5",
 			reasoningEffort: "high",
 			textVerbosity: "low",
 			steps: 24,
 		});
 		expectAgentDefaults(gbTesterTemplate(), {
-			model: "openai/gpt-5.5",
 			reasoningEffort: "medium",
 			textVerbosity: "low",
 			steps: 16,
@@ -1488,21 +1514,17 @@ describe("forbin templates", () => {
 		expectSections(template, [
 			"Core workflow",
 			"Backlog context lookup",
-			"Backlog command permission hygiene",
 			"Git workflow",
 			"Task-size preflight",
-			"Pre-implementation delegation checkpoint",
 			"Execution loop",
 			"Terminal task states",
-			"Documentation workflow boundary",
 			"Worker routing",
 			"Review before finalization",
 			"Delegation prompt contract",
-			"Stop rules",
 			"Task finalization and maintenance",
-			"When finished",
 		]);
-		expectLineBudget(template, 250);
+		expect(template).toContain("roughly 30 lines or fewer");
+		expectBodyLineBudget(template, 80);
 	});
 
 	it("keeps forbin single-task and preflight safety gates", () => {
@@ -1547,7 +1569,6 @@ describe("forbin templates", () => {
 		expect(command).toContain("Request: $ARGUMENTS");
 		expectSections(controller, [
 			"Core rules",
-			"Git workflow",
 			"Loop review policy",
 			"Review trigger model",
 			"Progress reporting",
@@ -1571,16 +1592,18 @@ describe("forbin templates", () => {
 			"Do not spawn `gb-task-runner` with shell commands",
 		);
 		expect(controller).toContain("split-and-run requires an explicit mode");
-		expectLineBudget(controller, 160);
+		expect(controller).toContain(
+			"Never commit or push from the loop controller",
+		);
+		expectBodyLineBudget(controller, 80);
 		expectSections(runner, [
-			"Git workflow",
 			"Subagent scope discipline",
 			"Single-task workflow",
 			"Terminal statuses",
 			"Structured summary required",
 		]);
 		expect(runner).toContain("execute exactly one assigned Backlog task");
-		expectLineBudget(runner, 135);
+		expectBodyLineBudget(runner, 40);
 	});
 
 	it("keeps the gb-reviewer template structurally complete", () => {
@@ -1592,13 +1615,11 @@ describe("forbin templates", () => {
 			"Backlog access boundary",
 			"Context modes",
 			"Review posture",
-			"Documentation review scope",
 			"Severity model",
 			"Verdicts",
 			"Output format",
-			"Git workflow",
 		]);
-		expectLineBudget(template, 150);
+		expectBodyLineBudget(template, 55);
 	});
 
 	it("keeps the gb-reviewer verdict and severity contract", () => {
@@ -1625,12 +1646,8 @@ describe("forbin templates", () => {
 	});
 
 	it("keeps worker templates structurally complete", () => {
-		const readOnlyWorkers = [
-			gbScoutTemplate(),
-			gbLibrarianTemplate(),
-			gbOracleTemplate(),
-		];
-		const editingWorkers = [gbBuilderTemplate(), gbTesterTemplate()];
+		const readOnlyWorkers = subagentTemplates(READ_ONLY_WORKER_NAMES);
+		const editingWorkers = subagentTemplates(EDITING_WORKER_NAMES);
 
 		for (const template of [...readOnlyWorkers, ...editingWorkers]) {
 			expectSections(template, [
@@ -1639,10 +1656,10 @@ describe("forbin templates", () => {
 				"Use when",
 				"Avoid when",
 				"Required behavior",
-				"Git workflow",
 				"Output format",
 			]);
 			expectTacticalWorkerBacklogBoundary(template);
+			expectBodyLineBudget(template, 40);
 		}
 		for (const template of readOnlyWorkers) {
 			expectSections(template, ["Read-only boundary"]);
@@ -1654,23 +1671,10 @@ describe("forbin templates", () => {
 				"Do not complete acceptance criteria, change Backlog plans, or decide follow-up tasks",
 			);
 		}
-		expectLineBudget(gbScoutTemplate(), 130);
-		expectLineBudget(gbLibrarianTemplate(), 130);
-		expectLineBudget(gbOracleTemplate(), 135);
-		expectLineBudget(gbBuilderTemplate(), 140);
-		expectLineBudget(gbTesterTemplate(), 140);
 	});
 
 	it("keeps subagent scope discipline in every tactical worker", () => {
-		for (const template of [
-			gbTaskRunnerTemplate(),
-			gbReviewerTemplate(),
-			gbScoutTemplate(),
-			gbLibrarianTemplate(),
-			gbOracleTemplate(),
-			gbBuilderTemplate(),
-			gbTesterTemplate(),
-		]) {
+		for (const template of subagentTemplates(TACTICAL_WORKER_NAMES)) {
 			expect(template).toContain(
 				"Work only within the explicit prompt scope and this agent's stated purpose",
 			);
@@ -1680,7 +1684,7 @@ describe("forbin templates", () => {
 		}
 	});
 
-	it("keeps git publication safety in orchestrators and commit agents", () => {
+	it("keeps git publication safety in orchestrators and commit agents only", () => {
 		for (const template of [
 			forbinAgentTemplate(),
 			gbCommitterTemplate(),
@@ -1688,6 +1692,10 @@ describe("forbin templates", () => {
 		]) {
 			expectGitSafety(template);
 		}
+		for (const template of subagentTemplates(TACTICAL_WORKER_NAMES)) {
+			expect(template).not.toContain("\nGit workflow:\n");
+		}
+		expect(gbForbinLoopTemplate()).not.toContain("\nGit workflow:\n");
 	});
 
 	it("keeps gb-ui-debug opt-in", () => {
@@ -1717,22 +1725,14 @@ describe("forbin templates", () => {
 	});
 
 	it("enforces default-deny task permissions on every subagent", () => {
-		for (const template of [gbForbinLoopTemplate(), gbTaskRunnerTemplate()]) {
-			expect(template).toContain("mode: subagent");
-			expect(template).toContain('task:\n    "*": deny');
-		}
-		for (const template of [
-			gbReviewerTemplate(),
-			gbScoutTemplate(),
-			gbLibrarianTemplate(),
-			gbOracleTemplate(),
-			gbBuilderTemplate(),
-			gbTesterTemplate(),
-			gbCommitterTemplate(),
-			gbCommitPusherTemplate(),
-		]) {
-			expect(template).toContain("mode: subagent");
-			expect(template).toContain('task:\n    "*": deny\n  external_directory:');
+		for (const [name, template] of FORBIN_SUBAGENT_TEMPLATES) {
+			expect(template()).toContain("mode: subagent");
+			expect(template()).toContain('task:\n    "*": deny');
+			if (!TASK_ALLOWLISTED_SUBAGENTS.includes(name)) {
+				expect(template()).toContain(
+					'task:\n    "*": deny\n  external_directory:',
+				);
+			}
 		}
 	});
 
@@ -1948,7 +1948,6 @@ describe("scribe templates", () => {
 			"Repository mapping workflow",
 			"Backlog docs and decisions API",
 			"Repo-native documentation rules",
-			"Backlog command permission hygiene",
 			"Git workflow",
 			"Quality bar",
 			"Approval gates",
@@ -1962,7 +1961,6 @@ describe("scribe templates", () => {
 		expect(template).not.toContain("hidden: true");
 		expect(template).toContain("edit: allow");
 		expectAgentDefaults(template, {
-			model: "openai/gpt-5.5",
 			reasoningEffort: "high",
 			textVerbosity: "low",
 		});
@@ -2316,13 +2314,17 @@ function fakeUi() {
 function expectAgentDefaults(
 	template: string,
 	defaults: {
-		model: string;
+		model?: string;
 		reasoningEffort: string;
 		textVerbosity: string;
 		steps?: number;
 	},
 ) {
-	expect(template).toContain(`model: ${defaults.model}`);
+	if (defaults.model === undefined) {
+		expect(template).not.toMatch(/\nmodel: /);
+	} else {
+		expect(template).toContain(`model: ${defaults.model}`);
+	}
 	expect(template).toContain(`reasoningEffort: ${defaults.reasoningEffort}`);
 	expect(template).toContain(`textVerbosity: ${defaults.textVerbosity}`);
 	if (defaults.steps !== undefined) {
@@ -2336,8 +2338,7 @@ function expectManagedFrontmatter(template: string, owner: string) {
 }
 
 function expectBacklogContextLookup(template: string) {
-	expect(template).toContain("backlog doc view <doc-id> --plain");
-	expect(template).toContain("backlog task view <task-id> --plain");
+	expect(template).toContain("backlog instructions overview");
 	expect(template).toMatch(
 		/(Do not|Never) (edit|modify) `\.backlog\/\*\*\/\*\.md`/,
 	);
@@ -2367,6 +2368,18 @@ function templateLines(template: string): number {
 
 function expectLineBudget(template: string, budget: number) {
 	expect(templateLines(template)).toBeLessThanOrEqual(budget);
+}
+
+function templateBody(template: string): string {
+	const closing = template.indexOf("\n---\n", template.indexOf("---\n"));
+	expect(closing).toBeGreaterThan(-1);
+	return template.slice(closing + "\n---\n".length);
+}
+
+function expectBodyLineBudget(template: string, budget: number) {
+	expect(templateBody(template).trim().split("\n").length).toBeLessThanOrEqual(
+		budget,
+	);
 }
 
 function expectGitSafety(template: string) {

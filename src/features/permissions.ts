@@ -1,8 +1,24 @@
 export const EXTERNAL_DIRECTORY_PERMISSIONS = `  external_directory:
     "*": ask`;
 
-export const NO_TASK_PERMISSIONS = `  task:
-    "*": deny`;
+export function taskPermissions({
+	allow = [],
+	ask = [],
+}: {
+	allow?: string[];
+	ask?: string[];
+} = {}): string {
+	const lines = ["  task:", '    "*": deny'];
+	for (const agent of allow) {
+		lines.push(`    ${agent}: allow`);
+	}
+	for (const agent of ask) {
+		lines.push(`    ${agent}: ask`);
+	}
+	return lines.join("\n");
+}
+
+export const NO_TASK_PERMISSIONS = taskPermissions();
 
 export const EXECUTION_BASH_PERMISSIONS = `    "*": allow
     "git *": ask

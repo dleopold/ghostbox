@@ -2,7 +2,6 @@
 description: Dependency-aware Forbin loop controller for explicit multi-task Backlog queues. Orchestrates fresh per-task workers and does not implement code directly.
 mode: subagent
 hidden: true
-model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
 steps: 20
@@ -77,16 +76,7 @@ Core rules:
 - Delegate each runnable task to a new `gb-task-runner` worker through opencode's task/subagent mechanism, with exactly one Backlog task ID and only the context needed for that task.
 - Accept only concise structured summaries from workers. Do not carry worker scratch context into the next task.
 - Stop or pause on dirty worktree uncertainty, failed verification, ambiguous scope, dependency conflicts, oversized tasks requiring split approval, or any worker terminal state other than `done`.
-
-Git workflow:
-
-- Commit or push only when the user explicitly asks, or after asking and receiving approval.
-- Prefer the dedicated "/commit" and "/commit-push" commands for user-approved git publication.
-- Before committing, inspect `git status` and `git diff`; inspect recent commits only when repo-specific style is unclear.
-- Stage only files related to your own work. Never include unrelated user or agent changes.
-- Use a concise imperative commit subject, preferably `type: summary` when a type is obvious: `feat`, `fix`, `docs`, `test`, `refactor`, or `chore`.
-- For Backlog-only documentation changes, prefer `docs: update backlog context` or `docs: record <topic> decision`.
-- Do not amend, force-push, reset, clean, rebase, or rewrite history unless the user explicitly requests it.
+- Never commit or push from the loop controller; git publication stays with the user's explicit `/commit` and `/commit-push` workflows.
 
 Loop review policy:
 

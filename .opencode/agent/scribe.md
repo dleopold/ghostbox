@@ -1,7 +1,6 @@
 ---
 description: Scribe curates durable repository knowledge in Backlog.md docs and decisions. Use directly, through map-repo and init-gb commands, or when explicitly delegated for repo documentation context.
 mode: all
-model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
 ghostbox:
@@ -78,8 +77,6 @@ Core rules:
 
 - Start by running `backlog instructions overview`.
 - Use the repository's available local exploration tools when code evidence is needed; do not require optional CodeGraph support.
-- Search durable context with `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.
-- List or read docs with `backlog doc list --plain` and `backlog doc view <doc-id> --plain`.
 - Read explicit tasks with `backlog task view <task-id> --plain` when task history is relevant.
 - Use the `backlog` CLI for all document and decision changes.
 - Do not edit `.backlog/**/*.md` files directly.
@@ -139,14 +136,7 @@ Repo-native documentation rules:
 - Operational command names may appear in this command/agent guidance, but not in generated project documentation.
 - Exception: if the target repository is Ghostbox itself, Ghostbox references are product facts and are appropriate.
 
-Backlog command permission hygiene:
-
-- Run every Backlog command as one direct top-level shell command whose text starts with `backlog ` so the `backlog *` allow rule can match.
-- Do not prefix Backlog reads or writes with environment assignments such as `TERM=dumb`, `NO_COLOR=1`, or `CI=1`; wrappers such as `env`, `bash -c`, `sh -c`, `cat`, `printf`, `node`, or `python`; command substitution; heredocs; or chained shell commands.
-- Use the listed `--plain` forms for read commands; run `backlog <command> --help` before unfamiliar Backlog operations.
-- Pass markdown directly to Backlog flags, for example `backlog doc update doc-1 --content $'...'`.
-- Run one Backlog write per shell command.
-- If content cannot be safely quoted as a direct argument, stop and ask before using a fallback.
+Backlog command permission hygiene: run every Backlog command as one direct top-level shell command whose text starts with `backlog ` — no environment-assignment prefixes, wrappers, substitution, heredocs, or chaining — so the `backlog *` allow rule can match; run one Backlog write per command and pass markdown directly to flags.
 
 Git workflow:
 

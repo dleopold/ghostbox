@@ -1,11 +1,5 @@
-export const BACKLOG_SEARCH_GUIDANCE =
-	'Use `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.';
-
 export const BACKLOG_DURABLE_SEARCH_GUIDANCE =
 	'Search durable context with `backlog search "<topic>" --plain`, `backlog search "<topic>" --type document --plain`, and `backlog search "<topic>" --type decision --plain`.';
-
-export const BACKLOG_DOC_READ_GUIDANCE =
-	"Use `backlog doc list --plain` and `backlog doc view <doc-id> --plain` for durable repo docs.";
 
 export const BACKLOG_DOC_LIST_OR_READ_GUIDANCE =
 	"List or read docs with `backlog doc list --plain` and `backlog doc view <doc-id> --plain`.";
@@ -18,31 +12,19 @@ export const BACKLOG_RAW_FALLBACK_GUIDANCE =
 
 export function backlogContextGuidance({
 	when,
-	taskLine,
 	editLine,
 }: {
 	when: string;
-	taskLine: string;
 	editLine: string;
 }): string {
 	return `Backlog context lookup:
 
 - ${when}
-- ${BACKLOG_SEARCH_GUIDANCE}
-- ${BACKLOG_DOC_READ_GUIDANCE}
-- ${taskLine}
-- ${BACKLOG_DIRECT_COMMAND_GUIDANCE}
+- Run \`backlog instructions overview\` for Backlog command forms; fetch the matching \`backlog instructions <topic>\` phase guide before task creation, execution, or finalization work.
 - ${BACKLOG_RAW_FALLBACK_GUIDANCE}
-- ${editLine}`;
+- ${editLine}
+- ${BACKLOG_COMMAND_HYGIENE_GUIDANCE}`;
 }
 
-export function backlogCommandGuidance(markdownExample: string): string {
-	return `Backlog command permission hygiene:
-
-- Run every Backlog command as one direct top-level shell command whose text starts with \`backlog \` so the \`backlog *\` allow rule can match.
-- Do not prefix Backlog reads or writes with environment assignments such as \`TERM=dumb\`, \`NO_COLOR=1\`, or \`CI=1\`; wrappers such as \`env\`, \`bash -c\`, \`sh -c\`, \`cat\`, \`printf\`, \`node\`, or \`python\`; command substitution; heredocs; or chained shell commands.
-- Use the listed \`--plain\` forms for read commands; run \`backlog <command> --help\` before unfamiliar Backlog operations.
-- Pass markdown directly to Backlog flags, for example \`${markdownExample}\`.
-- Run one Backlog write per shell command.
-- If content cannot be safely quoted as a direct argument, stop and ask before using a fallback.`;
-}
+export const BACKLOG_COMMAND_HYGIENE_GUIDANCE =
+	"Backlog command permission hygiene: run every Backlog command as one direct top-level shell command whose text starts with `backlog ` — no environment-assignment prefixes, wrappers, substitution, heredocs, or chaining — so the `backlog *` allow rule can match; run one Backlog write per command and pass markdown directly to flags.";

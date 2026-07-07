@@ -3,14 +3,14 @@ import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import { writeManagedTemplate } from "../lib/managed-template.js";
 import {
+	BACKLOG_COMMAND_HYGIENE_GUIDANCE,
 	BACKLOG_DIRECT_COMMAND_GUIDANCE,
-	BACKLOG_DOC_LIST_OR_READ_GUIDANCE,
 	BACKLOG_RAW_FALLBACK_GUIDANCE,
-	backlogCommandGuidance,
 } from "./backlog-guidance.js";
 import {
 	EXECUTION_BASH_PERMISSIONS,
 	EXTERNAL_DIRECTORY_PERMISSIONS,
+	taskPermissions,
 } from "./permissions.js";
 
 const MANAGED_MARKER = "<!-- ghostbox:managed scribe -->";
@@ -18,9 +18,9 @@ const OLD_MANAGED_MARKER = "<!-- ghostbox:managed steward -->";
 const MANAGED_FRONTMATTER = `ghostbox:
   managed: scribe`;
 
-const BACKLOG_COMMAND_GUIDANCE = backlogCommandGuidance(
-	"backlog doc update doc-1 --content $'...'",
-);
+const SCRIBE_TASK_PERMISSIONS = taskPermissions({
+	allow: ["gb-scout", "gb-librarian"],
+});
 
 const BACKLOG_DOC_DECISION_GUIDANCE = `Backlog docs and decisions API:
 
@@ -130,16 +130,12 @@ export function scribeAgentTemplate(): string {
 	return `---
 description: Scribe curates durable repository knowledge in Backlog.md docs and decisions. Use directly, through map-repo and init-gb commands, or when explicitly delegated for repo documentation context.
 mode: all
-model: openai/gpt-5.5
 reasoningEffort: high
 textVerbosity: low
 ${MANAGED_FRONTMATTER}
 permission:
   edit: allow
-  task:
-    "*": deny
-    gb-scout: allow
-    gb-librarian: allow
+${SCRIBE_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${EXECUTION_BASH_PERMISSIONS}
@@ -153,8 +149,6 @@ Core rules:
 
 - Start by running \`backlog instructions overview\`.
 - Use the repository's available local exploration tools when code evidence is needed; do not require optional CodeGraph support.
-- Search durable context with \`backlog search "<topic>" --plain\`, \`backlog search "<topic>" --type document --plain\`, and \`backlog search "<topic>" --type decision --plain\`.
-- ${BACKLOG_DOC_LIST_OR_READ_GUIDANCE}
 - Read explicit tasks with \`backlog task view <task-id> --plain\` when task history is relevant.
 - Use the \`backlog\` CLI for all document and decision changes.
 - Do not edit \`.backlog/**/*.md\` files directly.
@@ -187,7 +181,7 @@ ${BACKLOG_DOC_DECISION_GUIDANCE}
 
 ${repoNativeDocsGuidance()}
 
-${BACKLOG_COMMAND_GUIDANCE}
+${BACKLOG_COMMAND_HYGIENE_GUIDANCE}
 
 ${GIT_REQUEST_GUIDANCE}
 
