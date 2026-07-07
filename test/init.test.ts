@@ -1534,7 +1534,7 @@ describe("forbin templates", () => {
 			"Normal/main Forbin execution is single-task execution",
 		);
 		expect(template).toContain(
-			"classify the current Backlog task as `ready`, `needs-split`, `blocked`, or `unsafe`",
+			"classify the current Backlog task as `light`, `ready`, `needs-split`, `blocked`, or `unsafe`",
 		);
 		for (const state of [
 			"`done`",
@@ -1557,6 +1557,42 @@ describe("forbin templates", () => {
 		expectGitSafety(template);
 		expectBacklogContextLookup(template);
 		expectBacklogCommandHygiene(template);
+	});
+
+	it("adds a light task tier and batches documentation drift", () => {
+		const forbin = forbinAgentTemplate();
+		const runner = gbTaskRunnerTemplate();
+		const icculus = icculusAgentTemplate();
+
+		for (const template of [forbin, runner]) {
+			expect(template).toContain(
+				"single-file or trivially bounded work with no contract, permission, safety, or generated-template surface",
+			);
+			expect(template).toContain("mid-work note appends");
+		}
+		// A light task never covers generated-template or permission surface.
+		expect(forbin).toContain(
+			"Generated-template or permission changes are never light",
+		);
+		expect(runner).toContain(
+			"generated-template or permission changes are never light",
+		);
+		// Light tasks skip the plan of record but keep verification and status move.
+		expect(forbin).toContain("skip the Implementation Plan of record");
+		expect(runner).toContain("skip the Backlog plan of record");
+
+		// Per-task Scribe assessment ceremony is removed everywhere.
+		for (const template of [forbin, runner, icculus]) {
+			expect(template).not.toContain("ask Scribe to assess");
+			expect(template).not.toContain("Scribe assessment first");
+		}
+
+		// Documentation drift is a one-line note plus a milestone /map-repo suggestion.
+		expect(forbin).toContain("documentation-drift note");
+		expect(forbin).toContain("`/map-repo` after a milestone");
+		expect(runner).toContain("suggest `/map-repo` after a milestone");
+		expect(icculus).toContain("documentation-drift note");
+		expect(icculus).toContain("`/map-repo` after a milestone");
 	});
 
 	it("keeps the forbin-loop controller contract", () => {

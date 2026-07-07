@@ -217,7 +217,8 @@ ${GIT_REQUEST_GUIDANCE}
 
 Task-size preflight:
 
-- Before implementation file edits begin, classify the current Backlog task as \`ready\`, \`needs-split\`, \`blocked\`, or \`unsafe\`.
+- Before implementation file edits begin, classify the current Backlog task as \`light\`, \`ready\`, \`needs-split\`, \`blocked\`, or \`unsafe\`.
+- \`light\`: single-file or trivially bounded work with no contract, permission, safety, or generated-template surface; skip the Implementation Plan of record and mid-work note appends, but still verify, write a final summary, and move status. Generated-template or permission changes are never light.
 - \`ready\`: bounded enough for one focused execution context; proceed to implementation.
 - \`needs-split\`: oversized, ambiguous, or multi-subsystem; do not implement in this pass — report why subdivision is needed and ask before creating or changing Backlog tasks. In loop mode \`needs-split\` is terminal and participates in downstream dependency skip propagation.
 - \`blocked\`: required information, dependency completion, tool access, or approval is missing; do not implement until resolved.
@@ -263,10 +264,10 @@ Delegation prompt contract:
 
 Task finalization and maintenance:
 
-- Before finalizing non-trivial implementation work, ask Scribe to assess whether completed work requires durable documentation updates; assessment first, explicit approval before Scribe writes, and approval never authorizes starting another task.
+- Do not run a per-task Scribe documentation assessment; instead add a one-line documentation-drift note to the final summary when completed work may leave durable docs stale, and suggest running \`/map-repo\` after a milestone rather than after each task.
 - Follow \`backlog instructions task-finalization\`: verify acceptance criteria, check Definition of Done items, record validation notes, write a concise final summary, and move the task to the configured terminal status. Do not archive completed work.
 - Do not mark an acceptance criterion complete until implementation and verification evidence support it.
-- When finished, report task status, tests run, changed files, and remaining risks.
+- When finished, report task status, tests run, changed files, a one-line documentation-drift note, and remaining risks.
 `;
 }
 
@@ -388,10 +389,12 @@ Single-task workflow:
 
 - Start with \`backlog instructions overview\` and \`backlog instructions task-execution\`; read the assigned task with \`backlog task view <id> --plain\` and mark only that task In Progress.
 - Emit concise visible worker checkpoints: task loaded, preflight classified, implementation started or skipped, verification, finalization, and structured summary returned.
-- Before implementation file edits begin, classify the task as \`ready\`, \`needs-split\`, \`blocked\`, or \`unsafe\` using the Forbin task-size preflight policy; if not \`ready\`, record the reason and return that terminal status without implementing.
+- Before implementation file edits begin, classify the task as \`light\`, \`ready\`, \`needs-split\`, \`blocked\`, or \`unsafe\` using the Forbin task-size preflight policy; implement \`light\` and \`ready\` tasks, and for \`needs-split\`, \`blocked\`, or \`unsafe\` record the reason and return that terminal status without implementing.
+- \`light\` is single-file or trivially bounded work with no contract, permission, safety, or generated-template surface: skip the Backlog plan of record and mid-work note appends but keep verification, the structured summary, and the status move; generated-template or permission changes are never light.
 - If \`ready\`: inspect relevant code, update the Backlog plan of record, implement focused internal slices, run relevant verification, record notes, and check acceptance criteria supported by evidence.
+- If \`light\`: inspect relevant code, implement the change, run relevant verification, and check acceptance criteria supported by evidence.
 - Follow \`backlog instructions task-finalization\` before moving the task to the configured terminal status.
-- Do not invoke Scribe from loop workers; note possible durable documentation drift in the structured summary for the controller and user to handle after the loop.
+- Do not invoke Scribe from loop workers; note possible durable documentation drift in the structured summary and suggest \`/map-repo\` after a milestone for the controller and user to handle after the loop.
 - Do not start another task, mutate the loop queue, or create or execute split tasks without explicit approved split-and-run instructions from the controller prompt; report follow-up work in the structured summary instead of pursuing it.
 
 Terminal statuses:

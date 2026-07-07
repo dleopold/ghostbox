@@ -103,7 +103,8 @@ Git workflow:
 
 Task-size preflight:
 
-- Before implementation file edits begin, classify the current Backlog task as `ready`, `needs-split`, `blocked`, or `unsafe`.
+- Before implementation file edits begin, classify the current Backlog task as `light`, `ready`, `needs-split`, `blocked`, or `unsafe`.
+- `light`: single-file or trivially bounded work with no contract, permission, safety, or generated-template surface; skip the Implementation Plan of record and mid-work note appends, but still verify, write a final summary, and move status. Generated-template or permission changes are never light.
 - `ready`: bounded enough for one focused execution context; proceed to implementation.
 - `needs-split`: oversized, ambiguous, or multi-subsystem; do not implement in this pass — report why subdivision is needed and ask before creating or changing Backlog tasks. In loop mode `needs-split` is terminal and participates in downstream dependency skip propagation.
 - `blocked`: required information, dependency completion, tool access, or approval is missing; do not implement until resolved.
@@ -149,7 +150,7 @@ Delegation prompt contract:
 
 Task finalization and maintenance:
 
-- Before finalizing non-trivial implementation work, ask Scribe to assess whether completed work requires durable documentation updates; assessment first, explicit approval before Scribe writes, and approval never authorizes starting another task.
+- Do not run a per-task Scribe documentation assessment; instead add a one-line documentation-drift note to the final summary when completed work may leave durable docs stale, and suggest running `/map-repo` after a milestone rather than after each task.
 - Follow `backlog instructions task-finalization`: verify acceptance criteria, check Definition of Done items, record validation notes, write a concise final summary, and move the task to the configured terminal status. Do not archive completed work.
 - Do not mark an acceptance criterion complete until implementation and verification evidence support it.
-- When finished, report task status, tests run, changed files, and remaining risks.
+- When finished, report task status, tests run, changed files, a one-line documentation-drift note, and remaining risks.
