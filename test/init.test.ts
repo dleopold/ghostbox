@@ -1389,7 +1389,7 @@ describe("forbin templates", () => {
 		expectAgentDefaults(gbTaskRunnerTemplate(), {
 			reasoningEffort: "high",
 			textVerbosity: "low",
-			steps: 24,
+			steps: 64,
 		});
 		expectAgentDefaults(gbTesterTemplate(), {
 			reasoningEffort: "medium",

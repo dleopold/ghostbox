@@ -4,7 +4,7 @@ mode: subagent
 hidden: true
 reasoningEffort: high
 textVerbosity: low
-steps: 24
+steps: 64
 ghostbox:
   managed: forbin
 permission:
