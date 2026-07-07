@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-07-07 04:11'
-updated_date: '2026-07-07 06:15'
+updated_date: '2026-07-07 14:15'
 labels:
   - workflow
   - agents
@@ -35,8 +35,6 @@ Phase P3 of the 2026-07-06 workflow review plan (decisions D1 and D2). Replace t
 - [ ] #6 Branch merges only after TASK-34 metrics on comparable tasks are neutral or better versus the prior branch; the comparison is recorded in task notes.
 <!-- AC:END -->
 
-
-
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -47,4 +45,6 @@ AC#5 validation — three representative tasks traced through the new forbin tri
 Editing workers (gb-builder/gb-tester) route only inside an explicit parallel wave or /forbin-loop, never for routine serial slices. icculus trigger block mirrors the form for its three read-only workers with plan-directly as the default.
 
 AC#6 merge gate — decision-1 requires this workflow-behavior branch to merge into master only after its finalized-task metrics are neutral-or-better than the prior branch on comparable-scope tasks. The metrics baseline went live in TASK-34 (P6): the fixed 'Metrics: delegations=...; turns~...; verification=...; rework=...' line is now emitted by forbin and gb-task-runner (.opencode regenerated + committed). Comparison is pending: it can only be recorded once comparable tasks have been finalized on workflow/p3-delegation-triggers with the metrics line, and compared against p6-metrics-branch metrics. This AC stays open until that comparison is recorded here; do NOT merge before then.
+
+AC#6 withdrawn by user decision (2026-07-07): the branch-vs-branch metrics merge-gate is abandoned. The self-reported finalization metrics line (TASK-34) was removed from forbin and gb-task-runner in commit bb04e98, and this branch is merged to master without a metrics comparison. Rigorous evaluation is deferred to a future controlled delegation experiment (predefined prompts in identical repo fixtures under no-/some-/always-delegation arms), to be tracked separately. Soft delegation guidance is dropped for good; the mechanical trigger rewrite is kept.
 <!-- SECTION:NOTES:END -->
