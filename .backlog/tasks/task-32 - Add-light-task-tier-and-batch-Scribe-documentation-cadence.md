@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-07-07 04:11'
-updated_date: '2026-07-07 05:41'
+updated_date: '2026-07-07 05:44'
 labels:
   - workflow
   - forbin
@@ -33,3 +33,13 @@ Phase P4 of the 2026-07-06 workflow review plan (decisions D3 and the light-tier
 - [ ] #5 Structural tests cover the light tier and the removed Scribe ceremony; full suite passes.
 - [ ] #6 Manual validation recorded in notes: one obviously-light task completes with at most 6 ceremony tool calls; one template-touching task classifies non-light.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Manual validation (2026-07-06), traced against regenerated .opencode templates:
+- Obviously-light task (e.g. fix a typo in one source file, no contract/permission/safety/template surface): classified `light` per forbin.md:107 / gb-task-runner.md:89. Ceremony tool calls = overview + task-execution instructions + task view + mark In Progress + verification + status move (<=6); Implementation Plan of record append, mid-work note appends, and per-task Scribe assessment are all skipped.
+- Template-touching task (TASK-32 itself edits generated templates): "Generated-template or permission changes are never light" forces non-light (ready), so full plan-of-record + notes ceremony applies.
+- Loop semantics preserved: `light` is a preflight subtype of implement-now, not a terminal status; gb-task-runner Terminal statuses list and gb-forbin-loop skip/review policy are unchanged.
+Verification: pnpm typecheck, pnpm check, pnpm test (112 passing) all green.
+<!-- SECTION:NOTES:END -->
