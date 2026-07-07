@@ -1,9 +1,11 @@
 ---
 id: TASK-32
 title: Add light task tier and batch Scribe documentation cadence
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-07-07 04:11'
+updated_date: '2026-07-07 05:41'
 labels:
   - workflow
   - forbin
