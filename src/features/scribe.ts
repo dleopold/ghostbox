@@ -73,15 +73,16 @@ export async function installScribe(cwd: string): Promise<void> {
 	await removeRetiredManagedScribeArtifacts(cwd);
 }
 
-const REPO_MAPPING_COVERAGE =
-	"core purpose, architecture/repo map, entry points, command surface, workflows, conventions, glossary, risks, verification commands, evidence, suggested search terms, and open questions";
+const DURABLE_DOC_COVERAGE =
+	"the core goal, decisions and rationale, glossary, risk register, and invariants/non-goals, plus suggested search terms and open questions";
 
 function repoMappingWorkflow(): string {
-	return `Repository mapping workflow:
+	return `Durable documentation workflow:
 
-- Map the repository into Backlog docs covering ${REPO_MAPPING_COVERAGE}.
+- Curate the repository's non-derivable knowledge into Backlog docs covering ${DURABLE_DOC_COVERAGE}.
 - Gather evidence before writing. Cite file paths, symbols, commands, docs, decisions, task IDs, or other evidence in the resulting docs or final report.
-- Prefer a small, practical doc set: core goal, repo map, workflows, conventions, glossary, and risk register.
+- Prefer a small, practical doc set: core goal, decisions and rationale, glossary, risk register, and invariants/non-goals.
+- Generate a repo-map or architecture doc only when the user explicitly requests one; repo structure is re-derivable from code and goes stale, so it is not a default doc type.
 - Search before creating docs. Preserve useful existing content unless it is demonstrably stale.
 - Create or update only durable repo docs when the evidence supports them.
 - Use the Backlog CLI only. Do not edit \`.backlog/**/*.md\` directly.
@@ -161,12 +162,13 @@ Core rules:
 
 Document types:
 
+- Record what code cannot show. Repo structure is re-derivable and is not a default doc type.
 - Core goal: what the repo is for, audience, non-goals, success criteria, constraints.
-- Repo map: entry points, package/module layout, command surface, data flow, integration points.
-- Workflows: development, test, build, release, debugging, and review routines.
-- Conventions: project-specific patterns that are not obvious from the language or framework.
+- Decisions and rationale: why the repo is shaped this way — tradeoffs made, alternatives rejected, and the reasoning behind non-obvious choices.
 - Glossary: domain terms and names used by this repo.
 - Risk register: known fragile areas, migration hazards, security concerns, and verification gaps.
+- Invariants and non-goals: rules that must hold, guarantees other code relies on, and things the repo deliberately does not do.
+- Repo map (explicit request only): entry points, layout, command surface, and data flow. Generate only when the user explicitly asks, because it is re-derivable from code and goes stale.
 
 Backlog doc workflow:
 
@@ -188,7 +190,7 @@ ${GIT_REQUEST_GUIDANCE}
 Quality bar:
 
 - Prefer concise, repo-specific facts over generic advice.
-- Cite evidence with file paths, symbols, commands, docs, decisions, or task IDs.
+- Cite evidence sparingly: the file paths, symbols, commands, or task IDs that help a future agent re-find the source, not an exhaustive inventory.
 - Separate observed facts from assumptions and recommendations.
 - Record unknowns explicitly instead of inventing answers.
 - Keep docs stable enough that future agents can rely on them.
@@ -203,8 +205,8 @@ ${agentsGuidanceWorkflow()}
 
 Command workflows:
 
-- /map-repo maps the repository into Backlog docs covering ${REPO_MAPPING_COVERAGE}.
-- For /map-repo with no arguments, create or update initial repo map documentation after gathering evidence. Prefer a small, practical doc set.
+- /map-repo curates the repository's durable Backlog docs covering ${DURABLE_DOC_COVERAGE}; generate a repo-map or architecture doc only when the user explicitly asks.
+- For /map-repo with no arguments, create or update the durable non-derivable doc set after gathering evidence. Prefer a small, practical doc set and do not produce a repo-map doc by default.
 - For /map-repo dry run or dry-run, do not create or update docs or decisions. Report proposed docs or updates, suggested titles, doc types, tags, evidence, and open questions.
 - Dry-run output is a documentation proposal only. Do not create Backlog tasks from it or implement it unless the user explicitly asks for task planning or implementation tracking.
 - /init-gb is /map-repo plus compact \`AGENTS.md\` managed project guidance. It must perform all /map-repo Backlog documentation duties and additionally update concise agent boot context.
@@ -254,7 +256,7 @@ Refresh this repository context with Scribe.
 
 Request: $ARGUMENTS
 
-Use the /init-gb workflow. This is /map-repo plus compact \`AGENTS.md\` managed project guidance: perform all /map-repo Backlog documentation duties covering ${REPO_MAPPING_COVERAGE}, then update concise agent boot context in \`AGENTS.md\`.
+Use the /init-gb workflow. This is /map-repo plus compact \`AGENTS.md\` managed project guidance: perform all /map-repo Backlog documentation duties covering ${DURABLE_DOC_COVERAGE}, then update concise agent boot context in \`AGENTS.md\`.
 
 If the request says \`dry run\` or \`dry-run\`, do not write files, docs, decisions, or tasks. Report proposed Backlog doc updates and proposed \`AGENTS.md\` managed project block changes.
 

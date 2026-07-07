@@ -1981,7 +1981,7 @@ describe("scribe templates", () => {
 			"Core rules",
 			"Document types",
 			"Backlog doc workflow",
-			"Repository mapping workflow",
+			"Durable documentation workflow",
 			"Backlog docs and decisions API",
 			"Repo-native documentation rules",
 			"Git workflow",
@@ -2001,6 +2001,34 @@ describe("scribe templates", () => {
 			textVerbosity: "low",
 		});
 		expectLineBudget(template, 230);
+	});
+
+	it("refocuses scribe doc types on non-derivable knowledge", () => {
+		const template = scribeAgentTemplate();
+
+		for (const docType of [
+			"Core goal:",
+			"Decisions and rationale:",
+			"Glossary:",
+			"Risk register:",
+			"Invariants and non-goals:",
+		]) {
+			expect(template).toContain(docType);
+		}
+		// Workflows and Conventions are no longer default durable doc types.
+		expect(template).not.toContain("\n- Workflows: development, test");
+		expect(template).not.toContain(
+			"\n- Conventions: project-specific patterns",
+		);
+		// Repo maps are re-derivable, so they are explicit-request-only.
+		expect(template).toContain("Repo map (explicit request only):");
+		expect(template).toContain(
+			"Prefer a small, practical doc set: core goal, decisions and rationale, glossary, risk register, and invariants/non-goals",
+		);
+		expect(template).toContain(
+			"generate a repo-map or architecture doc only when the user explicitly asks",
+		);
+		expect(template).toContain("do not produce a repo-map doc by default");
 	});
 
 	it("keeps scribe documentation safety gates", () => {
