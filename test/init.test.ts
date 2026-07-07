@@ -941,12 +941,12 @@ describe("icculus templates", () => {
 		const template = icculusAgentTemplate();
 
 		expectSections(template, [
+			"Delegation triggers (default: plan directly)",
 			"Core rules",
 			"Backlog context lookup",
 			"Git workflow",
 			"Intent routing",
 			"User input and decisions",
-			"Planner subagent routing",
 			"Delegation prompt contract",
 			"Approval gate",
 			"Parallel wave planning",
@@ -1512,13 +1512,13 @@ describe("forbin templates", () => {
 		const template = forbinAgentTemplate();
 
 		expectSections(template, [
+			"Delegation triggers (default: execute directly)",
 			"Core workflow",
 			"Backlog context lookup",
 			"Git workflow",
 			"Task-size preflight",
 			"Execution loop",
 			"Terminal task states",
-			"Worker routing",
 			"Review before finalization",
 			"Delegation prompt contract",
 			"Task finalization and maintenance",
@@ -1613,6 +1613,54 @@ describe("forbin templates", () => {
 		expect(forbin).toContain(
 			"a one-line documentation-drift note, the metrics line, and remaining risks",
 		);
+	});
+
+	it("states delegation as mechanical triggers on the first screen with direct execution as default", () => {
+		const forbin = forbinAgentTemplate();
+		const icculus = icculusAgentTemplate();
+
+		// Trigger block sits immediately after the role statement, before Core.
+		const forbinTriggers = forbin.indexOf(
+			"Delegation triggers (default: execute directly):",
+		);
+		expect(forbinTriggers).toBeGreaterThan(forbin.indexOf("You are forbin"));
+		expect(forbinTriggers).toBeLessThan(forbin.indexOf("\nCore workflow:\n"));
+
+		const icculusTriggers = icculus.indexOf(
+			"Delegation triggers (default: plan directly):",
+		);
+		expect(icculusTriggers).toBeGreaterThan(icculus.indexOf("You are icculus"));
+		expect(icculusTriggers).toBeLessThan(icculus.indexOf("\nCore rules:\n"));
+
+		// Forbin's mechanical thresholds and wave-only editing workers.
+		expect(forbin).toContain(
+			"expected exploration exceeds ~5 files or ~2 subsystems",
+		);
+		expect(forbin).toContain(
+			"an external API, framework, or version contract affects task scope",
+		);
+		expect(forbin).toContain(
+			"a slice has failed twice, or a decision is irreversible",
+		);
+		expect(forbin).toContain(
+			"`gb-builder`/`gb-tester`: only inside an explicit parallel wave (via the `gb-parallel-waves` skill) or `/forbin-loop`",
+		);
+
+		// Icculus is scoped to its three read-only workers, no editing workers.
+		expect(icculus).toContain(
+			"spawn a read-only worker only when one of these triggers fires",
+		);
+		expect(icculus).not.toContain("gb-builder");
+		expect(icculus).not.toContain("gb-tester");
+
+		// Old soft routing sections and hedged encouragement are gone.
+		for (const template of [forbin, icculus]) {
+			expect(template).not.toContain("Worker routing:");
+			expect(template).not.toContain("Planner subagent routing:");
+		}
+		expect(forbin).not.toContain("delegate when it improves reliability");
+		expect(forbin).not.toContain("Direct execution is fine for");
+		expect(icculus).not.toContain("Direct planning is fine when");
 	});
 
 	it("keeps the forbin-loop controller contract", () => {
