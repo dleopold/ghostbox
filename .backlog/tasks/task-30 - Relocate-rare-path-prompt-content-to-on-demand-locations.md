@@ -1,9 +1,11 @@
 ---
 id: TASK-30
 title: Relocate rare-path prompt content to on-demand locations
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-07-07 04:10'
+updated_date: '2026-07-07 05:04'
 labels:
   - workflow
   - agents
