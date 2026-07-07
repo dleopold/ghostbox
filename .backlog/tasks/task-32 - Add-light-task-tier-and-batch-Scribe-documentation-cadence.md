@@ -26,13 +26,15 @@ Phase P4 of the 2026-07-06 workflow review plan (decisions D3 and the light-tier
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The preflight taxonomy in forbinAgentTemplate() and gbTaskRunnerTemplate() adds light: single-file or trivially bounded work with no contract, permission, safety, or generated-template surface.
-- [ ] #2 Light tasks skip the Implementation Plan of record, mid-work note appends, and Scribe assessment, but keep verification, a final summary, and the status move; changes to generated templates or permissions are never light.
-- [ ] #3 Per-task Scribe assessment requirements are removed from forbin, gb-task-runner, and the icculus task-completion template section, replaced by a one-line doc-drift note in final summaries and guidance to run /map-repo after milestones.
-- [ ] #4 Loop-mode semantics are preserved: light classification does not change terminal states, skip propagation, or review policy.
-- [ ] #5 Structural tests cover the light tier and the removed Scribe ceremony; full suite passes.
-- [ ] #6 Manual validation recorded in notes: one obviously-light task completes with at most 6 ceremony tool calls; one template-touching task classifies non-light.
+- [x] #1 The preflight taxonomy in forbinAgentTemplate() and gbTaskRunnerTemplate() adds light: single-file or trivially bounded work with no contract, permission, safety, or generated-template surface.
+- [x] #2 Light tasks skip the Implementation Plan of record, mid-work note appends, and Scribe assessment, but keep verification, a final summary, and the status move; changes to generated templates or permissions are never light.
+- [x] #3 Per-task Scribe assessment requirements are removed from forbin, gb-task-runner, and the icculus task-completion template section, replaced by a one-line doc-drift note in final summaries and guidance to run /map-repo after milestones.
+- [x] #4 Loop-mode semantics are preserved: light classification does not change terminal states, skip propagation, or review policy.
+- [x] #5 Structural tests cover the light tier and the removed Scribe ceremony; full suite passes.
+- [x] #6 Manual validation recorded in notes: one obviously-light task completes with at most 6 ceremony tool calls; one template-touching task classifies non-light.
 <!-- AC:END -->
+
+
 
 ## Implementation Notes
 
