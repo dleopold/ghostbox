@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-06 21:59'
+updated_date: '2026-07-07 05:52'
 tags:
   - ghostbox
   - workflows
@@ -62,13 +62,18 @@ When adding a target or changing user-facing init behavior, update all of these 
 
 External preflight commands should be required only for selected features whose `InitFeature.command` is non-null. Current required external preflight target: `backlog`. CodeGraph is optional and checks command availability inside `src/features/codegraph.ts` at runtime.
 
+## Repo Structure Is Re-Derivable
+
+Repository structure (CLI entry flow, the init target registry, supporting modules, and the single `test/init.test.ts` test file) is re-derivable from the source and from CodeGraph when installed, so it is not maintained as a durable repo-map doc. Read `src/main.ts` -> `src/program.ts` -> `src/commands/init.ts` and the `src/features/*.ts` registry directly, or ask Scribe to generate a repo-map doc on explicit request. The durable docs record only non-derivable knowledge: core goal (doc-1), workflows/conventions (this doc), and glossary/risks/invariants (doc-4).
+
 ## Scribe Documentation Workflow
 
 - The `scribe` target installs `.opencode/agent/scribe.md`, `.opencode/command/init-gb.md`, and `.opencode/command/map-repo.md` from `src/features/scribe.ts`.
-- `/map-repo` maps repository facts into Backlog docs only. It must not update `AGENTS.md`.
+- `/map-repo` curates the durable non-derivable Backlog doc set (core goal, decisions/rationale, glossary, risk register, invariants/non-goals) only. It must not update `AGENTS.md`, and it produces a repo-map or architecture doc only when the user explicitly asks.
 - `/init-gb` is `/map-repo` plus a compact update to the managed project block in `AGENTS.md` after using the same evidence for Backlog docs.
 - `/init` is intentionally not a Ghostbox-managed command now. `installScribe()` removes retired managed `.opencode/command/init.md` and `.opencode/agent/gb-init.md` artifacts only when they carry Ghostbox ownership metadata, and it preserves unmanaged files so opencode vanilla `AGENTS.md` setup remains available.
 - Scribe should use the Backlog CLI for docs and decisions, never edit `.backlog/**/*.md` directly, and never create decisions or implementation tasks without explicit approval.
+- Documentation drift is handled per milestone, not per task: task workflows add a one-line documentation-drift note to the final summary and suggest running `/map-repo` after a milestone instead of a per-task Scribe assessment.
 
 ## Model Management Workflow
 
@@ -120,7 +125,7 @@ Icculus is the directly selectable planning-only Backlog workflow installed by t
 
 - Icculus helps shape substantial work and converts plans into Backlog tasks only when the user explicitly asks or approves task creation.
 - `/interrogate` is the deeper planning interview command and keeps targeting the icculus agent with no subtask override.
-- Icculus does not implement code and does not use `gb-builder` or `gb-tester` for planning or implementation.
+- Icculus does not implement code and does not use `gb-builder` or `gb-tester` for planning or implementation; its task permissions allow only the read-only planning workers `gb-scout`, `gb-librarian`, and `gb-oracle`.
 - Icculus should use a soft delegation checkpoint before committing to task boundaries. Delegation is encouraged when evidence would improve planning quality, but direct planning remains acceptable for simple, already-evidenced, low-overhead cases.
 - Use `gb-scout` for read-only code evidence when relevant files, symbols, task boundaries, blast radius, or observed code behavior are unclear.
 - Use `gb-librarian` when external documentation, framework/API behavior, version-specific contracts, provider semantics, or CLI semantics affect task scope.
@@ -132,10 +137,10 @@ Forbin is the directly selectable Backlog task execution workflow installed by t
 
 - Normal/main Forbin execution is single-task by default. Direct conversations with the primary Forbin agent should work exactly one assigned Backlog task, finalize it or report a terminal state, then stop.
 - Forbin terminal states are `done`, `blocked`, `failed`, `needs-split`, and `unsafe`.
-- Before implementation file edits begin, Forbin classifies task size and safety as `ready`, `needs-split`, `blocked`, or `unsafe`.
-- `ready` may proceed to implementation. `needs-split`, `blocked`, and `unsafe` do not proceed to implementation in that pass.
+- Before implementation file edits begin, Forbin classifies task size and safety as `light`, `ready`, `needs-split`, `blocked`, or `unsafe`.
+- `light` and `ready` proceed to implementation; `needs-split`, `blocked`, and `unsafe` do not proceed to implementation in that pass. `light` is single-file or trivially bounded work with no contract, permission, safety, or generated-template surface, and it skips the Implementation Plan of record and mid-work note appends while keeping verification, a final summary, and the status move. Generated-template or permission changes are never light.
 - Forbin may create internal execution slices inside one assigned task, but those slices are not Backlog tasks and must stay inside the recorded task plan and one focused context.
-- Before non-trivial edits or worker delegation, Forbin records the current executable how in the Backlog Implementation Plan.
+- Before non-trivial edits or worker delegation, Forbin records the current executable how in the Backlog Implementation Plan (skipped for `light` tasks).
 - Use `gb-scout` for read-only exploration before editing when relevant files, blast radius, multi-module behavior, generated workflow or config changes, or prior failed attempts make direct editing less reliable.
 - Use `gb-builder` for clear non-trivial implementation slices with owned files/modules, forbidden or shared areas, scope constraints, expected verification, and instructions to stop on conflicts instead of widening scope.
 - Use `gb-tester` for focused test additions or repair with owned test files/modules, implementation assumptions, forbidden or shared areas, and expected diagnostics.
@@ -144,22 +149,18 @@ Forbin is the directly selectable Backlog task execution workflow installed by t
 
 ## Suggested Search Terms
 
-- `workflows`, `verification commands`, `init target checklist`, `Scribe documentation workflow`, `retired /init`, `managed-file safety`, `Forbin execution`, `Icculus planning`, `model management`, `Backlog auto-commit opt-in`, `tactical worker Backlog access`.
+- `workflows`, `verification commands`, `init target checklist`, `Scribe documentation workflow`, `retired /init`, `managed-file safety`, `Forbin execution`, `Icculus planning`, `model management`, `Backlog auto-commit opt-in`, `tactical worker Backlog access`, `repo structure re-derivable`, `light task tier`.
 
 ## Open Questions And Freshness Notes
 
 - Backlog auto-commit is opt-in as of TASK-26; visible `.backlog` diffs are normal unless a user explicitly runs `gb init --backlog-auto-commit`.
 - README Scribe `/init` wording is aligned with current code as of 2026-07-06.
 - No package release or publishing workflow was found beyond `pnpm build` and local install/link helper scripts.
+- The repo-map doc (doc-2) was retired in TASK-33; repo structure is re-derivable and mapped on explicit request only.
 
 ## Evidence
 
-- `package.json` scripts and package manager metadata.
-- `biome.json` formatter/linter settings.
-- `README.md` development commands and user-facing workflow text.
-- `src/program.ts` CLI command surface.
-- `src/commands/init.ts` target registry, preflight, and execution flow.
-- `src/features/codegraph.ts`, `src/features/backlog.ts`, `src/features/tools.ts`, `src/features/scribe.ts`, `src/features/icculus.ts`, `src/features/forbin.ts`, `src/features/agents.ts`, and `src/features/backlog-guidance.ts`.
-- `test/init.test.ts` focused command examples and template/behavior assertions.
-- `.opencode/agent/gb-scout.md`, `.opencode/agent/gb-librarian.md`, `.opencode/agent/gb-oracle.md`, `.opencode/agent/gb-reviewer.md`, `.opencode/agent/gb-builder.md`, and `.opencode/agent/gb-tester.md` installed tactical worker artifacts.
-- `.opencode/command/init-gb.md`, `.opencode/command/map-repo.md`, and `.opencode/agent/scribe.md` installed Scribe artifacts.
+- `src/commands/init.ts` and `src/program.ts` — target registry, preflight, and CLI surface.
+- `src/features/scribe.ts`, `src/features/icculus.ts`, `src/features/forbin.ts` — Scribe/Icculus/Forbin workflow templates.
+- `test/init.test.ts` — focused-test commands and template/behavior assertions.
+- Rediscover with `backlog search "workflows" --plain` and `backlog search "managed-file safety" --plain`.
