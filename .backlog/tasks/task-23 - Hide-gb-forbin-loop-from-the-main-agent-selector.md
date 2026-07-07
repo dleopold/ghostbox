@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-04 18:33'
-updated_date: '2026-07-07 17:24'
+updated_date: '2026-07-07 17:26'
 labels:
   - forbin
   - workflow
@@ -21,6 +21,7 @@ modified_files:
   - test/init.test.ts
   - .opencode/agent/gb-forbin-loop.md
   - .opencode/command/forbin-loop.md
+  - .opencode/agent/gb-task-runner.md
 priority: high
 ordinal: 15000
 ---
