@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-07-07 04:11'
-updated_date: '2026-07-07 06:01'
+updated_date: '2026-07-07 06:04'
 labels:
   - workflow
   - metrics
@@ -25,11 +25,13 @@ Phase P6 of the 2026-07-06 workflow review plan (decision D8). Add lightweight o
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Finalization guidance in forbinAgentTemplate() and gbTaskRunnerTemplate() requires a fixed one-line metrics block in the final summary: delegations by worker, approximate turns, verification result, and a rework yes/no flag.
-- [ ] #2 A Backlog decision records the evaluation ritual: workflow-behavior changes ship on a branch and merge only after neutral-or-better metrics on comparable tasks versus the prior branch.
-- [ ] #3 Structural tests cover the metrics-line requirement; full suite passes.
+- [x] #1 Finalization guidance in forbinAgentTemplate() and gbTaskRunnerTemplate() requires a fixed one-line metrics block in the final summary: delegations by worker, approximate turns, verification result, and a rework yes/no flag.
+- [x] #2 A Backlog decision records the evaluation ritual: workflow-behavior changes ship on a branch and merge only after neutral-or-better metrics on comparable tasks versus the prior branch.
+- [x] #3 Structural tests cover the metrics-line requirement; full suite passes.
 - [ ] #4 The next three finalized tasks contain the metrics line (verified after the fact; recorded in notes when observed).
 <!-- AC:END -->
+
+
 
 ## Implementation Notes
 
