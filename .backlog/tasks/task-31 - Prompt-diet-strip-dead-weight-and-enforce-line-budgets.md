@@ -1,7 +1,7 @@
 ---
 id: TASK-31
 title: 'Prompt diet: strip dead weight and enforce line budgets'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-07-07 04:11'
@@ -49,4 +49,6 @@ Implemented on branch workflow/p2b-prompt-diet (stacked on workflow/p2a-relocati
 - Body line budgets (lines after frontmatter) now test-enforced: forbin 79/80, icculus 79/80, gb-task-runner 25/40, scout 36/40, librarian 36/40, oracle 36/40, builder 35/40, tester 35/40. Deviation: gb-reviewer condensed to 51 with a 55 ceiling because reaching 40 would gut its tested severity/verdict/output contract; gb-forbin-loop (controller, not a tactical worker) at 78 with an 80 ceiling; scribe keeps its 230 whole-template ceiling pending TASK-33.
 - Carry-over (a): taskPermissions({allow, ask}) builder added to permissions.ts; FORBIN_TASK_PERMISSIONS, TASK_RUNNER_TASK_PERMISSIONS, FORBIN_LOOP_TASK_PERMISSIONS, ICCULUS_TASK_PERMISSIONS, SCRIBE_TASK_PERMISSIONS all composed from it; NO_TASK_PERMISSIONS derives from taskPermissions().
 - Carry-over (b): FORBIN_SUBAGENT_TEMPLATES shared array in test/init.test.ts now drives the default-deny, scope-discipline, and worker-structure safety tests, so new subagents fail closed.
+
+Final summary: standing prompt weight cut by ~370 net lines across the 11 generated agents (525 deletions / 156 insertions in .opencode). Verification: pnpm check, pnpm typecheck, pnpm test (111 passed), pnpm build, scratch-repo gb init with per-file diff against the p2a baseline confirming only intended removals, and regenerated repo artifacts. Commit on workflow/p2b-prompt-diet.
 <!-- SECTION:NOTES:END -->
