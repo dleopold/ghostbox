@@ -1,7 +1,7 @@
 ---
 id: TASK-33
 title: Refocus durable docs on non-derivable knowledge
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-07-07 04:11'
