@@ -1,11 +1,11 @@
 ---
 id: TASK-30
 title: Relocate rare-path prompt content to on-demand locations
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-07-07 04:10'
-updated_date: '2026-07-07 05:14'
+updated_date: '2026-07-07 05:15'
 labels:
   - workflow
   - agents
@@ -43,4 +43,6 @@ Implemented on branch workflow/p2a-relocation (stacked on workflow/p1-task-permi
 - Structural tests updated: install coverage + managed frontmatter for the new skill, skill content/budget test, section lists adjusted, relocation asserted (interrogation section absent from agent, present in command).
 
 Verification: pnpm check, pnpm typecheck, pnpm test (111 passed); regenerated .opencode via pnpm dev -- init icculus forbin and reviewed git diff — relocation-only changes plus the AC#3 review reduction.
+
+Final summary: relocated interrogation workflow to /interrogate command body, parallel wave rules to gb-parallel-waves lazy skill, review triggers to loop controller only. Files: src/features/icculus.ts, src/features/forbin.ts, test/init.test.ts, README.md, regenerated .opencode artifacts. All 5 ACs verified; full suite green (111 tests). Commit 0cf33a9 (amended) on workflow/p2a-relocation.
 <!-- SECTION:NOTES:END -->
