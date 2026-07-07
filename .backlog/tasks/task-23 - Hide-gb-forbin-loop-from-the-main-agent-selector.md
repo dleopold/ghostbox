@@ -1,7 +1,7 @@
 ---
 id: TASK-23
 title: Hide gb-forbin-loop from the main agent selector
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-04 18:33'
