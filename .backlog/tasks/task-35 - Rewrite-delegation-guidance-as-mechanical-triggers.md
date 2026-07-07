@@ -1,7 +1,7 @@
 ---
 id: TASK-35
 title: Rewrite delegation guidance as mechanical triggers
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-07-07 04:11'
