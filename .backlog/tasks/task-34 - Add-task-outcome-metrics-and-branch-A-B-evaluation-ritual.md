@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-07-07 04:11'
-updated_date: '2026-07-07 06:00'
+updated_date: '2026-07-07 06:01'
 labels:
   - workflow
   - metrics
@@ -30,3 +30,9 @@ Phase P6 of the 2026-07-06 workflow review plan (decision D8). Add lightweight o
 - [ ] #3 Structural tests cover the metrics-line requirement; full suite passes.
 - [ ] #4 The next three finalized tasks contain the metrics line (verified after the fact; recorded in notes when observed).
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Branch: workflow/p6-metrics (from master; P0-P5 already merged). Preflight: ready (generated-template change, never light). Plan: (1) add a fixed one-line metrics block requirement to forbinAgentTemplate() finalization guidance and gbTaskRunnerTemplate() structured-summary guidance, shared format `Metrics: delegations=<worker:count,...>; turns~<n>; verification=<pass|fail|partial>; rework=<yes|no>`; (2) add a Backlog decision recording the branch A/B evaluation ritual; (3) add a structural test asserting both templates carry the metrics-line requirement; keep body line budgets; (4) run pnpm check/typecheck/test.
+<!-- SECTION:NOTES:END -->
