@@ -38,11 +38,13 @@ Make the generated `gb-forbin-loop` controller stop appearing as a selectable pr
 - [x] #3 Generated guidance documents the hidden-controller contract: `gb-forbin-loop` is not for direct selection, and `/forbin-loop` must preserve visible queue-level progress.
 - [x] #4 Existing `/forbin-loop` progress milestone, worker-spawning, review-policy, dependency-skip, and single-task Forbin semantics are preserved.
 - [x] #5 Template tests cover the hidden subagent frontmatter, preservation of `subtask: false`, and the command-visible controller intent.
-- [ ] #6 Runtime smoke testing after an opencode restart confirms `gb-forbin-loop` no longer appears in the main agent selector.
+- [x] #6 Runtime smoke testing after an opencode restart confirms `gb-forbin-loop` no longer appears in the main agent selector.
 - [ ] #7 Runtime smoke testing confirms `/forbin-loop` still shows queue-level progress visibly in the parent/current session.
 - [ ] #8 If the runtime smoke test shows opencode cannot support hidden command-targeted visible execution, the implementation stops and reports the limitation instead of shipping a degraded or silently hidden workflow.
 - [x] #9 Verification includes focused Forbin template tests and normal project checks for generated workflow changes.
 <!-- AC:END -->
+
+
 
 ## Implementation Plan
 
