@@ -1,9 +1,11 @@
 ---
 id: TASK-29
 title: Enforce agent boundaries with task permissions
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-07-07 04:10'
+updated_date: '2026-07-07 04:28'
 labels:
   - workflow
   - agents
