@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-04 18:33'
-updated_date: '2026-07-07 17:27'
+updated_date: '2026-07-07 17:32'
 labels:
   - forbin
   - workflow
@@ -68,6 +68,8 @@ Re-ran current Forbin init in this repo on user request: `corepack pnpm dev init
 User-invoked commit-push completed after implementation. Summary from gb-commit-pusher: commit `e14328f` (`fix: hide forbin loop controller`) was pushed to `origin/workflow/selective-worker-delegation`; staged files were `.opencode/agent/gb-forbin-loop.md`, `.opencode/command/forbin-loop.md`, `src/features/forbin.ts`, and `test/init.test.ts`; no uncommitted changes were left at that time. Follow-up inspection confirmed the worktree was clean and the latest commit is `e14328f`. Task remains In Progress because runtime smoke AC #6/#7 and Scribe DoD assessment are still outstanding.
 
 User-requested close-out slice: increased `gb-task-runner` generated step budget from 24 to 64 in `src/features/forbin.ts`, regenerated the installed managed artifact with `corepack pnpm dev init forbin --force`, and updated `test/init.test.ts` expectations. Verification passed: `corepack pnpm vitest run test/init.test.ts -t "forbin templates"`, `corepack pnpm check`, `corepack pnpm typecheck`, and `corepack pnpm test`. Runtime smoke: `opencode agent list` reports `gb-forbin-loop (subagent)` and `gb-task-runner (subagent)`; `opencode run --command forbin-loop "SMOKE TEST ONLY: ..."` executed as `gb-forbin-loop`, printed visible queue/progress milestones in the current run output, spawned no workers, and made no file or Backlog edits.
+
+Post-finalization commit-push: user-invoked commit-push committed `c165048` (`fix: increase forbin task runner steps`) and pushed `main -> origin/main`. Committed files: `.opencode/agent/gb-task-runner.md`, `src/features/forbin.ts`, and `test/init.test.ts`. Commit-pusher reported no uncommitted changes left and no tests run during commit-only flow; previous Forbin verification remains recorded above. Follow-up verification confirmed `git status --short` is clean and latest commit is `c165048`.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
