@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-07-07 04:10'
-updated_date: '2026-07-07 04:33'
+updated_date: '2026-07-07 05:01'
 labels:
   - workflow
   - agents
@@ -48,6 +48,8 @@ Prose made redundant was removed: icculus no longer mentions gb-builder/gb-teste
 Also: added .claude to biome.json ignore (harness-managed gitignored settings file broke pnpm check).
 
 Verification: corepack pnpm vitest run test/init.test.ts (109 passed), corepack pnpm check, corepack pnpm typecheck, corepack pnpm test, git diff --check. Scratch-repo tsx src/main.ts init icculus forbin scribe verified generated permission blocks for icculus, forbin, scribe, gb-scout, gb-builder, gb-committer. Installed .opencode artifacts refreshed via pnpm dev -- init icculus forbin scribe.
+
+Post-completion review follow-up (multi-agent code review of p0+p1 diff, 10 findings): applied fixes on the same branch. (1) Removed scribe: ask from gb-task-runner and replaced its Scribe-assessment step with a doc-drift note in the structured summary, eliminating the unattended-loop stall on a nested permission prompt. (2) Reworded the loop controller worker-prompt REQUEST so review invocation is explicitly controller-owned, removing the prose/permission contradiction. (3) Restored five dropped safety assertions (scribe never-create-implementation-tasks, loop no-shell-spawn, reviewer standalone no-forced-task, forbin/icculus no-archive) and de-duplicated the default-deny test loops. Deferred by design: taskPermissions() builder and registry-derived test lists to TASK-31; doc-4 staleness to TASK-33. Refuted during review: /commit and /commit-push are NOT blocked by the new allowlists (opencode slash-command spawns bypass permission.task via bypassAgentCheck, verified against the binary). 109 tests, check, and typecheck pass; forbin artifacts regenerated.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
