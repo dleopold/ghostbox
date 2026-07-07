@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-07-07 04:10'
-updated_date: '2026-07-07 04:15'
+updated_date: '2026-07-07 04:24'
 labels:
   - tests
   - workflow
@@ -24,10 +24,18 @@ Phase P0 of the 2026-07-06 workflow review implementation plan (see reference ar
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Template tests assert structural invariants via shared helpers: ghostbox.managed frontmatter, mode/hidden/steps fields, permission blocks, and named section presence, instead of pinning prose wording.
-- [ ] #2 A string-asserted safety allowlist remains for load-bearing lines: never hand-edit .backlog markdown, committer never pushes, no amend/force-push/reset/rebase history rewriting, and unmanaged-file overwrite refusal.
-- [ ] #3 Per-template line-count ceilings are asserted, initialized at current template sizes.
-- [ ] #4 Behavioral tests (managed-write refusal, JSON patching, model config, TUI, plugin, managed blocks, cleanup) are unchanged.
-- [ ] #5 Canary check recorded in notes: changing one non-safety template sentence breaks no test; canary reverted.
-- [ ] #6 Zero diffs to src/features/ templates; pnpm check, typecheck, and full test suite pass.
+- [x] #1 Template tests assert structural invariants via shared helpers: ghostbox.managed frontmatter, mode/hidden/steps fields, permission blocks, and named section presence, instead of pinning prose wording.
+- [x] #2 A string-asserted safety allowlist remains for load-bearing lines: never hand-edit .backlog markdown, committer never pushes, no amend/force-push/reset/rebase history rewriting, and unmanaged-file overwrite refusal.
+- [x] #3 Per-template line-count ceilings are asserted, initialized at current template sizes.
+- [x] #4 Behavioral tests (managed-write refusal, JSON patching, model config, TUI, plugin, managed blocks, cleanup) are unchanged.
+- [x] #5 Canary check recorded in notes: changing one non-safety template sentence breaks no test; canary reverted.
+- [x] #6 Zero diffs to src/features/ templates; pnpm check, typecheck, and full test suite pass.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Branch: workflow/p0-structural-tests. Replaced seven prose-pinning test spans (icculus, forbin/reviewer/workers/loop, scribe, AGENTS guidance assertions) with consolidated structural tests: section-heading presence via expectSections, per-template line ceilings via expectLineBudget (initialized at current sizes +~10 headroom), agent defaults/permission assertions kept, and a string-asserted safety allowlist (never hand-edit .backlog markdown, committer never pushes plus push permission denies, no history rewriting via expectGitSafety regex, unmanaged-file overwrite refusal, single-task Forbin, preflight states, reviewer verdict/severity tokens, loop task-permission block). Slimmed expectBacklogContextLookup/expectBacklogCommandHygiene/expectTacticalWorkerBacklogBoundary to contract+safety lines. All behavioral tests untouched. Suite: 3042 -> 2266 lines (330 insertions, 1106 deletions), 107 tests pass.
+
+Canary verified: changed one non-safety icculus sentence (relaxed planning agent -> CANARY), 107 tests still passed, canary reverted. Zero diffs under src/features/. Verification: corepack pnpm vitest run test/init.test.ts (107 passed), corepack pnpm check (clean after pnpm format), corepack pnpm typecheck, corepack pnpm test (107 passed), git diff --check clean.
+<!-- SECTION:NOTES:END -->
