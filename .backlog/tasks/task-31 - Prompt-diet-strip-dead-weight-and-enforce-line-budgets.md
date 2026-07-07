@@ -4,6 +4,7 @@ title: 'Prompt diet: strip dead weight and enforce line budgets'
 status: To Do
 assignee: []
 created_date: '2026-07-07 04:11'
+updated_date: '2026-07-07 05:01'
 labels:
   - workflow
   - agents
@@ -32,3 +33,9 @@ Phase P2b of the 2026-07-06 workflow review plan. Subtract standing instructions
 - [ ] #6 Test line ceilings tighten to <=80 lines for primary agent bodies and <=40 for worker bodies, and pass.
 - [ ] #7 Verification: full suite plus scratch-repo gb init diffing each generated file to confirm only intended removals.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Carry-over from the p0+p1 code review (2026-07-07): while in this task, also (a) add a taskPermissions({allow, ask}) builder to src/features/permissions.ts and compose all five hand-written task blocks from it (FORBIN_TASK_PERMISSIONS, TASK_RUNNER_TASK_PERMISSIONS, the inline gb-forbin-loop literal, icculus.ts, scribe.ts) to prevent allowlist drift and YAML-indent errors; (b) make the three safety test template lists (default-deny, scope-discipline, worker-structure) derive from one shared array so future subagents fail closed instead of shipping unchecked.
+<!-- SECTION:NOTES:END -->
