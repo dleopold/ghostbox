@@ -1,10 +1,11 @@
 ---
 id: TASK-33
 title: Refocus durable docs on non-derivable knowledge
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-07-07 04:11'
-updated_date: '2026-07-07 05:02'
+updated_date: '2026-07-07 05:44'
 labels:
   - docs
   - scribe
