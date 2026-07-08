@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-08 18:03'
-updated_date: '2026-07-08 22:24'
+updated_date: '2026-07-08 22:28'
 labels:
   - frontend
   - workflow
@@ -36,3 +36,9 @@ Add first-class frontend/UI design support to Ghostbox as part of the default `g
 <!-- SECTION:PLAN:BEGIN -->
 Classification: ready (bounded init target/template/docs/test work; generated-template surface means not light). Implementation plan: 1. Add a frontend InitFeature that writes managed designer agent and gb-frontend-design skill templates using existing managed-template safety. 2. Wire the frontend target into InitTarget, default targets, feature registry, and Commander help. 3. Update README, AGENTS project guidance, and durable Backlog docs/glossary for target behavior and designer model configuration. 4. Add tests for default target parsing, frontend target parsing, install artifacts, unmanaged overwrite protection, template content/model neutrality, CLI help, and initCommand selected-target install. 5. Verify with focused init tests, pnpm test, pnpm typecheck, pnpm check, and pnpm build before finalizing acceptance criteria.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented frontend init feature wiring and templates, updated initial tests, and ran focused vitest filter for parseInitTargets/frontend templates/initCommand/CLI successfully.
+<!-- SECTION:NOTES:END -->
