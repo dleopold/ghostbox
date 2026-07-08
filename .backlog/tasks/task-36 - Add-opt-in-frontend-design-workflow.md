@@ -1,10 +1,11 @@
 ---
 id: TASK-36
 title: Add default frontend design workflow
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-08 18:03'
-updated_date: '2026-07-08 18:04'
+updated_date: '2026-07-08 22:24'
 labels:
   - frontend
   - workflow
