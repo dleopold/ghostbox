@@ -1,9 +1,10 @@
 ---
 id: TASK-36
-title: Add opt-in frontend design workflow
+title: Add default frontend design workflow
 status: To Do
 assignee: []
 created_date: '2026-07-08 18:03'
+updated_date: '2026-07-08 18:04'
 labels:
   - frontend
   - workflow
@@ -15,7 +16,7 @@ ordinal: 28000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Add first-class but opt-in frontend/UI design support to Ghostbox. The workflow should install a managed primary UI/design agent and reusable frontend design skill for design-intensive web UI work, while preserving Ghostbox safety conventions: no unmanaged overwrites, no default provider-specific model choice, and Playwright/browser inspection only when explicitly useful for visual verification or debugging.
+Add first-class frontend/UI design support to Ghostbox as part of the default `gb init` workflow. The workflow should install a managed primary UI/design agent and reusable frontend design skill for design-intensive web UI work, while preserving Ghostbox safety conventions: no unmanaged overwrites, no default provider-specific model choice, and Playwright/browser inspection only when explicitly useful for visual verification or debugging.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -27,4 +28,5 @@ Add first-class but opt-in frontend/UI design support to Ghostbox. The workflow 
 - [ ] #5 No provider-specific model is hardcoded in generated templates; README or workflow docs explain that users can set a stronger design model with `gb model set designer <provider/model>`.
 - [ ] #6 Init wiring, Commander help text, README, relevant Backlog docs/glossary, generated template tests, and init target parsing tests are updated for the new target.
 - [ ] #7 Verification includes focused init/template tests plus normal project checks appropriate for workflow-template changes (`pnpm test`, `pnpm typecheck`, `pnpm check`, and `pnpm build` if CLI/init surface changes require it).
+- [ ] #8 Verification includes focused init/template tests plus normal project checks appropriate for workflow-template changes (`pnpm test`, `pnpm typecheck`, `pnpm check`, and `pnpm build` because the default CLI/init surface changes).
 <!-- AC:END -->
