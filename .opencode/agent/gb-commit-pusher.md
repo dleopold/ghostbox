@@ -20,6 +20,7 @@ permission:
     "git log*": allow
     "git rev-parse*": allow
     "git branch --show-current*": allow
+    "git branch -vv*": allow
     "git symbolic-ref*": allow
     "git remote*": allow
     "git config --get*": allow

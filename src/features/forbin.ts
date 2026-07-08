@@ -48,6 +48,7 @@ const COMMIT_PUSH_BASH_PERMISSIONS = `    "*": ask
     "git log*": allow
     "git rev-parse*": allow
     "git branch --show-current*": allow
+    "git branch -vv*": allow
     "git symbolic-ref*": allow
     "git remote*": allow
     "git config --get*": allow
@@ -414,7 +415,7 @@ mode: subagent
 hidden: true
 reasoningEffort: high
 textVerbosity: low
-steps: 18
+steps: 32
 ${MANAGED_FRONTMATTER}
 permission:
   edit: deny

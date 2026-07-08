@@ -1379,7 +1379,7 @@ describe("forbin templates", () => {
 		expectAgentDefaults(gbReviewerTemplate(), {
 			reasoningEffort: "high",
 			textVerbosity: "low",
-			steps: 18,
+			steps: 32,
 		});
 		expectAgentDefaults(gbBuilderTemplate(), {
 			reasoningEffort: "medium",
@@ -1491,6 +1491,7 @@ describe("forbin templates", () => {
 		expect(pusher).toContain("You are gb-commit-pusher");
 		expect(pusher).toContain('"git rev-parse*": allow');
 		expect(pusher).toContain('"git branch --show-current*": allow');
+		expect(pusher).toContain('"git branch -vv*": allow');
 		expect(pusher).toContain('"git symbolic-ref*": allow');
 		expect(pusher).toContain('"git remote*": allow');
 		expect(pusher).toContain('"git config --get*": allow');
