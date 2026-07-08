@@ -4,7 +4,7 @@ title: Evaluate Grep.app and Exa for optional research workflows
 status: To Do
 assignee: []
 created_date: '2026-07-08 18:12'
-updated_date: '2026-07-08 18:23'
+updated_date: '2026-07-08 18:36'
 labels:
   - research
   - workflow
@@ -34,3 +34,13 @@ Assess whether Grep.app and Exa should be recommended or configured as optional 
 - [ ] #6 If adoption is recommended, identify the exact template, configuration, documentation, and test updates needed; if not, document the rationale and leave workflow behavior unchanged.
 - [ ] #7 Verification includes focused template, configuration, or documentation tests if generated workflow guidance changes; otherwise the final summary explains why no code changes were required.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+User preference captured during planning: Ghostbox is currently a personal tool, so default-on optional research MCPs are acceptable if privacy/cost/failure behavior is explicit and the tools remain disableable.
+
+Observed OMO pattern to evaluate: Exa and Grep.app are not installed locally in the default OMO-style setup. They are configured as remote MCP servers by URL. Grep.app uses a remote endpoint like https://mcp.grep.app with no OAuth. Exa uses a remote endpoint like https://mcp.exa.ai/mcp?tools=web_search_exa and may add an Authorization bearer header only when EXA_API_KEY is present. Without EXA_API_KEY, behavior depends on Exa hosted/unauthenticated remote MCP policy, quota, availability, and rate limits.
+
+Operational direction to evaluate: default-on for personal Ghostbox may be reasonable, but scope tool access primarily through gb-librarian/research workflows, keep primary-agent prompt impact to a compact routing rule, require canonical upstream citations, avoid sending proprietary/local code snippets to external services unless explicitly approved, and provide a clear disable path.
+<!-- SECTION:NOTES:END -->
