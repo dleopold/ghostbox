@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-08 18:03'
-updated_date: '2026-07-08 22:28'
+updated_date: '2026-07-08 22:29'
 labels:
   - frontend
   - workflow
@@ -41,4 +41,6 @@ Classification: ready (bounded init target/template/docs/test work; generated-te
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented frontend init feature wiring and templates, updated initial tests, and ran focused vitest filter for parseInitTargets/frontend templates/initCommand/CLI successfully.
+
+Updated README, AGENTS project guidance, and durable Backlog workflow/glossary docs for the new frontend target, designer model configuration, and browser-debug boundary.
 <!-- SECTION:NOTES:END -->
