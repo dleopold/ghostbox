@@ -28,8 +28,10 @@ Add first-class frontend/UI design support to Ghostbox as part of the default `g
 - [x] #4 The designer workflow asks before launching dev servers, logging into accounts, or taking stateful/browser actions, and it distinguishes visual design work from browser debugging.
 - [x] #5 No provider-specific model is hardcoded in generated templates; README or workflow docs explain that users can set a stronger design model with `gb model set designer <provider/model>`.
 - [x] #6 Init wiring, Commander help text, README, relevant Backlog docs/glossary, generated template tests, default target behavior tests, and init target parsing tests are updated for the new target.
-- [ ] #7 Verification includes focused init/template tests plus normal project checks appropriate for workflow-template changes (`pnpm test`, `pnpm typecheck`, `pnpm check`, and `pnpm build` because the default CLI/init surface changes).
+- [x] #7 Verification includes focused init/template tests plus normal project checks appropriate for workflow-template changes (`pnpm test`, `pnpm typecheck`, `pnpm check`, and `pnpm build` because the default CLI/init surface changes).
 <!-- AC:END -->
+
+
 
 
 
