@@ -31,20 +31,6 @@ Add first-class frontend/UI design support to Ghostbox as part of the default `g
 - [x] #7 Verification includes focused init/template tests plus normal project checks appropriate for workflow-template changes (`pnpm test`, `pnpm typecheck`, `pnpm check`, and `pnpm build` because the default CLI/init surface changes).
 <!-- AC:END -->
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
@@ -60,3 +46,9 @@ Updated README, AGENTS project guidance, and durable Backlog workflow/glossary d
 
 Verification passed after implementation: focused vitest filter for parseInitTargets/frontend templates/initCommand/CLI; pnpm test; pnpm typecheck; pnpm check; pnpm build.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented the default frontend init target and managed designer workflow. Added src/features/frontend.ts templates for .opencode/agent/designer.md and gb-frontend-design skill, wired frontend into init defaults/registry/help, documented designer model opt-in and browser-debug boundaries in README/AGENTS/Backlog docs, and added parsing/install/template/default behavior tests. Verification: focused vitest filter for parseInitTargets/frontend templates/initCommand/CLI; pnpm test; pnpm typecheck; pnpm check; pnpm build. Documentation drift: durable docs were updated for this workflow change; no follow-up doc task is needed.
+<!-- SECTION:FINAL_SUMMARY:END -->
