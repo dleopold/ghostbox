@@ -26,10 +26,11 @@ Assess whether Grep.app and Exa should be recommended or configured as optional 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Evaluate Grep.app reliability, access model, and any documented or observable usage constraints enough to decide whether Ghostbox should rely on it only as optional non-blocking research.
-- [ ] #2 Define the recommended agent scope: likely gb-librarian and planning workflows for ecosystem examples, not local repo scouting or required task execution.
-- [ ] #3 Require citations to canonical GitHub or upstream URLs when Grep.app is used to discover examples.
-- [ ] #4 If adoption is recommended, identify the exact template, documentation, and test updates needed; if not, document the rationale and leave workflow behavior unchanged.
-- [ ] #5 Verification includes focused template or documentation tests if generated workflow guidance changes; otherwise the final summary explains why no code changes were required.
-- [ ] #6 Verification includes focused template, configuration, or documentation tests if generated workflow guidance changes; otherwise the final summary explains why no code changes were required.
+- [ ] #1 Evaluate Grep.app reliability, access model, and documented or observable usage constraints enough to decide whether Ghostbox should rely on it only as optional non-blocking research.
+- [ ] #2 Evaluate Exa access modes, API-key/cost/rate-limit implications, hosted MCP behavior, and privacy expectations enough to decide whether Ghostbox should recommend or configure it only as optional non-blocking research.
+- [ ] #3 Define the recommended source roles: Exa for current web search such as docs, changelogs, issues, discussions, and vendor pages; Grep.app for public GitHub implementation examples; Context7 remains preferred for official library documentation when available.
+- [ ] #4 Define the recommended agent scope: likely gb-librarian and planning research workflows, not local repo scouting or required task execution.
+- [ ] #5 Require citations to canonical upstream sources: GitHub or upstream permalinks for code examples, and official docs, changelogs, issues, or discussion URLs for web findings; tool results alone are not authoritative.
+- [ ] #6 If adoption is recommended, identify the exact template, configuration, documentation, and test updates needed; if not, document the rationale and leave workflow behavior unchanged.
+- [ ] #7 Verification includes focused template, configuration, or documentation tests if generated workflow guidance changes; otherwise the final summary explains why no code changes were required.
 <!-- AC:END -->
