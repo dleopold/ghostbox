@@ -4,7 +4,7 @@ title: Evaluate Grep.app and Exa for optional research workflows
 status: To Do
 assignee: []
 created_date: '2026-07-08 18:12'
-updated_date: '2026-07-08 18:36'
+updated_date: '2026-07-08 18:42'
 labels:
   - research
   - workflow
@@ -43,4 +43,10 @@ User preference captured during planning: Ghostbox is currently a personal tool,
 Observed OMO pattern to evaluate: Exa and Grep.app are not installed locally in the default OMO-style setup. They are configured as remote MCP servers by URL. Grep.app uses a remote endpoint like https://mcp.grep.app with no OAuth. Exa uses a remote endpoint like https://mcp.exa.ai/mcp?tools=web_search_exa and may add an Authorization bearer header only when EXA_API_KEY is present. Without EXA_API_KEY, behavior depends on Exa hosted/unauthenticated remote MCP policy, quota, availability, and rate limits.
 
 Operational direction to evaluate: default-on for personal Ghostbox may be reasonable, but scope tool access primarily through gb-librarian/research workflows, keep primary-agent prompt impact to a compact routing rule, require canonical upstream citations, avoid sending proprietary/local code snippets to external services unless explicitly approved, and provide a clear disable path.
+
+Additional planning decision to evaluate: do not restrict Exa/Grep.app exclusively to gb-librarian. Local opencode session history showed gb-librarian has been used rarely (2 subagent sessions found), so librarian-only routing may leave the tools mostly unused.
+
+Preferred operational model to evaluate is hybrid direct + delegated usage. Icculus may make bounded direct Exa/Grep.app lookups when current external evidence affects planning, task boundaries, provider/CLI semantics, or public implementation patterns. Forbin may make more constrained bounded direct lookups only when external dependency/API/provider/CLI behavior blocks or materially changes execution. Both should delegate to gb-librarian for multi-query research, ecosystem comparisons, public implementation surveys, or citation-heavy synthesis.
+
+Context-bloat guardrail remains: primary agents should not paste raw search dumps into the conversation or task notes. They should use compact findings, cite canonical upstream URLs, and stop/delegate after a small search budget.
 <!-- SECTION:NOTES:END -->
