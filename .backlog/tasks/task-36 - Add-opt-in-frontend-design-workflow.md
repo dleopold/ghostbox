@@ -1,7 +1,7 @@
 ---
 id: TASK-36
 title: Add default frontend design workflow
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-08 18:03'
