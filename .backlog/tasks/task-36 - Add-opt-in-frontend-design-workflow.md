@@ -30,3 +30,9 @@ Add first-class frontend/UI design support to Ghostbox as part of the default `g
 - [ ] #6 Init wiring, Commander help text, README, relevant Backlog docs/glossary, generated template tests, default target behavior tests, and init target parsing tests are updated for the new target.
 - [ ] #7 Verification includes focused init/template tests plus normal project checks appropriate for workflow-template changes (`pnpm test`, `pnpm typecheck`, `pnpm check`, and `pnpm build` because the default CLI/init surface changes).
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Classification: ready (bounded init target/template/docs/test work; generated-template surface means not light). Implementation plan: 1. Add a frontend InitFeature that writes managed designer agent and gb-frontend-design skill templates using existing managed-template safety. 2. Wire the frontend target into InitTarget, default targets, feature registry, and Commander help. 3. Update README, AGENTS project guidance, and durable Backlog docs/glossary for target behavior and designer model configuration. 4. Add tests for default target parsing, frontend target parsing, install artifacts, unmanaged overwrite protection, template content/model neutrality, CLI help, and initCommand selected-target install. 5. Verify with focused init tests, pnpm test, pnpm typecheck, pnpm check, and pnpm build before finalizing acceptance criteria.
+<!-- SECTION:PLAN:END -->
