@@ -27,7 +27,7 @@ export function createProgram() {
 		.description("initialize workflow helpers in the current repository")
 		.argument(
 			"[targets...]",
-			"init targets: codegraph, backlog, tools, icculus, forbin, scribe",
+			"init targets: codegraph, backlog, tools, frontend, icculus, forbin, scribe",
 		)
 		.option(
 			"--force",

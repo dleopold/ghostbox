@@ -278,7 +278,7 @@ mode: subagent
 hidden: true
 reasoningEffort: high
 textVerbosity: low
-steps: 20
+steps: 96
 ${MANAGED_FRONTMATTER}
 permission:
   edit: deny

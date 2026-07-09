@@ -3,6 +3,7 @@ import { ensureAgentGuidance } from "../features/agents.js";
 import { backlogFeature } from "../features/backlog.js";
 import { codegraphFeature } from "../features/codegraph.js";
 import { forbinFeature } from "../features/forbin.js";
+import { frontendFeature } from "../features/frontend.js";
 import { icculusFeature } from "../features/icculus.js";
 import { scribeFeature } from "../features/scribe.js";
 import { toolsFeature } from "../features/tools.js";
@@ -12,6 +13,7 @@ export type InitTarget =
 	| "codegraph"
 	| "backlog"
 	| "tools"
+	| "frontend"
 	| "icculus"
 	| "forbin"
 	| "scribe";
@@ -71,6 +73,7 @@ const DEFAULT_TARGETS: InitTarget[] = [
 	"codegraph",
 	"backlog",
 	"tools",
+	"frontend",
 	"icculus",
 	"forbin",
 	"scribe",
@@ -79,6 +82,7 @@ const FEATURES: Record<InitTarget, InitFeature> = {
 	codegraph: codegraphFeature,
 	backlog: backlogFeature,
 	tools: toolsFeature,
+	frontend: frontendFeature,
 	icculus: icculusFeature,
 	forbin: forbinFeature,
 	scribe: scribeFeature,

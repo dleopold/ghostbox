@@ -60,6 +60,11 @@ import {
 	installForbin,
 } from "../src/features/forbin.js";
 import {
+	designerAgentTemplate,
+	gbFrontendDesignSkillTemplate,
+	installFrontend,
+} from "../src/features/frontend.js";
+import {
 	icculusAgentTemplate,
 	installIcculus,
 	interrogateCommandTemplate,
@@ -103,6 +108,7 @@ describe("parseInitTargets", () => {
 			"codegraph",
 			"backlog",
 			"tools",
+			"frontend",
 			"icculus",
 			"forbin",
 			"scribe",
@@ -122,6 +128,10 @@ describe("parseInitTargets", () => {
 
 	it("accepts the tools and forbin targets", () => {
 		expect(parseInitTargets(["tools", "forbin"])).toEqual(["tools", "forbin"]);
+	});
+
+	it("accepts the frontend target", () => {
+		expect(parseInitTargets(["frontend"])).toEqual(["frontend"]);
 	});
 
 	it("accepts the scribe target", () => {
@@ -358,6 +368,7 @@ describe("model config commands", () => {
 			.commands.find((command) => command.name() === "init")
 			?.helpInformation();
 		expect(help).toContain("--backlog-auto-commit");
+		expect(help).toContain("frontend");
 		expect(help).toContain("preserves the existing setting");
 		expect(help).not.toContain("--no-backlog-auto-commit");
 	});
@@ -1239,6 +1250,76 @@ function subagentTemplates(names: readonly string[]): string[] {
 	);
 }
 
+describe("frontend templates", () => {
+	it("installs managed designer agent and frontend design skill", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+
+		await installFrontend(cwd);
+
+		await expect(
+			readFile(join(cwd, ".opencode", "agent", "designer.md"), "utf8"),
+		).resolves.toBe(designerAgentTemplate());
+		await expect(
+			readFile(
+				join(cwd, ".opencode", "skills", "gb-frontend-design", "SKILL.md"),
+				"utf8",
+			),
+		).resolves.toBe(gbFrontendDesignSkillTemplate());
+		expectManagedFrontmatter(designerAgentTemplate(), "frontend");
+		expectManagedFrontmatter(gbFrontendDesignSkillTemplate(), "frontend");
+	});
+
+	it("does not overwrite unmanaged frontend workflow files", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
+		await writeFile(
+			join(cwd, ".opencode", "agent", "designer.md"),
+			"user content",
+			"utf8",
+		);
+
+		await expect(installFrontend(cwd)).rejects.toThrow(
+			"Refusing to overwrite unmanaged file",
+		);
+
+		const skillCwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(skillCwd);
+		await mkdir(join(skillCwd, ".opencode", "skills", "gb-frontend-design"), {
+			recursive: true,
+		});
+		await writeFile(
+			join(skillCwd, ".opencode", "skills", "gb-frontend-design", "SKILL.md"),
+			"user skill",
+			"utf8",
+		);
+
+		await expect(installFrontend(skillCwd)).rejects.toThrow(
+			"Refusing to overwrite unmanaged file",
+		);
+	});
+
+	it("keeps designer model-neutral and separates design from browser debugging", () => {
+		const agent = designerAgentTemplate();
+		const skill = gbFrontendDesignSkillTemplate();
+
+		expectAgentDefaults(agent, {
+			reasoningEffort: "high",
+			textVerbosity: "low",
+		});
+		expect(skill).not.toMatch(/\nmodel: /);
+		expect(agent).toContain("mode: primary");
+		expect(agent).toContain("Load the `gb-frontend-design` skill");
+		expect(agent).toContain("Load `gb-ui-debug` only for browser verification");
+		expect(agent).toContain("Ask before launching dev servers");
+		expect(agent).toContain("gb model set designer <provider/model>");
+		expect(skill).toContain("not a browser-debugging workflow");
+		expect(skill).toContain("Ask before launching dev servers");
+		expect(skill).toContain("gb model set designer <provider/model>");
+	});
+});
+
 describe("forbin templates", () => {
 	it("installs managed orchestrator, reviewer, git command agents, worker agents, and UI debug skill", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
@@ -1374,7 +1455,7 @@ describe("forbin templates", () => {
 		expectAgentDefaults(gbForbinLoopTemplate(), {
 			reasoningEffort: "high",
 			textVerbosity: "low",
-			steps: 20,
+			steps: 96,
 		});
 		expectAgentDefaults(gbReviewerTemplate(), {
 			reasoningEffort: "high",
@@ -2157,6 +2238,35 @@ describe("initCommand", () => {
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "icculus.md"), "utf8"),
 		).resolves.toContain("You are icculus");
+	});
+
+	it("installs frontend design workflow for selected frontend target", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const runCommand = vi.fn().mockResolvedValue(undefined);
+		const commandExists = vi.fn().mockResolvedValue(false);
+
+		await initCommand({
+			targets: ["frontend"],
+			options: {},
+			cwd,
+			commandExists,
+			runCommand,
+			getGitRoot: async () => cwd,
+			ui: fakeUi(),
+		});
+
+		expect(commandExists).not.toHaveBeenCalled();
+		expect(runCommand).not.toHaveBeenCalled();
+		await expect(
+			readFile(join(cwd, ".opencode", "agent", "designer.md"), "utf8"),
+		).resolves.toContain("You are designer");
+		await expect(
+			readFile(
+				join(cwd, ".opencode", "skills", "gb-frontend-design", "SKILL.md"),
+				"utf8",
+			),
+		).resolves.toContain("name: gb-frontend-design");
 	});
 
 	it("installs forbin and patches AGENTS.md for selected forbin target", async () => {

@@ -16,8 +16,9 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 
 - CLI wiring is `src/main.ts` -> `src/program.ts` -> `src/commands/init.ts`.
 - Model management lives in `src/commands/model.ts` and `src/commands/model-tui.ts`; persistent defaults are `.opencode/opencode.json`, while the generated model-router plugin handles active-session overrides only.
-- `gb init` defaults to targets in this order: `codegraph`, `backlog`, `tools`, `icculus`, `forbin`, `scribe`.
+- `gb init` defaults to targets in this order: `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `forbin`, `scribe`.
 - Each init target is an `InitFeature` under `src/features/`; when adding or changing init behavior, update `InitTarget`/`InitOptions`, `DEFAULT_TARGETS`, `FEATURES`, Commander help text, README, Backlog docs, and `test/init.test.ts`.
+- The `frontend` target installs the primary `designer` agent and `gb-frontend-design` skill. Keep browser inspection opt-in through `gb-ui-debug`; designer templates must not hardcode provider-specific models, and docs should point users to `gb model set designer <provider/model>`.
 - External preflight commands are only required for selected features whose `command` is non-null: currently `backlog`. CodeGraph is optional and checked inside `src/features/codegraph.ts` at runtime.
 
 ## Init Safety

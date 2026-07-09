@@ -2,7 +2,7 @@
 
 Personal TypeScript CLI for bootstrapping a standard agent-assisted coding workflow into repositories.
 
-The shipped binary is `gb`. Its main command, `gb init`, installs Backlog.md, opencode MCP tools, the active-session model-router plugin, Ghostbox's planning, execution, and repository-documentation agents, and optional CodeGraph indexing when CodeGraph is available. The `gb model` command manages repo-local opencode model defaults.
+The shipped binary is `gb`. Its main command, `gb init`, installs Backlog.md, opencode MCP tools, the active-session model-router plugin, Ghostbox's planning, execution, frontend design, and repository-documentation agents, and optional CodeGraph indexing when CodeGraph is available. The `gb model` command manages repo-local opencode model defaults.
 
 ## Requirements
 
@@ -10,7 +10,7 @@ The shipped binary is `gb`. Its main command, `gb init`, installs Backlog.md, op
 - pnpm 9.15.9
 - `backlog` on `PATH` when initializing the `backlog` target
 
-Only selected required targets are preflighted. Local template targets such as `tools`, `icculus`, `forbin`, and `scribe` do not require external commands. CodeGraph is optional: if `codegraph` is on `PATH`, `gb init codegraph` initializes or syncs the repository index; otherwise Ghostbox reports that CodeGraph can be installed separately and continues. If `backlog` is missing for a selected target, `gb init` reports an actionable install-or-skip hint. Repositories with an existing `.backlog/` directory can still be read directly for context, but `.backlog` markdown must not be edited by hand.
+Only selected required targets are preflighted. Local template targets such as `tools`, `frontend`, `icculus`, `forbin`, and `scribe` do not require external commands. CodeGraph is optional: if `codegraph` is on `PATH`, `gb init codegraph` initializes or syncs the repository index; otherwise Ghostbox reports that CodeGraph can be installed separately and continues. If `backlog` is missing for a selected target, `gb init` reports an actionable install-or-skip hint. Repositories with an existing `.backlog/` directory can still be read directly for context, but `.backlog` markdown must not be edited by hand.
 
 ## Usage
 
@@ -23,13 +23,13 @@ gb init
 By default, `gb init` installs these targets in order:
 
 ```text
-codegraph, backlog, tools, icculus, forbin, scribe
+codegraph, backlog, tools, frontend, icculus, forbin, scribe
 ```
 
 Targets can be selected positionally and are deduplicated in the order provided:
 
 ```sh
-gb init codegraph backlog tools icculus forbin scribe
+gb init codegraph backlog tools frontend icculus forbin scribe
 gb init tools forbin scribe
 gb init backlog --force
 ```
@@ -39,6 +39,7 @@ Valid targets are:
 - `codegraph`: when CodeGraph is installed, runs `codegraph init .` for a new index or `codegraph sync .` for an existing `.codegraph/`; otherwise reports that CodeGraph is optional.
 - `backlog`: runs `backlog init` with Ghostbox defaults.
 - `tools`: patches `.opencode/opencode.json` with Playwright and Context7 MCP entries plus standard task-routing permissions, and installs the managed `gb-model-router` opencode plugin.
+- `frontend`: installs the primary `designer` agent and reusable `gb-frontend-design` skill for design-intensive web UI work. Browser inspection remains opt-in through `gb-ui-debug` when verification, interaction debugging, screenshots, console/network inspection, or an explicit request makes it useful.
 - `icculus`: installs the planning agent plus the `/interrogate` command for deeper planning interviews.
 - `forbin`: installs the task-execution orchestrator, worker agents, special command-mediated workflows (`/forbin-loop`, `/commit`, and `/commit-push`), and lazy skills for opt-in UI debugging and parallel execution waves.
 - `scribe`: installs Scribe plus `/init-gb` and `/map-repo` repo-documentation commands; it preserves `/init` for opencode's vanilla AGENTS.md setup.
@@ -72,6 +73,7 @@ Pass `--backlog-auto-commit` to explicitly opt in to Backlog.md auto-commit beha
 - opencode MCP tools for Playwright and Context7.
 - `gb model`, a full-screen model table TUI with scriptable `list`, `set`, `set-default`, and `set-small` subcommands for persistent `.opencode/opencode.json` defaults. The TUI loads picker choices from `opencode models` when available, merges them with repo-local values, and uses provider-first, filterable, scrolling pickers with Tab for custom entry.
 - `gb-model-router`, an opencode plugin with temporary active-session model override tools; these overrides do not edit repo config and disappear when opencode exits.
+- `designer`, a directly selectable frontend/UI implementation and refinement agent for design-intensive web interface work, plus the `gb-frontend-design` skill. Ghostbox does not hardcode a designer model; set one with `gb model set designer <provider/model>` if desired.
 - `icculus`, a directly selectable planning-only agent that turns substantial work into Backlog.md tasks.
 - `forbin`, a directly selectable execution orchestrator for existing Backlog.md tasks.
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` worker agents for exploration, external documentation research, plan critique, implementation, and tests.
@@ -110,6 +112,7 @@ pnpm dev -- model list
 ## Workflow Roles
 
 - `icculus` plans substantial work and creates Backlog.md tasks without implementing code.
+- `designer` implements and refines frontend/UI work, loading `gb-frontend-design` for design-intensive UI changes and using browser tooling only through explicit `gb-ui-debug` verification/debugging.
 - `/interrogate` asks icculus to work through a plan or Backlog task one decision at a time before implementation.
 - `forbin` executes existing Backlog.md tasks and keeps task progress updated through the Backlog CLI.
 - Scribe curates durable repo knowledge in Backlog.md docs and decisions without implementing code.
