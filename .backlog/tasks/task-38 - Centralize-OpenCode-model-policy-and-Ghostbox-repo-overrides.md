@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-09 23:59'
-updated_date: '2026-07-10 01:01'
+updated_date: '2026-07-10 01:02'
 labels:
   - models
   - workflow
@@ -51,13 +51,7 @@ This task also evaluates a Sol-orchestrator and Terra-executor Forbin workflow. 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Verify current OpenCode merge behavior in Ghostbox and non-Ghostbox directories, including the observed creation of incomplete global custom agents, then map gaps in the existing repo-only `gb model` implementation.
-2. Present the storage decision for owner approval: repository-local Ghostbox model policy only, or a conditional Ghostbox user profile that is invisible when Ghostbox is absent. Do not introduce a new profile location or plugin behavior before approval.
-3. Extend model rows and persistence so CLI/TUI output reports effective values and sources and can remove repository model and reasoning overrides safely.
-4. Remove hardcoded provider models and `reasoningEffort` from Ghostbox template sources, regenerate managed artifacts, place approved Ghostbox assignments in the chosen conditional or repository scope, and update structural tests.
-5. Prepare two additional review artifacts in the normal task discussion rather than unmanaged files: the proposed native/global plus Ghostbox config diff, and the exact Forbin instruction diff with scenario analysis. Pause for explicit user approval before applying either reviewed change.
-6. Apply only the approved mapping, storage mechanism, cleanup, and Forbin wording; preserve unresolved assignments as inherited or unchanged.
-7. Run focused and full verification from Ghostbox and non-Ghostbox directories, inspect resolved agents, update Backlog notes and acceptance criteria, and report documentation drift. The implementing Forbin agent must validate or revise this advisory plan against current code before edits.
+1. Apply the owner-approved native-config cleanup only: set global model to openai/gpt-5.6-terra and small_model to openai/gpt-5.6-luna; remove empty options and permission objects from the six built-in agent entries; retain all provider.openai.models legacy entries pending catalog validation. 2. Validate JSON and effective built-in/non-Ghostbox resolution with opencode debug config and opencode debug agent. 3. Stop after this focused slice and obtain separate approval before choosing or implementing repository-local Ghostbox policy, profile mechanisms, template changes, CLI/TUI changes, legacy-model cleanup, or Forbin instruction changes. 4. Then validate the full resolution contract and implement approved repository policy and model UX with focused tests. 5. Regenerate managed artifacts and test isolation, precedence, set/unset, and template invariants. 6. Prepare exact mapping and any Forbin template diff for explicit approval. 7. Apply only approved remaining changes and run full verification.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
