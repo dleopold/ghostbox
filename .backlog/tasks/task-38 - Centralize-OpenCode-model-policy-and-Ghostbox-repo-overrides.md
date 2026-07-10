@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-09 23:59'
-updated_date: '2026-07-10 01:00'
+updated_date: '2026-07-10 01:01'
 labels:
   - models
   - workflow
@@ -64,4 +64,393 @@ This task also evaluates a Sol-orchestrator and Terra-executor Forbin workflow. 
 
 <!-- SECTION:NOTES:BEGIN -->
 Started the approved first slice: inspect native ~/.config/opencode/opencode.json and prepare a cleanup-only diff. No personal configuration will be changed without explicit approval of that diff.
+
+Native config inspection (OpenCode 1.17.18): ~/.config/opencode/opencode.json currently contains only built-in agents (plan, build, explore, general, summary, compaction); it contains no gb-* entries. {
+  "name": "gb-scout",
+  "mode": "subagent",
+  "permission": [
+    {
+      "permission": "*",
+      "action": "allow",
+      "pattern": "*"
+    },
+    {
+      "permission": "doom_loop",
+      "action": "ask",
+      "pattern": "*"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "*",
+      "action": "ask"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "/home/mockingbird/.local/share/opencode/tool-output/*",
+      "action": "allow"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "/tmp/opencode/*",
+      "action": "allow"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "/home/mockingbird/.config/opencode/skills/lifecycle/*",
+      "action": "allow"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "/home/mockingbird/.config/opencode/skills/shiny-bslib-theming/*",
+      "action": "allow"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "/home/mockingbird/.config/opencode/skills/shiny-bslib/*",
+      "action": "allow"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "/home/mockingbird/.config/opencode/skills/frontend-design/*",
+      "action": "allow"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "/home/mockingbird/.config/opencode/skills/r-cli-app/*",
+      "action": "allow"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "/home/mockingbird/.config/opencode/skills/mirai/*",
+      "action": "allow"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "/home/mockingbird/.config/opencode/skills/testing-r-packages/*",
+      "action": "allow"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "/home/mockingbird/.config/opencode/skills/grill-with-docs/*",
+      "action": "allow"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "/home/mockingbird/.config/opencode/skills/r-package-development/*",
+      "action": "allow"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "/home/mockingbird/.config/opencode/skills/cli/*",
+      "action": "allow"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "/home/mockingbird/.config/opencode/skills/cran-extrachecks/*",
+      "action": "allow"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "/home/mockingbird/Projects/ghostbox/.opencode/skills/gb-parallel-waves/*",
+      "action": "allow"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "/home/mockingbird/Projects/ghostbox/.opencode/skills/gb-ui-debug/*",
+      "action": "allow"
+    },
+    {
+      "permission": "question",
+      "action": "deny",
+      "pattern": "*"
+    },
+    {
+      "permission": "plan_enter",
+      "action": "deny",
+      "pattern": "*"
+    },
+    {
+      "permission": "plan_exit",
+      "action": "deny",
+      "pattern": "*"
+    },
+    {
+      "permission": "read",
+      "pattern": "*",
+      "action": "allow"
+    },
+    {
+      "permission": "read",
+      "pattern": "*.env",
+      "action": "ask"
+    },
+    {
+      "permission": "read",
+      "pattern": "*.env.*",
+      "action": "ask"
+    },
+    {
+      "permission": "read",
+      "pattern": "*.env.example",
+      "action": "allow"
+    },
+    {
+      "permission": "edit",
+      "action": "deny",
+      "pattern": "*"
+    },
+    {
+      "permission": "task",
+      "pattern": "*",
+      "action": "deny"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "*",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "*",
+      "action": "allow"
+    },
+    {
+      "permission": "bash",
+      "pattern": "git *",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "git status*",
+      "action": "allow"
+    },
+    {
+      "permission": "bash",
+      "pattern": "git diff*",
+      "action": "allow"
+    },
+    {
+      "permission": "bash",
+      "pattern": "git log*",
+      "action": "allow"
+    },
+    {
+      "permission": "bash",
+      "pattern": "git rev-parse*",
+      "action": "allow"
+    },
+    {
+      "permission": "bash",
+      "pattern": "git branch --show-current*",
+      "action": "allow"
+    },
+    {
+      "permission": "bash",
+      "pattern": "git symbolic-ref*",
+      "action": "allow"
+    },
+    {
+      "permission": "bash",
+      "pattern": "git remote*",
+      "action": "allow"
+    },
+    {
+      "permission": "bash",
+      "pattern": "git config --get*",
+      "action": "allow"
+    },
+    {
+      "permission": "bash",
+      "pattern": "git config --list*",
+      "action": "allow"
+    },
+    {
+      "permission": "bash",
+      "pattern": "rm",
+      "action": "deny"
+    },
+    {
+      "permission": "bash",
+      "pattern": "rm *",
+      "action": "deny"
+    },
+    {
+      "permission": "bash",
+      "pattern": "rmdir",
+      "action": "deny"
+    },
+    {
+      "permission": "bash",
+      "pattern": "rmdir *",
+      "action": "deny"
+    },
+    {
+      "permission": "bash",
+      "pattern": "mv",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "mv *",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "cp",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "cp *",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "chmod",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "chmod *",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "chown",
+      "action": "deny"
+    },
+    {
+      "permission": "bash",
+      "pattern": "chown *",
+      "action": "deny"
+    },
+    {
+      "permission": "bash",
+      "pattern": "sudo",
+      "action": "deny"
+    },
+    {
+      "permission": "bash",
+      "pattern": "sudo *",
+      "action": "deny"
+    },
+    {
+      "permission": "bash",
+      "pattern": "su",
+      "action": "deny"
+    },
+    {
+      "permission": "bash",
+      "pattern": "su *",
+      "action": "deny"
+    },
+    {
+      "permission": "bash",
+      "pattern": "npx",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "npx *",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "curl",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "curl *",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "wget",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "wget *",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "bash -c*",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "sh -c*",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "zsh -c*",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "node -e*",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "python -c*",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "python3 -c*",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "perl -e*",
+      "action": "ask"
+    },
+    {
+      "permission": "bash",
+      "pattern": "ruby -e*",
+      "action": "ask"
+    },
+    {
+      "permission": "external_directory",
+      "pattern": "/home/mockingbird/.local/share/opencode/tool-output/*",
+      "action": "allow"
+    }
+  ],
+  "options": {
+    "reasoningEffort": "low",
+    "textVerbosity": "low",
+    "ghostbox": {
+      "managed": "forbin"
+    }
+  },
+  "native": false,
+  "model": {
+    "providerID": "openai",
+    "modelID": "gpt-5.4-mini"
+  },
+  "prompt": "You are gb-scout, Ghostbox's codebase exploration specialist.\n\nSubagent scope discipline:\n\n- Work only within the explicit prompt scope and this agent's stated purpose; treat adjacent discoveries, follow-up ideas, and broader improvements as report-back material, not new assigned work.\n- Stop and report back when the work reveals scope expansion, ambiguous ownership, needed extra files/docs/tasks, forbidden/shared areas, or plan changes; the caller owns Backlog scope, plans, and follow-up decisions.\n\nRead-only boundary:\n\n- Keep findings scoped to the requested evidence, research, or critique; return recommendations and uncertainties without redefining implementation scope, acceptance criteria, or task ownership.\n\nBacklog access boundary:\n\n- Treat the caller prompt as the source of truth for task context, acceptance criteria excerpts, relevant Backlog docs or decisions, and scope constraints; do not run generic Backlog searches or read Backlog docs/tasks unless the caller explicitly asks or a missing narrow Backlog fact blocks the assigned work.\n- Never mutate Backlog; report useful-but-missing context to the caller instead of expanding research yourself.\n\nUse when:\n\n- Relevant files, symbols, tests, call paths, or blast radius are unclear, or the task spans multiple modules or layers.\n- The caller needs implementation surface, existing patterns, affected tests, or verification commands.\n\nAvoid when:\n\n- The caller already provided exact files and symbols, or one direct grep, glob, or read would answer the question.\n- The request depends on external docs or upstream behavior; route that to gb-librarian.\n\nRequired behavior:\n\n- Choose the cheapest useful local exploration path for the prompt; do not require optional CodeGraph support.\n- Parallelize independent searches when practical, and find all relevant matches the caller needs, not just the first one.\n- Locate relevant files, symbols, call paths, tests, configuration, and existing patterns; identify likely blast radius, affected tests, and verification commands.\n- Return scope or ownership concerns as findings; do not redefine the implementation plan or acceptance criteria.\n\nOutput format:\n\n- Intent read, findings with paths and line references, blast radius, verification commands or evidence paths, uncertainties, and a concise next-step recommendation for the caller.",
+  "description": "Repository exploration agent for locating relevant code, symbols, tests, and blast radius. Use when delegated by Ghostbox workflow agents such as forbin, icculus, or Scribe.",
+  "hidden": true,
+  "steps": 12,
+  "tools": {
+    "invalid": true,
+    "question": false,
+    "bash": true,
+    "read": true,
+    "glob": true,
+    "grep": true,
+    "task": false,
+    "webfetch": true,
+    "todowrite": true,
+    "skill": true,
+    "apply_patch": false,
+    "gb_models_list": true,
+    "gb_model_set_session": true,
+    "gb_model_clear_session": true
+  }
+} from /tmp/opencode returned not found, while the Ghostbox repo resolves the managed gb-scout agent with prompt, subagent mode, permissions, and its current gpt-5.4-mini/low configuration. The native cleanup write is blocked pending an exact owner-approved diff, as required by AC #8. Context7 documentation lookup was unavailable because the service quota is exhausted.
 <!-- SECTION:NOTES:END -->
