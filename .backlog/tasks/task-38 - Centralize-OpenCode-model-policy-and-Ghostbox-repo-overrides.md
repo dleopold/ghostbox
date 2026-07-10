@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-09 23:59'
-updated_date: '2026-07-10 04:18'
+updated_date: '2026-07-10 04:21'
 labels:
   - models
   - workflow
@@ -457,4 +457,6 @@ Owner approved the storage decision: Ghostbox model and reasoning policy will be
 Owner selected the remaining policy assignments for the final proposed mapping: gb-oracle, gb-reviewer, and gb-forbin-loop use Sol/high; scribe and designer use Terra/high. The full mapping is now defined. Next: present the exact repository config and generated-template diff for final approval; do not apply it yet.
 
 During verification, found a material installer gap: the approved policy is present and effective in Ghostbox's own .opencode/opencode.json, but gb init currently writes Markdown agents only and has no mechanism to add the repository-local agent model+variant defaults in other installed repositories. Continuing template-only work would violate AC #4. Paused before test updates or further edits; next slice needs an idempotent config merger that adds defaults for selected Ghostbox features while preserving existing user agent objects and model/variant overrides.
+
+Owner approved a dedicated --update-model-policy init flag: normal init adds only missing policy values; the flag updates only selected Ghostbox agents' model and variant while preserving other config fields. --force remains solely the Git-root safety bypass. Confirmed existing normal init behavior separately: managed Markdown agent templates are refreshed on every init; unmanaged user files are refused and preserved.
 <!-- SECTION:NOTES:END -->
