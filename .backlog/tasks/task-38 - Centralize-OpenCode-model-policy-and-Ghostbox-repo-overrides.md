@@ -1,7 +1,7 @@
 ---
 id: TASK-38
 title: Separate global OpenCode defaults from Ghostbox repo model policy
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-09 23:59'
