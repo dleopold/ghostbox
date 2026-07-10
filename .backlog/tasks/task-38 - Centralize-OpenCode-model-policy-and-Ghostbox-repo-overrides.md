@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-09 23:59'
-updated_date: '2026-07-10 04:44'
+updated_date: '2026-07-10 04:53'
 labels:
   - models
   - workflow
@@ -467,4 +467,6 @@ Preflight for the requested model UX slice: needs-split. The current implementat
 Started serial model persistence slice: added the gb model unset agent command. It removes only repository model, variant, and direct reasoningEffort fields while preserving the agent's other config. Focused validation passed: pnpm vitest run test/init.test.ts (123 tests), pnpm check, and pnpm typecheck. Effective-source resolution and the corresponding list/TUI changes remain in progress in this slice.
 
 Legacy provider-model audit: current official evidence cannot prove gpt-5.5, gpt-5.4-mini, gpt-5.4-nano, or gpt-5.3-codex custom variant entries redundant. Retained all four conservatively; current source references are CLI error examples and test fixtures, not active Ghostbox policy. No removal is justified without stronger deprecation or compatibility evidence.
+
+Forbin guidance decision: owner declined the proposed clarification and requested no Forbin instruction change. Rationale: model routing alone does not justify changing the existing mechanical delegation policy; retain direct execution for light/tightly coupled work and existing delegation triggers. The shown draft diff will not be applied.
 <!-- SECTION:NOTES:END -->
