@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-09 23:59'
-updated_date: '2026-07-10 04:53'
+updated_date: '2026-07-10 05:00'
 labels:
   - models
   - workflow
@@ -469,4 +469,6 @@ Started serial model persistence slice: added the gb model unset agent command. 
 Legacy provider-model audit: current official evidence cannot prove gpt-5.5, gpt-5.4-mini, gpt-5.4-nano, or gpt-5.3-codex custom variant entries redundant. Retained all four conservatively; current source references are CLI error examples and test fixtures, not active Ghostbox policy. No removal is justified without stronger deprecation or compatibility evidence.
 
 Forbin guidance decision: owner declined the proposed clarification and requested no Forbin instruction change. Rationale: model routing alone does not justify changing the existing mechanical delegation policy; retain direct execution for light/tightly coupled work and existing delegation triggers. The shown draft diff will not be applied.
+
+Final validation: pnpm check passed; pnpm typecheck passed; pnpm test passed (125 tests); pnpm build passed. Effective-source resolution and TUI clear behavior are covered by focused tests. Representative runtime validation recorded built-in Plan Sol/high and Explore Luna/medium from a non-Ghostbox directory; Ghostbox Oracle resolves Sol/high and Commit Pusher Luna/low; non-Ghostbox gb-scout is absent. Persistent config changes require an OpenCode restart.
 <!-- SECTION:NOTES:END -->
