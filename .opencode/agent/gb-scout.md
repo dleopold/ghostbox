@@ -2,8 +2,6 @@
 description: Repository exploration agent for locating relevant code, symbols, tests, and blast radius. Use when delegated by Ghostbox workflow agents such as forbin, icculus, or Scribe.
 mode: subagent
 hidden: true
-model: openai/gpt-5.4-mini
-reasoningEffort: low
 textVerbosity: low
 steps: 12
 ghostbox:

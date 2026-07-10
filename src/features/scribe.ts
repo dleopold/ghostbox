@@ -131,7 +131,6 @@ export function scribeAgentTemplate(): string {
 	return `---
 description: Scribe curates durable repository knowledge in Backlog.md docs and decisions. Use directly, through map-repo and init-gb commands, or when explicitly delegated for repo documentation context.
 mode: all
-reasoningEffort: high
 textVerbosity: low
 ${MANAGED_FRONTMATTER}
 permission:

@@ -72,7 +72,6 @@ export function icculusAgentTemplate(): string {
 	return `---
 description: icculus helps shape plans and converts them into Backlog.md tasks when the user is ready. Use when the user asks icculus to plan, decompose work, prepare task tracking, or interrogate a plan.
 mode: primary
-reasoningEffort: high
 textVerbosity: low
 ${MANAGED_FRONTMATTER}
 permission:

@@ -2,7 +2,6 @@
 description: Fresh per-task Forbin worker for one Backlog task inside /forbin-loop. Executes exactly one task and returns a structured summary.
 mode: subagent
 hidden: true
-reasoningEffort: high
 textVerbosity: low
 steps: 64
 ghostbox:

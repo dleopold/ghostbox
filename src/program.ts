@@ -4,10 +4,11 @@ import { type InitOptions, initCommand } from "./commands/init.js";
 import { runModelTui } from "./commands/model-tui.js";
 import {
 	formatModelRows,
-	listModelRows,
+	listModelTableRows,
 	setAgentModel,
 	setDefaultModel,
 	setSmallModel,
+	unsetAgentModel,
 } from "./commands/model.js";
 import { commandExists, runCommand } from "./lib/exec.js";
 import { getGitRoot } from "./lib/git.js";
@@ -36,6 +37,10 @@ export function createProgram() {
 		.option(
 			"--backlog-auto-commit",
 			"opt in to Backlog.md autoCommit by running `backlog config set autoCommit true` after init; by default Ghostbox preserves the existing setting",
+		)
+		.option(
+			"--update-model-policy",
+			"refresh selected Ghostbox agent model and variant defaults while preserving other repository config",
 		)
 		.action(async (targets: string[], options: InitOptions) => {
 			intro("ghostbox init");
@@ -70,10 +75,12 @@ export function createProgram() {
 
 	model
 		.command("list")
-		.description("list configured opencode model defaults and agent models")
+		.description(
+			"list effective opencode models, variants, sources, and repository overrides",
+		)
 		.action(async () => {
 			try {
-				console.log(formatModelRows(await listModelRows(process.cwd())));
+				console.log(formatModelRows(await listModelTableRows(process.cwd())));
 			} catch (error) {
 				log.error(error instanceof Error ? error.message : String(error));
 				process.exitCode = 1;
@@ -88,6 +95,20 @@ export function createProgram() {
 		.action(async (agent: string, modelRef: string) => {
 			try {
 				const result = await setAgentModel(process.cwd(), agent, modelRef);
+				log.success(result.message);
+			} catch (error) {
+				log.error(error instanceof Error ? error.message : String(error));
+				process.exitCode = 1;
+			}
+		});
+
+	model
+		.command("unset")
+		.description("remove repository model and reasoning overrides for an agent")
+		.argument("<agent>", "agent name")
+		.action(async (agent: string) => {
+			try {
+				const result = await unsetAgentModel(process.cwd(), agent);
 				log.success(result.message);
 			} catch (error) {
 				log.error(error instanceof Error ? error.message : String(error));

@@ -2,7 +2,6 @@
 description: Focused implementation agent for small, well-scoped code changes after the plan and relevant files are known. Use when delegated by forbin for a tracked Ghostbox task slice.
 mode: subagent
 hidden: true
-reasoningEffort: medium
 textVerbosity: low
 steps: 16
 ghostbox:

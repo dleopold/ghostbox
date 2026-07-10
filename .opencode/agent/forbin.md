@@ -1,7 +1,6 @@
 ---
 description: forbin executes existing Backlog.md tasks by coordinating focused Ghostbox worker agents. Use when the user asks forbin to implement a tracked task or continue planned work.
 mode: primary
-reasoningEffort: high
 textVerbosity: low
 ghostbox:
   managed: forbin

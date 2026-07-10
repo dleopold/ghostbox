@@ -1,4 +1,5 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
 const OPENCODE_SCHEMA = "https://opencode.ai/config.json";
@@ -16,10 +17,18 @@ export interface ModelTableRow extends ModelRow {
 	source: "config" | "agent-file" | "system";
 }
 
+export interface EffectiveModelTableRow extends ModelTableRow {
+	overrideModel: string | null;
+	effectiveModel: string | null;
+	variant: string | null;
+	effectiveVariant: string | null;
+	effectiveSource: "repository" | "agent-file" | "global" | "unset";
+}
+
 export interface ModelChange {
 	name: string;
 	kind: ModelRowKind;
-	model: string;
+	model: string | null;
 }
 
 export interface ModelCommandResult {
@@ -34,9 +43,20 @@ export async function listModelRows(cwd: string): Promise<ModelRow[]> {
 
 export async function listModelTableRows(
 	cwd: string,
-): Promise<ModelTableRow[]> {
+): Promise<EffectiveModelTableRow[]> {
 	const { config } = await readOpencodeConfig(cwd);
-	return deriveModelTableRows(config, await readAgentFileRows(cwd));
+	const global = await readOpencodeConfigPath(
+		join(
+			process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"),
+			"opencode",
+			"opencode.json",
+		),
+	);
+	return deriveEffectiveModelTableRows(
+		global.config,
+		config,
+		await readAgentFileRows(cwd),
+	);
 }
 
 export async function applyModelChanges(
@@ -44,7 +64,7 @@ export async function applyModelChanges(
 	changes: ModelChange[],
 ): Promise<ModelCommandResult> {
 	for (const change of changes) {
-		assertModelRef(change.model);
+		if (change.model !== null) assertModelRef(change.model);
 	}
 	const loaded = await readOpencodeConfig(cwd);
 	const config = cloneConfig(loaded.config);
@@ -67,20 +87,26 @@ export async function applyModelChanges(
 					`Refusing to update ${loaded.path}: expected agent "${change.name}" to be an object when present.`,
 				);
 			}
-			agents[change.name] = {
-				...((existing as Record<string, unknown> | undefined) ?? {}),
-				model: change.model,
-			};
+			const current = (existing as Record<string, unknown> | undefined) ?? {};
+			if (change.model === null) {
+				const {
+					model: _,
+					variant: __,
+					reasoningEffort: ___,
+					...next
+				} = current;
+				agents[change.name] = next;
+			} else agents[change.name] = { ...current, model: change.model };
 		}
 		config.agent = agents;
 	}
 
 	for (const change of changes) {
 		if (change.kind === "default") {
-			config.model = change.model;
+			if (change.model !== null) config.model = change.model;
 		}
 		if (change.kind === "small") {
-			config.small_model = change.model;
+			if (change.model !== null) config.small_model = change.model;
 		}
 	}
 
@@ -126,6 +152,47 @@ export async function setAgentModel(
 	await writeOpencodeConfig(loaded.path, config);
 	return {
 		message: `Set ${agentName} model to ${model}. Restart opencode for persistent config changes to affect active sessions.`,
+		restartRequired: true,
+	};
+}
+
+export async function unsetAgentModel(
+	cwd: string,
+	agentName: string,
+): Promise<ModelCommandResult> {
+	assertNonEmptyName(agentName, "agent");
+	const loaded = await readOpencodeConfig(cwd);
+	const config = cloneConfig(loaded.config);
+	if (config.agent === undefined) {
+		return {
+			message: `No repository override exists for ${agentName}.`,
+			restartRequired: false,
+		};
+	}
+	if (!isPlainObject(config.agent)) {
+		throw new Error(
+			`Refusing to update ${loaded.path}: expected "agent" to be an object when present.`,
+		);
+	}
+	const agents = { ...config.agent };
+	const existing = agents[agentName];
+	if (existing === undefined) {
+		return {
+			message: `No repository override exists for ${agentName}.`,
+			restartRequired: false,
+		};
+	}
+	if (!isPlainObject(existing)) {
+		throw new Error(
+			`Refusing to update ${loaded.path}: expected agent "${agentName}" to be an object when present.`,
+		);
+	}
+	const { model: _, variant: __, reasoningEffort: ___, ...next } = existing;
+	agents[agentName] = next;
+	config.agent = agents;
+	await writeOpencodeConfig(loaded.path, config);
+	return {
+		message: `Removed ${agentName} repository model and reasoning overrides. Restart opencode for persistent config changes to affect active sessions.`,
 		restartRequired: true,
 	};
 }
@@ -229,15 +296,108 @@ export function deriveModelTableRows(
 	];
 }
 
+export function deriveEffectiveModelTableRows(
+	globalConfig: Record<string, unknown>,
+	repositoryConfig: Record<string, unknown>,
+	agentFileRows: ModelTableRow[],
+): EffectiveModelTableRow[] {
+	assertKnownConfigShapes(globalConfig, "global OpenCode config");
+	assertKnownConfigShapes(repositoryConfig, ".opencode/opencode.json");
+	const globalAgents = agentConfig(globalConfig);
+	const repositoryAgents = agentConfig(repositoryConfig);
+	const fileAgents = new Map(agentFileRows.map((row) => [row.name, row]));
+	const names = new Set([
+		...Object.keys(globalAgents),
+		...Object.keys(repositoryAgents),
+		...fileAgents.keys(),
+	]);
+	const globalDefault = stringOrNull(globalConfig.model);
+	const repositoryDefault = stringOrNull(repositoryConfig.model);
+	const rows: EffectiveModelTableRow[] = [
+		defaultEffectiveRow("default", "primary", repositoryDefault, globalDefault),
+		defaultEffectiveRow(
+			"small_model",
+			"system",
+			stringOrNull(repositoryConfig.small_model),
+			stringOrNull(globalConfig.small_model),
+		),
+	];
+	for (const name of [...names].sort()) {
+		const repository = repositoryAgents[name] ?? {};
+		const global = globalAgents[name] ?? {};
+		const file = fileAgents.get(name);
+		const overrideModel = stringOrNull(repository.model);
+		const fileModel = file?.model ?? null;
+		const globalModel = stringOrNull(global.model);
+		const effectiveModel =
+			overrideModel ??
+			fileModel ??
+			globalModel ??
+			repositoryDefault ??
+			globalDefault;
+		const effectiveSource = overrideModel
+			? "repository"
+			: fileModel
+				? "agent-file"
+				: globalModel
+					? "global"
+					: repositoryDefault
+						? "repository"
+						: globalDefault
+							? "global"
+							: "unset";
+		rows.push({
+			name,
+			kind: "agent",
+			model: effectiveModel,
+			mode: file?.mode ?? configAgentMode(repositoryConfig, name),
+			source: overrideModel ? "config" : file ? "agent-file" : "system",
+			overrideModel,
+			effectiveModel,
+			variant: stringOrNull(repository.variant),
+			effectiveVariant:
+				stringOrNull(repository.variant) ??
+				stringOrNull(global.variant) ??
+				null,
+			effectiveSource,
+		});
+	}
+	return rows;
+}
+
 export function modelOptionsForRows(rows: ModelTableRow[]): string[] {
 	return [
 		...new Set(rows.flatMap((row) => (row.model ? [row.model] : []))),
 	].sort();
 }
 
-export function formatModelRows(rows: ModelRow[]): string {
-	const headers = ["Name", "Kind", "Model"];
-	const data = rows.map((row) => [row.name, row.kind, row.model ?? "(unset)"]);
+export function formatModelRows(
+	rows: Array<ModelRow | EffectiveModelTableRow>,
+): string {
+	const effective = rows.every((row) => "effectiveModel" in row);
+	const headers = effective
+		? [
+				"Name",
+				"Kind",
+				"Effective model",
+				"Variant",
+				"Source",
+				"Repository override",
+			]
+		: ["Name", "Kind", "Model"];
+	const data = rows.map((row) => {
+		if ("effectiveModel" in row) {
+			return [
+				row.name,
+				row.kind,
+				row.effectiveModel ?? "(unset)",
+				row.effectiveVariant ?? "(unset)",
+				row.effectiveSource,
+				row.overrideModel ?? "(none)",
+			];
+		}
+		return [row.name, row.kind, row.model ?? "(unset)"];
+	});
 	const widths = headers.map((header, index) =>
 		Math.max(header.length, ...data.map((row) => row[index].length)),
 	);
@@ -254,7 +414,12 @@ export function formatModelRows(rows: ModelRow[]): string {
 async function readOpencodeConfig(
 	cwd: string,
 ): Promise<{ path: string; config: Record<string, unknown> }> {
-	const path = join(cwd, ".opencode", "opencode.json");
+	return readOpencodeConfigPath(join(cwd, ".opencode", "opencode.json"));
+}
+
+async function readOpencodeConfigPath(
+	path: string,
+): Promise<{ path: string; config: Record<string, unknown> }> {
 	let content: string | null = null;
 	try {
 		content = await readFile(path, "utf8");
@@ -281,6 +446,47 @@ async function readOpencodeConfig(
 	}
 	assertKnownConfigShapes(parsed, path);
 	return { path, config: parsed };
+}
+
+function agentConfig(
+	config: Record<string, unknown>,
+): Record<string, Record<string, unknown>> {
+	const agents = config.agent;
+	if (!isPlainObject(agents)) {
+		return {};
+	}
+	return Object.fromEntries(
+		Object.entries(agents).map(([name, value]) => {
+			if (!isPlainObject(value)) {
+				throw new Error(`Expected agent "${name}" to be an object.`);
+			}
+			return [name, value];
+		}),
+	);
+}
+
+function defaultEffectiveRow(
+	name: "default" | "small_model",
+	mode: string,
+	overrideModel: string | null,
+	globalModel: string | null,
+): EffectiveModelTableRow {
+	return {
+		name,
+		kind: name === "default" ? "default" : "small",
+		model: overrideModel ?? globalModel,
+		mode,
+		source: "system",
+		overrideModel,
+		effectiveModel: overrideModel ?? globalModel,
+		variant: null,
+		effectiveVariant: null,
+		effectiveSource: overrideModel
+			? "repository"
+			: globalModel
+				? "global"
+				: "unset",
+	};
 }
 
 async function readAgentFileRows(cwd: string): Promise<ModelTableRow[]> {

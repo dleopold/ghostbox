@@ -62,7 +62,7 @@ backlog init <project-name> --defaults --integration-mode cli --agent-instructio
 
 By default, Ghostbox preserves Backlog.md's existing `autoCommit` setting and does not run `backlog config set autoCommit true`. This keeps Backlog task, document, and decision edits visible in `.backlog` diffs for normal agent review, finalization, and commit workflows.
 
-Pass `--backlog-auto-commit` to explicitly opt in to Backlog.md auto-commit behavior. Ghostbox then runs `backlog config set autoCommit true` after `backlog init`. Ghostbox also writes its own managed Backlog guidance into `AGENTS.md`, removing Backlog.md's default generated guidance block when present.
+Pass `--backlog-auto-commit` to explicitly opt in to Backlog.md auto-commit behavior. Ghostbox then runs `backlog config set autoCommit true` after `backlog init`. Pass `--update-model-policy` to refresh selected Ghostbox agent model and variant defaults; without it, existing repository model settings are preserved. Ghostbox also writes its own managed Backlog guidance into `AGENTS.md`, removing Backlog.md's default generated guidance block when present.
 
 ## Installed Workflow
 
@@ -71,7 +71,7 @@ Pass `--backlog-auto-commit` to explicitly opt in to Backlog.md auto-commit beha
 - Optional CodeGraph repository indexing support when the `codegraph` CLI is installed; CodeGraph's own opencode installation supplies any CodeGraph-specific agent guidance.
 - Backlog.md task, documentation, and decision workflow guidance, including read-only `.backlog/docs/` and `.backlog/decisions/` fallback pointers when the Backlog CLI is unavailable.
 - opencode MCP tools for Playwright and Context7.
-- `gb model`, a full-screen model table TUI with scriptable `list`, `set`, `set-default`, and `set-small` subcommands for persistent `.opencode/opencode.json` defaults. The TUI loads picker choices from `opencode models` when available, merges them with repo-local values, and uses provider-first, filterable, scrolling pickers with Tab for custom entry.
+- `gb model`, a full-screen model table TUI with scriptable `list`, `set`, `unset`, `set-default`, and `set-small` subcommands for persistent `.opencode/opencode.json` defaults. The table shows effective model, variant, source, and repository override; `unset` (or `u` in the TUI) clears an agent's repository model and reasoning overrides. The TUI loads picker choices from `opencode models` when available, merges them with repo-local values, and uses provider-first, filterable, scrolling pickers with Tab for custom entry.
 - `gb-model-router`, an opencode plugin with temporary active-session model override tools; these overrides do not edit repo config and disappear when opencode exits.
 - `designer`, a directly selectable frontend/UI implementation and refinement agent for design-intensive web interface work, plus the `gb-frontend-design` skill. Ghostbox does not hardcode a designer model; set one with `gb model set designer <provider/model>` if desired.
 - `icculus`, a directly selectable planning-only agent that turns substantial work into Backlog.md tasks.
@@ -104,9 +104,10 @@ Run the CLI from source with:
 
 ```sh
 pnpm dev -- init --help
-pnpm dev -- init [targets...] [--force] [--backlog-auto-commit]
+pnpm dev -- init [targets...] [--force] [--backlog-auto-commit] [--update-model-policy]
 pnpm dev -- model
 pnpm dev -- model list
+pnpm dev -- model unset <agent>
 ```
 
 ## Workflow Roles

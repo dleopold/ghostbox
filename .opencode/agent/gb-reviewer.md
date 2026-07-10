@@ -2,7 +2,6 @@
 description: Read-only Ghostbox code review agent for task-aware finalization reviews or standalone diff, branch, commit, and file-set reviews.
 mode: subagent
 hidden: true
-reasoningEffort: high
 textVerbosity: low
 steps: 32
 ghostbox:

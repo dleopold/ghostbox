@@ -2,7 +2,6 @@
 description: Read-only advisor for high-risk technical decisions and Metis-style pre-planning critique. Use when delegated by Ghostbox workflow agents for architecture, ambiguity, hidden scope, repeated failures, or risky task plans.
 mode: subagent
 hidden: true
-reasoningEffort: high
 textVerbosity: low
 steps: 8
 ghostbox:

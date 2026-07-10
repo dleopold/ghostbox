@@ -23,6 +23,7 @@ import {
 } from "../src/commands/model-tui.js";
 import {
 	applyModelChanges,
+	deriveEffectiveModelTableRows,
 	deriveModelRows,
 	deriveModelTableRows,
 	formatModelRows,
@@ -31,6 +32,7 @@ import {
 	setAgentModel,
 	setDefaultModel,
 	setSmallModel,
+	unsetAgentModel,
 } from "../src/commands/model.js";
 import {
 	ensureAgentGuidance,
@@ -70,6 +72,7 @@ import {
 	interrogateCommandTemplate,
 	writeManagedTemplate,
 } from "../src/features/icculus.js";
+import { applyModelPolicy } from "../src/features/model-policy.js";
 import {
 	clearSessionOverride,
 	modelRouterPluginTemplate,
@@ -95,6 +98,19 @@ import { upsertManagedBlock } from "../src/lib/managed-block.js";
 import { createProgram } from "../src/program.js";
 
 const tempDirs: string[] = [];
+
+interface ModelPolicyConfig {
+	$schema?: string;
+	username?: string;
+	agent: Record<
+		string,
+		{
+			model?: string;
+			variant?: string;
+			permission?: { edit: string };
+		}
+	>;
+}
 
 afterEach(async () => {
 	for (const dir of tempDirs.splice(0)) {
@@ -262,6 +278,49 @@ describe("model config commands", () => {
 		).toContain("(unset)");
 	});
 
+	it("derives repository, agent-file, and global effective sources", () => {
+		expect(
+			deriveEffectiveModelTableRows(
+				{
+					model: "openai/global",
+					agent: { global: { model: "openai/agent" } },
+				},
+				{
+					model: "openai/repository",
+					agent: { repo: { model: "openai/override", variant: "high" } },
+				},
+				[
+					{
+						name: "file",
+						kind: "agent",
+						mode: "subagent",
+						model: "openai/file",
+						source: "agent-file",
+					},
+				],
+			),
+		).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					name: "repo",
+					effectiveModel: "openai/override",
+					effectiveSource: "repository",
+					effectiveVariant: "high",
+				}),
+				expect.objectContaining({
+					name: "file",
+					effectiveModel: "openai/file",
+					effectiveSource: "agent-file",
+				}),
+				expect.objectContaining({
+					name: "global",
+					effectiveModel: "openai/agent",
+					effectiveSource: "global",
+				}),
+			]),
+		);
+	});
+
 	it("lists rows from .opencode/opencode.json", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
@@ -328,6 +387,33 @@ describe("model config commands", () => {
 		expect(config.agent.forbin.model).toBe("openai/gpt-5.5");
 	});
 
+	it("removes only an agent's repository model and reasoning overrides", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		const path = join(cwd, ".opencode", "opencode.json");
+		await writeFile(
+			path,
+			JSON.stringify({
+				agent: {
+					"gb-scout": {
+						model: "openai/gpt-5.6-luna",
+						variant: "low",
+						reasoningEffort: "low",
+						permission: { edit: "deny" },
+					},
+				},
+			}),
+			"utf8",
+		);
+
+		await unsetAgentModel(cwd, "gb-scout");
+		const config = JSON.parse(await readFile(path, "utf8"));
+		expect(config.agent["gb-scout"]).toEqual({
+			permission: { edit: "deny" },
+		});
+	});
+
 	it("rejects invalid model strings without writing partial changes", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
@@ -368,9 +454,82 @@ describe("model config commands", () => {
 			.commands.find((command) => command.name() === "init")
 			?.helpInformation();
 		expect(help).toContain("--backlog-auto-commit");
+		expect(help).toContain("--update-model-policy");
 		expect(help).toContain("frontend");
 		expect(help).toContain("preserves the existing setting");
 		expect(help).not.toContain("--no-backlog-auto-commit");
+	});
+});
+
+describe("model policy", () => {
+	it("adds selected Ghostbox defaults to a new repository config", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+
+		expect(await applyModelPolicy(cwd, ["forbin", "frontend"])).toBe(true);
+
+		const config = JSON.parse(
+			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
+		) as ModelPolicyConfig;
+		expect(config.$schema).toBe("https://opencode.ai/config.json");
+		expect(config.agent.forbin).toEqual({
+			model: "openai/gpt-5.6-sol",
+			variant: "high",
+		});
+		expect(config.agent["gb-scout"]).toEqual({
+			model: "openai/gpt-5.6-luna",
+			variant: "low",
+		});
+		expect(config.agent.designer).toEqual({
+			model: "openai/gpt-5.6-terra",
+			variant: "high",
+		});
+		expect(config.agent.icculus).toBeUndefined();
+		expect(await applyModelPolicy(cwd, ["forbin", "frontend"])).toBe(false);
+	});
+
+	it("preserves existing model policy by default and refreshes it explicitly", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "opencode.json");
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			path,
+			JSON.stringify({
+				username: "mockingbird",
+				agent: {
+					"gb-scout": {
+						model: "anthropic/claude-sonnet-4-6",
+						variant: "custom",
+						permission: { edit: "deny" },
+					},
+					forbin: { permission: { edit: "allow" } },
+				},
+			}),
+			"utf8",
+		);
+
+		expect(await applyModelPolicy(cwd, ["forbin"])).toBe(true);
+		let config = JSON.parse(await readFile(path, "utf8")) as ModelPolicyConfig;
+		expect(config.username).toBe("mockingbird");
+		expect(config.agent["gb-scout"]).toEqual({
+			model: "anthropic/claude-sonnet-4-6",
+			variant: "custom",
+			permission: { edit: "deny" },
+		});
+		expect(config.agent.forbin).toEqual({
+			permission: { edit: "allow" },
+			model: "openai/gpt-5.6-sol",
+			variant: "high",
+		});
+
+		expect(await applyModelPolicy(cwd, ["forbin"], true)).toBe(true);
+		config = JSON.parse(await readFile(path, "utf8")) as ModelPolicyConfig;
+		expect(config.agent["gb-scout"]).toEqual({
+			model: "openai/gpt-5.6-luna",
+			variant: "low",
+			permission: { edit: "deny" },
+		});
 	});
 });
 
@@ -506,6 +665,28 @@ describe("model TUI", () => {
 		]);
 	});
 
+	it("renders effective details and clears a repository override", () => {
+		let state = createModelTuiState([
+			{
+				name: "gb-scout",
+				kind: "agent",
+				mode: "subagent",
+				model: "openai/gpt-5.6-luna",
+				source: "config",
+				overrideModel: "openai/gpt-5.6-luna",
+				effectiveModel: "openai/gpt-5.6-luna",
+				variant: "low",
+				effectiveVariant: "low",
+				effectiveSource: "repository",
+			},
+		]);
+		expect(renderModelTui(state, 120)).toContain("Repository override");
+		state = updateModelTuiState(state, "u");
+		expect(modelChangesFromState(state)).toEqual([
+			{ name: "gb-scout", kind: "agent", model: null },
+		]);
+	});
+
 	it("renders provider and model picker counts for long lists", () => {
 		let state = createModelTuiState(
 			[
@@ -623,12 +804,13 @@ describe("model TUI", () => {
 			"utf8",
 		);
 
-		await expect(listModelTableRows(cwd)).resolves.toContainEqual({
-			name: "gb-scout",
+		const rows = await listModelTableRows(cwd);
+		expect(rows.find((row) => row.name === "gb-scout")).toMatchObject({
 			kind: "agent",
 			mode: "subagent",
 			model: "openai/gpt-5.4-mini",
 			source: "agent-file",
+			effectiveSource: "agent-file",
 		});
 	});
 
@@ -680,7 +862,7 @@ describe("model TUI", () => {
 		const picker = updateModelTuiState(state, "", { name: "return" });
 		const output = renderModelTui(picker, 40);
 
-		expect(output).toContain("Agent / model");
+		expect(output).toContain("Agent / effective model");
 		expect(output).toContain("No matching providers");
 	});
 
@@ -968,11 +1150,10 @@ describe("icculus templates", () => {
 		expectBodyLineBudget(template, 80);
 	});
 
-	it("sets icculus planning model defaults", () => {
+	it("keeps icculus model-neutral", () => {
 		expect(icculusAgentTemplate()).toContain("mode: primary");
 		expect(icculusAgentTemplate()).toContain("question: allow");
 		expectAgentDefaults(icculusAgentTemplate(), {
-			reasoningEffort: "high",
 			textVerbosity: "low",
 		});
 	});
@@ -1305,7 +1486,6 @@ describe("frontend templates", () => {
 		const skill = gbFrontendDesignSkillTemplate();
 
 		expectAgentDefaults(agent, {
-			reasoningEffort: "high",
 			textVerbosity: "low",
 		});
 		expect(skill).not.toMatch(/\nmodel: /);
@@ -1425,55 +1605,44 @@ describe("forbin templates", () => {
 		await expect(readFile(unmanagedShim, "utf8")).resolves.toBe("user command");
 	});
 
-	it("unpins high-capability models and keeps cheap-tier worker pins", () => {
+	it("keeps model policy out of managed agent templates", () => {
 		expect(forbinAgentTemplate()).toContain("mode: primary");
 		for (const [, template] of FORBIN_SUBAGENT_TEMPLATES) {
 			expect(template()).toContain("mode: subagent");
 			expect(template()).toContain("hidden: true");
 		}
 		expectAgentDefaults(forbinAgentTemplate(), {
-			reasoningEffort: "high",
 			textVerbosity: "low",
 		});
 		expectAgentDefaults(gbScoutTemplate(), {
-			model: "openai/gpt-5.4-mini",
-			reasoningEffort: "low",
 			textVerbosity: "low",
 			steps: 12,
 		});
 		expectAgentDefaults(gbLibrarianTemplate(), {
-			model: "openai/gpt-5.4-mini",
-			reasoningEffort: "medium",
 			textVerbosity: "low",
 			steps: 8,
 		});
 		expectAgentDefaults(gbOracleTemplate(), {
-			reasoningEffort: "high",
 			textVerbosity: "low",
 			steps: 8,
 		});
 		expectAgentDefaults(gbForbinLoopTemplate(), {
-			reasoningEffort: "high",
 			textVerbosity: "low",
 			steps: 96,
 		});
 		expectAgentDefaults(gbReviewerTemplate(), {
-			reasoningEffort: "high",
 			textVerbosity: "low",
 			steps: 32,
 		});
 		expectAgentDefaults(gbBuilderTemplate(), {
-			reasoningEffort: "medium",
 			textVerbosity: "low",
 			steps: 16,
 		});
 		expectAgentDefaults(gbTaskRunnerTemplate(), {
-			reasoningEffort: "high",
 			textVerbosity: "low",
 			steps: 64,
 		});
 		expectAgentDefaults(gbTesterTemplate(), {
-			reasoningEffort: "medium",
 			textVerbosity: "low",
 			steps: 16,
 		});
@@ -1541,8 +1710,6 @@ describe("forbin templates", () => {
 		expect(committer).toContain("mode: subagent");
 		expect(committer).toContain("hidden: true");
 		expectAgentDefaults(committer, {
-			model: "openai/gpt-5.4-mini",
-			reasoningEffort: "low",
 			textVerbosity: "low",
 		});
 		expect(committer).toContain('external_directory:\n    "*": ask');
@@ -1564,8 +1731,6 @@ describe("forbin templates", () => {
 		expect(pusher).toContain("mode: subagent");
 		expect(pusher).toContain("hidden: true");
 		expectAgentDefaults(pusher, {
-			model: "openai/gpt-5.4-mini",
-			reasoningEffort: "low",
 			textVerbosity: "low",
 		});
 		expect(pusher).toContain('external_directory:\n    "*": ask');
@@ -2127,7 +2292,6 @@ describe("scribe templates", () => {
 		expect(template).not.toContain("hidden: true");
 		expect(template).toContain("edit: allow");
 		expectAgentDefaults(template, {
-			reasoningEffort: "high",
 			textVerbosity: "low",
 		});
 		expectLineBudget(template, 230);
@@ -2290,6 +2454,17 @@ describe("initCommand", () => {
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "forbin.md"), "utf8"),
 		).resolves.toContain("You are forbin");
+		const config = JSON.parse(
+			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
+		) as ModelPolicyConfig;
+		expect(config.agent.forbin).toMatchObject({
+			model: "openai/gpt-5.6-sol",
+			variant: "high",
+		});
+		expect(config.agent["gb-scout"]).toMatchObject({
+			model: "openai/gpt-5.6-luna",
+			variant: "low",
+		});
 		const agentsGuidance = await readFile(join(cwd, "AGENTS.md"), "utf8");
 		expect(agentsGuidance).toContain("ghostbox:start forbin");
 		expect(agentsGuidance).toContain(
@@ -2298,6 +2473,43 @@ describe("initCommand", () => {
 		expect(agentsGuidance).toContain(
 			"Use /forbin-loop only for explicit multi-task queues",
 		);
+	});
+
+	it("refreshes existing model policy only when explicitly requested", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		const path = join(cwd, ".opencode", "opencode.json");
+		await writeFile(
+			path,
+			JSON.stringify({
+				agent: {
+					"gb-scout": {
+						model: "anthropic/claude-sonnet-4-6",
+						variant: "custom",
+					},
+				},
+			}),
+			"utf8",
+		);
+
+		await initCommand({
+			targets: ["forbin"],
+			options: { updateModelPolicy: true },
+			cwd,
+			commandExists: async () => false,
+			runCommand: vi.fn(),
+			getGitRoot: async () => cwd,
+			ui: fakeUi(),
+		});
+
+		const config = JSON.parse(
+			await readFile(path, "utf8"),
+		) as ModelPolicyConfig;
+		expect(config.agent["gb-scout"]).toMatchObject({
+			model: "openai/gpt-5.6-luna",
+			variant: "low",
+		});
 	});
 
 	it("installs scribe and patches AGENTS.md for selected scribe target", async () => {
@@ -2537,18 +2749,12 @@ function fakeUi() {
 function expectAgentDefaults(
 	template: string,
 	defaults: {
-		model?: string;
-		reasoningEffort: string;
 		textVerbosity: string;
 		steps?: number;
 	},
 ) {
-	if (defaults.model === undefined) {
-		expect(template).not.toMatch(/\nmodel: /);
-	} else {
-		expect(template).toContain(`model: ${defaults.model}`);
-	}
-	expect(template).toContain(`reasoningEffort: ${defaults.reasoningEffort}`);
+	expect(template).not.toMatch(/\nmodel: /);
+	expect(template).not.toMatch(/\nreasoningEffort: /);
 	expect(template).toContain(`textVerbosity: ${defaults.textVerbosity}`);
 	if (defaults.steps !== undefined) {
 		expect(template).toContain(`steps: ${defaults.steps}`);

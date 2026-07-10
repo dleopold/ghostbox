@@ -190,7 +190,6 @@ export function forbinAgentTemplate(): string {
 	return `---
 description: forbin executes existing Backlog.md tasks by coordinating focused Ghostbox worker agents. Use when the user asks forbin to implement a tracked task or continue planned work.
 mode: primary
-reasoningEffort: high
 textVerbosity: low
 ${MANAGED_FRONTMATTER}
 permission:
@@ -276,7 +275,6 @@ export function gbForbinLoopTemplate(): string {
 description: Dependency-aware Forbin loop controller for explicit multi-task Backlog queues. Orchestrates fresh per-task workers and does not implement code directly.
 mode: subagent
 hidden: true
-reasoningEffort: high
 textVerbosity: low
 steps: 96
 ${MANAGED_FRONTMATTER}
@@ -369,7 +367,6 @@ export function gbTaskRunnerTemplate(): string {
 description: Fresh per-task Forbin worker for one Backlog task inside /forbin-loop. Executes exactly one task and returns a structured summary.
 mode: subagent
 hidden: true
-reasoningEffort: high
 textVerbosity: low
 steps: 64
 ${MANAGED_FRONTMATTER}
@@ -413,7 +410,6 @@ export function gbReviewerTemplate(): string {
 description: Read-only Ghostbox code review agent for task-aware finalization reviews or standalone diff, branch, commit, and file-set reviews.
 mode: subagent
 hidden: true
-reasoningEffort: high
 textVerbosity: low
 steps: 32
 ${MANAGED_FRONTMATTER}
@@ -500,8 +496,6 @@ export function gbCommitterTemplate(): string {
 description: Commits current repository changes when the user invokes /commit. Does not push.
 mode: subagent
 hidden: true
-model: openai/gpt-5.4-mini
-reasoningEffort: low
 textVerbosity: low
 ${MANAGED_FRONTMATTER}
 permission:
@@ -533,8 +527,6 @@ export function gbCommitPusherTemplate(): string {
 description: Commits and pushes current repository changes when the user invokes /commit-push.
 mode: subagent
 hidden: true
-model: openai/gpt-5.4-mini
-reasoningEffort: low
 textVerbosity: low
 ${MANAGED_FRONTMATTER}
 permission:
@@ -598,8 +590,6 @@ export function gbScoutTemplate(): string {
 description: Repository exploration agent for locating relevant code, symbols, tests, and blast radius. Use when delegated by Ghostbox workflow agents such as forbin, icculus, or Scribe.
 mode: subagent
 hidden: true
-model: openai/gpt-5.4-mini
-reasoningEffort: low
 textVerbosity: low
 steps: 12
 ${MANAGED_FRONTMATTER}
@@ -647,8 +637,6 @@ export function gbLibrarianTemplate(): string {
 description: Documentation research agent for current framework, API, and tool references. Use when delegated by Ghostbox workflow agents such as forbin, icculus, or Scribe.
 mode: subagent
 hidden: true
-model: openai/gpt-5.4-mini
-reasoningEffort: medium
 textVerbosity: low
 steps: 8
 ${MANAGED_FRONTMATTER}
@@ -696,7 +684,6 @@ export function gbOracleTemplate(): string {
 description: Read-only advisor for high-risk technical decisions and Metis-style pre-planning critique. Use when delegated by Ghostbox workflow agents for architecture, ambiguity, hidden scope, repeated failures, or risky task plans.
 mode: subagent
 hidden: true
-reasoningEffort: high
 textVerbosity: low
 steps: 8
 ${MANAGED_FRONTMATTER}
@@ -744,7 +731,6 @@ export function gbBuilderTemplate(): string {
 description: Focused implementation agent for small, well-scoped code changes after the plan and relevant files are known. Use when delegated by forbin for a tracked Ghostbox task slice.
 mode: subagent
 hidden: true
-reasoningEffort: medium
 textVerbosity: low
 steps: 16
 ${MANAGED_FRONTMATTER}
@@ -793,7 +779,6 @@ export function gbTesterTemplate(): string {
 description: Focused test agent for adding, repairing, or strengthening tests around existing code behavior. Use when delegated by forbin for a tracked Ghostbox task slice.
 mode: subagent
 hidden: true
-reasoningEffort: medium
 textVerbosity: low
 steps: 16
 ${MANAGED_FRONTMATTER}

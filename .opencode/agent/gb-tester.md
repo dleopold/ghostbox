@@ -2,7 +2,6 @@
 description: Focused test agent for adding, repairing, or strengthening tests around existing code behavior. Use when delegated by forbin for a tracked Ghostbox task slice.
 mode: subagent
 hidden: true
-reasoningEffort: medium
 textVerbosity: low
 steps: 16
 ghostbox:

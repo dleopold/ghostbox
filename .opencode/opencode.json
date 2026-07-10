@@ -39,6 +39,62 @@
 					"icculus": "deny"
 				}
 			}
+		},
+		"designer": {
+			"model": "openai/gpt-5.6-terra",
+			"variant": "high"
+		},
+		"forbin": {
+			"model": "openai/gpt-5.6-sol",
+			"variant": "high"
+		},
+		"gb-builder": {
+			"model": "openai/gpt-5.6-terra",
+			"variant": "medium"
+		},
+		"gb-commit-pusher": {
+			"model": "openai/gpt-5.6-luna",
+			"variant": "low"
+		},
+		"gb-committer": {
+			"model": "openai/gpt-5.6-luna",
+			"variant": "low"
+		},
+		"gb-forbin-loop": {
+			"model": "openai/gpt-5.6-sol",
+			"variant": "high"
+		},
+		"gb-librarian": {
+			"model": "openai/gpt-5.6-terra",
+			"variant": "medium"
+		},
+		"gb-oracle": {
+			"model": "openai/gpt-5.6-sol",
+			"variant": "high"
+		},
+		"gb-reviewer": {
+			"model": "openai/gpt-5.6-sol",
+			"variant": "high"
+		},
+		"gb-scout": {
+			"model": "openai/gpt-5.6-luna",
+			"variant": "low"
+		},
+		"gb-task-runner": {
+			"model": "openai/gpt-5.6-terra",
+			"variant": "high"
+		},
+		"gb-tester": {
+			"model": "openai/gpt-5.6-terra",
+			"variant": "medium"
+		},
+		"icculus": {
+			"model": "openai/gpt-5.6-sol",
+			"variant": "high"
+		},
+		"scribe": {
+			"model": "openai/gpt-5.6-terra",
+			"variant": "high"
 		}
 	}
 }

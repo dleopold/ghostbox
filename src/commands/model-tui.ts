@@ -1,6 +1,10 @@
 import { emitKeypressEvents } from "node:readline";
 import { discoverOpencodeModelOptions } from "./model-discovery.js";
-import type { ModelChange, ModelTableRow } from "./model.js";
+import type {
+	EffectiveModelTableRow,
+	ModelChange,
+	ModelTableRow,
+} from "./model.js";
 import {
 	applyModelChanges,
 	listModelTableRows,
@@ -23,7 +27,7 @@ export interface ModelTuiState {
 	modelFilter: string;
 	customInput: string;
 	message: string;
-	rows: ModelTableRow[];
+	rows: Array<ModelTableRow | EffectiveModelTableRow>;
 	draftModels: Record<string, string | null>;
 	initialModels: Record<string, string | null>;
 	options: string[];
@@ -83,7 +87,7 @@ export async function runModelTui(cwd: string): Promise<void> {
 }
 
 export function createModelTuiState(
-	rows: ModelTableRow[],
+	rows: Array<ModelTableRow | EffectiveModelTableRow>,
 	discoveredOptions: string[] = [],
 	discoveryMessage?: string,
 ): ModelTuiState {
@@ -100,7 +104,7 @@ export function createModelTuiState(
 		customInput: "",
 		message:
 			discoveryMessage ??
-			"Use ↑/↓ to move, Enter to edit, s to save, r to reset, q to quit.",
+			"Use ↑/↓ to move, Enter to edit, u to clear, s to save, r to reset, q to quit.",
 		rows,
 		draftModels: { ...initialModels },
 		initialModels,
@@ -143,7 +147,7 @@ export function modelChangesFromState(state: ModelTuiState): ModelChange[] {
 	return state.rows.flatMap((row) => {
 		const key = rowKey(row);
 		const model = state.draftModels[key];
-		if (!model || model === state.initialModels[key]) {
+		if (model === state.initialModels[key]) {
 			return [];
 		}
 		return [{ name: row.name, kind: row.kind, model }];
@@ -155,17 +159,29 @@ export function renderModelTui(state: ModelTuiState, width: number): string {
 	const lines = [
 		"Ghostbox model configuration",
 		"",
-		compact ? "Agent / model" : tableHeader(),
+		compact ? "Agent / effective model" : tableHeader(),
 		compact ? "─".repeat(Math.max(20, Math.min(width, 72))) : tableRule(),
 	];
 	state.rows.forEach((row, index) => {
 		const selected = state.mode === "table" && index === state.selectedRow;
 		const marker = selected ? "›" : " ";
 		const model = state.draftModels[rowKey(row)] ?? "(unset)";
+		const effective =
+			"effectiveModel" in row && typeof row.effectiveModel === "string"
+				? row.effectiveModel
+				: row.model;
+		const source =
+			"effectiveSource" in row && typeof row.effectiveSource === "string"
+				? row.effectiveSource
+				: row.source;
+		const variant =
+			"effectiveVariant" in row && typeof row.effectiveVariant === "string"
+				? row.effectiveVariant
+				: null;
 		lines.push(
 			compact
-				? `${marker} ${row.name} [${row.mode}] ${model}`
-				: `${marker} ${pad(row.name, 18)} ${pad(row.mode, 10)} ${pad(row.source, 10)} ${model}`,
+				? `${marker} ${row.name} [${row.mode}] ${effective ?? "(unset)"}`
+				: `${marker} ${pad(row.name, 18)} ${pad(row.mode, 10)} ${pad(source, 10)} ${pad(effective ?? "(unset)", 28)} ${pad(variant ?? "(unset)", 10)} ${model}`,
 		);
 	});
 	lines.push("", state.message);
@@ -255,6 +271,14 @@ function updateTableState(
 			...state,
 			draftModels: { ...state.initialModels },
 			message: "Reset unsaved model changes.",
+		};
+	}
+	if (input === "u") {
+		const row = state.rows[state.selectedRow];
+		return {
+			...state,
+			draftModels: { ...state.draftModels, [rowKey(row)]: null },
+			message: `Clear ${row.name} repository override. Press s to save.`,
 		};
 	}
 	if (input === "q") {
@@ -500,11 +524,11 @@ function rowKey(row: Pick<ModelTableRow, "kind" | "name">): string {
 }
 
 function tableHeader(): string {
-	return `  ${pad("Agent", 18)} ${pad("Mode", 10)} ${pad("Source", 10)} Model`;
+	return `  ${pad("Agent", 18)} ${pad("Mode", 10)} ${pad("Source", 10)} ${pad("Effective model", 28)} ${pad("Variant", 10)} Repository override`;
 }
 
 function tableRule(): string {
-	return `  ${"─".repeat(18)} ${"─".repeat(10)} ${"─".repeat(10)} ${"─".repeat(32)}`;
+	return `  ${"─".repeat(18)} ${"─".repeat(10)} ${"─".repeat(10)} ${"─".repeat(28)} ${"─".repeat(10)} ${"─".repeat(20)}`;
 }
 
 function pad(value: string, width: number): string {

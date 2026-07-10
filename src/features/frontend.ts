@@ -43,7 +43,6 @@ export function designerAgentTemplate(): string {
 	return `---
 description: Primary UI/frontend implementation and refinement workflow for design-intensive web interface work. Use for building, restyling, or polishing web UI; load gb-frontend-design for visual design work and reserve gb-ui-debug for browser verification or debugging.
 mode: primary
-reasoningEffort: high
 textVerbosity: low
 ${MANAGED_FRONTMATTER}
 permission:

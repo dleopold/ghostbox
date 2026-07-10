@@ -2,7 +2,6 @@
 description: Dependency-aware Forbin loop controller for explicit multi-task Backlog queues. Orchestrates fresh per-task workers and does not implement code directly.
 mode: subagent
 hidden: true
-reasoningEffort: high
 textVerbosity: low
 steps: 96
 ghostbox:
