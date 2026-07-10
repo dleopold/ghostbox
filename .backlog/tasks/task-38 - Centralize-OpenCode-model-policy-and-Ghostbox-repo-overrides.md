@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-09 23:59'
-updated_date: '2026-07-10 04:14'
+updated_date: '2026-07-10 04:16'
 labels:
   - models
   - workflow
@@ -51,7 +51,7 @@ This task also evaluates a Sol-orchestrator and Terra-executor Forbin workflow. 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Apply the owner-approved native-config cleanup only: set global model to openai/gpt-5.6-terra and small_model to openai/gpt-5.6-luna; remove empty options and permission objects from the six built-in agent entries; retain all provider.openai.models legacy entries pending catalog validation. 2. Validate JSON and effective built-in/non-Ghostbox resolution with opencode debug config and opencode debug agent. 3. Stop after this focused slice and obtain separate approval before choosing or implementing repository-local Ghostbox policy, profile mechanisms, template changes, CLI/TUI changes, legacy-model cleanup, or Forbin instruction changes. 4. Then validate the full resolution contract and implement approved repository policy and model UX with focused tests. 5. Regenerate managed artifacts and test isolation, precedence, set/unset, and template invariants. 6. Prepare exact mapping and any Forbin template diff for explicit approval. 7. Apply only approved remaining changes and run full verification.
+1. Completed: owner-approved native cleanup set global fallback to openai/gpt-5.6-terra and small_model to openai/gpt-5.6-luna without custom Ghostbox global agents. 2. Completed: owner approved repository-local storage, rejected a user-wide profile, and approved the complete Sol/Terra/Luna plus low/medium/high Ghostbox mapping recorded in notes. 3. Current slice: add all approved Ghostbox model+variant entries to repository .opencode/opencode.json; remove only model and reasoningEffort frontmatter from managed template sources; regenerate managed agent artifacts; preserve prompts, modes, permissions, visibility, step budgets, and metadata. 4. Verify effective resolution from Ghostbox and non-Ghostbox directories, generated Markdown invariants, and focused init tests. 5. Separately implement model CLI/TUI effective-source, reasoning, and unset support; audit legacy provider entries; obtain a separate exact Forbin-instruction diff approval before changing guidance. 6. Run full verification and finalize only when all acceptance criteria are evidenced.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
