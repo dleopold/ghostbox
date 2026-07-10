@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-09 23:59'
-updated_date: '2026-07-10 01:02'
+updated_date: '2026-07-10 01:08'
 labels:
   - models
   - workflow
@@ -47,8 +47,6 @@ This task also evaluates a Sol-orchestrator and Terra-executor Forbin workflow. 
 - [ ] #13 Tests cover non-Ghostbox isolation, effective-source display, model and reasoning set/unset behavior, config preservation, generated markdown invariants, and any approved Forbin instruction behavior; normal verification includes focused Vitest coverage, `pnpm check`, `pnpm typecheck`, `pnpm test`, and `pnpm build` when emitted CLI or package behavior changes.
 - [ ] #14 Final validation records resolved models for representative built-in and Ghostbox agents from both Ghostbox and non-Ghostbox directories, notes that OpenCode must restart after config-time changes, and includes a one-line documentation-drift assessment.
 <!-- AC:END -->
-
-
 
 ## Implementation Plan
 
@@ -451,4 +449,6 @@ Native config inspection (OpenCode 1.17.18): ~/.config/opencode/opencode.json cu
 } from /tmp/opencode returned not found, while the Ghostbox repo resolves the managed gb-scout agent with prompt, subagent mode, permissions, and its current gpt-5.4-mini/low configuration. The native cleanup write is blocked pending an exact owner-approved diff, as required by AC #8. Context7 documentation lookup was unavailable because the service quota is exhausted.
 
 Applied the owner-approved native cleanup in ~/.config/opencode/opencode.json: global fallback is now openai/gpt-5.6-terra, small_model is openai/gpt-5.6-luna, and empty built-in-agent options/permission objects were removed from the file. Retained provider.openai.models legacy entries unchanged. Validation from /tmp/opencode: debug config resolves the new fallbacks; debug agent plan resolves Sol/high; debug agent explore resolves Luna/medium; debug agent gb-scout remains not found. OpenCode debug config materializes empty options/permission defaults for built-ins despite their removal from the source file, confirming they were semantically redundant. OpenCode sessions must restart to pick up this config-time change.
+
+Read-only template/config audit completed. Repository .opencode/opencode.json currently carries only MCP settings and built-in plan/build task permissions; it has no Ghostbox model policy. Source templates pin model only for gb-committer, gb-commit-pusher, gb-scout (all gpt-5.4-mini/low), and gb-librarian (gpt-5.4-mini/medium); all managed agent templates pin reasoningEffort. Current OpenCode 1.17.18 documentation/schema research confirms repository agent config supports model plus variant; repo config is merged after global sources and overrides conflicting global/agent settings. Recommendation: keep Ghostbox policy repository-local in .opencode/opencode.json—no conditional user-wide profile—then use model+variant entries and remove template pins only after owner approves the complete mapping, including unresolved agents.
 <!-- SECTION:NOTES:END -->
