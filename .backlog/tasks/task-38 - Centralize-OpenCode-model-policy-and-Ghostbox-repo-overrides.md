@@ -1,10 +1,11 @@
 ---
 id: TASK-38
 title: Separate global OpenCode defaults from Ghostbox repo model policy
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-09 23:59'
-updated_date: '2026-07-10 00:55'
+updated_date: '2026-07-10 01:00'
 labels:
   - models
   - workflow
@@ -29,19 +30,6 @@ Agreed starting policy: no fast models; `icculus` and `forbin` use Sol; `gb-buil
 This task also evaluates a Sol-orchestrator and Terra-executor Forbin workflow. The current mechanical delegation policy from TASK-35 must not be changed on general encouragement alone. Before any Forbin instruction edit is applied, present the exact proposed generated-instruction diff, rationale, delegation scenarios, and direct-execution escape hatches to the user and receive explicit approval. References: TASK-10, TASK-11, TASK-13, TASK-31, and TASK-35.
 <!-- SECTION:DESCRIPTION:END -->
 
-
-## Implementation Plan
-
-<!-- SECTION:PLAN:BEGIN -->
-1. Verify current OpenCode merge behavior in Ghostbox and non-Ghostbox directories, including the observed creation of incomplete global custom agents, then map gaps in the existing repo-only `gb model` implementation.
-2. Present the storage decision for owner approval: repository-local Ghostbox model policy only, or a conditional Ghostbox user profile that is invisible when Ghostbox is absent. Do not introduce a new profile location or plugin behavior before approval.
-3. Extend model rows and persistence so CLI/TUI output reports effective values and sources and can remove repository model and reasoning overrides safely.
-4. Remove hardcoded provider models and `reasoningEffort` from Ghostbox template sources, regenerate managed artifacts, place approved Ghostbox assignments in the chosen conditional or repository scope, and update structural tests.
-5. Prepare two additional review artifacts in the normal task discussion rather than unmanaged files: the proposed native/global plus Ghostbox config diff, and the exact Forbin instruction diff with scenario analysis. Pause for explicit user approval before applying either reviewed change.
-6. Apply only the approved mapping, storage mechanism, cleanup, and Forbin wording; preserve unresolved assignments as inherited or unchanged.
-7. Run focused and full verification from Ghostbox and non-Ghostbox directories, inspect resolved agents, update Backlog notes and acceptance criteria, and report documentation drift. The implementing Forbin agent must validate or revise this advisory plan against current code before edits.
-<!-- SECTION:PLAN:END -->
-
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 The effective model-resolution contract is verified against the current OpenCode schema and `opencode debug config`/`opencode debug agent`, covering global defaults, built-in agents, repo config, agent frontmatter, caller inheritance, command or session overrides where observable, and restart requirements.
@@ -59,3 +47,21 @@ This task also evaluates a Sol-orchestrator and Terra-executor Forbin workflow. 
 - [ ] #13 Tests cover non-Ghostbox isolation, effective-source display, model and reasoning set/unset behavior, config preservation, generated markdown invariants, and any approved Forbin instruction behavior; normal verification includes focused Vitest coverage, `pnpm check`, `pnpm typecheck`, `pnpm test`, and `pnpm build` when emitted CLI or package behavior changes.
 - [ ] #14 Final validation records resolved models for representative built-in and Ghostbox agents from both Ghostbox and non-Ghostbox directories, notes that OpenCode must restart after config-time changes, and includes a one-line documentation-drift assessment.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Verify current OpenCode merge behavior in Ghostbox and non-Ghostbox directories, including the observed creation of incomplete global custom agents, then map gaps in the existing repo-only `gb model` implementation.
+2. Present the storage decision for owner approval: repository-local Ghostbox model policy only, or a conditional Ghostbox user profile that is invisible when Ghostbox is absent. Do not introduce a new profile location or plugin behavior before approval.
+3. Extend model rows and persistence so CLI/TUI output reports effective values and sources and can remove repository model and reasoning overrides safely.
+4. Remove hardcoded provider models and `reasoningEffort` from Ghostbox template sources, regenerate managed artifacts, place approved Ghostbox assignments in the chosen conditional or repository scope, and update structural tests.
+5. Prepare two additional review artifacts in the normal task discussion rather than unmanaged files: the proposed native/global plus Ghostbox config diff, and the exact Forbin instruction diff with scenario analysis. Pause for explicit user approval before applying either reviewed change.
+6. Apply only the approved mapping, storage mechanism, cleanup, and Forbin wording; preserve unresolved assignments as inherited or unchanged.
+7. Run focused and full verification from Ghostbox and non-Ghostbox directories, inspect resolved agents, update Backlog notes and acceptance criteria, and report documentation drift. The implementing Forbin agent must validate or revise this advisory plan against current code before edits.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Started the approved first slice: inspect native ~/.config/opencode/opencode.json and prepare a cleanup-only diff. No personal configuration will be changed without explicit approval of that diff.
+<!-- SECTION:NOTES:END -->
