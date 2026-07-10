@@ -48,8 +48,6 @@ This task also evaluates a Sol-orchestrator and Terra-executor Forbin workflow. 
 - [x] #14 Final validation records resolved models for representative built-in and Ghostbox agents from both Ghostbox and non-Ghostbox directories, notes that OpenCode must restart after config-time changes, and includes a one-line documentation-drift assessment.
 <!-- AC:END -->
 
-
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
@@ -474,3 +472,9 @@ Forbin guidance decision: owner declined the proposed clarification and requeste
 
 Final validation: pnpm check passed; pnpm typecheck passed; pnpm test passed (125 tests); pnpm build passed. Effective-source resolution and TUI clear behavior are covered by focused tests. Representative runtime validation recorded built-in Plan Sol/high and Explore Luna/medium from a non-Ghostbox directory; Ghostbox Oracle resolves Sol/high and Commit Pusher Luna/low; non-Ghostbox gb-scout is absent. Persistent config changes require an OpenCode restart.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Separated global OpenCode defaults from repository-local Ghostbox model policy; added conservative init-time policy merging and explicit refresh, model source/variant reporting, and safe repository override clearing. Managed templates are model-neutral, no Forbin guidance change was approved, and legacy provider entries remain for compatibility. Verified with pnpm check, pnpm typecheck, pnpm test (125 tests), pnpm build, and representative OpenCode debug resolution. Documentation drift: README/config CLI guidance may need a future update for --update-model-policy and model unset behavior.
+<!-- SECTION:FINAL_SUMMARY:END -->
