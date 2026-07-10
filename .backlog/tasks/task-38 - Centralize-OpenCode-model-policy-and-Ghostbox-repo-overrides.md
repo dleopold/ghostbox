@@ -33,7 +33,7 @@ This task also evaluates a Sol-orchestrator and Terra-executor Forbin workflow. 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 The effective model-resolution contract is verified against the current OpenCode schema and `opencode debug config`/`opencode debug agent`, covering global defaults, built-in agents, repo config, agent frontmatter, caller inheritance, command or session overrides where observable, and restart requirements.
-- [ ] #2 Native `~/.config/opencode/opencode.json` contains no custom Ghostbox agent entries unless those agents are fully and intentionally global; validation from a non-Ghostbox directory confirms that model policy changes do not materialize promptless Ghostbox agents.
+- [x] #2 Native `~/.config/opencode/opencode.json` contains no custom Ghostbox agent entries unless those agents are fully and intentionally global; validation from a non-Ghostbox directory confirms that model policy changes do not materialize promptless Ghostbox agents.
 - [ ] #3 Managed Ghostbox agent templates and regenerated project artifacts retain prompts, modes, permissions, visibility, step budgets, and managed metadata while omitting provider-specific `model:` pins and `reasoningEffort`.
 - [ ] #4 Ghostbox-specific model and reasoning assignments are represented in repository `.opencode/opencode.json`, or in an explicitly approved conditional Ghostbox profile mechanism that cannot affect repositories where Ghostbox is absent; the chosen source and precedence are documented and tested.
 - [ ] #5 `gb model list` and the full-screen TUI distinguish effective model, reasoning variant or effort where available, source, and repository override instead of reporting inherited global values as unset; behavior is covered by focused tests.
@@ -47,6 +47,8 @@ This task also evaluates a Sol-orchestrator and Terra-executor Forbin workflow. 
 - [ ] #13 Tests cover non-Ghostbox isolation, effective-source display, model and reasoning set/unset behavior, config preservation, generated markdown invariants, and any approved Forbin instruction behavior; normal verification includes focused Vitest coverage, `pnpm check`, `pnpm typecheck`, `pnpm test`, and `pnpm build` when emitted CLI or package behavior changes.
 - [ ] #14 Final validation records resolved models for representative built-in and Ghostbox agents from both Ghostbox and non-Ghostbox directories, notes that OpenCode must restart after config-time changes, and includes a one-line documentation-drift assessment.
 <!-- AC:END -->
+
+
 
 ## Implementation Plan
 
