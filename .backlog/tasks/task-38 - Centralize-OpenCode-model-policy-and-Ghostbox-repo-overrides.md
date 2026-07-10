@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-09 23:59'
-updated_date: '2026-07-10 04:30'
+updated_date: '2026-07-10 04:34'
 labels:
   - models
   - workflow
@@ -463,4 +463,6 @@ Owner approved a dedicated --update-model-policy init flag: normal init adds onl
 Implemented the approved init-time repository policy merger and --update-model-policy flag. Default gb init adds only missing model/variant fields for selected Ghostbox targets; --update-model-policy refreshes only those fields while preserving other agent/config keys; --force remains Git-root-only. Managed template sources and regenerated agent artifacts now omit all model and reasoningEffort frontmatter pins. Focused validation passed: pnpm vitest run test/init.test.ts (122 tests), pnpm check, pnpm typecheck, pnpm build. Runtime checks: gb init completed for selected targets; Ghostbox debug resolution reports gb-oracle as Sol/high and gb-commit-pusher as Luna/low; non-Ghostbox gb-scout remains absent from the prior validation.
 
 Preflight for the requested model UX slice: needs-split. The current implementation reads only repo config and cannot distinguish effective global/repo/agent-file values, while persistent unset requires a config mutation model distinct from the current model-only setter; the TUI must then render and edit that richer state. To avoid a coupled resolver/persistence/TUI rewrite, propose two serial slices: (1) introduce effective resolution plus safe CLI set/unset persistence and focused tests; (2) adapt the TUI presentation and reset/edit behavior to the resolved state, then run integrated verification.
+
+Started serial model persistence slice: added the gb model unset agent command. It removes only repository model, variant, and direct reasoningEffort fields while preserving the agent's other config. Focused validation passed: pnpm vitest run test/init.test.ts (123 tests), pnpm check, and pnpm typecheck. Effective-source resolution and the corresponding list/TUI changes remain in progress in this slice.
 <!-- SECTION:NOTES:END -->
