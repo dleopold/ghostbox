@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-09 23:59'
-updated_date: '2026-07-10 04:29'
+updated_date: '2026-07-10 04:30'
 labels:
   - models
   - workflow
@@ -51,7 +51,7 @@ This task also evaluates a Sol-orchestrator and Terra-executor Forbin workflow. 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Completed: owner-approved native cleanup set global fallback to openai/gpt-5.6-terra and small_model to openai/gpt-5.6-luna without custom Ghostbox global agents. 2. Completed: owner approved repository-local storage, rejected a user-wide profile, and approved the complete Sol/Terra/Luna plus low/medium/high Ghostbox mapping recorded in notes. 3. Current slice: add an idempotent init-time repository policy merger. Default init will fill only missing model/variant fields for agents implied by selected Ghostbox targets; --update-model-policy will refresh only those fields; both preserve unrelated config and agent fields. Keep --force limited to Git-root bypass. 4. Keep managed templates model/reasoning-neutral, regenerate artifacts, and update structural/config-merge tests. 5. Verify effective resolution from Ghostbox and non-Ghostbox directories. 6. Separately implement model CLI/TUI effective-source, reasoning, and unset support; audit legacy provider entries; obtain a separate exact Forbin-instruction diff approval before changing guidance. 7. Run full verification and finalize only when all acceptance criteria are evidenced.
+1. Completed: native/global cleanup and approved repository-local model policy installation with --update-model-policy. 2. Current serial slice: refactor model resolution and CLI persistence to derive effective global/repo/agent-file model and variant sources, expose accurate list output, and provide safe repository unset behavior with focused tests. 3. Next serial slice: adapt the TUI to the richer resolved state, including source/variant display and clearing repository overrides. 4. Then audit remaining legacy provider entries, run full verification, and obtain a separate exact Forbin-instruction diff approval before changing guidance.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
