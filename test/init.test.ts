@@ -934,6 +934,8 @@ describe("model router plugin", () => {
 		expect(template).toContain("gb_models_list");
 		expect(template).toContain("gb_model_set_session");
 		expect(template).toContain("gb_model_clear_session");
+		expect(template).toContain("(await client.config.providers()).data");
+		expect(template).not.toContain("client.app.providers()");
 		expect(template).toContain('"chat.message"');
 		expect(template).toContain('"chat.params"');
 		expect(template).toContain("does not edit .opencode/opencode.json");

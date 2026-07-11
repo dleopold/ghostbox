@@ -60,7 +60,7 @@ function listState() {
 
 export default (async ({ client }) => {
   async function providers() {
-    catalog = await client.app.providers()
+    catalog = (await client.config.providers()).data
     return catalog
   }
 
