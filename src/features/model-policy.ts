@@ -11,7 +11,7 @@ interface ModelPolicy {
 }
 
 const POLICY_BY_TARGET: Partial<Record<InitTarget, ModelPolicy[]>> = {
-	frontend: [{ name: "tela", model: "openai/gpt-5.6-terra", variant: "high" }],
+	frontend: [{ name: "tela", model: "openai/gpt-5.6-sol", variant: "high" }],
 	icculus: [{ name: "icculus", model: "openai/gpt-5.6-sol", variant: "high" }],
 	forbin: [
 		{ name: "forbin", model: "openai/gpt-5.6-sol", variant: "high" },

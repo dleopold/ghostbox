@@ -18,7 +18,7 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 - Model management lives in `src/commands/model.ts` and `src/commands/model-tui.ts`; persistent defaults are `.opencode/opencode.json`, while the generated model-router plugin handles active-session overrides only.
 - `gb init` defaults to targets in this order: `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `forbin`, `scribe`.
 - Each init target is an `InitFeature` under `src/features/`; when adding or changing init behavior, update `InitTarget`/`InitOptions`, `DEFAULT_TARGETS`, `FEATURES`, Commander help text, README, Backlog docs, and `test/init.test.ts`.
-- The `frontend` target installs Tela and the `gb-frontend-design` skill. Tela follows the Project UI Style Guide and uses user-approved style tiles when top-level direction is unresolved. Keep browser inspection opt-in through `gb-ui-debug`; templates remain provider-neutral, repository policy defaults Tela to Terra/high, and users can run `gb model set tela <provider/model>`.
+- The `frontend` target installs Tela and the `gb-frontend-design` skill. Tela follows the Project UI Style Guide and uses user-approved style tiles when top-level direction is unresolved. Keep browser inspection opt-in through `gb-ui-debug`; templates remain provider-neutral, repository policy defaults Tela to Sol/high, and users can run `gb model set tela <provider/model>`.
 - External preflight commands are only required for selected features whose `command` is non-null: currently `backlog`. CodeGraph is optional and checked inside `src/features/codegraph.ts` at runtime.
 
 ## Init Safety

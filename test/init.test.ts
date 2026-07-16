@@ -488,7 +488,7 @@ describe("model policy", () => {
 			variant: "low",
 		});
 		expect(config.agent.tela).toEqual({
-			model: "openai/gpt-5.6-terra",
+			model: "openai/gpt-5.6-sol",
 			variant: "high",
 		});
 		expect(config.agent.designer).toBeUndefined();
@@ -2784,7 +2784,7 @@ describe("initCommand", () => {
 			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
 		) as ModelPolicyConfig;
 		expect(config.agent.tela).toEqual({
-			model: "openai/gpt-5.6-terra",
+			model: "openai/gpt-5.6-sol",
 			variant: "high",
 		});
 		expect(config.agent.designer).toBeUndefined();
