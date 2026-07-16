@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-16 17:52'
+updated_date: '2026-07-16 18:07'
 tags:
   - ghostbox
   - workflows
@@ -39,7 +39,7 @@ Default target order: `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `f
 - `codegraph`: optional index init or sync.
 - `backlog`: Backlog.md init while preserving `autoCommit` unless `--backlog-auto-commit` opts in.
 - `tools`: MCP, task policy, and model-router setup.
-- `frontend`: managed primary frontend design workflow; browser inspection remains opt-in through `gb-ui-debug`, and model choice remains user-configurable with `gb model set designer <provider/model>`.
+- `frontend`: installs the managed Tela product-design agent and `gb-frontend-design` craft skill. Tela follows approved project direction, asks for user-approved style tiles only when top-level direction is unresolved, and keeps browser work opt-in through `gb-ui-debug`.
 - `icculus`: planning-only task workflow and `/interrogate`.
 - `forbin`: single-task execution by default, workers, commit commands, opt-in UI debugging, and parallel-wave skill.
 - `scribe`: Backlog documentation curator plus `/init-gb` and `/map-repo`; Scribe also owns the canonical Project UI Style Guide lifecycle.
@@ -48,26 +48,35 @@ Default target order: `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `f
 
 Source templates under `src/features/*.ts` and their regenerated `.opencode/**` managed artifacts must change together. Generated Markdown uses `writeManagedTemplate` and `ghostbox.managed` frontmatter; legacy HTML managed markers remain accepted for upgrades. Ghostbox refuses to overwrite unmanaged files. `AGENTS.md` uses managed blocks and preserves surrounding user content.
 
+The frontend installer writes `.opencode/agent/tela.md` and removes the retired `.opencode/agent/designer.md` only when Ghostbox managed ownership is proven. Unmanaged designer, Tela, and skill files are preserved; conflicting unmanaged destinations are reported rather than overwritten.
+
 Repository structure is re-derivable from source and CodeGraph when available. Durable docs prioritize non-derivable goals, decisions, vocabulary, risks, invariants, and approved design direction rather than default repo maps.
 
 ## Project UI Style Guide Lifecycle
 
 - The canonical document is a user-owned Backlog guide titled exactly `Project UI Style Guide`. `gb init` installs only workflow guidance and never prepopulates a generic or Ghostbox-managed project style-guide file.
+- Tela discovers and follows approved guidance without repeatedly reopening settled choices. New products, major redesigns, or unresolved top-level direction require two or three comparable style tiles and explicit user approval; bounded work under established guidance does not.
 - Scribe discovers an exact title match through the Backlog CLI and creates the guide lazily only when durable design guidance needs persistence. Multiple exact matches require user clarification.
 - Guidance is `provisional` or `approved`. Updates are extensions, project-wide revisions, or local exceptions. Provisional guidance cannot override approved guidance; project-wide revisions require explicit user approval and preserve or identify superseded guidance; local exceptions stay scoped.
-- The Tela-to-Scribe handoff carries the decision, rationale, status, affected screens or components, implementation source references, superseded guidance, and remaining questions. Approved status includes the approved decision and explicit user approval. Scribe reports the resulting document ID and concise update summary.
-- If the Backlog CLI cannot write, Scribe reports durable persistence as unavailable and returns the structured handoff rather than creating an unmanaged substitute.
+- Tela retains creative latitude inside approved direction. The Tela-to-Scribe handoff carries the decision, rationale, status, affected screens or components, implementation source references, superseded guidance, remaining questions, and approval evidence when status is approved. Scribe reports the resulting document ID and concise update summary.
+- If Backlog or Scribe support cannot persist a decision, Tela continues the design task safely, reports durable persistence as unavailable, and returns the structured handoff rather than creating an unmanaged substitute.
 - The guide records design direction, qualities and anti-goals, references, palette and type roles, density/layout, geometry/surfaces, imagery/iconography, motion, responsive/accessibility guidance, source references, exceptions, open questions, and a short change log. Component APIs remain code-owned.
+
+## Frontend Direction And Craft
+
+`gb-frontend-design` recommends Precise Product Minimalism by default and offers Premium Dimensional, Warm Editorial, and Expressive Tech as optional direction lenses. They are starting vocabularies, not fixed themes, palettes, component kits, or restrictions; projects may blend them or define a different direction. The craft doctrine prioritizes clarity, hierarchy, purposeful visual devices, coherent systems, useful density, responsive recomposition, accessibility, complete interaction states, and project-specific distinctiveness. Techniques such as gradients, rounded surfaces, cards, depth, motion, or playfulness are judged by purpose and execution rather than categorically prohibited.
 
 ## Model And Backlog Conventions
 
-`gb model` edits persistent `.opencode/opencode.json` defaults; restart opencode for active sessions to load them. The model-router plugin provides temporary in-memory session overrides only.
+`gb model` edits persistent `.opencode/opencode.json` defaults; restart opencode for active sessions to load them. The model-router plugin provides temporary in-memory session overrides only. Repository policy defaults `agent.tela` to Terra/high while generated Tela and skill templates remain provider-neutral; users can select another model with `gb model set tela <provider/model>`.
+
+On frontend upgrades, a policy-only `agent.designer` entry migrates to `agent.tela`, preserving user-selected model and variant values. Existing Tela choices win. Customized legacy agent configuration and unrelated repository settings are preserved rather than destructively rewritten.
 
 Use Backlog docs and decisions for durable repository knowledge. Prefer direct `backlog ...` commands and never edit `.backlog/**/*.md` by hand. Visible `.backlog` diffs are expected when Backlog auto-commit is not enabled. CodeGraph is optional and must not be required by generated workflows.
 
 ## Workflow Agent Summary
 
-- Designer implements and refines frontend/UI work from code and product context, using `gb-ui-debug` only for explicit or useful browser verification.
+- Tela leads product design and frontend craft from product, code, and approved project direction; browser tooling remains opt-in through `gb-ui-debug`.
 - Icculus plans substantial work and creates Backlog tasks only when asked or approved.
 - Forbin executes one assigned Backlog task by default, records plans and evidence, and finalizes status.
 - Scribe curates durable Backlog docs and decisions, owns the lazy Project UI Style Guide lifecycle, and updates `AGENTS.md` only through `/init-gb`.
@@ -75,12 +84,12 @@ Use Backlog docs and decisions for durable repository knowledge. Prefer direct `
 
 ## Suggested Search Terms And Freshness
 
-Search for `init target checklist`, `template source of truth`, `managed-file safety`, `Project UI Style Guide`, `Tela handoff`, `design approval`, `Backlog auto-commit`, and `model router`.
+Search for `init target checklist`, `template source of truth`, `managed-file safety`, `Tela`, `direction lenses`, `Project UI Style Guide`, `Tela handoff`, `design approval`, `Backlog auto-commit`, and `model router`.
 
-The Project UI Style Guide contract was added in TASK-39. The frontend workflow was added in TASK-36. The repo-map doc was retired in TASK-33 because structure is re-derivable.
+The Tela workflow and migration were added in TASK-40. The Project UI Style Guide contract was added in TASK-39. The frontend workflow originated in TASK-36. The repo-map doc was retired in TASK-33 because structure is re-derivable.
 
 ## Evidence
 
 - `src/commands/init.ts` and `src/program.ts` for init behavior.
-- `src/features/frontend.ts`, `src/features/forbin.ts`, `src/features/scribe.ts`, and `src/features/agents.ts` for workflow templates and managed guidance.
-- `test/init.test.ts` for template, install, target, and safety assertions.
+- `src/features/frontend.ts`, `src/features/model-policy.ts`, `src/features/forbin.ts`, `src/features/scribe.ts`, and `src/features/agents.ts` for workflow templates, model migration, and managed guidance.
+- `test/init.test.ts` for template, install, migration, target, and safety assertions.
