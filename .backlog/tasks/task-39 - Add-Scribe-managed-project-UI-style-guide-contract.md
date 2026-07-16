@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-16 16:10'
-updated_date: '2026-07-16 16:21'
+updated_date: '2026-07-16 16:24'
 labels:
   - frontend
   - design
@@ -36,3 +36,14 @@ Define a canonical, lazily created Project UI Style Guide as durable project kno
 - [ ] #9 The final summary includes a one-line documentation-drift assessment and does not instruct agents to archive completed work.
 - [ ] #10 The Tela-to-Scribe handoff contract includes the approved decision, rationale, status, affected screens or components, implementation source references, superseded guidance, and remaining questions, and Scribe reports the resulting document ID plus a concise update summary.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Classification: ready (bounded Scribe template, generated artifact, focused test, README, managed guidance, and durable Backlog doc work; generated-template and documentation contracts mean not light).
+
+1. Add a concise Project UI Style Guide workflow to the Scribe source template: deterministic exact-title discovery, lazy Backlog-only creation, complete non-component schema, guidance states/change classes, explicit approval gates, Tela handoff fields/result, and no-Backlog structured fallback.
+2. Update focused init/template tests for the contract, lazy-install behavior, generated source/artifact expectations, and existing unmanaged-file safety.
+3. Refresh Scribe-facing managed guidance and README, regenerate the repository managed Scribe artifacts from source, and update doc-3/doc-4 through the Backlog CLI for ownership and lifecycle.
+4. Run focused Scribe tests, then pnpm check, pnpm typecheck, and pnpm test; inspect the final diff and finalize acceptance criteria with evidence.
+<!-- SECTION:PLAN:END -->
