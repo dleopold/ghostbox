@@ -1,11 +1,11 @@
 ---
 id: TASK-39
 title: Add Scribe-managed project UI style guide contract
-status: To Do
+status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-16 16:10'
-updated_date: '2026-07-16 16:18'
+updated_date: '2026-07-16 16:21'
 labels:
   - frontend
   - design
