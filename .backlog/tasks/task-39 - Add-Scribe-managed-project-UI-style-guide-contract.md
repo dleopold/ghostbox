@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@forbin'
 created_date: '2026-07-16 16:10'
-updated_date: '2026-07-16 16:11'
+updated_date: '2026-07-16 16:18'
 labels:
   - frontend
   - design
@@ -20,7 +20,7 @@ ordinal: 31000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Define a canonical, lazily created Project UI Style Guide as durable project knowledge in Backlog. Update the generated Scribe workflow so it can create and maintain that document from a structured designer handoff while preserving Scribe ownership of documentation writes, explicit user control over material design changes, and Ghostbox managed-file safety. The style guide is user-owned project knowledge and must not be installed as a prepopulated Ghostbox-managed file. The suggested implementation approach is advisory; Forbin should validate it against the current templates and tests.
+Define a canonical, lazily created Project UI Style Guide as durable project knowledge in Backlog. Update the generated Scribe workflow so it can create and maintain that document from a structured Tela handoff while preserving Scribe ownership of documentation writes, explicit user control over material design changes, and Ghostbox managed-file safety. The style guide is user-owned project knowledge and must not be installed as a prepopulated Ghostbox-managed file. The suggested implementation approach is advisory; Forbin should validate it against the current templates and tests.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -35,4 +35,5 @@ Define a canonical, lazily created Project UI Style Guide as durable project kno
 - [ ] #8 Focused tests cover the Scribe style-guide contract, lazy creation expectations, generated template content, and managed-file safety; normal verification includes pnpm check, pnpm typecheck, and pnpm test.
 - [ ] #9 README or workflow guidance plus relevant Backlog durable docs are updated to describe style-guide ownership and lifecycle.
 - [ ] #10 The final summary includes a one-line documentation-drift assessment and does not instruct agents to archive completed work.
+- [ ] #11 The final summary includes a one-line documentation-drift assessment and does not instruct agents to archive completed work.
 <!-- AC:END -->
