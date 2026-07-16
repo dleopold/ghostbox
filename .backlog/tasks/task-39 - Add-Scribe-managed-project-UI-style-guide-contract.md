@@ -1,0 +1,37 @@
+---
+id: TASK-39
+title: Add Scribe-managed project UI style guide contract
+status: To Do
+assignee:
+  - '@forbin'
+created_date: '2026-07-16 16:10'
+labels:
+  - frontend
+  - design
+  - scripting
+  - docs
+  - workflow
+dependencies: []
+priority: high
+ordinal: 31000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Define a canonical, lazily created Project UI Style Guide as durable project knowledge in Backlog. Update the generated Scribe workflow so it can create and maintain that document from a structured designer handoff while preserving Scribe ownership of documentation writes, explicit user control over material design changes, and Ghostbox managed-file safety. The style guide is user-owned project knowledge and must not be installed as a prepopulated Ghostbox-managed file. The suggested implementation approach is advisory; Forbin should validate it against the current templates and tests.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The workflow defines a deterministic way to discover the canonical Project UI Style Guide and creates it lazily only when a project needs durable design guidance; gb init does not create a generic or Ghostbox-managed project style guide.
+- [ ] #2 The documented style-guide schema covers a concise design thesis, approved direction, intended qualities and anti-goals, references, palette roles, typography, density and layout, geometry and surfaces, imagery or iconography, motion, responsive and accessibility guidance, implementation source references, exceptions, open questions, and a short change log without duplicating component APIs from code.
+- [ ] #3 Scribe distinguishes provisional guidance from approved guidance and distinguishes extensions, project-wide revisions, and local exceptions; project-wide revisions require explicit user approval and preserve or clearly supersede prior guidance.
+- [ ] #4 The Designer-to-Scribe handoff contract includes the approved decision, rationale, status, affected screens or components, implementation source references, superseded guidance, and remaining questions, and Scribe reports the resulting document ID plus a concise update summary.
+- [ ] #5 Scribe discovers, creates, and updates the guide through the Backlog CLI and never edits Backlog Markdown files directly.
+- [ ] #6 The workflow handles unavailable Backlog support gracefully by reporting that durable persistence is unavailable and returning a structured handoff rather than writing an unmanaged substitute file.
+- [ ] #7 Source templates and regenerated managed Scribe artifacts remain the source-of-truth pair, and existing unmanaged-file overwrite protection remains intact.
+- [ ] #8 Focused tests cover the Scribe style-guide contract, lazy creation expectations, generated template content, and managed-file safety; normal verification includes pnpm check, pnpm typecheck, and pnpm test.
+- [ ] #9 README or workflow guidance plus relevant Backlog durable docs are updated to describe style-guide ownership and lifecycle.
+- [ ] #10 The final summary includes a one-line documentation-drift assessment and does not instruct agents to archive completed work.
+<!-- AC:END -->
