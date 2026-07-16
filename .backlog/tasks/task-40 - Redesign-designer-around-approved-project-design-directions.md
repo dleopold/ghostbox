@@ -44,8 +44,6 @@ Fully replace the generated designer agent identity with Tela, Ghostbox product 
 - [x] #16 The final summary includes a one-line documentation-drift assessment; after this two-task initiative is complete, run /map-repo once for milestone-level documentation review rather than running it per task, and do not instruct agents to archive completed work.
 <!-- AC:END -->
 
-
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
@@ -67,3 +65,9 @@ Regenerated the managed frontend artifacts with pnpm dev -- init frontend: added
 
 Final implementation validation passed: pnpm test (139), pnpm typecheck, pnpm check, pnpm build, and git diff --check. The required initiative-level /map-repo review inspected doc-1/doc-3/doc-4 plus current Tela/Scribe code and artifacts; no durable Backlog doc changes were needed. Its only actionable wording risk was resolved by clarifying in README that architecture/repo maps are generated only on explicit request. Unrelated pre-existing gb-scout and small_model repository overrides remain preserved in .opencode/opencode.json.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Replaced the generated designer workflow with Tela, a provider-neutral product design and frontend craft agent installed at `.opencode/agent/tela.md`, and expanded `gb-frontend-design` with approval-gated style tiles, optional direction lenses, purpose-led craft doctrine, Project UI Style Guide governance, structured Scribe handoff, graceful persistence fallback, and the opt-in browser boundary. Added managed-only stale-agent removal and conservative `agent.designer` to `agent.tela` model-policy migration with Terra/high defaults, existing-Tela precedence, user-choice preservation, and unrelated/custom configuration safety. Regenerated managed artifacts and repository policy; aligned README, AGENTS guidance, doc-3, and doc-4; and added focused migration, conflict, identity, permission, design-workflow, and end-to-end tests. Validation passed: frontend tests (10), model-policy tests (7), full `pnpm test` (139), `pnpm check`, `pnpm typecheck`, `pnpm build`, and `git diff --check`. Documentation drift: the initiative-level `/map-repo` review found durable docs aligned; README wording was clarified and no known drift remains.
+<!-- SECTION:FINAL_SUMMARY:END -->
