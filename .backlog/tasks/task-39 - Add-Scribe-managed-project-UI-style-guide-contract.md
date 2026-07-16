@@ -40,12 +40,12 @@ Define a canonical, lazily created Project UI Style Guide as durable project kno
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Classification: ready (bounded Scribe template, generated artifact, focused test, README, managed guidance, and durable Backlog doc work; generated-template and documentation contracts mean not light).
+Classification: ready (bounded refinement of the existing generated Scribe contract and tests; generated-template surface means not light).
 
-1. Add a concise Project UI Style Guide workflow to the Scribe source template: deterministic exact-title discovery, lazy Backlog-only creation, complete non-component schema, guidance states/change classes, explicit approval gates, Tela handoff fields/result, and no-Backlog structured fallback.
-2. Update focused init/template tests for the contract, lazy-install behavior, generated source/artifact expectations, and existing unmanaged-file safety.
-3. Refresh Scribe-facing managed guidance and README, regenerate the repository managed Scribe artifacts from source, and update doc-3/doc-4 through the Backlog CLI for ownership and lifecycle.
-4. Run focused Scribe tests, then pnpm check, pnpm typecheck, and pnpm test; inspect the final diff and finalize acceptance criteria with evidence.
+1. Keep the canonical lifecycle and schema intact while compressing duplicated Scribe instructions, clarifying provisional versus approved Tela handoffs, and retaining one authoritative result-reporting rule.
+2. Restore the 230-line prompt budget and strengthen focused tests for no Backlog creation, duplicate canonical matches, provisional isolation, supersession, local exception scope, and approval semantics.
+3. Remove redundant README lifecycle mentions while retaining target, safety, and Repo Documentation coverage.
+4. Regenerate managed Scribe artifacts from source, run focused Scribe tests plus pnpm check, pnpm typecheck, pnpm test, and git diff --check, then update the final summary and return TASK-39 to Done.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
