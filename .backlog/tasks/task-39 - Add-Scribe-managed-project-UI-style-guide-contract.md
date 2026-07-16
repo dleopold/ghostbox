@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-16 16:10'
-updated_date: '2026-07-16 17:50'
+updated_date: '2026-07-16 17:51'
 labels:
   - frontend
   - design
@@ -56,6 +56,8 @@ Implemented and focused-tested the Scribe style-guide contract in source templat
 Regenerated managed Scribe artifacts with `pnpm dev -- init scribe`, which refreshed `.opencode/agent/scribe.md` and the managed Scribe block in `AGENTS.md` from source. Updated README plus durable Backlog docs doc-3 and doc-4 through the CLI with style-guide ownership, lazy lifecycle, approval/change semantics, Tela handoff, fallback behavior, and source-of-truth safety.
 
 Final validation passed: focused Scribe template tests (17 passed), full `pnpm test` (129 passed), `pnpm typecheck`, `pnpm check`, and `git diff --check`. No build was required because CLI entrypoints, build configuration, emitted package shape, and init target/default wiring were unchanged. Final diff inspection confirmed the pre-existing `.opencode/opencode.json` modification is unrelated and excluded from TASK-39.
+
+Applied the approved context-quality refinement: compressed the style-guide workflow, removed duplicate reporting and fallback prohibitions, clarified provisional versus approved Tela handoffs and approval evidence, restored the 230-line prompt budget, strengthened behavioral/lazy-init assertions, and removed redundant README lifecycle mentions. Focused Scribe tests passed (17).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
