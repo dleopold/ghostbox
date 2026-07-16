@@ -44,8 +44,6 @@ Fully replace the generated designer agent identity with Tela, Ghostbox product 
 - [x] #16 Repository model policy defaults agent.tela to Sol/high, reflecting the user-approved quality-first choice for Tela's direction-setting and frontend-craft role; migration still preserves existing user-selected designer model and variant values when safe, does not overwrite existing Tela choices, preserves unrelated configuration, and avoids leaving an accidental promptless stale designer agent.
 <!-- AC:END -->
 
-
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
@@ -75,5 +73,5 @@ Follow-up full validation passed: focused model-policy/frontend-init tests (8), 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Replaced the generated designer workflow with Tela, a provider-neutral product design and frontend craft agent installed at `.opencode/agent/tela.md`, and expanded `gb-frontend-design` with approval-gated style tiles, optional direction lenses, purpose-led craft doctrine, Project UI Style Guide governance, structured Scribe handoff, graceful persistence fallback, and the opt-in browser boundary. Added managed-only stale-agent removal and conservative `agent.designer` to `agent.tela` model-policy migration with Terra/high defaults, existing-Tela precedence, user-choice preservation, and unrelated/custom configuration safety. Regenerated managed artifacts and repository policy; aligned README, AGENTS guidance, doc-3, and doc-4; and added focused migration, conflict, identity, permission, design-workflow, and end-to-end tests. Validation passed: frontend tests (10), model-policy tests (7), full `pnpm test` (139), `pnpm check`, `pnpm typecheck`, `pnpm build`, and `git diff --check`. Documentation drift: the initiative-level `/map-repo` review found durable docs aligned; README wording was clarified and no known drift remains.
+Replaced the generated designer workflow with Tela, a provider-neutral product design and frontend craft agent installed at `.opencode/agent/tela.md`, and expanded `gb-frontend-design` with approval-gated style tiles, optional direction lenses, purpose-led craft doctrine, Project UI Style Guide governance, structured Scribe handoff, graceful persistence fallback, and the opt-in browser boundary. Added managed-only stale-agent removal and conservative `agent.designer` to `agent.tela` migration with existing-Tela precedence, user-choice preservation, and unrelated/custom configuration safety. After owner review, changed the shipped Tela policy from Terra/high to Sol/high as the quality-first default for its direction-setting and frontend-craft role while retaining provider-neutral templates and user overrides. Aligned repository config, focused assertions, README, AGENTS guidance, doc-3, and doc-4. Validation passed: focused follow-up tests (8), full `pnpm test` (139), `pnpm check`, `pnpm typecheck`, `pnpm build`, and `git diff --check`. Documentation drift: README, compact guidance, and durable model-policy docs now agree on Sol/high; no known drift remains.
 <!-- SECTION:FINAL_SUMMARY:END -->
