@@ -25,16 +25,16 @@ Define a canonical, lazily created Project UI Style Guide as durable project kno
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The workflow defines a deterministic way to discover the canonical Project UI Style Guide and creates it lazily only when a project needs durable design guidance; gb init does not create a generic or Ghostbox-managed project style guide.
-- [ ] #2 The documented style-guide schema covers a concise design thesis, approved direction, intended qualities and anti-goals, references, palette roles, typography, density and layout, geometry and surfaces, imagery or iconography, motion, responsive and accessibility guidance, implementation source references, exceptions, open questions, and a short change log without duplicating component APIs from code.
-- [ ] #3 Scribe distinguishes provisional guidance from approved guidance and distinguishes extensions, project-wide revisions, and local exceptions; project-wide revisions require explicit user approval and preserve or clearly supersede prior guidance.
-- [ ] #4 Scribe discovers, creates, and updates the guide through the Backlog CLI and never edits Backlog Markdown files directly.
-- [ ] #5 The workflow handles unavailable Backlog support gracefully by reporting that durable persistence is unavailable and returning a structured handoff rather than writing an unmanaged substitute file.
-- [ ] #6 Source templates and regenerated managed Scribe artifacts remain the source-of-truth pair, and existing unmanaged-file overwrite protection remains intact.
-- [ ] #7 Focused tests cover the Scribe style-guide contract, lazy creation expectations, generated template content, and managed-file safety; normal verification includes pnpm check, pnpm typecheck, and pnpm test.
-- [ ] #8 README or workflow guidance plus relevant Backlog durable docs are updated to describe style-guide ownership and lifecycle.
-- [ ] #9 The final summary includes a one-line documentation-drift assessment and does not instruct agents to archive completed work.
-- [ ] #10 The Tela-to-Scribe handoff contract includes the approved decision, rationale, status, affected screens or components, implementation source references, superseded guidance, and remaining questions, and Scribe reports the resulting document ID plus a concise update summary.
+- [x] #1 The workflow defines a deterministic way to discover the canonical Project UI Style Guide and creates it lazily only when a project needs durable design guidance; gb init does not create a generic or Ghostbox-managed project style guide.
+- [x] #2 The documented style-guide schema covers a concise design thesis, approved direction, intended qualities and anti-goals, references, palette roles, typography, density and layout, geometry and surfaces, imagery or iconography, motion, responsive and accessibility guidance, implementation source references, exceptions, open questions, and a short change log without duplicating component APIs from code.
+- [x] #3 Scribe distinguishes provisional guidance from approved guidance and distinguishes extensions, project-wide revisions, and local exceptions; project-wide revisions require explicit user approval and preserve or clearly supersede prior guidance.
+- [x] #4 Scribe discovers, creates, and updates the guide through the Backlog CLI and never edits Backlog Markdown files directly.
+- [x] #5 The workflow handles unavailable Backlog support gracefully by reporting that durable persistence is unavailable and returning a structured handoff rather than writing an unmanaged substitute file.
+- [x] #6 Source templates and regenerated managed Scribe artifacts remain the source-of-truth pair, and existing unmanaged-file overwrite protection remains intact.
+- [x] #7 Focused tests cover the Scribe style-guide contract, lazy creation expectations, generated template content, and managed-file safety; normal verification includes pnpm check, pnpm typecheck, and pnpm test.
+- [x] #8 README or workflow guidance plus relevant Backlog durable docs are updated to describe style-guide ownership and lifecycle.
+- [x] #9 The final summary includes a one-line documentation-drift assessment and does not instruct agents to archive completed work.
+- [x] #10 The Tela-to-Scribe handoff contract includes the approved decision, rationale, status, affected screens or components, implementation source references, superseded guidance, and remaining questions, and Scribe reports the resulting document ID plus a concise update summary.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -57,3 +57,9 @@ Regenerated managed Scribe artifacts with `pnpm dev -- init scribe`, which refre
 
 Final validation passed: focused Scribe template tests (17 passed), full `pnpm test` (129 passed), `pnpm typecheck`, `pnpm check`, and `git diff --check`. No build was required because CLI entrypoints, build configuration, emitted package shape, and init target/default wiring were unchanged. Final diff inspection confirmed the pre-existing `.opencode/opencode.json` modification is unrelated and excluded from TASK-39.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented the canonical, lazily created Project UI Style Guide contract for Scribe. The source template and regenerated `.opencode/agent/scribe.md` now define exact-title Backlog discovery, the complete schema, provisional/approved states, extension/revision/exception rules, explicit approval for project-wide revisions, the Tela handoff/result contract, and a structured no-Backlog fallback without unmanaged files. Updated managed Scribe guidance, README, doc-3, doc-4, and focused init tests while preserving unmanaged-file overwrite protection. Validation: focused Scribe tests (17 passed), `pnpm test` (129 passed), `pnpm typecheck`, `pnpm check`, and `git diff --check`. Documentation drift: README, managed guidance, generated Scribe artifact, and relevant durable Backlog docs were refreshed; no known documentation drift remains.
+<!-- SECTION:FINAL_SUMMARY:END -->
