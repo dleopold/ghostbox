@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-16 16:11'
-updated_date: '2026-07-16 20:37'
+updated_date: '2026-07-16 20:39'
 labels:
   - frontend
   - design
@@ -64,6 +64,8 @@ Implemented and focused-tested the core Tela migration. Source templates now ins
 Regenerated the managed frontend artifacts with pnpm dev -- init frontend: added .opencode/agent/tela.md, refreshed gb-frontend-design, removed the managed designer artifact, and migrated the repository config to agent.tela Terra/high while retaining unrelated model overrides. Updated README, compact AGENTS guidance, and durable doc-3/doc-4 for Tela identity, direction workflow, managed migration safety, model policy, and browser/style-guide boundaries. pnpm check and pnpm typecheck pass after formatting/lint cleanup.
 
 Final implementation validation passed: pnpm test (139), pnpm typecheck, pnpm check, pnpm build, and git diff --check. The required initiative-level /map-repo review inspected doc-1/doc-3/doc-4 plus current Tela/Scribe code and artifacts; no durable Backlog doc changes were needed. Its only actionable wording risk was resolved by clarifying in README that architecture/repo maps are generated only on explicit request. Unrelated pre-existing gb-scout and small_model repository overrides remain preserved in .opencode/opencode.json.
+
+Owner-approved follow-up changed Tela's shipped repository model-policy default from Terra/high to Sol/high as the quality-first choice for its direction-setting and frontend-craft role. Updated source policy, checked-in repository override, focused assertions, README, AGENTS guidance, doc-3, and doc-4 while keeping generated templates provider-neutral and preserving unrelated gb-commit-pusher/gb-scout config edits. Focused model-policy/frontend-init verification passed (8 tests).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
