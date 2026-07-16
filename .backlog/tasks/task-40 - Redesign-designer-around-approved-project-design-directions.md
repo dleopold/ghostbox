@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-16 16:11'
-updated_date: '2026-07-16 18:11'
+updated_date: '2026-07-16 18:12'
 labels:
   - frontend
   - design
@@ -47,7 +47,13 @@ Fully replace the generated designer agent identity with Tela, Ghostbox product 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Classification: ready (bounded generated-template, model-policy migration, tests, generated artifacts, and documentation work; permission and managed-template surfaces mean not light).\n\n1. Replace the frontend source templates with a lean Tela primary-agent workflow and a reusable gb-frontend-design craft skill that implements the style-guide, decision-gate, style-tile, direction-lens, accessibility/state, Scribe-handoff, fallback, provider-neutrality, and browser-boundary contracts.\n2. Change frontend installation to write .opencode/agent/tela.md and remove only Ghostbox-managed designer.md; retain writeManagedTemplate refusal for unmanaged Tela/skill conflicts and preserve unmanaged designer files.\n3. Change frontend model policy to tela Terra/high and add conservative designer-to-tela config migration: preserve existing Tela choices, migrate user-selected model/variant and other agent settings when Tela is absent, remove policy-only stale designer entries when safe, preserve unrelated/custom configuration, and keep explicit update-policy behavior.\n4. Expand focused init/model-policy tests for identity, managed migration/conflicts, policy migration/conflicts, guidance contract, permissions, fallback, model neutrality, browser separation, and end-to-end frontend init; update README and compact AGENTS guidance.\n5. Regenerate managed frontend artifacts and repository policy, update doc-3/doc-4 through Backlog, run focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check, then finalize acceptance criteria and run the initiative-level /map-repo documentation review once.
+Classification: ready (bounded generated-template, model-policy migration, tests, generated artifacts, and documentation work; permission and managed-template surfaces mean not light).
+
+1. Replace the frontend source templates with a lean Tela primary-agent workflow and a reusable `gb-frontend-design` craft skill implementing style-guide discovery, decision gates, style tiles, direction lenses, accessibility and state doctrine, Scribe handoff, fallback, provider neutrality, and the browser boundary.
+2. Change frontend installation to write `.opencode/agent/tela.md` and remove only Ghostbox-managed `designer.md`; retain unmanaged conflict refusal and preserve unmanaged designer files.
+3. Change frontend model policy to Tela Terra/high and conservatively migrate designer configuration: preserve existing Tela choices, carry user-selected model and variant values when safe, remove policy-only stale designer entries, and preserve unrelated or customized configuration.
+4. Expand focused init and model-policy tests for identity, managed migration and conflicts, policy migration, guidance contracts, permissions, fallback, model neutrality, browser separation, and end-to-end frontend init; update README and compact AGENTS guidance.
+5. Regenerate managed frontend artifacts and repository policy, update doc-3 and doc-4 through Backlog, run focused tests plus `pnpm check`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `git diff --check`, then finalize acceptance criteria and run the initiative-level `/map-repo` documentation review once.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
