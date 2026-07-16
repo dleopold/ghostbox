@@ -5,10 +5,11 @@ status: To Do
 assignee:
   - '@forbin'
 created_date: '2026-07-16 16:10'
+updated_date: '2026-07-16 16:11'
 labels:
   - frontend
   - design
-  - scripting
+  - scribe
   - docs
   - workflow
 dependencies: []
