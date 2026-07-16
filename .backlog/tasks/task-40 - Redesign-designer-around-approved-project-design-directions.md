@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-16 16:11'
-updated_date: '2026-07-16 20:39'
+updated_date: '2026-07-16 20:40'
 labels:
   - frontend
   - design
@@ -66,6 +66,8 @@ Regenerated the managed frontend artifacts with pnpm dev -- init frontend: added
 Final implementation validation passed: pnpm test (139), pnpm typecheck, pnpm check, pnpm build, and git diff --check. The required initiative-level /map-repo review inspected doc-1/doc-3/doc-4 plus current Tela/Scribe code and artifacts; no durable Backlog doc changes were needed. Its only actionable wording risk was resolved by clarifying in README that architecture/repo maps are generated only on explicit request. Unrelated pre-existing gb-scout and small_model repository overrides remain preserved in .opencode/opencode.json.
 
 Owner-approved follow-up changed Tela's shipped repository model-policy default from Terra/high to Sol/high as the quality-first choice for its direction-setting and frontend-craft role. Updated source policy, checked-in repository override, focused assertions, README, AGENTS guidance, doc-3, and doc-4 while keeping generated templates provider-neutral and preserving unrelated gb-commit-pusher/gb-scout config edits. Focused model-policy/frontend-init verification passed (8 tests).
+
+Follow-up full validation passed: focused model-policy/frontend-init tests (8), pnpm check, pnpm typecheck, pnpm test (139), pnpm build, and git diff --check. Diff inspection confirmed the Tela-only default change and preserved pre-existing unrelated low-variant additions for gb-commit-pusher and gb-scout in the working tree.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
