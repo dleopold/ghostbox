@@ -1,7 +1,7 @@
 ---
 id: TASK-40
 title: Replace designer agent with Tela and redesign project direction workflow
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-16 16:11'
