@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-16 18:08'
+updated_date: '2026-07-16 20:39'
 tags:
   - ghostbox
   - glossary
@@ -27,7 +27,7 @@ tags:
 - **Direction lens**: adaptable starting vocabulary rather than a fixed theme, palette, component kit, or restriction. Lenses may be blended, reinterpreted, or replaced by a project-defined direction.
 - **Style tile**: comparable direction proposal using the same representative content and state. New products, major redesigns, and unresolved top-level direction use two or three tiles before user approval; bounded work under an established guide does not.
 - **`gb-ui-debug`**: opt-in Playwright-oriented browser verification and debugging skill.
-- **Tela model policy**: repository policy defaults `agent.tela` to Terra/high while generated workflow templates remain provider-neutral; customize with `gb model set tela <provider/model>`.
+- **Tela model policy**: repository policy defaults `agent.tela` to Sol/high as the quality-first choice for its direction-setting and frontend-craft role while generated workflow templates remain provider-neutral; customize with `gb model set tela <provider/model>`.
 - **Project UI Style Guide**: canonical user-owned Backlog guide, discovered by exact title and created lazily by Scribe only when durable project design guidance is needed. It is never a prepopulated Ghostbox-managed project file.
 - **Tela-to-Scribe handoff**: structured design-documentation request carrying the decision, rationale, status, affected screens or components, implementation source references, superseded guidance, and remaining questions. Approved status includes the approved decision and explicit user approval. Scribe returns the guide document ID and concise update summary.
 - **Guidance status**: style-guide content is provisional or approved; provisional material cannot replace approved direction.
