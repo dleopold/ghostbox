@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-08 22:29'
+updated_date: '2026-07-16 16:27'
 tags:
   - ghostbox
   - glossary
@@ -16,99 +16,87 @@ tags:
 ---
 # Ghostbox Glossary And Risks
 
-Type: glossary, risks
-Tags: ghostbox, glossary, risks, safety, init, frontend, agents, delegation
-
 ## Glossary
 
 - **`gb`**: shipped binary built from `src/main.ts` into `dist/main.js`.
-- **`gb init`**: main command that initializes selected targets in the current repository.
-- **Init target**: one selectable bootstrap unit. Default targets are `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `forbin`, and `scribe`.
-- **`frontend` target**: local template target that installs `.opencode/agent/designer.md` and `.opencode/skills/gb-frontend-design/SKILL.md` with Ghostbox managed frontmatter.
-- **designer**: primary frontend/UI implementation and refinement agent installed by the `frontend` target. Designer handles design-intensive web UI work, loads `gb-frontend-design` when useful, and uses browser tooling only through explicit `gb-ui-debug` verification or debugging.
-- **`gb-frontend-design`**: reusable frontend design craft skill for distinctive, production-grade web interfaces, responsive layouts, components, pages, dashboards, and visual polish.
-- **`gb-ui-debug`**: opt-in Playwright-oriented UI debugging skill installed by the `forbin` target. It is for browser verification, screenshots, interaction reproduction, console logs, and network inspection, not ordinary design work.
-- **Designer model default**: no provider-specific model is hardcoded in generated designer templates. Users can configure a stronger persistent model with `gb model set designer <provider/model>`.
-- **`--backlog-auto-commit`**: `gb init` flag that explicitly opts in to Backlog.md `autoCommit` by running `backlog config set autoCommit true` after `backlog init`.
-- **`gb model`**: model-management command. Without subcommands it opens a full-screen TUI; `list`, `set`, `set-default`, and `set-small` are scriptable forms for persistent `.opencode/opencode.json` defaults.
-- **`InitFeature`**: interface implemented by each target; includes `target`, optional external `command`, `description`, and `run` behavior.
-- **Required-command preflight**: `src/commands/init.ts` check over selected features whose `InitFeature.command` is non-null. The current required external command is `backlog`; CodeGraph is optional and checks availability at runtime.
-- **Managed ownership metadata**: proof that Ghostbox owns a generated file path and may update or remove it. Markdown workflow artifacts use frontmatter such as `ghostbox: { managed: forbin }` written as a YAML block. Legacy HTML comments remain accepted for upgrades and stale cleanup.
-- **Managed block**: `AGENTS.md` block delimited by `<!-- ghostbox:start NAME -->` and `<!-- ghostbox:end NAME -->`.
-- **Managed stale-file removal**: deletion of obsolete generated files only after confirming expected Ghostbox ownership metadata. Missing or unmanaged user files are preserved.
-- **CodeGraph**: optional repository indexing/exploration tool. When available, the `codegraph` target initializes or syncs the local index.
-- **Backlog.md / Backlog**: CLI-backed task, docs, and decision system initialized by the `backlog` target.
-- **Visible `.backlog` diffs**: expected normal state for Ghostbox agent workflows when Backlog auto-commit has not been explicitly enabled.
-- **opencode MCP tools**: configured tool integrations in `.opencode/opencode.json`; Ghostbox installs Playwright and Context7 entries.
-- **`gb-model-router`**: generated opencode plugin installed by the `tools` target. It lists provider/model state and applies temporary active-session model overrides.
-- **Scribe**: repo-documentation agent installed by the `scribe` target. Scribe curates durable non-derivable repository knowledge in Backlog docs/decisions.
-- **icculus**: directly selectable planning-only agent that turns substantial work into Backlog tasks when asked or approved.
-- **forbin**: directly selectable Backlog task execution orchestrator. Normal/main Forbin execution is single-task unless the user explicitly asks for another task or invokes `/forbin-loop`.
-- **Worker agents**: `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-reviewer`, `gb-builder`, `gb-tester`, and loop-specific `gb-task-runner`.
+- **`gb init`**: initializes selected targets in the current Git-root repository.
+- **Init target**: selectable bootstrap unit; defaults are `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `forbin`, and `scribe`.
+- **`frontend` target**: installs managed designer and `gb-frontend-design` workflow artifacts.
+- **designer**: primary frontend/UI implementation and refinement agent; browser tooling remains opt-in through `gb-ui-debug`.
+- **`gb-frontend-design`**: reusable frontend design craft skill.
+- **`gb-ui-debug`**: opt-in Playwright-oriented browser verification and debugging skill.
+- **Designer model default**: no provider model is hardcoded; configure one with `gb model set designer <provider/model>`.
+- **Project UI Style Guide**: canonical user-owned Backlog guide, discovered by exact title and created lazily by Scribe only when durable project design guidance is needed. It is never a prepopulated Ghostbox-managed project file.
+- **Tela-to-Scribe handoff**: structured design-documentation request carrying the approved decision, rationale, status, affected screens or components, implementation source references, superseded guidance, and remaining questions. Scribe returns the guide document ID and concise update summary.
+- **Guidance status**: style-guide content is explicitly provisional or approved; provisional material cannot silently replace approved direction.
+- **Style-guide change class**: extension, project-wide revision, or local exception. Project-wide revisions require explicit user approval; exceptions remain narrowly scoped.
+- **Scribe**: documentation agent that curates durable Backlog docs and decisions and owns the lazy Project UI Style Guide lifecycle.
+- **icculus**: planning-only primary agent that creates Backlog tasks when asked or approved.
+- **forbin**: single-task-by-default Backlog execution orchestrator.
+- **Worker agents**: scoped exploration, research, review, implementation, and test subagents.
+- **`--backlog-auto-commit`**: explicit opt-in to enable Backlog automatic commits after init.
+- **`gb model`**: persistent repo model configuration UI and scriptable commands.
+- **`gb-model-router`**: temporary active-session override plugin; overrides are not persistent.
+- **Managed ownership metadata**: `ghostbox.managed` proof that Ghostbox may update a generated workflow artifact. Legacy HTML markers remain accepted for upgrades.
+- **Managed block**: named `AGENTS.md` region that Ghostbox can update while preserving surrounding content.
+- **Backlog.md / Backlog**: CLI-backed task, document, and decision system.
+- **Visible `.backlog` diffs**: expected when Backlog auto-commit is not enabled.
+- **CodeGraph**: optional repository index and exploration tool.
 
 ## Risk Register
 
 ### Writes Into User Repositories
 
-`gb init` writes to target repositories, including `AGENTS.md`, `.opencode/**`, `.backlog/`, Backlog.md project configuration, and optional CodeGraph state. Safety depends on the Git-root guard, managed ownership metadata, structured JSON conflict checks, explicit opt-in flags for opinionated defaults, idempotent behavior, and managed-only stale file removal.
+`gb init` writes managed workflow and configuration surfaces. Safety depends on the Git-root guard, ownership metadata, structured JSON conflict checks, explicit opt-ins, idempotence, and managed-only stale-file removal. Tests cover these boundaries in `test/init.test.ts`.
 
-Verification evidence: tests for `assertGitRoot`, managed templates, frontmatter-managed Markdown artifacts, legacy marker compatibility, managed stale-file removal, managed blocks, opencode conflict refusal, optional CodeGraph init/sync/skip behavior, Backlog auto-commit default preserve and explicit opt-in behavior, frontend workflow install and unmanaged overwrite refusal, and feature installs in `test/init.test.ts`.
+### Project UI Style Guide Ownership Drift
+
+A generic preinstalled style guide would confuse Ghostbox workflow ownership with user-owned project knowledge, while direct `.backlog` edits or substitute files would bypass the durable document system.
+
+Mitigation: Scribe discovers the exact `Project UI Style Guide` title, creates it lazily through the Backlog CLI, returns a structured handoff when persistence is unavailable, and never installs or writes an unmanaged substitute. Source templates and regenerated managed Scribe artifacts remain paired.
+
+### Design Approval Drift
+
+Implemented UI changes do not automatically authorize project-wide design policy changes. Provisional proposals, compatible extensions, broad revisions, and local exceptions have different authority and blast radius.
+
+Mitigation: style-guide entries carry provisional or approved status; updates carry a change class; project-wide revisions require explicit user approval and preserve or clearly supersede prior guidance in the change log; local exceptions name their affected screens or components.
 
 ### Frontend Browser Boundary Drift
 
-The frontend design workflow can be confused with browser debugging. Design work should start from code, product context, existing UI systems, and design craft. Browser tooling should be used only when verification, screenshots, interaction debugging, console/network inspection, or explicit user/task requirements make it useful.
-
-Mitigation: designer and `gb-frontend-design` templates distinguish design work from `gb-ui-debug`, and they require asking before launching dev servers, logging into accounts, using credentials, changing persisted data, submitting side-effectful forms, installing packages, or taking stateful browser actions.
+Design work can be confused with browser debugging. Start from code, product context, existing UI systems, and design craft. Use browser tooling only for explicit or useful verification, screenshots, interaction debugging, console/network inspection, or assigned requirements.
 
 ### Provider Model Drift
 
-High-quality UI design may benefit from a stronger model, but generated templates must not choose a provider-specific model for users.
-
-Mitigation: designer templates omit `model:` frontmatter and docs point to `gb model set designer <provider/model>` for opt-in configuration.
+Generated templates must not choose a provider-specific model. Users opt in through `gb model set designer <provider/model>`.
 
 ### Template Source-Of-Truth Drift
 
-Installed `.opencode/**` files in this repo are artifacts, while source templates live in `src/features/*.ts`. Editing installed files directly can create drift and weak tests.
-
-Mitigation: update template functions and matching tests together. Generated Markdown workflow artifacts should carry `ghostbox.managed` frontmatter; the model-router plugin keeps its comment marker.
+Installed `.opencode/**` files are artifacts; source templates live under `src/features/*.ts`. Update templates, generated artifacts, and tests together. Managed-file overwrite refusal must remain intact.
 
 ### Target Registry Drift
 
-Adding or removing an init target requires coordinated changes in the type union, default list, feature registry, Commander help, README, Backlog docs, compact `AGENTS.md` guidance, and tests. Missing any one can produce user-facing inconsistency.
-
-Mitigation: follow the target-change checklist in `Ghostbox Workflows and Conventions`.
+Init target changes require coordinated type, registry, default, help, README, durable-doc, managed-guidance, and test updates. Follow doc-3.
 
 ### External Command Availability
 
-Only selected features with non-null `command` are preflighted. Currently this covers `backlog`. CodeGraph is optional and is checked by the `codegraph` target at runtime.
-
-### Backlog Diff Visibility Expectations
-
-Backlog.md task, doc, and decision edits may appear as `.backlog` working-tree changes after normal agent workflows. This is expected when Backlog auto-commit is not enabled and supports review, finalization, and normal commit workflow clarity.
+Only selected features with non-null `command` are preflighted; currently `backlog`. CodeGraph remains optional. If Backlog writes are unavailable during style-guide work, report the persistence limitation and return the structured handoff.
 
 ### Documentation Freshness
 
-README, AGENTS.md, Backlog docs, template strings, and tests all describe workflow behavior. Code should be treated as current if docs conflict, and durable docs should be refreshed after behavior changes such as generated command additions, removals, routing changes, or workflow default reversals.
+README, `AGENTS.md`, Backlog docs, source templates, generated artifacts, and tests describe workflow behavior. Treat code as current when docs conflict, then refresh durable docs deliberately.
 
 ### Worker Scope Laundering
 
-Worker prompts can accidentally redefine the Backlog task, broaden acceptance criteria, or let adjacent discoveries become unapproved work.
+Workers must not redefine task scope or durable acceptance criteria. Orchestrators own Backlog writes and verify worker claims.
 
-Mitigation: Icculus owns durable planning content, Forbin owns executable implementation planning, and worker prompts carry only tactical slice instructions. Subagents must stay within explicit prompt scope and report scope expansion.
+## Suggested Search Terms And Freshness
 
-## Suggested Search Terms
+Search for `Project UI Style Guide`, `Tela-to-Scribe handoff`, `design approval`, `managed ownership metadata`, `template source of truth`, `frontend browser boundary`, `Backlog auto-commit`, and `worker scope`.
 
-- `glossary`, `risk register`, `frontend target`, `designer agent`, `gb-frontend-design`, `gb-ui-debug`, `managed ownership metadata`, `target registry drift`, `template source of truth`, `documentation freshness`.
-
-## Open Questions And Freshness Notes
-
-- Frontend design workflow is a default init target as of TASK-36.
-- Browser inspection remains opt-in through `gb-ui-debug` and is not part of ordinary design work.
-- Backlog auto-commit is opt-in; visible `.backlog` diffs are normal unless a user explicitly runs `gb init --backlog-auto-commit`.
-- The repo-map doc was retired in TASK-33; repo structure is re-derivable from code.
+The style-guide ownership and approval contract was added in TASK-39. Frontend workflow defaults date from TASK-36. Backlog auto-commit remains opt-in.
 
 ## Evidence
 
-- `src/commands/init.ts` and `src/program.ts` for feature registry, defaults, preflight, and target help.
-- `src/features/frontend.ts`, `src/features/forbin.ts`, `src/features/tools.ts`, `src/features/scribe.ts`, and `src/features/icculus.ts` for workflow templates.
-- `test/init.test.ts` for template, delegation, target parsing, and safety-gate assertions.
+- `src/features/scribe.ts` and `.opencode/agent/scribe.md` for the style-guide lifecycle and handoff contract.
+- `src/features/agents.ts`, `src/features/frontend.ts`, and `src/features/forbin.ts` for managed workflow guidance.
+- `src/commands/init.ts`, `src/program.ts`, and `test/init.test.ts` for init and safety behavior.
