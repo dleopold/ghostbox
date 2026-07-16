@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-16 16:11'
-updated_date: '2026-07-16 18:09'
+updated_date: '2026-07-16 18:11'
 labels:
   - frontend
   - design
@@ -56,4 +56,6 @@ Classification: ready (bounded generated-template, model-policy migration, tests
 Implemented and focused-tested the core Tela migration. Source templates now install .opencode/agent/tela.md, remove only managed designer.md after successful writes, keep unmanaged conflicts protected, restrict delegation to Scribe, and define style-guide discovery, direction gates, style tiles, optional direction lenses, craft doctrine, fallback handoff, model neutrality, and browser separation. Model policy now defaults tela to Terra/high and conservatively migrates policy-only designer settings while preserving existing Tela and customized legacy configuration. Focused frontend tests passed (10); focused model-policy tests passed (7).
 
 Regenerated the managed frontend artifacts with pnpm dev -- init frontend: added .opencode/agent/tela.md, refreshed gb-frontend-design, removed the managed designer artifact, and migrated the repository config to agent.tela Terra/high while retaining unrelated model overrides. Updated README, compact AGENTS guidance, and durable doc-3/doc-4 for Tela identity, direction workflow, managed migration safety, model policy, and browser/style-guide boundaries. pnpm check and pnpm typecheck pass after formatting/lint cleanup.
+
+Final implementation validation passed: pnpm test (139), pnpm typecheck, pnpm check, pnpm build, and git diff --check. The required initiative-level /map-repo review inspected doc-1/doc-3/doc-4 plus current Tela/Scribe code and artifacts; no durable Backlog doc changes were needed. Its only actionable wording risk was resolved by clarifying in README that architecture/repo maps are generated only on explicit request. Unrelated pre-existing gb-scout and small_model repository overrides remain preserved in .opencode/opencode.json.
 <!-- SECTION:NOTES:END -->
