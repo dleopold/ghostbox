@@ -1,4 +1,11 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+	mkdir,
+	mkdtemp,
+	readFile,
+	rm,
+	stat,
+	writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -62,9 +69,9 @@ import {
 	installForbin,
 } from "../src/features/forbin.js";
 import {
-	designerAgentTemplate,
 	gbFrontendDesignSkillTemplate,
 	installFrontend,
+	telaAgentTemplate,
 } from "../src/features/frontend.js";
 import {
 	icculusAgentTemplate,
@@ -480,10 +487,11 @@ describe("model policy", () => {
 			model: "openai/gpt-5.6-luna",
 			variant: "low",
 		});
-		expect(config.agent.designer).toEqual({
+		expect(config.agent.tela).toEqual({
 			model: "openai/gpt-5.6-terra",
 			variant: "high",
 		});
+		expect(config.agent.designer).toBeUndefined();
 		expect(config.agent.icculus).toBeUndefined();
 		expect(await applyModelPolicy(cwd, ["forbin", "frontend"])).toBe(false);
 	});
@@ -529,6 +537,98 @@ describe("model policy", () => {
 			model: "openai/gpt-5.6-luna",
 			variant: "low",
 			permission: { edit: "deny" },
+		});
+	});
+
+	it("migrates legacy designer policy to Tela without losing user choices", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "opencode.json");
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			path,
+			JSON.stringify({
+				theme: "user-theme",
+				agent: {
+					designer: {
+						model: "anthropic/claude-opus-4-1",
+						variant: "custom",
+					},
+				},
+			}),
+			"utf8",
+		);
+
+		expect(await applyModelPolicy(cwd, ["frontend"])).toBe(true);
+		const config = JSON.parse(
+			await readFile(path, "utf8"),
+		) as ModelPolicyConfig & {
+			theme: string;
+		};
+		expect(config.theme).toBe("user-theme");
+		expect(config.agent.tela).toEqual({
+			model: "anthropic/claude-opus-4-1",
+			variant: "custom",
+		});
+		expect(config.agent.designer).toBeUndefined();
+	});
+
+	it("keeps existing Tela choices and removes only a policy-only designer entry", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "opencode.json");
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			path,
+			JSON.stringify({
+				agent: {
+					designer: { model: "legacy/model", variant: "legacy" },
+					tela: {
+						model: "user/tela-model",
+						variant: "user-variant",
+						permission: { edit: "deny" },
+					},
+				},
+			}),
+			"utf8",
+		);
+
+		expect(await applyModelPolicy(cwd, ["frontend"])).toBe(true);
+		const config = JSON.parse(
+			await readFile(path, "utf8"),
+		) as ModelPolicyConfig;
+		expect(config.agent.tela).toEqual({
+			model: "user/tela-model",
+			variant: "user-variant",
+			permission: { edit: "deny" },
+		});
+		expect(config.agent.designer).toBeUndefined();
+	});
+
+	it("preserves a customized designer agent while carrying its model choices to Tela", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "opencode.json");
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		const customizedDesigner = {
+			model: "user/custom-model",
+			variant: "custom",
+			permission: { edit: "allow" },
+		};
+		await writeFile(
+			path,
+			JSON.stringify({ agent: { designer: customizedDesigner } }),
+			"utf8",
+		);
+
+		expect(await applyModelPolicy(cwd, ["frontend"])).toBe(true);
+		const config = JSON.parse(
+			await readFile(path, "utf8"),
+		) as ModelPolicyConfig;
+		expect(config.agent.designer).toEqual(customizedDesigner);
+		expect(config.agent.tela).toEqual({
+			model: "user/custom-model",
+			variant: "custom",
 		});
 	});
 });
@@ -1434,57 +1534,96 @@ function subagentTemplates(names: readonly string[]): string[] {
 }
 
 describe("frontend templates", () => {
-	it("installs managed designer agent and frontend design skill", async () => {
+	it("installs the managed Tela agent and frontend design skill", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 
 		await installFrontend(cwd);
 
 		await expect(
-			readFile(join(cwd, ".opencode", "agent", "designer.md"), "utf8"),
-		).resolves.toBe(designerAgentTemplate());
+			readFile(join(cwd, ".opencode", "agent", "tela.md"), "utf8"),
+		).resolves.toBe(telaAgentTemplate());
 		await expect(
 			readFile(
 				join(cwd, ".opencode", "skills", "gb-frontend-design", "SKILL.md"),
 				"utf8",
 			),
 		).resolves.toBe(gbFrontendDesignSkillTemplate());
-		expectManagedFrontmatter(designerAgentTemplate(), "frontend");
+		expectManagedFrontmatter(telaAgentTemplate(), "frontend");
 		expectManagedFrontmatter(gbFrontendDesignSkillTemplate(), "frontend");
+		await expect(
+			readFile(join(cwd, ".opencode", "agent", "designer.md"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
 	});
 
-	it("does not overwrite unmanaged frontend workflow files", async () => {
+	it("removes a retired managed designer agent", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
+		const designerPath = join(cwd, ".opencode", "agent", "designer.md");
 		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
 		await writeFile(
-			join(cwd, ".opencode", "agent", "designer.md"),
-			"user content",
+			designerPath,
+			"---\nghostbox:\n  managed: frontend\n---\nlegacy designer\n",
+			"utf8",
+		);
+
+		await installFrontend(cwd);
+
+		await expect(readFile(designerPath, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		await expect(
+			readFile(join(cwd, ".opencode", "agent", "tela.md"), "utf8"),
+		).resolves.toBe(telaAgentTemplate());
+	});
+
+	it("preserves an unmanaged designer agent during migration", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const designerPath = join(cwd, ".opencode", "agent", "designer.md");
+		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
+		await writeFile(designerPath, "user designer", "utf8");
+
+		await installFrontend(cwd);
+
+		await expect(readFile(designerPath, "utf8")).resolves.toBe("user designer");
+		await expect(
+			readFile(join(cwd, ".opencode", "agent", "tela.md"), "utf8"),
+		).resolves.toBe(telaAgentTemplate());
+	});
+
+	it("reports an unmanaged Tela conflict without overwriting it", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const telaPath = join(cwd, ".opencode", "agent", "tela.md");
+		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
+		await writeFile(telaPath, "user Tela", "utf8");
+
+		await expect(installFrontend(cwd)).rejects.toThrow(
+			`Refusing to overwrite unmanaged file: ${telaPath}`,
+		);
+		await expect(readFile(telaPath, "utf8")).resolves.toBe("user Tela");
+	});
+
+	it("does not overwrite an unmanaged frontend design skill", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode", "skills", "gb-frontend-design"), {
+			recursive: true,
+		});
+		await writeFile(
+			join(cwd, ".opencode", "skills", "gb-frontend-design", "SKILL.md"),
+			"user skill",
 			"utf8",
 		);
 
 		await expect(installFrontend(cwd)).rejects.toThrow(
 			"Refusing to overwrite unmanaged file",
 		);
-
-		const skillCwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
-		tempDirs.push(skillCwd);
-		await mkdir(join(skillCwd, ".opencode", "skills", "gb-frontend-design"), {
-			recursive: true,
-		});
-		await writeFile(
-			join(skillCwd, ".opencode", "skills", "gb-frontend-design", "SKILL.md"),
-			"user skill",
-			"utf8",
-		);
-
-		await expect(installFrontend(skillCwd)).rejects.toThrow(
-			"Refusing to overwrite unmanaged file",
-		);
 	});
 
-	it("keeps designer model-neutral and separates design from browser debugging", () => {
-		const agent = designerAgentTemplate();
+	it("defines Tela identity, model neutrality, permissions, and browser boundary", () => {
+		const agent = telaAgentTemplate();
 		const skill = gbFrontendDesignSkillTemplate();
 
 		expectAgentDefaults(agent, {
@@ -1492,13 +1631,108 @@ describe("frontend templates", () => {
 		});
 		expect(skill).not.toMatch(/\nmodel: /);
 		expect(agent).toContain("mode: primary");
+		expect(agent).toContain(
+			"You are Tela, Ghostbox's product design and frontend craft agent",
+		);
 		expect(agent).toContain("Load the `gb-frontend-design` skill");
 		expect(agent).toContain("Load `gb-ui-debug` only for browser verification");
 		expect(agent).toContain("Ask before launching dev servers");
-		expect(agent).toContain("gb model set designer <provider/model>");
+		expect(agent).toContain("gb model set tela <provider/model>");
+		expect(agent).toContain('task:\n    "*": deny\n    scribe: ask');
+		expect(agent).not.toContain("gb-librarian:");
+		expect(agent).not.toMatch(/\nmodel: /);
 		expect(skill).toContain("not a browser-debugging workflow");
 		expect(skill).toContain("Ask before launching dev servers");
-		expect(skill).toContain("gb model set designer <provider/model>");
+		expect(skill).toContain("gb model set tela <provider/model>");
+	});
+
+	it("uses approved style-guide direction without reopening bounded work", () => {
+		const agent = telaAgentTemplate();
+
+		expect(agent).toContain(
+			'backlog search "Project UI Style Guide" --type document --plain',
+		);
+		expect(agent).toContain(
+			"Follow approved guidance without repeatedly reopening settled choices",
+		);
+		expect(agent).toContain("Identify missing top-level direction");
+		expect(agent).toContain(
+			"Skip this exercise for bounded work under an established guide",
+		);
+	});
+
+	it("requires comparable style tiles and approval for unresolved direction", () => {
+		const agent = telaAgentTemplate();
+		const skill = gbFrontendDesignSkillTemplate();
+
+		expect(agent).toContain(
+			"new product, major redesign, or unresolved project direction",
+		);
+		expect(agent).toContain("two or three coherent style tiles");
+		expect(agent).toContain("using comparable content");
+		expect(agent).toContain("obtain explicit user approval");
+		expect(skill).toContain("same representative content and state");
+		expect(skill).toContain("For bounded work under established guidance");
+	});
+
+	it("defines optional direction lenses and purpose-led craft doctrine", () => {
+		const skill = gbFrontendDesignSkillTemplate();
+
+		for (const lens of [
+			"Precise Product Minimalism",
+			"Premium Dimensional",
+			"Warm Editorial",
+			"Expressive Tech",
+		]) {
+			expect(skill).toContain(lens);
+		}
+		expect(skill).toContain("is the default recommendation");
+		expect(skill).toContain(
+			"optional starting vocabularies, not fixed themes, palettes, component kits, or restrictions",
+		);
+		expect(skill).toContain("Blend lenses");
+		expect(skill).toContain("purposeful visual devices");
+		expect(skill).toContain(
+			"Gradients, rounded surfaces, cards, borders, depth, animation",
+		);
+		expect(skill).toContain("useful information density");
+		expect(skill).toContain("intentional recomposition");
+		expect(skill).toContain("accessibility as design quality");
+		expect(skill).toContain("project-specific distinctiveness");
+	});
+
+	it("governs revisions, Scribe handoff, and unavailable persistence", () => {
+		const agent = telaAgentTemplate();
+		const skill = gbFrontendDesignSkillTemplate();
+
+		expect(agent).toContain("use creative latitude");
+		expect(agent).toContain(
+			"request explicit user approval before a project-wide direction change",
+		);
+		expect(agent).toContain(
+			"`extension`, `project-wide revision`, or `local exception`",
+		);
+		expect(agent).toContain("delegate directly to Scribe");
+		expect(agent).toContain("Do not edit Backlog Markdown directly");
+		expect(agent).toContain(
+			"If Backlog or Scribe support is unavailable, continue the design task safely",
+		);
+		expect(agent).toContain("durable persistence is unavailable");
+		expect(agent).toContain("structured style-guide handoff");
+		for (const field of [
+			"Decision",
+			"rationale",
+			"status",
+			"affected screens or components",
+			"implementation source references",
+			"superseded guidance",
+			"remaining questions",
+		]) {
+			expect(agent).toContain(field);
+		}
+		expect(skill).toContain(
+			"Record the selected direction, meaningful deviations, approval status, and implementation references",
+		);
 	});
 });
 
@@ -2126,6 +2360,22 @@ describe("scribe templates", () => {
 		expectManagedFrontmatter(scribeAgentTemplate(), "scribe");
 		expectManagedFrontmatter(initGbCommandTemplate(), "scribe");
 		expectManagedFrontmatter(mapRepoCommandTemplate(), "scribe");
+		await expect(stat(join(cwd, ".backlog"))).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+	});
+
+	it("refuses to overwrite an unmanaged scribe agent", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const agentPath = join(cwd, ".opencode", "agent", "scribe.md");
+		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
+		await writeFile(agentPath, "user content", "utf8");
+
+		await expect(installScribe(cwd)).rejects.toThrow(
+			"Refusing to overwrite unmanaged file",
+		);
+		await expect(readFile(agentPath, "utf8")).resolves.toBe("user content");
 	});
 
 	it("removes the retired managed /init override", async () => {
@@ -2277,6 +2527,7 @@ describe("scribe templates", () => {
 		expectSections(template, [
 			"Core rules",
 			"Document types",
+			"Project UI Style Guide workflow",
 			"Backlog doc workflow",
 			"Durable documentation workflow",
 			"Backlog docs and decisions API",
@@ -2297,6 +2548,102 @@ describe("scribe templates", () => {
 			textVerbosity: "low",
 		});
 		expectLineBudget(template, 230);
+	});
+
+	it("defines the lazy canonical Project UI Style Guide contract", () => {
+		const template = scribeAgentTemplate();
+
+		expect(template).toContain(
+			"canonical guide is a user-owned Backlog guide titled exactly `Project UI Style Guide`",
+		);
+		expect(template).toContain(
+			'backlog search "Project UI Style Guide" --type document --plain',
+		);
+		expect(template).toContain(
+			'backlog doc create "Project UI Style Guide" --type guide',
+		);
+		expect(template).toContain(
+			"If multiple exact matches exist, ask which is canonical",
+		);
+		expect(template).toContain(
+			"If none exists, create it lazily only when durable design guidance needs persistence",
+		);
+		expect(template).toContain(
+			"Do not create it during ordinary init or repo mapping",
+		);
+		expect(template).toContain(
+			"never prepopulate or install it as a generic or managed project file",
+		);
+	});
+
+	it("defines style-guide schema, governance, and Tela handoffs", () => {
+		const template = scribeAgentTemplate();
+
+		for (const field of [
+			"Design thesis",
+			"Approved direction",
+			"Intended qualities and anti-goals",
+			"References",
+			"Palette roles",
+			"Typography",
+			"Density and layout",
+			"Geometry and surfaces",
+			"Imagery or iconography",
+			"Motion",
+			"Responsive guidance",
+			"Accessibility guidance",
+			"Implementation source references",
+			"Exceptions",
+			"Open questions",
+			"Change log",
+		]) {
+			expect(template).toContain(field);
+		}
+		expect(template).toContain("do not duplicate component APIs");
+		expect(template).toContain(
+			"status as `provisional` or `approved` and class as `extension`, `project-wide revision`, or `local exception`",
+		);
+		expect(template).toContain(
+			"Provisional guidance cannot override approved guidance",
+		);
+		expect(template).toContain(
+			"project-wide revisions require explicit user approval",
+		);
+		expect(template).toContain(
+			"preserve prior guidance or identify superseded guidance in the change log",
+		);
+		expect(template).toContain(
+			"local exceptions stay scoped to named screens or components",
+		);
+		for (const field of [
+			"approved decision",
+			"rationale",
+			"status",
+			"affected screens or components",
+			"implementation source references",
+			"superseded guidance",
+			"remaining questions",
+		]) {
+			expect(template).toContain(field);
+		}
+		expect(template).toContain(
+			"report its document ID and a concise update summary",
+		);
+		expect(template).toContain(
+			"For `approved` status, include the approved decision and explicit user approval",
+		);
+	});
+
+	it("keeps style-guide persistence inside the Backlog CLI", () => {
+		const template = scribeAgentTemplate();
+
+		expect(template).toContain(
+			"If the Backlog CLI is unavailable, report that durable persistence is unavailable",
+		);
+		expect(template).toContain(
+			"return a structured handoff containing the required Tela fields",
+		);
+		expect(template).toContain("Do not create an unmanaged substitute file");
 	});
 
 	it("refocuses scribe doc types on non-derivable knowledge", () => {
@@ -2425,14 +2772,22 @@ describe("initCommand", () => {
 		expect(commandExists).not.toHaveBeenCalled();
 		expect(runCommand).not.toHaveBeenCalled();
 		await expect(
-			readFile(join(cwd, ".opencode", "agent", "designer.md"), "utf8"),
-		).resolves.toContain("You are designer");
+			readFile(join(cwd, ".opencode", "agent", "tela.md"), "utf8"),
+		).resolves.toContain("You are Tela");
 		await expect(
 			readFile(
 				join(cwd, ".opencode", "skills", "gb-frontend-design", "SKILL.md"),
 				"utf8",
 			),
 		).resolves.toContain("name: gb-frontend-design");
+		const config = JSON.parse(
+			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
+		) as ModelPolicyConfig;
+		expect(config.agent.tela).toEqual({
+			model: "openai/gpt-5.6-terra",
+			variant: "high",
+		});
+		expect(config.agent.designer).toBeUndefined();
 	});
 
 	it("installs forbin and patches AGENTS.md for selected forbin target", async () => {

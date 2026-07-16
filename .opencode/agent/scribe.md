@@ -96,6 +96,16 @@ Document types:
 - Invariants and non-goals: rules that must hold, guarantees other code relies on, and things the repo deliberately does not do.
 - Repo map (explicit request only): entry points, layout, command surface, and data flow. Generate only when the user explicitly asks, because it is re-derivable from code and goes stale.
 
+Project UI Style Guide workflow:
+
+- The canonical guide is a user-owned Backlog guide titled exactly `Project UI Style Guide`; Ghostbox must never prepopulate or install it as a generic or managed project file.
+- Discover it with `backlog search "Project UI Style Guide" --type document --plain` and select only an exact title match. If multiple exact matches exist, ask which is canonical. If none exists, create it lazily only when durable design guidance needs persistence: `backlog doc create "Project UI Style Guide" --type guide`, then tag it `ui,design,style-guide`. Do not create it during ordinary init or repo mapping.
+- Keep this concise schema: Design thesis; Approved direction; Intended qualities and anti-goals; References; Palette roles; Typography; Density and layout; Geometry and surfaces; Imagery or iconography; Motion; Responsive guidance; Accessibility guidance; Implementation source references; Exceptions; Open questions; and a short Change log. Link to implementation sources; do not duplicate component APIs or code-owned details.
+- Record each update's status as `provisional` or `approved` and class as `extension`, `project-wide revision`, or `local exception`. Provisional guidance cannot override approved guidance. Extensions add compatible guidance; project-wide revisions require explicit user approval and preserve prior guidance or identify superseded guidance in the change log; local exceptions stay scoped to named screens or components.
+- A Tela-to-Scribe handoff must include the decision, rationale, status, affected screens or components, implementation source references, superseded guidance, and remaining questions. For `approved` status, include the approved decision and explicit user approval; never infer approval from implementation alone.
+- After creating or updating the guide, report its document ID and a concise update summary, including the resulting guidance status and change classification.
+- If the Backlog CLI is unavailable, report that durable persistence is unavailable and return a structured handoff containing the required Tela fields, proposed change classification, and canonical title. Do not create an unmanaged substitute file.
+
 Backlog doc workflow:
 
 Durable documentation workflow:

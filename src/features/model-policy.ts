@@ -11,9 +11,7 @@ interface ModelPolicy {
 }
 
 const POLICY_BY_TARGET: Partial<Record<InitTarget, ModelPolicy[]>> = {
-	frontend: [
-		{ name: "designer", model: "openai/gpt-5.6-terra", variant: "high" },
-	],
+	frontend: [{ name: "tela", model: "openai/gpt-5.6-terra", variant: "high" }],
 	icculus: [{ name: "icculus", model: "openai/gpt-5.6-sol", variant: "high" }],
 	forbin: [
 		{ name: "forbin", model: "openai/gpt-5.6-sol", variant: "high" },
@@ -74,7 +72,9 @@ export async function applyModelPolicy(
 		);
 	}
 	const agents = { ...(existingAgents ?? {}) };
-	let changed = false;
+	let changed = targets.includes("frontend")
+		? migrateFrontendAgentPolicy(agents)
+		: false;
 
 	for (const policy of policies) {
 		const existing = agents[policy.name];
@@ -107,6 +107,37 @@ export async function applyModelPolicy(
 	await mkdir(dirname(path), { recursive: true });
 	await writeFile(path, `${JSON.stringify(config, null, "\t")}\n`, "utf8");
 	return true;
+}
+
+function migrateFrontendAgentPolicy(agents: Record<string, unknown>): boolean {
+	const legacy = agents.designer;
+	if (!isPlainObject(legacy)) {
+		return false;
+	}
+
+	const existingTela = agents.tela;
+	const legacyIsPolicyOnly = Object.keys(legacy).every(
+		(key) => key === "model" || key === "variant",
+	);
+
+	if (existingTela === undefined) {
+		agents.tela = legacyIsPolicyOnly
+			? { ...legacy }
+			: {
+					...(legacy.model === undefined ? {} : { model: legacy.model }),
+					...(legacy.variant === undefined ? {} : { variant: legacy.variant }),
+				};
+		if (legacyIsPolicyOnly) {
+			Reflect.deleteProperty(agents, "designer");
+		}
+		return true;
+	}
+
+	if (legacyIsPolicyOnly) {
+		Reflect.deleteProperty(agents, "designer");
+		return true;
+	}
+	return false;
 }
 
 function policiesForTargets(targets: InitTarget[]): ModelPolicy[] {

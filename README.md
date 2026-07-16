@@ -39,10 +39,10 @@ Valid targets are:
 - `codegraph`: when CodeGraph is installed, runs `codegraph init .` for a new index or `codegraph sync .` for an existing `.codegraph/`; otherwise reports that CodeGraph is optional.
 - `backlog`: runs `backlog init` with Ghostbox defaults.
 - `tools`: patches `.opencode/opencode.json` with Playwright and Context7 MCP entries plus standard task-routing permissions, and installs the managed `gb-model-router` opencode plugin.
-- `frontend`: installs the primary `designer` agent and reusable `gb-frontend-design` skill for design-intensive web UI work. Browser inspection remains opt-in through `gb-ui-debug` when verification, interaction debugging, screenshots, console/network inspection, or an explicit request makes it useful.
+- `frontend`: installs Tela, Ghostbox's product design and frontend craft agent, plus the reusable `gb-frontend-design` skill for project-specific web UI work. Browser inspection remains opt-in through `gb-ui-debug` when verification, interaction debugging, screenshots, console/network inspection, or an explicit request makes it useful.
 - `icculus`: installs the planning agent plus the `/interrogate` command for deeper planning interviews.
 - `forbin`: installs the task-execution orchestrator, worker agents, special command-mediated workflows (`/forbin-loop`, `/commit`, and `/commit-push`), and lazy skills for opt-in UI debugging and parallel execution waves.
-- `scribe`: installs Scribe plus `/init-gb` and `/map-repo` repo-documentation commands; it preserves `/init` for opencode's vanilla AGENTS.md setup.
+- `scribe`: installs Scribe plus `/init-gb` and `/map-repo` repo-documentation commands; Scribe owns the lazily created canonical Project UI Style Guide lifecycle, and the target preserves `/init` for opencode's vanilla AGENTS.md setup.
 
 The current directory must be the Git repository root unless `--force` is passed.
 
@@ -73,7 +73,7 @@ Pass `--backlog-auto-commit` to explicitly opt in to Backlog.md auto-commit beha
 - opencode MCP tools for Playwright and Context7.
 - `gb model`, a full-screen model table TUI with scriptable `list`, `set`, `unset`, `set-default`, and `set-small` subcommands for persistent `.opencode/opencode.json` defaults. The table shows effective model, variant, source, and repository override; `unset` (or `u` in the TUI) clears an agent's repository model and reasoning overrides. The TUI loads picker choices from `opencode models` when available, merges them with repo-local values, and uses provider-first, filterable, scrolling pickers with Tab for custom entry.
 - `gb-model-router`, an opencode plugin with temporary active-session model override tools; these overrides do not edit repo config and disappear when opencode exits.
-- `designer`, a directly selectable frontend/UI implementation and refinement agent for design-intensive web interface work, plus the `gb-frontend-design` skill. Ghostbox does not hardcode a designer model; set one with `gb model set designer <provider/model>` if desired.
+- `tela`, a directly selectable product design and frontend craft agent, plus the `gb-frontend-design` skill. Repository model policy seeds Tela with Terra/high while generated workflow templates remain provider-neutral; customize it with `gb model set tela <provider/model>`.
 - `icculus`, a directly selectable planning-only agent that turns substantial work into Backlog.md tasks.
 - `forbin`, a directly selectable execution orchestrator for existing Backlog.md tasks.
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` worker agents for exploration, external documentation research, plan critique, implementation, and tests.
@@ -85,10 +85,12 @@ Pass `--backlog-auto-commit` to explicitly opt in to Backlog.md auto-commit beha
 
 - `gb init` is intended to be idempotent and conservative.
 - Generated Markdown agent, command, and skill files include `ghostbox.managed` frontmatter; Ghostbox refuses to overwrite unmanaged user files. Legacy HTML managed markers remain accepted for upgrades, and the TypeScript model-router plugin still uses a comment marker.
+- Frontend upgrades replace only a Ghostbox-managed `designer.md`, preserve unmanaged agent files, and migrate policy-only `agent.designer` model choices to `agent.tela` without overwriting existing Tela choices or unrelated configuration.
 - `AGENTS.md` is patched with managed blocks while preserving surrounding user content.
 - `.opencode/opencode.json` is patched as structured JSON; unrelated config is preserved, and conflicting Ghostbox MCP or task-routing entries are refused instead of overwritten.
 - `gb model` changes persistent repo defaults in `.opencode/opencode.json`; restart opencode for running sessions to pick up those defaults, or use the temporary active-session plugin override tools.
 - Ghostbox does not install a managed `/init` command. The Scribe target removes only retired managed Ghostbox `/init` artifacts and preserves unmanaged `/init` files so opencode's vanilla AGENTS.md setup remains available.
+- Ghostbox does not prepopulate or manage a generic project style-guide file. Scribe creates the user-owned `Project UI Style Guide` Backlog document only when durable design guidance is needed.
 
 ## Development
 
@@ -113,7 +115,7 @@ pnpm dev -- model unset <agent>
 ## Workflow Roles
 
 - `icculus` plans substantial work and creates Backlog.md tasks without implementing code.
-- `designer` implements and refines frontend/UI work, loading `gb-frontend-design` for design-intensive UI changes and using browser tooling only through explicit `gb-ui-debug` verification/debugging.
+- Tela leads product design and frontend craft, follows the approved Project UI Style Guide, asks users to choose among comparable style tiles when top-level direction is unresolved, and uses browser tooling only through opt-in `gb-ui-debug` verification/debugging.
 - `/interrogate` asks icculus to work through a plan or Backlog task one decision at a time before implementation.
 - `forbin` executes existing Backlog.md tasks and keeps task progress updated through the Backlog CLI.
 - Scribe curates durable repo knowledge in Backlog.md docs and decisions without implementing code.
@@ -124,6 +126,8 @@ pnpm dev -- model unset <agent>
 
 ## Repo Documentation
 
-- `/map-repo` maps architecture, entry points, workflows, conventions, glossary, risks, and verification commands into `.backlog/docs` through the Backlog CLI.
+- `/map-repo` curates durable workflows, conventions, glossary, risks, and verification guidance in `.backlog/docs` through the Backlog CLI; it generates a re-derivable architecture/repo map only when explicitly requested.
 - `AGENTS.md` stays operational; durable project knowledge belongs in Backlog docs and decisions.
+- The canonical `Project UI Style Guide` is a user-owned Backlog guide discovered by exact title and created lazily by Scribe. Tela hands off approved design decisions and implementation references; project-wide revisions require explicit user approval, while provisional guidance and local exceptions remain clearly scoped.
+- If Backlog writes are unavailable, Scribe reports that durable persistence is unavailable and returns the structured design handoff instead of creating an unmanaged substitute file.
 - Generated repository docs should describe the target repository in its own terms. They should not mention Ghostbox commands such as `gb init`, `/init-gb`, or `/map-repo` unless those commands are actual product concepts in that repository, as they are in this repo.

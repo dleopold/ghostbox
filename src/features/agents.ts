@@ -28,7 +28,7 @@ const BACKLOG_GUIDANCE = `When project or task context is relevant, use Backlog 
 const FORBIN_GUIDANCE =
 	"Use the primary icculus agent directly for substantial planning and task creation. Use the primary forbin agent directly for executing existing Backlog tasks. Normal/main Forbin execution is single-task: finish one task, report its terminal state, and stop unless the user explicitly requests another task or /forbin-loop. Use /forbin-loop only for explicit multi-task queues; it runs dependency-aware serial execution with fresh per-task workers, downstream skip propagation, and review=auto|ask|off|always policy. Use gb-reviewer for read-only task-aware or standalone code review when explicitly requested or risk-triggered by Forbin policy. Forbin may parallelize read-only research and only run implementation workers in explicit parallel-safe waves with non-overlapping ownership and final fan-in verification. Keep Playwright/UI debugging opt-in through the gb-ui-debug skill; do not launch browser debugging unless explicitly requested or required by the assigned task.";
 const SCRIBE_GUIDANCE =
-	"Use Scribe for repo documentation curation and project charter reviews. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.";
+	"Use Scribe for repo documentation curation, project charter reviews, and the lazily created canonical Project UI Style Guide. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.";
 
 export async function ensureAgentGuidance(
 	cwd: string,
