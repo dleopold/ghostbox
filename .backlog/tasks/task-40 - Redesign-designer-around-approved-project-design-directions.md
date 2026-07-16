@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-16 16:11'
-updated_date: '2026-07-16 18:06'
+updated_date: '2026-07-16 18:09'
 labels:
   - frontend
   - design
@@ -54,4 +54,6 @@ Classification: ready (bounded generated-template, model-policy migration, tests
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented and focused-tested the core Tela migration. Source templates now install .opencode/agent/tela.md, remove only managed designer.md after successful writes, keep unmanaged conflicts protected, restrict delegation to Scribe, and define style-guide discovery, direction gates, style tiles, optional direction lenses, craft doctrine, fallback handoff, model neutrality, and browser separation. Model policy now defaults tela to Terra/high and conservatively migrates policy-only designer settings while preserving existing Tela and customized legacy configuration. Focused frontend tests passed (10); focused model-policy tests passed (7).
+
+Regenerated the managed frontend artifacts with pnpm dev -- init frontend: added .opencode/agent/tela.md, refreshed gb-frontend-design, removed the managed designer artifact, and migrated the repository config to agent.tela Terra/high while retaining unrelated model overrides. Updated README, compact AGENTS guidance, and durable doc-3/doc-4 for Tela identity, direction workflow, managed migration safety, model policy, and browser/style-guide boundaries. pnpm check and pnpm typecheck pass after formatting/lint cleanup.
 <!-- SECTION:NOTES:END -->
