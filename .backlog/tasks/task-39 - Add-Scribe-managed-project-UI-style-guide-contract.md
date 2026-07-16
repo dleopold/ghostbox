@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-16 16:10'
-updated_date: '2026-07-16 16:27'
+updated_date: '2026-07-16 17:34'
 labels:
   - frontend
   - design
@@ -54,4 +54,6 @@ Classification: ready (bounded Scribe template, generated artifact, focused test
 Implemented and focused-tested the Scribe style-guide contract in source templates and init tests. The contract now defines exact-title canonical discovery, lazy Backlog-only creation, the required schema, provisional/approved states, extension/revision/exception semantics, explicit approval for project-wide revisions, Tela handoff/result fields, unavailable-Backlog fallback, and unmanaged Scribe artifact protection. Focused verification passed: pnpm vitest run test/init.test.ts -t "scribe templates" (17 passed).
 
 Regenerated managed Scribe artifacts with `pnpm dev -- init scribe`, which refreshed `.opencode/agent/scribe.md` and the managed Scribe block in `AGENTS.md` from source. Updated README plus durable Backlog docs doc-3 and doc-4 through the CLI with style-guide ownership, lazy lifecycle, approval/change semantics, Tela handoff, fallback behavior, and source-of-truth safety.
+
+Final validation passed: focused Scribe template tests (17 passed), full `pnpm test` (129 passed), `pnpm typecheck`, `pnpm check`, and `git diff --check`. No build was required because CLI entrypoints, build configuration, emitted package shape, and init target/default wiring were unchanged. Final diff inspection confirmed the pre-existing `.opencode/opencode.json` modification is unrelated and excluded from TASK-39.
 <!-- SECTION:NOTES:END -->
