@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-16 16:10'
-updated_date: '2026-07-16 16:24'
+updated_date: '2026-07-16 16:25'
 labels:
   - frontend
   - design
@@ -47,3 +47,9 @@ Classification: ready (bounded Scribe template, generated artifact, focused test
 3. Refresh Scribe-facing managed guidance and README, regenerate the repository managed Scribe artifacts from source, and update doc-3/doc-4 through the Backlog CLI for ownership and lifecycle.
 4. Run focused Scribe tests, then pnpm check, pnpm typecheck, and pnpm test; inspect the final diff and finalize acceptance criteria with evidence.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented and focused-tested the Scribe style-guide contract in source templates and init tests. The contract now defines exact-title canonical discovery, lazy Backlog-only creation, the required schema, provisional/approved states, extension/revision/exception semantics, explicit approval for project-wide revisions, Tela handoff/result fields, unavailable-Backlog fallback, and unmanaged Scribe artifact protection. Focused verification passed: pnpm vitest run test/init.test.ts -t "scribe templates" (17 passed).
+<!-- SECTION:NOTES:END -->
