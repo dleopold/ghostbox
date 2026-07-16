@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-16 18:07'
+updated_date: '2026-07-16 20:38'
 tags:
   - ghostbox
   - workflows
@@ -68,7 +68,7 @@ Repository structure is re-derivable from source and CodeGraph when available. D
 
 ## Model And Backlog Conventions
 
-`gb model` edits persistent `.opencode/opencode.json` defaults; restart opencode for active sessions to load them. The model-router plugin provides temporary in-memory session overrides only. Repository policy defaults `agent.tela` to Terra/high while generated Tela and skill templates remain provider-neutral; users can select another model with `gb model set tela <provider/model>`.
+`gb model` edits persistent `.opencode/opencode.json` defaults; restart opencode for active sessions to load them. The model-router plugin provides temporary in-memory session overrides only. Repository policy defaults `agent.tela` to Sol/high as the quality-first choice for its direction-setting and frontend-craft role while generated Tela and skill templates remain provider-neutral; users can select another model with `gb model set tela <provider/model>`.
 
 On frontend upgrades, a policy-only `agent.designer` entry migrates to `agent.tela`, preserving user-selected model and variant values. Existing Tela choices win. Customized legacy agent configuration and unrelated repository settings are preserved rather than destructively rewritten.
 
