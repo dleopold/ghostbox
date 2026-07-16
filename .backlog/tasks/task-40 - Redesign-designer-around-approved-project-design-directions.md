@@ -9,8 +9,9 @@ updated_date: '2026-07-16 16:19'
 labels:
   - frontend
   - design
-  - designer
+  - tela
   - workflow
+  - migration
 dependencies:
   - TASK-39
 priority: high
