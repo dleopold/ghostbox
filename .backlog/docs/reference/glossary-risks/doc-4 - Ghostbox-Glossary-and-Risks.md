@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-16 16:27'
+updated_date: '2026-07-16 17:53'
 tags:
   - ghostbox
   - glossary
@@ -27,8 +27,8 @@ tags:
 - **`gb-ui-debug`**: opt-in Playwright-oriented browser verification and debugging skill.
 - **Designer model default**: no provider model is hardcoded; configure one with `gb model set designer <provider/model>`.
 - **Project UI Style Guide**: canonical user-owned Backlog guide, discovered by exact title and created lazily by Scribe only when durable project design guidance is needed. It is never a prepopulated Ghostbox-managed project file.
-- **Tela-to-Scribe handoff**: structured design-documentation request carrying the approved decision, rationale, status, affected screens or components, implementation source references, superseded guidance, and remaining questions. Scribe returns the guide document ID and concise update summary.
-- **Guidance status**: style-guide content is explicitly provisional or approved; provisional material cannot silently replace approved direction.
+- **Tela-to-Scribe handoff**: structured design-documentation request carrying the decision, rationale, status, affected screens or components, implementation source references, superseded guidance, and remaining questions. Approved status includes the approved decision and explicit user approval. Scribe returns the guide document ID and concise update summary.
+- **Guidance status**: style-guide content is provisional or approved; provisional material cannot replace approved direction.
 - **Style-guide change class**: extension, project-wide revision, or local exception. Project-wide revisions require explicit user approval; exceptions remain narrowly scoped.
 - **Scribe**: documentation agent that curates durable Backlog docs and decisions and owns the lazy Project UI Style Guide lifecycle.
 - **icculus**: planning-only primary agent that creates Backlog tasks when asked or approved.
@@ -59,7 +59,7 @@ Mitigation: Scribe discovers the exact `Project UI Style Guide` title, creates i
 
 Implemented UI changes do not automatically authorize project-wide design policy changes. Provisional proposals, compatible extensions, broad revisions, and local exceptions have different authority and blast radius.
 
-Mitigation: style-guide entries carry provisional or approved status; updates carry a change class; project-wide revisions require explicit user approval and preserve or clearly supersede prior guidance in the change log; local exceptions name their affected screens or components.
+Mitigation: style-guide entries carry provisional or approved status; updates carry a change class; project-wide revisions require explicit user approval and preserve or identify superseded guidance in the change log; local exceptions name their affected screens or components.
 
 ### Frontend Browser Boundary Drift
 
