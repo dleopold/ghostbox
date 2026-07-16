@@ -41,8 +41,10 @@ Fully replace the generated designer agent identity with Tela, Ghostbox product 
 - [x] #13 Tests cover the Tela rename, managed stale-file handling, model-policy migration and conflicts, style-guide discovery guidance, user decision gates, style-tile conditions, direction lenses, Scribe delegation permissions, graceful missing-support behavior, model neutrality, browser boundaries, and managed-template safety.
 - [x] #14 README, compact AGENTS guidance, relevant Backlog workflow and glossary docs, init behavior, and model-policy documentation describe Tela consistently; verification includes focused init and model-policy tests, pnpm check, pnpm typecheck, pnpm test, and pnpm build.
 - [x] #15 The final summary includes a one-line documentation-drift assessment; after this two-task initiative is complete, run /map-repo once for milestone-level documentation review rather than running it per task, and do not instruct agents to archive completed work.
-- [ ] #16 Repository model policy defaults agent.tela to Sol/high, reflecting the user-approved quality-first choice for Tela's direction-setting and frontend-craft role; migration still preserves existing user-selected designer model and variant values when safe, does not overwrite existing Tela choices, preserves unrelated configuration, and avoids leaving an accidental promptless stale designer agent.
+- [x] #16 Repository model policy defaults agent.tela to Sol/high, reflecting the user-approved quality-first choice for Tela's direction-setting and frontend-craft role; migration still preserves existing user-selected designer model and variant values when safe, does not overwrite existing Tela choices, preserves unrelated configuration, and avoids leaving an accidental promptless stale designer agent.
 <!-- AC:END -->
+
+
 
 ## Implementation Plan
 
