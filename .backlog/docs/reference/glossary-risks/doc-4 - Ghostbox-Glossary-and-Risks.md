@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-16 17:53'
+updated_date: '2026-07-16 18:08'
 tags:
   - ghostbox
   - glossary
@@ -21,11 +21,13 @@ tags:
 - **`gb`**: shipped binary built from `src/main.ts` into `dist/main.js`.
 - **`gb init`**: initializes selected targets in the current Git-root repository.
 - **Init target**: selectable bootstrap unit; defaults are `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `forbin`, and `scribe`.
-- **`frontend` target**: installs managed designer and `gb-frontend-design` workflow artifacts.
-- **designer**: primary frontend/UI implementation and refinement agent; browser tooling remains opt-in through `gb-ui-debug`.
-- **`gb-frontend-design`**: reusable frontend design craft skill.
+- **`frontend` target**: installs managed Tela and `gb-frontend-design` workflow artifacts and safely migrates retired managed designer state.
+- **Tela**: primary product design and frontend craft agent; it follows approved project direction, obtains user decisions when top-level direction is unresolved, and keeps browser tooling opt-in through `gb-ui-debug`.
+- **`gb-frontend-design`**: reusable frontend craft doctrine and optional project-direction vocabulary.
+- **Direction lens**: adaptable starting vocabulary rather than a fixed theme, palette, component kit, or restriction. Lenses may be blended, reinterpreted, or replaced by a project-defined direction.
+- **Style tile**: comparable direction proposal using the same representative content and state. New products, major redesigns, and unresolved top-level direction use two or three tiles before user approval; bounded work under an established guide does not.
 - **`gb-ui-debug`**: opt-in Playwright-oriented browser verification and debugging skill.
-- **Designer model default**: no provider model is hardcoded; configure one with `gb model set designer <provider/model>`.
+- **Tela model policy**: repository policy defaults `agent.tela` to Terra/high while generated workflow templates remain provider-neutral; customize with `gb model set tela <provider/model>`.
 - **Project UI Style Guide**: canonical user-owned Backlog guide, discovered by exact title and created lazily by Scribe only when durable project design guidance is needed. It is never a prepopulated Ghostbox-managed project file.
 - **Tela-to-Scribe handoff**: structured design-documentation request carrying the decision, rationale, status, affected screens or components, implementation source references, superseded guidance, and remaining questions. Approved status includes the approved decision and explicit user approval. Scribe returns the guide document ID and concise update summary.
 - **Guidance status**: style-guide content is provisional or approved; provisional material cannot replace approved direction.
@@ -49,6 +51,12 @@ tags:
 
 `gb init` writes managed workflow and configuration surfaces. Safety depends on the Git-root guard, ownership metadata, structured JSON conflict checks, explicit opt-ins, idempotence, and managed-only stale-file removal. Tests cover these boundaries in `test/init.test.ts`.
 
+### Frontend Identity Migration
+
+Renaming an installed agent can destroy unmanaged files, discard user-selected models, overwrite a newer destination, or leave a promptless stale identity.
+
+Mitigation: the frontend installer writes `.opencode/agent/tela.md`, removes `.opencode/agent/designer.md` only with Ghostbox ownership proof, preserves and reports unmanaged conflicts, and keeps the skill under managed-template protection. Model policy migrates policy-only legacy model and variant values to Tela, preserves existing Tela choices, and retains customized legacy or unrelated configuration when deletion is not demonstrably safe.
+
 ### Project UI Style Guide Ownership Drift
 
 A generic preinstalled style guide would confuse Ghostbox workflow ownership with user-owned project knowledge, while direct `.backlog` edits or substitute files would bypass the durable document system.
@@ -59,15 +67,21 @@ Mitigation: Scribe discovers the exact `Project UI Style Guide` title, creates i
 
 Implemented UI changes do not automatically authorize project-wide design policy changes. Provisional proposals, compatible extensions, broad revisions, and local exceptions have different authority and blast radius.
 
-Mitigation: style-guide entries carry provisional or approved status; updates carry a change class; project-wide revisions require explicit user approval and preserve or identify superseded guidance in the change log; local exceptions name their affected screens or components.
+Mitigation: Tela follows approved guidance without reopening it, uses comparable style tiles only when top-level direction is unresolved, and asks for explicit user approval before a project-wide direction change. Style-guide entries carry provisional or approved status plus a change class; local exceptions name their affected screens or components.
+
+### Direction Lens Ossification
+
+Named lenses can become repetitive fixed themes that erase project identity or encourage categorical rules about visual techniques.
+
+Mitigation: Precise Product Minimalism, Premium Dimensional, Warm Editorial, and Expressive Tech are optional starting vocabularies. Projects can blend, reinterpret, or replace them. Gradients, rounded surfaces, cards, depth, animation, playfulness, and other techniques are judged by purpose, product fit, accessibility, and execution.
 
 ### Frontend Browser Boundary Drift
 
-Design work can be confused with browser debugging. Start from code, product context, existing UI systems, and design craft. Use browser tooling only for explicit or useful verification, screenshots, interaction debugging, console/network inspection, or assigned requirements.
+Design work can be confused with browser debugging. Start from code, product context, approved direction, existing UI systems, and design craft. Use browser tooling only for explicit or useful verification, screenshots, interaction debugging, console/network inspection, or assigned requirements.
 
 ### Provider Model Drift
 
-Generated templates must not choose a provider-specific model. Users opt in through `gb model set designer <provider/model>`.
+Repository policy may choose defaults, but generated Tela and skill templates must remain provider-neutral. Users override the persistent Tela choice with `gb model set tela <provider/model>`; active-session router overrides remain temporary.
 
 ### Template Source-Of-Truth Drift
 
@@ -79,7 +93,7 @@ Init target changes require coordinated type, registry, default, help, README, d
 
 ### External Command Availability
 
-Only selected features with non-null `command` are preflighted; currently `backlog`. CodeGraph remains optional. If Backlog writes are unavailable during style-guide work, report the persistence limitation and return the structured handoff.
+Only selected features with non-null `command` are preflighted; currently `backlog`. CodeGraph remains optional. If Backlog or Scribe support is unavailable during style-guide work, Tela continues safely, reports the persistence limitation, and returns the structured handoff.
 
 ### Documentation Freshness
 
@@ -87,16 +101,17 @@ README, `AGENTS.md`, Backlog docs, source templates, generated artifacts, and te
 
 ### Worker Scope Laundering
 
-Workers must not redefine task scope or durable acceptance criteria. Orchestrators own Backlog writes and verify worker claims.
+Workers must not redefine task scope or durable acceptance criteria. Orchestrators own Backlog writes and verify worker claims. Tela may ask Scribe for the structured style-guide update but receives no broad permission to unrelated subagents and never edits Backlog Markdown directly.
 
 ## Suggested Search Terms And Freshness
 
-Search for `Project UI Style Guide`, `Tela-to-Scribe handoff`, `design approval`, `managed ownership metadata`, `template source of truth`, `frontend browser boundary`, `Backlog auto-commit`, and `worker scope`.
+Search for `Tela`, `direction lenses`, `style tiles`, `Project UI Style Guide`, `Tela-to-Scribe handoff`, `design approval`, `managed ownership metadata`, `model policy migration`, `frontend browser boundary`, `Backlog auto-commit`, and `worker scope`.
 
-The style-guide ownership and approval contract was added in TASK-39. Frontend workflow defaults date from TASK-36. Backlog auto-commit remains opt-in.
+The Tela identity, direction workflow, and migration safety were added in TASK-40. The style-guide ownership and approval contract was added in TASK-39. Frontend workflow defaults originated in TASK-36. Backlog auto-commit remains opt-in.
 
 ## Evidence
 
+- `src/features/frontend.ts`, `.opencode/agent/tela.md`, and `.opencode/skills/gb-frontend-design/SKILL.md` for Tela and the craft workflow.
+- `src/features/model-policy.ts` and `.opencode/opencode.json` for repository defaults and migration.
 - `src/features/scribe.ts` and `.opencode/agent/scribe.md` for the style-guide lifecycle and handoff contract.
-- `src/features/agents.ts`, `src/features/frontend.ts`, and `src/features/forbin.ts` for managed workflow guidance.
-- `src/commands/init.ts`, `src/program.ts`, and `test/init.test.ts` for init and safety behavior.
+- `src/features/agents.ts`, `src/features/forbin.ts`, `src/commands/init.ts`, `src/program.ts`, and `test/init.test.ts` for managed guidance, init behavior, and safety evidence.
