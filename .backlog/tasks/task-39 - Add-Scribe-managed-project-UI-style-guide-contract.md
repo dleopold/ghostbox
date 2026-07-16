@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-16 16:10'
-updated_date: '2026-07-16 17:51'
+updated_date: '2026-07-16 17:53'
 labels:
   - frontend
   - design
@@ -58,6 +58,8 @@ Regenerated managed Scribe artifacts with `pnpm dev -- init scribe`, which refre
 Final validation passed: focused Scribe template tests (17 passed), full `pnpm test` (129 passed), `pnpm typecheck`, `pnpm check`, and `git diff --check`. No build was required because CLI entrypoints, build configuration, emitted package shape, and init target/default wiring were unchanged. Final diff inspection confirmed the pre-existing `.opencode/opencode.json` modification is unrelated and excluded from TASK-39.
 
 Applied the approved context-quality refinement: compressed the style-guide workflow, removed duplicate reporting and fallback prohibitions, clarified provisional versus approved Tela handoffs and approval evidence, restored the 230-line prompt budget, strengthened behavioral/lazy-init assertions, and removed redundant README lifecycle mentions. Focused Scribe tests passed (17).
+
+Post-review validation passed after the context-quality refinement: generated Scribe prompt is 226 lines under the restored 230-line budget; focused Scribe tests passed (17); full `pnpm test` passed (129); `pnpm typecheck`, `pnpm check`, and `git diff --check` passed. Regenerated `.opencode/agent/scribe.md` from source and aligned doc-3/doc-4 handoff language through the Backlog CLI.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
