@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-16 16:26'
+updated_date: '2026-07-16 17:52'
 tags:
   - ghostbox
   - workflows
@@ -53,10 +53,10 @@ Repository structure is re-derivable from source and CodeGraph when available. D
 ## Project UI Style Guide Lifecycle
 
 - The canonical document is a user-owned Backlog guide titled exactly `Project UI Style Guide`. `gb init` installs only workflow guidance and never prepopulates a generic or Ghostbox-managed project style-guide file.
-- Scribe discovers an exact title match through the Backlog CLI and creates the guide lazily only when approved durable design guidance or a structured handoff needs persistence. Multiple exact matches require user clarification.
-- Guidance is explicitly `provisional` or `approved`. Updates are classified as extensions, project-wide revisions, or local exceptions. Project-wide revisions require explicit user approval and preserve or clearly supersede prior guidance; local exceptions stay scoped.
-- The Tela-to-Scribe handoff carries the approved decision, rationale, status, affected screens or components, implementation source references, superseded guidance, and remaining questions. Scribe reports the resulting document ID and concise update summary.
-- If the Backlog CLI cannot write, Scribe reports durable persistence as unavailable and returns the structured handoff rather than editing raw `.backlog` Markdown or creating an unmanaged substitute.
+- Scribe discovers an exact title match through the Backlog CLI and creates the guide lazily only when durable design guidance needs persistence. Multiple exact matches require user clarification.
+- Guidance is `provisional` or `approved`. Updates are extensions, project-wide revisions, or local exceptions. Provisional guidance cannot override approved guidance; project-wide revisions require explicit user approval and preserve or identify superseded guidance; local exceptions stay scoped.
+- The Tela-to-Scribe handoff carries the decision, rationale, status, affected screens or components, implementation source references, superseded guidance, and remaining questions. Approved status includes the approved decision and explicit user approval. Scribe reports the resulting document ID and concise update summary.
+- If the Backlog CLI cannot write, Scribe reports durable persistence as unavailable and returns the structured handoff rather than creating an unmanaged substitute.
 - The guide records design direction, qualities and anti-goals, references, palette and type roles, density/layout, geometry/surfaces, imagery/iconography, motion, responsive/accessibility guidance, source references, exceptions, open questions, and a short change log. Component APIs remain code-owned.
 
 ## Model And Backlog Conventions
