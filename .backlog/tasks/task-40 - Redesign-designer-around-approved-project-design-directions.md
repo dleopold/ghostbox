@@ -1,11 +1,11 @@
 ---
 id: TASK-40
 title: Replace designer agent with Tela and redesign project direction workflow
-status: To Do
+status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-16 16:11'
-updated_date: '2026-07-16 16:19'
+updated_date: '2026-07-16 17:57'
 labels:
   - frontend
   - design
