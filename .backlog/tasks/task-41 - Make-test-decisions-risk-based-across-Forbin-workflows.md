@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-17 04:52'
-updated_date: '2026-07-17 04:56'
+updated_date: '2026-07-17 04:57'
 labels:
   - workflow
   - forbin
@@ -45,6 +45,12 @@ Suggested approach is advisory; Forbin must validate or revise it against curren
 - [ ] #10 Structural template tests cover the test-disposition contract, gb-tester no-edit authority, regression-value standard, reviewer non-mandatory posture, preserved permissions and routing boundaries, and applicable line budgets without pinning non-safety prose.
 - [ ] #11 Verification passes focused Forbin template tests plus pnpm check, pnpm typecheck, and pnpm test.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Task-size preflight: ready. The work is bounded to generated Forbin workflow templates and structural tests; no split, blocker, or unsafe condition found.\n\n1. Add a compact add/update/retain/remove/none test-disposition contract to single-task Forbin and loop task-runner guidance, allowing straightforward local tests and reserving gb-tester delegation for non-trivial test work.\n2. Refine gb-tester with the detailed regression-value rubric, anti-brittleness guidance, explicit no-edit authority, and structured result evidence.\n3. Add a narrow gb-reviewer test-quality lens without changing selective review triggers, permissions, or routing boundaries.\n4. Update structural template tests for the new contracts and preserved safety boundaries while retaining applicable line budgets.\n5. Run focused Forbin template tests, pnpm check, pnpm typecheck, and pnpm test; then follow task-finalization guidance and ask before optional reviewer invocation because generated workflow templates are a hard review trigger.
+<!-- SECTION:PLAN:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
