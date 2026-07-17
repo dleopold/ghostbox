@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-17 04:52'
-updated_date: '2026-07-17 05:01'
+updated_date: '2026-07-17 05:03'
 labels:
   - workflow
   - forbin
@@ -64,6 +64,8 @@ Task-size preflight: ready. The work is bounded to generated Forbin workflow tem
 Implemented the risk-based test workflow slice in src/features/forbin.ts and test/init.test.ts. Main Forbin and loop task-runner now require add/update/retain/remove/none dispositions and permit straightforward local tests while routing only non-trivial test work to gb-tester. gb-tester now evaluates observable contracts, plausible regressions, and existing coverage; may return no edit; avoids duplicate/private/brittle tests; and reports structured evidence. gb-reviewer now applies a narrow two-sided test-quality lens without changing review triggers. Preserved permissions, routing boundaries, and line budgets. Focused verification: pnpm vitest run test/init.test.ts -t "forbin templates" passed (24 passed, 118 skipped); git diff --check passed. Two initial focused runs exposed the 80-line Forbin budget (84 then 81 lines); required gb-oracle critique recommended combining independent builder/tester routing sentences on one line, after which the focused suite passed.
 
 Final automated validation passed after Biome-only cleanup: focused Forbin templates 24 passed/118 skipped; pnpm check clean; pnpm typecheck clean; pnpm test 142 passed; git diff --check clean. Final owned diff is limited to src/features/forbin.ts and test/init.test.ts. The pre-existing .opencode/opencode.json modification remains unrelated and untouched.
+
+Optional read-only gb-reviewer finalization review completed with verdict pass. No must-fix, should-fix, nit, question, or verification-gap findings. Reviewer confirmed AC #1-#11, progressive disclosure, unchanged selective triggers and routing/permissions, and applicable line budgets; recommendation: finalize TASK-41.
 <!-- SECTION:NOTES:END -->
 
 ## Definition of Done
