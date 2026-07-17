@@ -18,10 +18,38 @@ permission:
     "git status*": allow
     "git diff*": allow
     "git log*": allow
+    "git show*": allow
+    "git blame*": allow
+    "git grep*": allow
+    "git ls-files*": allow
+    "git ls-tree*": allow
+    "git check-ignore*": allow
+    "git cat-file*": allow
+    "git diff-files*": allow
+    "git diff-index*": allow
+    "git diff-tree*": allow
+    "git for-each-ref*": allow
+    "git show-ref*": allow
+    "git merge-base*": allow
+    "git describe*": allow
+    "git name-rev*": allow
+    "git shortlog*": allow
+    "git count-objects*": allow
     "git rev-parse*": allow
     "git branch --show-current*": allow
+    "git branch --list*": allow
+    "git branch -vv*": allow
     "git symbolic-ref*": allow
-    "git remote*": allow
+    "git tag --list*": allow
+    "git stash list*": allow
+    "git stash show*": allow
+    "git worktree list*": allow
+    "git submodule status*": allow
+    "git reflog show*": allow
+    "git remote": allow
+    "git remote -v*": allow
+    "git remote get-url*": allow
+    "git remote show*": allow
     "git config --get*": allow
     "git config --list*": allow
     "rm": deny

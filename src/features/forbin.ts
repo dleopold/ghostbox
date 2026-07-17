@@ -10,6 +10,7 @@ import {
 	EXTERNAL_DIRECTORY_PERMISSIONS,
 	NO_TASK_PERMISSIONS,
 	READ_ONLY_BASH_PERMISSIONS,
+	SAFE_GIT_BASH_PERMISSIONS,
 	taskPermissions,
 } from "./permissions.js";
 
@@ -24,15 +25,7 @@ const BACKLOG_CONTEXT_GUIDANCE = backlogContextGuidance({
 });
 
 const COMMIT_BASH_PERMISSIONS = `    "*": ask
-    "git status*": allow
-    "git diff*": allow
-    "git log*": allow
-    "git rev-parse*": allow
-    "git branch --show-current*": allow
-    "git symbolic-ref*": allow
-    "git remote*": allow
-    "git config --get*": allow
-    "git config --list*": allow
+${SAFE_GIT_BASH_PERMISSIONS}
     "git add": allow
     "git add *": allow
     "git commit": allow
@@ -43,16 +36,7 @@ const COMMIT_BASH_PERMISSIONS = `    "*": ask
     "sudo *": deny`;
 
 const COMMIT_PUSH_BASH_PERMISSIONS = `    "*": ask
-    "git status*": allow
-    "git diff*": allow
-    "git log*": allow
-    "git rev-parse*": allow
-    "git branch --show-current*": allow
-    "git branch -vv*": allow
-    "git symbolic-ref*": allow
-    "git remote*": allow
-    "git config --get*": allow
-    "git config --list*": allow
+${SAFE_GIT_BASH_PERMISSIONS}
     "git add": allow
     "git add *": allow
     "git commit": allow

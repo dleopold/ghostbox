@@ -1270,6 +1270,7 @@ describe("icculus templates", () => {
 		expect(template).toContain('"git *": ask');
 		expect(template).toContain('"git status*": allow');
 		expect(template).toContain('task:\n    "*": deny');
+		expectSafeGitReadPermissions(template);
 		expect(template).toContain("gb-scout: allow");
 		expect(template).toContain("gb-librarian: allow");
 		expect(template).toContain("gb-oracle: allow");
@@ -1639,6 +1640,7 @@ describe("frontend templates", () => {
 		expect(agent).toContain("Ask before launching dev servers");
 		expect(agent).toContain("gb model set tela <provider/model>");
 		expect(agent).toContain('task:\n    "*": deny\n    scribe: ask');
+		expectSafeGitReadPermissions(agent);
 		expect(agent).not.toContain("gb-librarian:");
 		expect(agent).not.toMatch(/\nmodel: /);
 		expect(skill).toContain("not a browser-debugging workflow");
@@ -1911,6 +1913,7 @@ describe("forbin templates", () => {
 			expect(template).toContain('"node -e*": ask');
 			expect(template).toContain('"python3 -c*": ask');
 			expect(template).not.toContain('"git diff*": ask');
+			expectSafeGitReadPermissions(template);
 			expect(template).not.toContain('"gofmt *": ask');
 		}
 
@@ -1932,6 +1935,7 @@ describe("forbin templates", () => {
 			expect(template).toContain('"sudo *": deny');
 			expect(template).toContain('"su *": deny');
 			expect(template).toContain('"zsh -c*": ask');
+			expectSafeGitReadPermissions(template);
 		}
 	});
 
@@ -1953,7 +1957,7 @@ describe("forbin templates", () => {
 		expect(committer).toContain('"git rev-parse*": allow');
 		expect(committer).toContain('"git branch --show-current*": allow');
 		expect(committer).toContain('"git symbolic-ref*": allow');
-		expect(committer).toContain('"git remote*": allow');
+		expectSafeGitReadPermissions(committer);
 		expect(committer).toContain('"git config --get*": allow');
 		expect(committer).toContain('"git commit *": allow');
 		expect(committer).toContain('"git push*": deny');
@@ -1975,7 +1979,7 @@ describe("forbin templates", () => {
 		expect(pusher).toContain('"git branch --show-current*": allow');
 		expect(pusher).toContain('"git branch -vv*": allow');
 		expect(pusher).toContain('"git symbolic-ref*": allow');
-		expect(pusher).toContain('"git remote*": allow');
+		expectSafeGitReadPermissions(pusher);
 		expect(pusher).toContain('"git config --get*": allow');
 		expect(pusher).toContain('"git commit *": allow');
 		expect(pusher).toContain('"git push *": allow');
@@ -2625,7 +2629,7 @@ describe("scribe templates", () => {
 		expectAgentDefaults(template, {
 			textVerbosity: "low",
 		});
-		expectLineBudget(template, 230);
+		expectBodyLineBudget(template, 160);
 	});
 
 	it("defines the lazy canonical Project UI Style Guide contract", () => {
@@ -2772,6 +2776,7 @@ describe("scribe templates", () => {
 		expect(template).toContain("gb-scout: allow");
 		expect(template).toContain("gb-librarian: allow");
 		expect(template).not.toContain("gb-builder: allow");
+		expectSafeGitReadPermissions(template);
 		expectGitSafety(template);
 		expectBacklogCommandHygiene(template);
 	});
@@ -3249,4 +3254,29 @@ function expectBodyLineBudget(template: string, budget: number) {
 function expectGitSafety(template: string) {
 	expect(template).toMatch(/Do not amend[^\n]*rewrite history/);
 	expect(template).toContain("Never include unrelated user or agent changes");
+}
+
+function expectSafeGitReadPermissions(template: string) {
+	const fallback = Math.max(
+		template.indexOf('    "git *": ask'),
+		template.indexOf('    "*": ask'),
+	);
+	expect(fallback).toBeGreaterThan(-1);
+
+	for (const rule of [
+		'"git show*": allow',
+		'"git ls-files*": allow',
+		'"git check-ignore*": allow',
+		'"git branch --list*": allow',
+		'"git stash list*": allow',
+		'"git worktree list*": allow',
+		'"git remote get-url*": allow',
+	]) {
+		expect(template.indexOf(rule)).toBeGreaterThan(fallback);
+	}
+
+	expect(template).not.toContain('"git remote*": allow');
+	expect(template).not.toContain('"git switch*": allow');
+	expect(template).not.toContain('"git restore*": allow');
+	expect(template).not.toContain('"git reset*": allow');
 }
