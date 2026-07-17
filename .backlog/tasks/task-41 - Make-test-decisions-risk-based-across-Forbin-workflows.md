@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-17 04:52'
-updated_date: '2026-07-17 04:57'
+updated_date: '2026-07-17 05:00'
 labels:
   - workflow
   - forbin
@@ -51,6 +51,12 @@ Suggested approach is advisory; Forbin must validate or revise it against curren
 <!-- SECTION:PLAN:BEGIN -->
 Task-size preflight: ready. The work is bounded to generated Forbin workflow templates and structural tests; no split, blocker, or unsafe condition found.\n\n1. Add a compact add/update/retain/remove/none test-disposition contract to single-task Forbin and loop task-runner guidance, allowing straightforward local tests and reserving gb-tester delegation for non-trivial test work.\n2. Refine gb-tester with the detailed regression-value rubric, anti-brittleness guidance, explicit no-edit authority, and structured result evidence.\n3. Add a narrow gb-reviewer test-quality lens without changing selective review triggers, permissions, or routing boundaries.\n4. Update structural template tests for the new contracts and preserved safety boundaries while retaining applicable line budgets.\n5. Run focused Forbin template tests, pnpm check, pnpm typecheck, and pnpm test; then follow task-finalization guidance and ask before optional reviewer invocation because generated workflow templates are a hard review trigger.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented the risk-based test workflow slice in src/features/forbin.ts and test/init.test.ts. Main Forbin and loop task-runner now require add/update/retain/remove/none dispositions and permit straightforward local tests while routing only non-trivial test work to gb-tester. gb-tester now evaluates observable contracts, plausible regressions, and existing coverage; may return no edit; avoids duplicate/private/brittle tests; and reports structured evidence. gb-reviewer now applies a narrow two-sided test-quality lens without changing review triggers. Preserved permissions, routing boundaries, and line budgets. Focused verification: pnpm vitest run test/init.test.ts -t "forbin templates" passed (24 passed, 118 skipped); git diff --check passed. Two initial focused runs exposed the 80-line Forbin budget (84 then 81 lines); required gb-oracle critique recommended combining independent builder/tester routing sentences on one line, after which the focused suite passed.
+<!-- SECTION:NOTES:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
