@@ -1,7 +1,7 @@
 ---
 id: TASK-41
 title: Make test decisions risk-based across Forbin workflows
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-17 04:52'
