@@ -46,8 +46,6 @@ Suggested approach is advisory; Forbin must validate or revise it against curren
 - [x] #11 Verification passes focused Forbin template tests plus pnpm check, pnpm typecheck, and pnpm test.
 <!-- AC:END -->
 
-
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
@@ -69,6 +67,18 @@ Final automated validation passed after Biome-only cleanup: focused Forbin templ
 
 Optional read-only gb-reviewer finalization review completed with verdict pass. No must-fix, should-fix, nit, question, or verification-gap findings. Reviewer confirmed AC #1-#11, progressive disclosure, unchanged selective triggers and routing/permissions, and applicable line budgets; recommendation: finalize TASK-41.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented risk-based testing decisions across Forbin workflows. Main Forbin and loop task-runner guidance now require an add/update/retain/remove/none disposition for non-trivial changes, permit straightforward local regression tests, and reserve gb-tester for non-trivial test work. gb-tester now applies an observable-contract and regression-value rubric, rejects duplicate/private/brittle coverage, may return no edit, and reports structured evidence. gb-reviewer now evaluates both missing and unnecessary regression defenses only when tests are materially in scope, without changing selective review triggers, permissions, or routing boundaries.
+
+Verification passed: focused Forbin templates (24 passed, 118 skipped), pnpm check, pnpm typecheck, pnpm test (142 passed), git diff --check, and optional gb-reviewer finalization review (pass, no findings).
+
+Changed files: src/features/forbin.ts; test/init.test.ts. The unrelated pre-existing .opencode/opencode.json modification was not touched.
+
+Documentation drift: no durable documentation appears stale; defer /map-repo to the containing milestone or an explicit repository-documentation refresh.
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
