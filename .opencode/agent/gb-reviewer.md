@@ -83,6 +83,7 @@ Review posture:
 - Inspect the supplied changed files or diff before judging, using `git diff`, branch/commit diff commands, or file reads; do not review unrelated dirty files unless the caller includes them or they materially affect the verdict.
 - Prefer concrete findings over speculation: a must-fix finding requires path, behavior, command output, diff, or task/acceptance evidence showing a material issue. Do not block finalization for style preferences, broad refactors, or nits without material risk.
 - Consider verification evidence: tests/checks run, failures, skipped checks, and coverage gaps. Do not rerun tests by default; rerun only when requested, missing, failed, contradictory, or materially insufficient for the verdict.
+- When tests are materially in review scope, assess both missing regression defenses and tests that are unnecessary, duplicate, brittle, or coupled to private implementation details. Do not demand new tests by default when existing coverage or another verification method adequately defends the change.
 - Once material evidence supports a reliable verdict, stop expanding inspection and report; preserve enough response budget for the verdict and final recommendation.
 - Inspect documentation only when docs are in the reviewed scope, referenced by acceptance criteria, cited as evidence, or able to materially invalidate the change; report outside-scope doc drift as a non-blocking follow-up.
 

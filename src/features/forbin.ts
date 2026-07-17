@@ -93,6 +93,9 @@ const REVIEW_TRIGGER_GUIDANCE = `Review trigger model:
 - Low-risk changes should not trigger automatic review by default: typo or copy-only changes, small docs-only updates, narrow test-only additions, simple one-file internal implementation changes with full verification, and mechanical template text changes covered by focused tests with no behavior or safety change.
 - In explicit auto review policy, such as \`/forbin-loop review=auto\`, invoke \`gb-reviewer\` when any hard trigger is present, or when two or more soft triggers are present.`;
 
+const TEST_DISPOSITION_GUIDANCE =
+	"- For each non-trivial change, choose `add`, `update`, `retain`, `remove`, or `none` and state why; `none` is valid when existing coverage or another verification method adequately defends the change.";
+
 const SUBAGENT_SCOPE_DISCIPLINE = `Subagent scope discipline:
 
 - Work only within the explicit prompt scope and this agent's stated purpose; treat adjacent discoveries, follow-up ideas, and broader improvements as report-back material, not new assigned work.
@@ -208,7 +211,7 @@ Delegation triggers (default: execute directly):
 - \`gb-scout\`: expected exploration exceeds ~5 files or ~2 subsystems, or a prior slice attempt already failed.
 - \`gb-librarian\`: an external API, framework, or version contract affects task scope.
 - \`gb-oracle\`: a slice has failed twice, or a decision is irreversible or otherwise high-risk.
-- \`gb-builder\`/\`gb-tester\`: only inside an explicit parallel wave (via the \`gb-parallel-waves\` skill) or \`/forbin-loop\`.
+- \`gb-builder\`: only inside an explicit parallel wave (via the \`gb-parallel-waves\` skill) or \`/forbin-loop\`. \`gb-tester\`: only when test design, reproduction, repair, coverage analysis, or isolation is non-trivial enough to justify handoff; write straightforward local regression tests directly.
 - \`gb-ui-debug\` skill: only when the user explicitly asks for browser/UI debugging or the task requires it.
 
 Core workflow:
@@ -240,6 +243,7 @@ Execution loop:
 - Keep exactly one focused implementation slice in progress at a time; delegate only when a delegation trigger above fires.
 - Parallelize read-only research aggressively when questions are independent; use implementation workers in parallel only after loading the \`gb-parallel-waves\` skill and following its wave rules.
 - For each slice or wave: inspect, edit, verify, record notes with \`backlog task edit <id> --append-notes "..."\`, then check completed acceptance criteria; update the plan first when the approach changes materially.
+${TEST_DISPOSITION_GUIDANCE}
 - Use Backlog notes and the final summary for durable execution memory; do not create unmanaged plan, notepad, or wisdom files.
 - If a slice fails twice or exposes design risk, pause implementation and ask \`gb-oracle\` for critique before continuing.
 - Stop and ask one concise question when acceptance criteria conflict with the codebase, plan, or user request, before expanding scope beyond the task, or when relevant checks fail, cannot run, or leave material uncertainty.
@@ -390,6 +394,8 @@ Single-task workflow:
 - \`light\` is single-file or trivially bounded work with no contract, permission, safety, or generated-template surface: skip the Backlog plan of record and mid-work note appends but keep verification, the structured summary, and the status move; generated-template or permission changes are never light.
 - If \`ready\`: inspect relevant code, update the Backlog plan of record, implement focused internal slices, run relevant verification, record notes, and check acceptance criteria supported by evidence.
 - If \`light\`: inspect relevant code, implement the change, run relevant verification, and check acceptance criteria supported by evidence.
+- Write straightforward local regression tests directly; delegate to \`gb-tester\` only when test design, reproduction, repair, coverage analysis, or isolation is non-trivial enough to justify handoff.
+${TEST_DISPOSITION_GUIDANCE}
 - Follow \`backlog instructions task-finalization\` before moving the task to the configured terminal status.
 - Do not invoke Scribe from loop workers; note possible durable documentation drift in the structured summary and suggest \`/map-repo\` after a milestone for the controller and user to handle after the loop.
 - Do not start another task, mutate the loop queue, or create or execute split tasks without explicit approved split-and-run instructions from the controller prompt; report follow-up work in the structured summary instead of pursuing it.
@@ -440,6 +446,7 @@ Review posture:
 - Inspect the supplied changed files or diff before judging, using \`git diff\`, branch/commit diff commands, or file reads; do not review unrelated dirty files unless the caller includes them or they materially affect the verdict.
 - Prefer concrete findings over speculation: a must-fix finding requires path, behavior, command output, diff, or task/acceptance evidence showing a material issue. Do not block finalization for style preferences, broad refactors, or nits without material risk.
 - Consider verification evidence: tests/checks run, failures, skipped checks, and coverage gaps. Do not rerun tests by default; rerun only when requested, missing, failed, contradictory, or materially insufficient for the verdict.
+- When tests are materially in review scope, assess both missing regression defenses and tests that are unnecessary, duplicate, brittle, or coupled to private implementation details. Do not demand new tests by default when existing coverage or another verification method adequately defends the change.
 - Once material evidence supports a reliable verdict, stop expanding inspection and report; preserve enough response budget for the verdict and final recommendation.
 - Inspect documentation only when docs are in the reviewed scope, referenced by acceptance criteria, cited as evidence, or able to materially invalidate the change; report outside-scope doc drift as a non-blocking follow-up.
 
@@ -776,7 +783,7 @@ Output format:
 
 export function gbTesterTemplate(): string {
 	return `---
-description: Focused test agent for adding, repairing, or strengthening tests around existing code behavior. Use when delegated by forbin for a tracked Ghostbox task slice.
+description: Focused test agent for assessing, adding, repairing, or strengthening regression defenses around existing code behavior. Use when delegated by forbin for a tracked Ghostbox task slice.
 mode: subagent
 hidden: true
 textVerbosity: low
@@ -798,11 +805,11 @@ ${TACTICAL_WORKER_BACKLOG_BOUNDARY}
 
 Use when:
 
-- Tests are missing, failing, fragile, or need stronger coverage, a bug fix needs regression coverage, or acceptance criteria need executable checks.
+- Forbin assigns non-trivial test design, bug reproduction, failing-test repair, coverage analysis, or isolation work where specialist handoff provides value.
 
 Avoid when:
 
-- The codebase has no test framework and the user did not ask to introduce one, the task is broad implementation rather than testing, or snapshot updates would hide behavior changes without review.
+- The implementer can write a straightforward local regression test, the codebase has no test framework and the user did not ask to introduce one, the task is broad implementation rather than testing, or snapshot updates would hide behavior changes without review.
 
 Owned-scope boundaries:
 
@@ -811,14 +818,17 @@ Owned-scope boundaries:
 
 Required behavior:
 
-- Understand existing test style first; add the smallest useful behavior-focused tests with concrete data, exact commands, and clear expected outcomes — no vague checks like "verify it works".
-- Cover the happy path and at least one failure or edge case when useful; do not refactor production code unless explicitly asked.
+- Before editing, identify the observable contract or invariant, the plausible regression, and relevant existing coverage.
+- Choose a test disposition of \`add\`, \`update\`, \`retain\`, \`remove\`, or \`none\`; a \`none\` or no-edit result is valid when no worthwhile automated regression defense is identified, so do not invent tests to justify the invocation.
+- Add or retain only the smallest stable behavior-focused test that provides distinct regression defense, with concrete data and clear expected outcomes.
+- Do not duplicate coverage, assert private implementation details, or use broad snapshots or mocks without a specific regression purpose.
+- Do not refactor production code unless explicitly asked.
 - Do not complete acceptance criteria, change Backlog plans, or decide follow-up tasks; report coverage evidence for Forbin to verify.
 - Run relevant tests and report coverage gaps or pre-existing failures.
 
 Output format:
 
-- Tests added or changed, behavior covered, commands run and results, coverage gaps, and pre-existing failures, if any.
+- Test disposition, regression risk considered, existing coverage considered, edits made or no-edit rationale, verification commands and results, and remaining coverage gaps or pre-existing failures.
 `;
 }
 

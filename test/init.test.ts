@@ -2106,7 +2106,10 @@ describe("forbin templates", () => {
 			"a slice has failed twice, or a decision is irreversible",
 		);
 		expect(forbin).toContain(
-			"`gb-builder`/`gb-tester`: only inside an explicit parallel wave (via the `gb-parallel-waves` skill) or `/forbin-loop`",
+			"`gb-builder`: only inside an explicit parallel wave (via the `gb-parallel-waves` skill) or `/forbin-loop`",
+		);
+		expect(forbin).toContain(
+			"test design, reproduction, repair, coverage analysis, or isolation is non-trivial enough to justify handoff",
 		);
 
 		// Icculus is scoped to its three read-only workers, no editing workers.
@@ -2124,6 +2127,33 @@ describe("forbin templates", () => {
 		expect(forbin).not.toContain("delegate when it improves reliability");
 		expect(forbin).not.toContain("Direct execution is fine for");
 		expect(icculus).not.toContain("Direct planning is fine when");
+	});
+
+	it("makes test dispositions risk-based across Forbin workflows", () => {
+		const forbin = forbinAgentTemplate();
+		const runner = gbTaskRunnerTemplate();
+
+		for (const template of [forbin, runner]) {
+			for (const disposition of [
+				"`add`",
+				"`update`",
+				"`retain`",
+				"`remove`",
+				"`none`",
+			]) {
+				expect(template).toContain(disposition);
+			}
+			expect(template).toContain("`none` is valid");
+			expect(template).toContain(
+				"existing coverage or another verification method",
+			);
+			expect(template).toContain(
+				"straightforward local regression tests directly",
+			);
+			expect(template).toContain(
+				"test design, reproduction, repair, coverage analysis, or isolation",
+			);
+		}
 	});
 
 	it("keeps the forbin-loop controller contract", () => {
@@ -2210,6 +2240,54 @@ describe("forbin templates", () => {
 			"Do not require, invent, or force a Backlog task",
 		);
 		expectTacticalWorkerBacklogBoundary(template);
+	});
+
+	it("keeps test review selective and value-focused", () => {
+		const forbin = forbinAgentTemplate();
+		const controller = gbForbinLoopTemplate();
+		const reviewer = gbReviewerTemplate();
+		const tester = gbTesterTemplate();
+
+		expect(forbin).toContain("Ask the user before invoking `gb-reviewer`");
+		expect(controller).toContain("narrow test-only additions");
+		expect(controller).toContain(
+			"only when the objective review trigger model applies",
+		);
+		expect(tester).not.toContain("invoke `gb-reviewer`");
+		expect(reviewer).toContain("tests are materially in review scope");
+		expect(reviewer).toContain("missing regression defenses");
+		for (const risk of ["unnecessary", "duplicate", "brittle"]) {
+			expect(reviewer).toContain(risk);
+		}
+		expect(reviewer).toContain("Do not demand new tests by default");
+	});
+
+	it("gives gb-tester a regression-value rubric and no-edit authority", () => {
+		const tester = gbTesterTemplate();
+
+		for (const token of [
+			"observable contract or invariant",
+			"plausible regression",
+			"relevant existing coverage",
+			"smallest stable behavior-focused test",
+			"distinct regression defense",
+			"Do not duplicate coverage",
+			"private implementation details",
+			"broad snapshots or mocks",
+			"specific regression purpose",
+			"`none` or no-edit result is valid",
+		]) {
+			expect(tester).toContain(token);
+		}
+		for (const outputField of [
+			"Test disposition",
+			"regression risk considered",
+			"existing coverage considered",
+			"edits made or no-edit rationale",
+			"verification commands and results",
+		]) {
+			expect(tester).toContain(outputField);
+		}
 	});
 
 	it("keeps worker templates structurally complete", () => {

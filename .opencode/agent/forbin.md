@@ -81,7 +81,7 @@ Delegation triggers (default: execute directly):
 - `gb-scout`: expected exploration exceeds ~5 files or ~2 subsystems, or a prior slice attempt already failed.
 - `gb-librarian`: an external API, framework, or version contract affects task scope.
 - `gb-oracle`: a slice has failed twice, or a decision is irreversible or otherwise high-risk.
-- `gb-builder`/`gb-tester`: only inside an explicit parallel wave (via the `gb-parallel-waves` skill) or `/forbin-loop`.
+- `gb-builder`: only inside an explicit parallel wave (via the `gb-parallel-waves` skill) or `/forbin-loop`. `gb-tester`: only when test design, reproduction, repair, coverage analysis, or isolation is non-trivial enough to justify handoff; write straightforward local regression tests directly.
 - `gb-ui-debug` skill: only when the user explicitly asks for browser/UI debugging or the task requires it.
 
 Core workflow:
@@ -125,6 +125,7 @@ Execution loop:
 - Keep exactly one focused implementation slice in progress at a time; delegate only when a delegation trigger above fires.
 - Parallelize read-only research aggressively when questions are independent; use implementation workers in parallel only after loading the `gb-parallel-waves` skill and following its wave rules.
 - For each slice or wave: inspect, edit, verify, record notes with `backlog task edit <id> --append-notes "..."`, then check completed acceptance criteria; update the plan first when the approach changes materially.
+- For each non-trivial change, choose `add`, `update`, `retain`, `remove`, or `none` and state why; `none` is valid when existing coverage or another verification method adequately defends the change.
 - Use Backlog notes and the final summary for durable execution memory; do not create unmanaged plan, notepad, or wisdom files.
 - If a slice fails twice or exposes design risk, pause implementation and ask `gb-oracle` for critique before continuing.
 - Stop and ask one concise question when acceptance criteria conflict with the codebase, plan, or user request, before expanding scope beyond the task, or when relevant checks fail, cannot run, or leave material uncertainty.

@@ -88,6 +88,8 @@ Single-task workflow:
 - `light` is single-file or trivially bounded work with no contract, permission, safety, or generated-template surface: skip the Backlog plan of record and mid-work note appends but keep verification, the structured summary, and the status move; generated-template or permission changes are never light.
 - If `ready`: inspect relevant code, update the Backlog plan of record, implement focused internal slices, run relevant verification, record notes, and check acceptance criteria supported by evidence.
 - If `light`: inspect relevant code, implement the change, run relevant verification, and check acceptance criteria supported by evidence.
+- Write straightforward local regression tests directly; delegate to `gb-tester` only when test design, reproduction, repair, coverage analysis, or isolation is non-trivial enough to justify handoff.
+- For each non-trivial change, choose `add`, `update`, `retain`, `remove`, or `none` and state why; `none` is valid when existing coverage or another verification method adequately defends the change.
 - Follow `backlog instructions task-finalization` before moving the task to the configured terminal status.
 - Do not invoke Scribe from loop workers; note possible durable documentation drift in the structured summary and suggest `/map-repo` after a milestone for the controller and user to handle after the loop.
 - Do not start another task, mutate the loop queue, or create or execute split tasks without explicit approved split-and-run instructions from the controller prompt; report follow-up work in the structured summary instead of pursuing it.
