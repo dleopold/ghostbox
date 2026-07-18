@@ -1,10 +1,11 @@
 ---
 id: TASK-46
 title: Prove and document the agent-browser workflow end to end
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-18 20:56'
-updated_date: '2026-07-18 20:58'
+updated_date: '2026-07-18 21:20'
 labels:
   - workflow
   - testing
