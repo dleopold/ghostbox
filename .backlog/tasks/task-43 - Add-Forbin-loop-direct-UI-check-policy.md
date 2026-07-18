@@ -1,7 +1,7 @@
 ---
 id: TASK-43
 title: Define Forbin direct UI-check decisions and reporting
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-07-18 20:46'
 updated_date: '2026-07-18 22:04'
