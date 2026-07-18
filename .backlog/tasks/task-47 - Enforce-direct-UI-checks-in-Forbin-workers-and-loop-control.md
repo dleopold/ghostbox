@@ -40,7 +40,7 @@ Wire the direct UI-check decision and reporting contract from TASK-43 into fresh
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Reopen the re-reviewed ownership and approval contract. 2. Require cleanup success for every owned resource even when an app is reused, and map safety-sensitive approval absence or ambiguity to unsafe. 3. Regenerate managed artifacts and add focused reused-app/owned-session cleanup and approval assertions. 4. Run verification, update finalization evidence, and return TASK-47 to Done.
+1. Inspect the gb-ui-debug source skill approval wording and current worker/controller assertions. 2. Align the skill to unsafe for absent or ambiguous safety-sensitive approval and blocked for unavailable generic non-safety approval without changing ownership cleanup rules. 3. Regenerate the managed skill and add exact mapping assertions across skill, worker, and controller. 4. Run verification, record evidence, and return TASK-47 to Done.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
