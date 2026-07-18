@@ -4,6 +4,7 @@ title: Implement agent-browser app lifecycle and isolation
 status: To Do
 assignee: []
 created_date: '2026-07-18 20:56'
+updated_date: '2026-07-18 20:57'
 labels:
   - workflow
   - testing
@@ -17,7 +18,7 @@ references:
   - test/init.test.ts
   - 'https://github.com/vercel-labs/agent-browser'
 priority: high
-ordinal: 37000
+ordinal: 34500
 ---
 
 ## Description
@@ -35,3 +36,9 @@ Build the task-scoped runtime mechanics behind the managed agent-browser workflo
 - [ ] #5 Browser sessions and optional captures are closed or stopped in ownership-safe cleanup paths without using global cleanup that could affect unrelated work
 - [ ] #6 Lifecycle-focused automated coverage exercises configured and explicit startup paths, readiness failure, session and artifact isolation, evidence reporting, browser cleanup, and app-process cleanup
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Created as the second executable TASK-42 split slice. Depends on the managed CLI contract and owns resource lifecycle, isolation, and evidence production.
+<!-- SECTION:NOTES:END -->
