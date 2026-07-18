@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-18 20:56'
-updated_date: '2026-07-18 21:16'
+updated_date: '2026-07-18 21:18'
 labels:
   - workflow
   - testing
@@ -50,10 +50,12 @@ Build the task-scoped runtime mechanics behind the managed agent-browser workflo
 Created as the second executable TASK-42 split slice. Depends on the managed CLI contract and owns resource lifecycle, isolation, and evidence production.
 
 Implemented the task-scoped lifecycle contract in the managed gb-ui-debug template. Test disposition: update — expanded the existing focused template contract coverage because lifecycle behavior is delivered as generated workflow guidance. The contract now requires declared-or-explicit launch inputs, atomically owned deterministic scopes, declared readiness bounds and diagnostics, isolated ports/profiles/test data, outcome-linked evidence, and ownership-safe browser/app cleanup. Validation passed: pnpm test (143/143), pnpm check, pnpm typecheck, and git diff --check. Documentation drift remains deferred to TASK-46; suggest /map-repo after the milestone.
+
+Review repair completed. Test disposition: update — direct template assertions now cover the browser-completion-to-owned-app-cleanup transition, closing only the owned session, stopping only owned HAR/trace captures, ownership-scoped declared cleanup or owned process-group descendant cleanup, and canonical task/worktree/run-derived identity isolation with atomic reservation and shared profile/config rejection. Validation passed: focused gb-ui-debug Vitest (1/1), pnpm test (143/143), pnpm check, pnpm typecheck, and git diff --check. Documentation drift remains deferred to TASK-46; suggest /map-repo after the milestone.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Implemented the managed task-scoped agent-browser lifecycle contract and focused regression assertions. It now prefers repository-declared launch data with explicit fallback, tracks owned processes and bounded readiness, isolates worktree resources, requires outcome-linked evidence, and performs ownership-safe cleanup. Verified with pnpm test (143/143), pnpm check, pnpm typecheck, and git diff --check. Documentation drift remains deferred to TASK-46; suggest /map-repo after the milestone.
+Re-finalized after review: the managed agent-browser contract now transitions browser completion into ownership-scoped app cleanup, never alters unowned apps, derives and atomically reserves all browser/artifact identities from canonical task/worktree/run scope, and directly tests those guarantees. Verified with focused Vitest, pnpm test (143/143), pnpm check, pnpm typecheck, and git diff --check. Documentation drift remains deferred to TASK-46; suggest /map-repo after the milestone.
 <!-- SECTION:FINAL_SUMMARY:END -->
