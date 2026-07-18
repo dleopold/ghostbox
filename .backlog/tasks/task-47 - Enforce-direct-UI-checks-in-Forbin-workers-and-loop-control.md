@@ -4,6 +4,7 @@ title: Enforce direct UI checks in Forbin workers and loop control
 status: To Do
 assignee: []
 created_date: '2026-07-18 20:56'
+updated_date: '2026-07-18 20:58'
 labels:
   - workflow
   - forbin-loop
@@ -17,7 +18,7 @@ references:
   - src/features/agents.ts
   - test/init.test.ts
 priority: high
-ordinal: 39000
+ordinal: 35500
 ---
 
 ## Description
@@ -35,3 +36,9 @@ Wire the direct UI-check decision and reporting contract from TASK-43 into fresh
 - [ ] #5 Template tests cover worker skill access, required-check execution, failed and blocked propagation, explicit bypass handling, summary emission, and preservation of serial loop semantics
 - [ ] #6 Source templates, regenerated managed artifacts, README, AGENTS guidance, and relevant Backlog workflow documents consistently describe enforced direct-check behavior
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Created as the second executable TASK-43 split slice. It consumes TASK-43 decision/report semantics and owns worker/controller enforcement and propagation.
+<!-- SECTION:NOTES:END -->
