@@ -29,19 +29,15 @@ Replace the Playwright-MCP-oriented gb-ui-debug foundation with a managed agent-
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The managed `gb-ui-debug` skill uses agent-browser CLI as its primary browser interface and no longer instructs agents to use Playwright MCP for normal direct UI checks
-- [ ] #2 The workflow checks agent-browser availability before use and returns an actionable blocked result when unavailable, without silently installing packages or changing global tooling
-- [ ] #3 App startup prefers repository-declared command, URL, readiness, environment, and cleanup information; an explicit task- or user-provided command and URL is supported as the fallback
-- [ ] #4 Any app process started by the workflow has tracked ownership, bounded readiness waiting, captured diagnostics, and cleanup on success, failure, timeout, or agent interruption where the host permits cleanup
-- [ ] #5 Each check uses an isolated task- or worktree-scoped agent-browser session and artifact location, with documented collision handling for concurrent worktrees, ports, profiles, and test data
-- [ ] #6 The workflow can verify explicit expected outcomes and collect the minimum relevant evidence from page state, console errors, network failures, screenshots, HAR, or trace output without treating screenshots alone as proof
-- [ ] #7 Real accounts, credentials, production systems, destructive submissions, payments, external messages, migrations, and shared persisted data remain approval-gated or blocked
-- [ ] #8 Automated coverage verifies managed-template output, availability failure, configured and explicit startup paths, readiness failure, session isolation, evidence reporting, and cleanup behavior
-- [ ] #9 A deterministic local fixture or equivalent integration check demonstrates launch, readiness, browser interaction, failure evidence, browser cleanup, and app-process cleanup
-- [ ] #10 Source templates, regenerated managed artifacts, README/AGENTS guidance, and relevant Backlog durable docs are consistent with the agent-browser workflow and retain managed-file safety
-- [ ] #11 The workflow defines a tested agent-browser version or capability contract and reports an actionable incompatibility instead of assuming every installed CLI exposes the required commands
-- [ ] #12 Focused managed-template tests cover agent-browser-first output, missing and incompatible CLI results, invocation and result fields, evidence semantics, safety gates, and managed-file overwrite protection
+- [ ] #1 Focused managed-template tests cover agent-browser-first output, missing and incompatible CLI results, invocation and result fields, evidence semantics, safety gates, and managed-file overwrite protection
+- [ ] #2 The managed gb-ui-debug skill uses agent-browser CLI as its primary browser interface and no longer instructs agents to use Playwright MCP for normal direct UI checks
+- [ ] #3 The workflow performs a non-mutating agent-browser availability and version or capability check and returns an actionable blocked or incompatible result without silently installing packages, repairing browsers, or changing global tooling
+- [ ] #4 The skill defines explicit required inputs and a structured result envelope for passed, failed, blocked, and unsafe checks, including concise diagnostics, exercised paths, and evidence or artifact locations
+- [ ] #5 The contract defines explicit per-run session, namespace, and artifact-path conventions plus outcome-focused page, console, network, screenshot, HAR, or trace evidence semantics without treating screenshots alone as proof
+- [ ] #6 Real accounts, credentials, production systems, destructive submissions, payments, external messages, migrations, and shared persisted data remain approval-gated or blocked
 <!-- AC:END -->
+
+
 
 ## Implementation Notes
 
