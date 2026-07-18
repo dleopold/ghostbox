@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-18 20:45'
-updated_date: '2026-07-18 21:00'
+updated_date: '2026-07-18 21:01'
 labels:
   - workflow
   - testing
@@ -37,7 +37,11 @@ Replace the Playwright-MCP-oriented gb-ui-debug foundation with a managed agent-
 - [ ] #6 Real accounts, credentials, production systems, destructive submissions, payments, external messages, migrations, and shared persisted data remain approval-gated or blocked
 <!-- AC:END -->
 
+## Implementation Plan
 
+<!-- SECTION:PLAN:BEGIN -->
+1. Replace the managed gb-ui-debug template with an agent-browser CLI-first, opt-in contract that defines non-mutating compatibility preflight, required inputs, outcome envelope, isolated session/artifact conventions, evidence rules, and approval gates. 2. Add focused template/install tests for contract fields, missing/incompatible preflight outcomes, safety rules, and unmanaged skill overwrite protection. 3. Run focused Vitest plus repository diagnostics, then record verified acceptance criteria and finalization evidence.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
