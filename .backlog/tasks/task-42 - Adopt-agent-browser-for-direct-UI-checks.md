@@ -1,10 +1,11 @@
 ---
 id: TASK-42
 title: Adopt agent-browser for direct UI checks
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-18 20:45'
-updated_date: '2026-07-18 20:46'
+updated_date: '2026-07-18 20:50'
 labels:
   - workflow
   - testing
