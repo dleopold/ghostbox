@@ -56,5 +56,5 @@ Post-review correction: done now requires verified successful cleanup of every o
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Enforced warranted direct UI checks in fresh workers and serial loop control: workers load gb-ui-debug, gate done on passed outcome evidence and cleanup, and return failed/blocked/unsafe for adverse states; loop rejects non-passing or uncertain required checks and preserves existing stop/skip behavior. Updated generated templates, guidance, README, and workflow docs; verified 148 tests plus Biome and TypeScript.
+Post-review correction complete: worker and loop contracts now require verified cleanup success for every owned browser/app resource or an explicit valid no-owned-resource/unowned-reuse result before done. Cleanup failure, missing cleanup proof, and materially uncertain/missing direct-check evidence consistently return failed; blocked and unsafe retain their states and serial stop/skip behavior. Updated generated artifacts and regressions; verified 148 tests, Biome, TypeScript, and diff hygiene.
 <!-- SECTION:FINAL_SUMMARY:END -->
