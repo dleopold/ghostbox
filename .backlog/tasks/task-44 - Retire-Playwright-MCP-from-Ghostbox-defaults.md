@@ -4,14 +4,14 @@ title: Retire Playwright MCP from Ghostbox defaults
 status: To Do
 assignee: []
 created_date: '2026-07-18 20:46'
+updated_date: '2026-07-18 20:58'
 labels:
   - migration
   - tools
   - mcp
   - agent-browser
 dependencies:
-  - TASK-42
-  - TASK-43
+  - TASK-47
 references:
   - src/features/tools.ts
   - src/commands/init.ts
@@ -39,3 +39,9 @@ Complete the agent-browser adoption by removing Playwright MCP from new Ghostbox
 - [ ] #8 CLI help, README, AGENTS guidance, source templates, generated `.opencode` artifacts, and relevant Backlog durable docs no longer describe Playwright MCP as the Ghostbox default and consistently identify agent-browser CLI as the direct-check backend
 - [ ] #9 Final verification includes focused init/config tests plus the normal check, typecheck, test, and build commands required for tool configuration and emitted package changes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preflight reassessment: ready without subdivision. This remains one bounded structured-config migration task with focused preservation, idempotence, documentation, and full verification slices. It now depends on TASK-47, which transitively gates the complete replacement workflow.
+<!-- SECTION:NOTES:END -->
