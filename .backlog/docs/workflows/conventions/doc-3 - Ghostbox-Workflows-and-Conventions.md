@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-18 22:10'
+updated_date: '2026-07-18 22:50'
 tags:
   - ghostbox
   - workflows
@@ -60,7 +60,7 @@ gb-ui-debug is opt-in and task-scoped. It uses the agent-browser CLI for direct 
 For every runnable /forbin-loop task, the controller records warranted, not-warranted, or explicitly-skipped before dispatching a fresh worker and passes the decision, trigger or exclusion evidence, disablement source when applicable, and the required target/paths/expected outcome inputs.
 
 - A warranted check is required: the worker loads gb-ui-debug, preserves the one-task boundary and its approval, isolation, ownership, and cleanup gates, and may finalize done only after a passed expected outcome with concise outcome-linked evidence and owned-resource cleanup result.
-- A failed expected outcome or material browser error returns failed. Missing tooling, inputs, or safe setup returns blocked. Missing required approval or unsafe setup returns unsafe. Materially uncertain or missing evidence never supports successful finalization.
+- A failed expected outcome or material browser error returns failed. Missing tooling, inputs, or safe setup returns blocked. Unavailable generic non-safety approval returns blocked; absent or ambiguous safety-sensitive direct-UI approval returns unsafe. Materially uncertain or missing evidence never supports successful finalization.
 - A failed, blocked, unsafe, or materially uncertain required direct check stops serial processing and uses the established downstream dependency-skip rules. Controllers do not turn these results into done.
 - Not-warranted and explicitly-skipped are the only browser bypasses. They do not launch browser tooling and retain their exclusion or disablement evidence in worker and loop summaries.
 - Summaries report the decision, exercised paths, expected outcome, status, concise artifact locations, and cleanup result without browser scratch context.
