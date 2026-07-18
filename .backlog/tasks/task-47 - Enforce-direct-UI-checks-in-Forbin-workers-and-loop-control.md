@@ -33,9 +33,11 @@ Wire the direct UI-check decision and reporting contract from TASK-43 into fresh
 - [x] #2 A failed expected outcome or material browser error prevents successful task finalization, while unavailable tooling or unsafe or ambiguous setup produces the appropriate blocked or unsafe terminal result
 - [x] #3 The loop controller stops or propagates dependency skips according to existing terminal-state rules when a required UI check fails, blocks, or remains materially uncertain
 - [x] #4 Worker and final summaries emit the TASK-43 decision and reporting contract, including status, paths exercised, concise evidence, and artifact locations without streaming browser scratch context
-- [ ] #5 Template tests cover worker skill access, required-check execution, failed and blocked propagation, explicit bypass handling, summary emission, and preservation of serial loop semantics
+- [x] #5 Template tests cover worker skill access, required-check execution, failed and blocked propagation, explicit bypass handling, summary emission, and preservation of serial loop semantics
 - [ ] #6 Source templates, regenerated managed artifacts, README, AGENTS guidance, and relevant Backlog workflow documents consistently describe enforced direct-check behavior
 <!-- AC:END -->
+
+
 
 
 
