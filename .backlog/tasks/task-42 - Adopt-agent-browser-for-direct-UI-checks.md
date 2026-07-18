@@ -1,11 +1,11 @@
 ---
 id: TASK-42
 title: Establish the managed agent-browser skill contract
-status: To Do
+status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-18 20:45'
-updated_date: '2026-07-18 20:57'
+updated_date: '2026-07-18 21:00'
 labels:
   - workflow
   - testing
