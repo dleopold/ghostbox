@@ -1,10 +1,10 @@
 ---
 id: TASK-43
 title: Define Forbin direct UI-check decisions and reporting
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-07-18 20:46'
-updated_date: '2026-07-18 20:57'
+updated_date: '2026-07-18 21:50'
 labels:
   - workflow
   - forbin-loop
