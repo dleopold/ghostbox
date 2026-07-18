@@ -1,10 +1,10 @@
 ---
 id: TASK-47
 title: Enforce direct UI checks in Forbin workers and loop control
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-07-18 20:56'
-updated_date: '2026-07-18 22:25'
+updated_date: '2026-07-18 22:47'
 labels:
   - workflow
   - forbin-loop
@@ -53,10 +53,12 @@ Implemented required direct-check enforcement in worker and loop templates. Test
 Post-review correction: done now requires verified successful cleanup of every owned browser session/app resource, or an explicit valid no-owned-resource/unowned-reuse result. Cleanup failure, missing cleanup verification, and materially uncertain or missing direct-check evidence consistently return failed; unavailable prerequisites remain blocked and unsafe approval/setup remains unsafe. Test disposition: updated focused template assertions to prove cleanup failure and uncertainty cannot finalize done; retained lifecycle fixture coverage. Verified pnpm vitest run test/init.test.ts -t direct UI-check, pnpm test (148 passed), pnpm check, pnpm typecheck, and git diff --check.
 
 Re-review correction: cleanup success is mandatory for every resource actually owned by a direct check. A reused app is unowned only as an app process and never waives owned browser-session or trace/HAR cleanup; failed or missing owned cleanup returns failed. Approval mapping is explicit: absent or ambiguous safety-sensitive direct-UI approval is unsafe; unavailable generic non-safety approval is blocked. Updated template assertions for reused-app cleanup and approval states. Verified focused direct UI tests, pnpm test (148 passed), pnpm check, pnpm typecheck, and git diff --check.
+
+Recovery validation after interruption: confirmed TASK-47-only dirty scope and reran pnpm vitest run test/init.test.ts -t direct UI-check (2 passed), pnpm vitest run test/agent-browser-workflow.test.ts (2 passed), pnpm test (148 passed), pnpm check, pnpm typecheck, and git diff --check. Direct UI decision remains not-warranted: workflow templates, guidance, docs, and tests only; browser tooling was not launched.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Re-review correction complete: done now requires verified cleanup of every resource actually owned by the check; reused app-process ownership never waives owned browser-session or capture cleanup, and failed/missing owned cleanup returns failed. Safety-sensitive approval absence or ambiguity returns unsafe; generic non-safety approval unavailability returns blocked. Generated worker/controller contracts and regression assertions updated; 148 tests, Biome, TypeScript, and diff hygiene passed.
+Completed enforced direct UI-check workflow contracts across generated worker/controller templates, gb-ui-debug, guidance, documentation, and regression coverage. A warranted check now requires a passed outcome, outcome-linked evidence, and verified cleanup of every owned resource; failed or uncertain evidence cannot finalize done. Recovered and revalidated with focused direct-check/lifecycle tests, full 148-test suite, Biome, TypeScript, and diff hygiene; no browser was launched because this task is template/docs/tests-only.
 <!-- SECTION:FINAL_SUMMARY:END -->
