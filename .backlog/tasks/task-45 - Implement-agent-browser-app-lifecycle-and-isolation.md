@@ -1,7 +1,7 @@
 ---
 id: TASK-45
 title: Implement agent-browser app lifecycle and isolation
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-18 20:56'
