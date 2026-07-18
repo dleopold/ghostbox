@@ -1,7 +1,7 @@
 ---
 id: TASK-42
 title: Adopt agent-browser for direct UI checks
-status: In Progress
+status: To Do
 assignee:
   - '@forbin'
 created_date: '2026-07-18 20:45'
@@ -41,3 +41,15 @@ Replace Ghostbox’s Playwright-MCP-oriented `gb-ui-debug` execution model with 
 - [ ] #10 Source templates, regenerated managed artifacts, README/AGENTS guidance, and relevant Backlog durable docs are consistent with the agent-browser workflow and retain managed-file safety
 - [ ] #11 The workflow defines a tested agent-browser version or capability contract and reports an actionable incompatibility instead of assuming every installed CLI exposes the required commands
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preflight: needs-split. This task spans managed skill/template migration, agent-browser capability/version contract, safe app lifecycle and interruption cleanup, concurrency/session/artifact isolation, evidence semantics, approval gates, deterministic fixture/integration coverage, and repository/Backlog documentation. These are cross-cutting safety and contract surfaces with 11 acceptance criteria; executing them as one pass would exceed bounded single-task scope. No source or generated-template files were modified. Worktree preflight was clean (main ahead 4).
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Not implemented: requires approved subdivision before safe execution. Returned to To Do because this Backlog configuration has no needs-split terminal status.
+<!-- SECTION:FINAL_SUMMARY:END -->
