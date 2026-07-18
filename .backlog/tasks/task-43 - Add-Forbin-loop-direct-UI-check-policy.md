@@ -36,6 +36,12 @@ Define when normal single-task Forbin and the explicit forbin-loop should reques
 - [ ] #6 Template tests cover single-task opt-in, loop trigger and exclusion cases, explicit disablement, decision consistency, structured reporting, and preservation of serial queue semantics
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Add explicit normal single-task opt-in and loop-only objective UI-check decision/reporting policy to managed Forbin templates, preserving serial controller semantics and excluding TASK-44/47 enforcement. 2. Align the managed AGENTS Forbin summary with the policy. 3. Add focused template assertions for opt-in, triggers/exclusions, disablement, structured reporting, and serial preservation; run focused tests and checks.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
