@@ -1,7 +1,7 @@
 ---
 id: TASK-42
 title: Establish the managed agent-browser skill contract
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-18 20:45'
@@ -50,3 +50,9 @@ Rescoped with explicit user approval after needs-split preflight. This is the fi
 
 Implemented the managed agent-browser-first gb-ui-debug contract and added focused template plus unmanaged-overwrite coverage. Test disposition: add — the new managed contract needs regression checks for required preflight, result, safety, evidence, and ownership fields. Validation passed: pnpm vitest run test/init.test.ts (143 tests), pnpm check, pnpm typecheck; git diff --check passed.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Established the managed agent-browser-first gb-ui-debug contract with non-mutating availability/compatibility preflight, structured outcomes, isolated run conventions, evidence rules, and approval gates. Added focused contract/install overwrite tests. Verified with pnpm vitest run test/init.test.ts (143 passed), pnpm check, pnpm typecheck, and git diff --check. Documentation drift: TASK-46 owns broad workflow documentation; consider /map-repo after the milestone.
+<!-- SECTION:FINAL_SUMMARY:END -->
