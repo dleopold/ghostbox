@@ -1,10 +1,11 @@
 ---
 id: TASK-45
 title: Implement agent-browser app lifecycle and isolation
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-18 20:56'
-updated_date: '2026-07-18 20:57'
+updated_date: '2026-07-18 21:10'
 labels:
   - workflow
   - testing
@@ -36,6 +37,12 @@ Build the task-scoped runtime mechanics behind the managed agent-browser workflo
 - [ ] #5 Browser sessions and optional captures are closed or stopped in ownership-safe cleanup paths without using global cleanup that could affect unrelated work
 - [ ] #6 Lifecycle-focused automated coverage exercises configured and explicit startup paths, readiness failure, session and artifact isolation, evidence reporting, browser cleanup, and app-process cleanup
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Extend the managed gb-ui-debug template with a task-scoped application lifecycle contract: declared/explicit launch inputs, ownership, bounded readiness diagnostics, collision-safe app/browser isolation, outcome evidence, and ownership-safe cleanup. 2. Add focused template assertions for each lifecycle branch while preserving TASK-42's agent-browser preflight and safety contract. 3. Run focused Vitest plus repository diagnostics and diff checks; record evidence, check supported criteria, and finalize.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
