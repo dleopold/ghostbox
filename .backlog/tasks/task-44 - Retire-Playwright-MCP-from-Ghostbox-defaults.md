@@ -40,24 +40,6 @@ Complete the agent-browser adoption by removing Playwright MCP from new Ghostbox
 - [x] #9 Final verification includes focused init/config tests plus the normal check, typecheck, test, and build commands required for tool configuration and emitted package changes
 <!-- AC:END -->
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
@@ -71,3 +53,9 @@ Preflight reassessment: ready without subdivision. This remains one bounded stru
 
 Implemented Context7-only fresh tools configuration and an exact legacy Playwright-entry migration that preserves customized/differently named entries and existing Context7 conflict/malformed-structure safeguards. Regenerated root tools artifacts with gb init tools --force. Test disposition: update existing init coverage because this is a bounded config migration; added fresh, migration, preservation, idempotence, malformed, conflict, help, and managed-artifact assertions. Validation passed: focused tools tests (15), pnpm check, pnpm typecheck, pnpm test (153), pnpm build, and git diff --check. Direct UI decision: not-warranted; CLI/config/docs/tests only, browser not launched.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Retired the fresh Playwright MCP default and migrated only the exact historical entry, preserving custom/unrelated config, Context7, task policy, and model-router behavior. Regenerated the root tools config, updated README/help coverage, and passed focused tools tests plus pnpm check, typecheck, test (153), build, and diff check. Direct UI check was not warranted; no browser resources were created.
+<!-- SECTION:FINAL_SUMMARY:END -->
