@@ -1,0 +1,37 @@
+---
+id: TASK-45
+title: Implement agent-browser app lifecycle and isolation
+status: To Do
+assignee: []
+created_date: '2026-07-18 20:56'
+labels:
+  - workflow
+  - testing
+  - frontend
+  - agent-browser
+  - safety
+dependencies:
+  - TASK-42
+references:
+  - src/features/forbin.ts
+  - test/init.test.ts
+  - 'https://github.com/vercel-labs/agent-browser'
+priority: high
+ordinal: 37000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Build the task-scoped runtime mechanics behind the managed agent-browser workflow established by TASK-42. The workflow must safely start or reuse an explicitly identified local application, determine readiness within a bound, isolate browser and artifact state per task or worktree, collect outcome-focused evidence, and clean up every app process and browser session it owns. Repository-declared launch information is preferred; explicit task or user inputs are the fallback. This task owns runtime resource behavior, not Forbin loop trigger policy or final repository documentation.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 App startup prefers repository-declared command, URL, readiness, environment, and cleanup information, while supporting an explicit task- or user-provided command and URL as fallback without guessing missing state
+- [ ] #2 Every app process started by the workflow has tracked ownership, bounded readiness waiting, captured startup and readiness diagnostics, and cleanup on success, failure, timeout, or interruption where the host permits cleanup
+- [ ] #3 Every direct check uses an isolated task- or worktree-scoped agent-browser session and artifact location, with deterministic collision handling for concurrent worktrees, ports, profiles, and test data
+- [ ] #4 The workflow verifies explicit expected outcomes and captures the minimum relevant page, console, network, screenshot, HAR, or trace evidence supported by the contract without treating screenshots alone as proof
+- [ ] #5 Browser sessions and optional captures are closed or stopped in ownership-safe cleanup paths without using global cleanup that could affect unrelated work
+- [ ] #6 Lifecycle-focused automated coverage exercises configured and explicit startup paths, readiness failure, session and artifact isolation, evidence reporting, browser cleanup, and app-process cleanup
+<!-- AC:END -->
