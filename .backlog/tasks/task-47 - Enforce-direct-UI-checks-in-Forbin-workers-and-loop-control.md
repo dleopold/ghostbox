@@ -40,7 +40,7 @@ Wire the direct UI-check decision and reporting contract from TASK-43 into fresh
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Reopen the reviewed direct-check enforcement contract and inspect cleanup/uncertainty wording. 2. Require successful owned-resource cleanup or a valid unowned/no-owned result before done, with a coherent failed mapping for cleanup failure and material uncertainty. 3. Regenerate managed worker/controller artifacts and add negative template assertions. 4. Run focused and normal verification, update finalization evidence, and return TASK-47 to Done.
+1. Reopen the re-reviewed ownership and approval contract. 2. Require cleanup success for every owned resource even when an app is reused, and map safety-sensitive approval absence or ambiguity to unsafe. 3. Regenerate managed artifacts and add focused reused-app/owned-session cleanup and approval assertions. 4. Run verification, update finalization evidence, and return TASK-47 to Done.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
