@@ -4,6 +4,7 @@ title: Adopt agent-browser for direct UI checks
 status: To Do
 assignee: []
 created_date: '2026-07-18 20:45'
+updated_date: '2026-07-18 20:46'
 labels:
   - workflow
   - testing
@@ -37,4 +38,5 @@ Replace Ghostbox’s Playwright-MCP-oriented `gb-ui-debug` execution model with 
 - [ ] #8 Automated coverage verifies managed-template output, availability failure, configured and explicit startup paths, readiness failure, session isolation, evidence reporting, and cleanup behavior
 - [ ] #9 A deterministic local fixture or equivalent integration check demonstrates launch, readiness, browser interaction, failure evidence, browser cleanup, and app-process cleanup
 - [ ] #10 Source templates, regenerated managed artifacts, README/AGENTS guidance, and relevant Backlog durable docs are consistent with the agent-browser workflow and retain managed-file safety
+- [ ] #11 The workflow defines a tested agent-browser version or capability contract and reports an actionable incompatibility instead of assuming every installed CLI exposes the required commands
 <!-- AC:END -->
