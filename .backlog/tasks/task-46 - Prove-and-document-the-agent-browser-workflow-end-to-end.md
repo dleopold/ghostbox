@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-18 20:56'
-updated_date: '2026-07-18 21:20'
+updated_date: '2026-07-18 21:21'
 labels:
   - workflow
   - testing
@@ -39,6 +39,12 @@ Close the agent-browser workflow milestone with a deterministic local fixture or
 - [ ] #5 Focused workflow checks and the normal repository verification commands required by the changed surfaces pass
 - [ ] #6 The deterministic fixture, evidence artifacts, and cleanup checks are self-contained, collision-safe, and leave no owned browser session, app process, or unmanaged generated file behind
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Add a hermetic test fixture that models scoped app/browser lifecycle success and readiness-timeout failure cleanup without external services. 2. Extend managed-template assertions for the complete TASK-42/TASK-45 contract while preserving reviewed upstream edits. 3. Synchronize README, managed AGENTS guidance, and Backlog workflow/risk docs through the CLI; run focused and normal verification, record evidence, then finalize.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
