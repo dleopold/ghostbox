@@ -3,7 +3,7 @@ id: doc-1
 title: Ghostbox Core Goal
 type: readme
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-07 05:53'
+updated_date: '2026-07-18 23:37'
 tags:
   - ghostbox
   - core-goal
@@ -30,7 +30,7 @@ Ghostbox is a personal TypeScript ESM CLI for bootstrapping a standard agent-ass
 - `gb init` installs selected workflow targets idempotently and conservatively.
 - The default target order is `codegraph`, `backlog`, `tools`, `icculus`, `forbin`, `scribe`.
 - CodeGraph is optional: when the `codegraph` CLI is available, the `codegraph` target initializes or syncs the repository index; when it is unavailable, Ghostbox reports that it can be installed separately and continues without inserting CodeGraph agent guidance.
-- Target repositories receive Backlog.md task/docs/decision guidance, opencode MCP tools, the managed `gb-model-router` active-session plugin, planning/execution/documentation agents, commands, and opt-in UI debugging support.
+- Target repositories receive Backlog.md task/docs/decision guidance, opencode MCP tools, the managed `gb-model-router` active-session plugin, planning/execution/documentation agents, commands, and opt-in UI checking support.
 - The `scribe` target installs Scribe plus `/init-gb` and `/map-repo` for repository context refreshes, while preserving opencode vanilla `/init` by removing only retired managed Ghostbox `/init` overrides and leaving unmanaged `/init` command files alone.
 - `gb model` can inspect and change persistent `.opencode/opencode.json` model defaults without editing generated managed agent files.
 - Generated workflow files carry Ghostbox ownership metadata and are safe to refresh.
@@ -42,7 +42,7 @@ Ghostbox is a personal TypeScript ESM CLI for bootstrapping a standard agent-ass
 - Do not overwrite unmanaged user files; generated Markdown agent, command, and skill files must contain `ghostbox.managed` frontmatter before Ghostbox may replace them. Legacy HTML managed markers remain accepted for upgrades, and the TypeScript model-router plugin still uses a comment marker.
 - `AGENTS.md` should remain operational guidance, not a project encyclopedia; durable repository knowledge belongs in Backlog docs and decisions, and those docs record non-derivable knowledge rather than re-derivable repo structure.
 - Persistent model defaults changed by `gb model` require opencode restart for running sessions; temporary active-session overrides belong to the `gb-model-router` plugin and disappear when opencode exits.
-- Browser/UI debugging is opt-in through `gb-ui-debug`; Ghostbox should not launch it unless explicitly requested or required by a tracked task.
+- Browser/UI checks are opt-in through `gb-ui-check`; Ghostbox must not launch them unless explicitly requested or required by a tracked task.
 
 ## Suggested Search Terms
 
