@@ -37,6 +37,12 @@ Wire the direct UI-check decision and reporting contract from TASK-43 into fresh
 - [ ] #6 Source templates, regenerated managed artifacts, README, AGENTS guidance, and relevant Backlog workflow documents consistently describe enforced direct-check behavior
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Inspect the TASK-43 direct UI-check contract and current managed worker/loop templates. 2. Add focused worker and loop enforcement plus concise reporting while preserving serial terminal-state behavior. 3. Regenerate managed artifacts and add template regression tests. 4. Run focused and normal verification, check acceptance criteria, record evidence, and finalize.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
