@@ -40,6 +40,12 @@ Complete the agent-browser adoption by removing Playwright MCP from new Ghostbox
 - [ ] #9 Final verification includes focused init/config tests plus the normal check, typecheck, test, and build commands required for tool configuration and emitted package changes
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Replace the fresh tools default with Context7 only and remove only the exact historical managed Playwright entry during structured OpenCode config upgrades. 2. Add focused migration, preservation, malformed-config, idempotence, and generated-artifact regression coverage while retaining the model-router and agent policy contracts. 3. Regenerate managed artifacts and synchronize any stale user-facing/durable guidance, then run focused and full required verification before finalization.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
