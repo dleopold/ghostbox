@@ -28,12 +28,12 @@ Define when normal single-task Forbin and the explicit forbin-loop should reques
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Normal single-task Forbin requests a direct UI check only when the user request or assigned task explicitly requires browser or UI validation
-- [ ] #2 Forbin-loop evaluates every runnable task against objective triggers for material changes to user-visible web interactions, routes, forms, responsive behavior, or visible state
-- [ ] #3 Queue-level or task-level instructions can explicitly disable automatic loop UI checks, and the decision summary records that the check was intentionally skipped
-- [ ] #4 Backend-only, CLI-only, documentation-only, test-only, and internal refactor tasks are classified as not warranting a browser check unless their instructions explicitly require one
-- [ ] #5 The policy defines structured decision and reporting states that distinguish warranted, not warranted, and explicitly skipped checks and specify the paths and evidence fields required after execution
-- [ ] #6 Template tests cover single-task opt-in, loop trigger and exclusion cases, explicit disablement, decision consistency, structured reporting, and preservation of serial queue semantics
+- [x] #1 Normal single-task Forbin requests a direct UI check only when the user request or assigned task explicitly requires browser or UI validation
+- [x] #2 Forbin-loop evaluates every runnable task against objective triggers for material changes to user-visible web interactions, routes, forms, responsive behavior, or visible state
+- [x] #3 Queue-level or task-level instructions can explicitly disable automatic loop UI checks, and the decision summary records that the check was intentionally skipped
+- [x] #4 Backend-only, CLI-only, documentation-only, test-only, and internal refactor tasks are classified as not warranting a browser check unless their instructions explicitly require one
+- [x] #5 The policy defines structured decision and reporting states that distinguish warranted, not warranted, and explicitly skipped checks and specify the paths and evidence fields required after execution
+- [x] #6 Template tests cover single-task opt-in, loop trigger and exclusion cases, explicit disablement, decision consistency, structured reporting, and preservation of serial queue semantics
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -51,3 +51,9 @@ Preflight: ready (bounded generated-template policy and focused assertions; exis
 
 Validation passed: pnpm vitest run test/init.test.ts (145 tests), pnpm check, pnpm typecheck, and pnpm test (147 tests).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Defined normal explicit UI-check opt-in and loop warranted/not-warranted/explicitly-skipped decisions with trigger, exclusion, disablement, serial, and evidence reporting rules. Synced managed templates and AGENTS guidance; verified focused and full tests, Biome, and TypeScript.
+<!-- SECTION:FINAL_SUMMARY:END -->
