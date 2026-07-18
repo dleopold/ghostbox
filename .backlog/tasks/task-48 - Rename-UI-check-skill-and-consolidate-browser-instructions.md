@@ -1,9 +1,11 @@
 ---
 id: TASK-48
 title: Rename UI-check skill and consolidate browser instructions
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-18 23:12'
+updated_date: '2026-07-18 23:12'
 labels: []
 dependencies:
   - TASK-44
