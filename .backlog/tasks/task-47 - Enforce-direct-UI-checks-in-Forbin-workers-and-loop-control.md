@@ -4,7 +4,7 @@ title: Enforce direct UI checks in Forbin workers and loop control
 status: In Progress
 assignee: []
 created_date: '2026-07-18 20:56'
-updated_date: '2026-07-18 22:07'
+updated_date: '2026-07-18 22:11'
 labels:
   - workflow
   - forbin-loop
@@ -47,4 +47,6 @@ Wire the direct UI-check decision and reporting contract from TASK-43 into fresh
 
 <!-- SECTION:NOTES:BEGIN -->
 Created as the second executable TASK-43 split slice. It consumes TASK-43 decision/report semantics and owns worker/controller enforcement and propagation.
+
+Implemented required direct-check enforcement in worker and loop templates. Test disposition: update template regression coverage for skill loading, failed/blocked/uncertain finalization gates, serial propagation, bypasses, and summary fields; retained TASK-46 lifecycle fixture coverage. Verified pnpm vitest run test/init.test.ts (146 passed), pnpm vitest run test/agent-browser-workflow.test.ts (2 passed), pnpm check, pnpm typecheck, and pnpm test (148 passed). Direct UI decision for this task: not-warranted; workflow/template/docs change only, no user-visible route or interaction; no paths or artifacts; browser not launched.
 <!-- SECTION:NOTES:END -->
