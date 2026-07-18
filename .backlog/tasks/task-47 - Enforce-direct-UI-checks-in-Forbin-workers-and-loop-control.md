@@ -1,0 +1,37 @@
+---
+id: TASK-47
+title: Enforce direct UI checks in Forbin workers and loop control
+status: To Do
+assignee: []
+created_date: '2026-07-18 20:56'
+labels:
+  - workflow
+  - forbin-loop
+  - testing
+  - frontend
+  - agent-browser
+dependencies:
+  - TASK-43
+references:
+  - src/features/forbin.ts
+  - src/features/agents.ts
+  - test/init.test.ts
+priority: high
+ordinal: 39000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Wire the direct UI-check decision and reporting contract from TASK-43 into fresh gb-task-runner execution and the visible gb-forbin-loop controller. Required checks must run through the managed gb-ui-debug skill, preserve one-task scope and safety gates, block false finalization on failed or uncertain evidence, and drive existing serial stop and dependency-skip semantics. This task owns enforcement and propagation rather than the trigger decision model itself.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A fresh gb-task-runner worker can load and execute the managed gb-ui-debug skill while preserving one-task scope, approval gates, resource ownership, and cleanup responsibilities
+- [ ] #2 A failed expected outcome or material browser error prevents successful task finalization, while unavailable tooling or unsafe or ambiguous setup produces the appropriate blocked or unsafe terminal result
+- [ ] #3 The loop controller stops or propagates dependency skips according to existing terminal-state rules when a required UI check fails, blocks, or remains materially uncertain
+- [ ] #4 Worker and final summaries emit the TASK-43 decision and reporting contract, including status, paths exercised, concise evidence, and artifact locations without streaming browser scratch context
+- [ ] #5 Template tests cover worker skill access, required-check execution, failed and blocked propagation, explicit bypass handling, summary emission, and preservation of serial loop semantics
+- [ ] #6 Source templates, regenerated managed artifacts, README, AGENTS guidance, and relevant Backlog workflow documents consistently describe enforced direct-check behavior
+<!-- AC:END -->
