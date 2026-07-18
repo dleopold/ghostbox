@@ -4,6 +4,7 @@ title: Prove and document the agent-browser workflow end to end
 status: To Do
 assignee: []
 created_date: '2026-07-18 20:56'
+updated_date: '2026-07-18 20:58'
 labels:
   - workflow
   - testing
@@ -19,7 +20,7 @@ references:
   - .backlog/docs/reference/workflows/doc-3
   - .backlog/docs/reference/glossary-risks/doc-4
 priority: high
-ordinal: 38000
+ordinal: 34750
 ---
 
 ## Description
@@ -33,7 +34,13 @@ Close the agent-browser workflow milestone with a deterministic local fixture or
 - [ ] #1 A deterministic local fixture or equivalent hermetic integration check demonstrates app launch, bounded readiness, browser interaction, explicit outcome verification, failure evidence, browser cleanup, and app-process cleanup
 - [ ] #2 Integration coverage includes both successful execution and representative failure or timeout paths without relying on production services, real credentials, shared persisted state, or destructive external effects
 - [ ] #3 Managed-template coverage verifies the complete agent-browser contract, lifecycle instructions, safety gates, session isolation, evidence reporting, and cleanup guidance emitted by Ghostbox
-- [ ] #4 Source templates and regenerated managed artifacts remain synchronized and retain managed-file overwrite safety
-- [ ] #5 README, AGENTS guidance, and relevant Backlog workflow and risk documents consistently describe the agent-browser direct-check workflow, prerequisites, safety boundaries, evidence model, and troubleshooting behavior
-- [ ] #6 Focused workflow checks and the normal repository verification commands required by the changed surfaces pass
+- [ ] #4 README, AGENTS guidance, and relevant Backlog workflow and risk documents consistently describe the agent-browser direct-check workflow, prerequisites, safety boundaries, evidence model, and troubleshooting behavior
+- [ ] #5 Focused workflow checks and the normal repository verification commands required by the changed surfaces pass
+- [ ] #6 The deterministic fixture, evidence artifacts, and cleanup checks are self-contained, collision-safe, and leave no owned browser session, app process, or unmanaged generated file behind
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Created as the final executable TASK-42 split slice. It validates TASK-42 and TASK-45 without adding runtime semantics or depending on TASK-43 policy behavior.
+<!-- SECTION:NOTES:END -->
