@@ -4,7 +4,7 @@ title: Define Forbin direct UI-check decisions and reporting
 status: In Progress
 assignee: []
 created_date: '2026-07-18 20:46'
-updated_date: '2026-07-18 21:50'
+updated_date: '2026-07-18 22:02'
 labels:
   - workflow
   - forbin-loop
@@ -46,4 +46,6 @@ Define when normal single-task Forbin and the explicit forbin-loop should reques
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight reassessment: split approved. This task now owns only trigger decisions and report semantics; TASK-47 owns worker/controller enforcement.
+
+Preflight: ready (bounded generated-template policy and focused assertions; existing approved split preserves TASK-47 enforcement). Implemented normal explicit opt-in plus loop decision/reporting states, triggers, exclusions, disablement, and serial preservation. Test disposition: update — expanded template assertions for all policy branches.
 <!-- SECTION:NOTES:END -->
