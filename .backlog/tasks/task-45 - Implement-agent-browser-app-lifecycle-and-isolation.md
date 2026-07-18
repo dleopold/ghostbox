@@ -41,7 +41,7 @@ Build the task-scoped runtime mechanics behind the managed agent-browser workflo
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Extend the managed gb-ui-debug template with a task-scoped application lifecycle contract: declared/explicit launch inputs, ownership, bounded readiness diagnostics, collision-safe app/browser isolation, outcome evidence, and ownership-safe cleanup. 2. Add focused template assertions for each lifecycle branch while preserving TASK-42's agent-browser preflight and safety contract. 3. Run focused Vitest plus repository diagnostics and diff checks; record evidence, check supported criteria, and finalize.
+1. Reconcile the managed gb-ui-debug lifecycle contract after review: explicitly transition completed browser work into ownership-scoped app cleanup and never alter an unowned reused app. 2. Replace caller-controlled browser identity with canonical task/worktree/run-derived namespace, session, profile, and artifact identities, atomically reserving that scope and rejecting mismatches/shared state. 3. Add direct focused assertions for owned-session closure, owned capture stop, owned-app cleanup transition, and deterministic identity isolation; run focused Vitest plus normal diagnostics, record evidence, and re-finalize.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
