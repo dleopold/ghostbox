@@ -1,16 +1,17 @@
 ---
 id: TASK-43
-title: Add Forbin-loop direct UI-check policy
+title: Define Forbin direct UI-check decisions and reporting
 status: To Do
 assignee: []
 created_date: '2026-07-18 20:46'
+updated_date: '2026-07-18 20:57'
 labels:
   - workflow
   - forbin-loop
   - testing
   - frontend
 dependencies:
-  - TASK-42
+  - TASK-46
 references:
   - src/features/forbin.ts
   - src/features/agents.ts
@@ -22,19 +23,21 @@ ordinal: 35000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Integrate the agent-browser direct-check workflow from TASK-42 into Forbin execution semantics. Normal single-task Forbin execution must remain browser-opt-in: it runs a direct UI check only when the user or assigned task explicitly requests browser/UI validation. In `/forbin-loop`, each task should receive a warranted UI-check decision and run a focused direct check before finalization when the task materially changes user-visible web interactions, routes, forms, responsive behavior, or visible state, unless queue or task instructions explicitly disable it. The policy must avoid browser work for unrelated backend, CLI, documentation, or internal refactor tasks and must make failed, blocked, or uncertain UI evidence visible to the loop controller instead of silently finalizing.
+Define when normal single-task Forbin and the explicit forbin-loop should request the managed direct UI-check workflow delivered by TASK-42 through TASK-46. Normal execution remains explicitly opt-in; loop execution uses objective user-visible web-change triggers, exclusions, and explicit disablement. This slice owns the decision model and structured reporting meanings. Worker execution, finalization gating, and dependency-skip enforcement are deferred to TASK-47.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Normal single-task Forbin execution launches agent-browser checks only when the user request or assigned task explicitly requires browser or UI validation
-- [ ] #2 `/forbin-loop` evaluates every runnable task against objective UI-check triggers and runs a focused check before finalization when the task materially affects user-visible web interactions, routes, forms, responsive behavior, or visible state
-- [ ] #3 Queue-level or task-level instructions can explicitly disable automatic loop UI checks, and the resulting structured summary records that the check was intentionally skipped
-- [ ] #4 Backend-only, CLI-only, documentation-only, test-only, and internal refactor tasks do not trigger browser checks unless their task instructions explicitly require one
-- [ ] #5 The fresh `gb-task-runner` worker can load and execute the managed `gb-ui-debug` skill while preserving its one-task scope, safety gates, and cleanup responsibilities
-- [ ] #6 A failed expected outcome or material browser error prevents successful finalization; unavailable tooling or unsafe/ambiguous setup produces the appropriate blocked or unsafe terminal result rather than a false pass
-- [ ] #7 The loop controller stops or propagates dependency skips according to existing terminal-state rules when a required UI check fails, blocks, or remains materially uncertain
-- [ ] #8 Worker and final summaries report whether a UI check was warranted, run, passed, failed, blocked, or explicitly skipped, plus paths exercised and concise evidence or artifact locations
-- [ ] #9 Template tests cover single-task opt-in behavior, loop trigger and exclusion cases, explicit disablement, worker skill access, failure propagation, evidence reporting, and preservation of serial loop semantics
-- [ ] #10 Source templates, regenerated managed artifacts, README/AGENTS guidance, and relevant Backlog workflow/glossary docs consistently describe the single-task and loop browser-check policies
+- [ ] #1 Normal single-task Forbin requests a direct UI check only when the user request or assigned task explicitly requires browser or UI validation
+- [ ] #2 Forbin-loop evaluates every runnable task against objective triggers for material changes to user-visible web interactions, routes, forms, responsive behavior, or visible state
+- [ ] #3 Queue-level or task-level instructions can explicitly disable automatic loop UI checks, and the decision summary records that the check was intentionally skipped
+- [ ] #4 Backend-only, CLI-only, documentation-only, test-only, and internal refactor tasks are classified as not warranting a browser check unless their instructions explicitly require one
+- [ ] #5 The policy defines structured decision and reporting states that distinguish warranted, not warranted, and explicitly skipped checks and specify the paths and evidence fields required after execution
+- [ ] #6 Template tests cover single-task opt-in, loop trigger and exclusion cases, explicit disablement, decision consistency, structured reporting, and preservation of serial queue semantics
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preflight reassessment: split approved. This task now owns only trigger decisions and report semantics; TASK-47 owns worker/controller enforcement.
+<!-- SECTION:NOTES:END -->
