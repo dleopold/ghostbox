@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-18 21:28'
+updated_date: '2026-07-18 23:39'
 tags:
   - ghostbox
   - glossary
@@ -22,14 +22,14 @@ tags:
 - **`gb init`**: initializes selected targets in the current Git-root repository.
 - **Init target**: selectable bootstrap unit; defaults are `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `forbin`, and `scribe`.
 - **`frontend` target**: installs managed Tela and `gb-frontend-design` workflow artifacts and safely migrates retired managed designer state.
-- **Tela**: primary product design and frontend craft agent; it follows approved project direction, obtains user decisions when top-level direction is unresolved, and keeps browser tooling opt-in through `gb-ui-debug`.
+- **Tela**: primary product design and frontend craft agent; it follows approved project direction, obtains user decisions when top-level direction is unresolved, and keeps browser tooling opt-in through `gb-ui-check`.
 - **`gb-frontend-design`**: reusable frontend craft doctrine and optional project-direction vocabulary.
 - **Direction lens**: adaptable starting vocabulary rather than a fixed theme, palette, component kit, or restriction. Lenses may be blended, reinterpreted, or replaced by a project-defined direction.
 - **Style tile**: comparable direction proposal using the same representative content and state. New products, major redesigns, and unresolved top-level direction use two or three tiles before user approval; bounded work under an established guide does not.
-- **`gb-ui-debug`**: opt-in agent-browser direct-check skill. It requires declared lifecycle inputs and records scoped outcome-linked evidence; it is not permission to launch a browser or guess app setup.
-- **Agent-browser scope**: deterministic tuple derived from task ID, canonical worktree path, and unique run ID. It owns a namespace, session, browser profile/config, artifact directory, app marker, port allocation, and test-data namespace.
+- **`gb-ui-check`**: canonical opt-in, task-scoped agent-browser contract for direct UI verification, evidence collection, and debugging. The skill owns the detailed lifecycle and safety procedure; its presence is not permission to launch a browser or guess app setup.
+- **Agent-browser scope**: unique task-scoped identity for resources created by one direct check, preventing shared browser state and allowing cleanup only of owned resources.
 - **Outcome-linked evidence**: an observed page assertion or snapshot tied to the expected result, with concise relevant console/network/trace/HAR data. Screenshots are corroboration, not proof by themselves.
-- **Owned app**: an app started by the scoped direct check and recorded with its command, PID/process group, readiness diagnostics, and ownership marker. Reused apps are unowned and must never be stopped.
+- **Owned app**: an app launched and recorded by the scoped direct check. Reused apps are unowned and must never be stopped.
 - **Tela model policy**: repository policy defaults `agent.tela` to Sol/high as the quality-first choice for its direction-setting and frontend-craft role while generated Tela and skill templates remain provider-neutral; customize with `gb model set tela <provider/model>`.
 - **Project UI Style Guide**: canonical user-owned Backlog guide, discovered by exact title and created lazily by Scribe only when durable project design guidance is needed. It is never a prepopulated Ghostbox-managed project file.
 - **Tela-to-Scribe handoff**: structured design-documentation request carrying the decision, rationale, status, affected screens or components, implementation source references, superseded guidance, and remaining questions. Approved status includes the approved decision and explicit user approval. Scribe returns the guide document ID and concise update summary.
@@ -52,9 +52,9 @@ tags:
 
 ### Agent-Browser Direct-Check Lifecycle Drift
 
-A direct UI check can collide with another run, use a shared profile or persisted state, guess app lifecycle details, leave a browser or child process behind, or treat a screenshot as conclusive evidence.
+A direct UI check can collide with another run, mistake shared or reused resources for owned resources, leave owned processes behind, expose sensitive data, or overstate an outcome from insufficient evidence.
 
-Mitigation: run only on explicit user/task demand with complete declared inputs. Derive and atomically reserve the full scope tuple, run bounded declared readiness, use only scoped artifacts and secret-free evidence, and clean only the owned session, trace/HAR, process group, and marker on every result path. Missing tooling, readiness data, or isolation is `blocked`; missing approval for sensitive or destructive work is `unsafe`. The hermetic TASK-46 fixture covers successful interaction plus readiness timeout evidence and cleanup without production services or shared state.
+Mitigation: invoke `gb-ui-check` only on explicit user or task demand and follow its canonical detailed contract for lifecycle, isolation, approvals, evidence, and cleanup. Its blocked, unsafe, failed, or uncertain results cannot support successful finalization. The hermetic TASK-46 fixture covers successful interaction, readiness-timeout evidence, and cleanup without production services or shared state.
 
 ### Writes Into User Repositories
 
@@ -86,7 +86,7 @@ Mitigation: Precise Product Minimalism, Premium Dimensional, Warm Editorial, and
 
 ### Frontend Browser Boundary Drift
 
-Design work can be confused with browser debugging. Start from code, product context, approved direction, existing UI systems, and design craft. Use browser tooling only for explicit or useful verification, screenshots, interaction debugging, console/network inspection, or assigned requirements.
+Design work can be confused with browser debugging. Start from code, product context, approved direction, existing UI systems, and design craft. Use `gb-ui-check` only for explicitly requested or required browser verification, screenshots, interaction debugging, console/network inspection, or assigned requirements.
 
 ### Provider Model Drift
 
@@ -114,9 +114,9 @@ Workers must not redefine task scope or durable acceptance criteria. Orchestrato
 
 ## Suggested Search Terms And Freshness
 
-Search for `agent-browser direct checks`, `outcome-linked evidence`, `managed ownership metadata`, `Tela`, `direction lenses`, `style tiles`, `Project UI Style Guide`, `Tela-to-Scribe handoff`, `design approval`, `frontend browser boundary`, `Backlog auto-commit`, and `worker scope`.
+Search for `gb-ui-check`, `agent-browser direct checks`, `outcome-linked evidence`, `managed ownership metadata`, `Tela`, `direction lenses`, `style tiles`, `Project UI Style Guide`, `Tela-to-Scribe handoff`, `design approval`, `frontend browser boundary`, `Backlog auto-commit`, and `worker scope`.
 
-The agent-browser direct-check lifecycle risks were added in TASK-46 after TASK-42/TASK-45. The Tela identity, direction workflow, and migration safety were added in TASK-40. The style-guide ownership and approval contract was added in TASK-39. Frontend workflow defaults originated in TASK-36. Backlog auto-commit remains opt-in.
+The direct-check lifecycle risks were added in TASK-46 after TASK-42/TASK-45; TASK-48 renamed the canonical skill and consolidated its detailed contract. The Tela identity, direction workflow, and migration safety were added in TASK-40. The style-guide ownership and approval contract was added in TASK-39. Frontend workflow defaults originated in TASK-36. Backlog auto-commit remains opt-in.
 
 ## Evidence
 
