@@ -1,11 +1,11 @@
 ---
 id: TASK-42
 title: Establish the managed agent-browser skill contract
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-18 20:45'
-updated_date: '2026-07-18 21:07'
+updated_date: '2026-07-18 21:08'
 labels:
   - workflow
   - testing
@@ -49,10 +49,12 @@ Replace the Playwright-MCP-oriented gb-ui-debug foundation with a managed agent-
 Rescoped with explicit user approval after needs-split preflight. This is the first executable slice in TASK-42 -> TASK-45 -> TASK-46; prior umbrella criteria were reassigned across that chain.
 
 Implemented the managed agent-browser-first gb-ui-debug contract and added focused template plus unmanaged-overwrite coverage. Test disposition: add — the new managed contract needs regression checks for required preflight, result, safety, evidence, and ownership fields. Validation passed: pnpm vitest run test/init.test.ts (143 tests), pnpm check, pnpm typecheck; git diff --check passed.
+
+Review repair: chose the required namespace and session inputs as the invocation source of truth. The skill now uses --namespace <namespace> and --session <session> exactly as supplied, while retaining run ID for artifact paths; focused assertions lock this relationship. Defined passed as observed expected behavior and failed as a completed safe check that did not observe it; added an explicit prohibition on changing shared persisted data without approval. Test disposition: update existing focused coverage. Validation passed: pnpm vitest run test/init.test.ts (143/143), pnpm check, pnpm typecheck, and git diff --check.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Established the managed agent-browser-first gb-ui-debug contract with non-mutating availability/compatibility preflight, structured outcomes, isolated run conventions, evidence rules, and approval gates. Added focused contract/install overwrite tests. Verified with pnpm vitest run test/init.test.ts (143 passed), pnpm check, pnpm typecheck, and git diff --check. Documentation drift: TASK-46 owns broad workflow documentation; consider /map-repo after the milestone.
+Reopened after review and repaired the agent-browser contract: supplied namespace and session are now used exactly for every invocation instead of being silently derived from the run ID. Added focused assertions for that relationship, result semantics, and prohibitive shared-data safety. Verified with focused Vitest (143/143), Biome, TypeScript, and diff checks. Documentation drift remains deferred to TASK-46; suggest /map-repo after the milestone.
 <!-- SECTION:FINAL_SUMMARY:END -->
