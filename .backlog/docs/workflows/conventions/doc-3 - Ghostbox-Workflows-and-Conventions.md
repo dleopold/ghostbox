@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-18 22:50'
+updated_date: '2026-07-18 23:38'
 tags:
   - ghostbox
   - workflows
@@ -39,31 +39,22 @@ Default target order: codegraph, backlog, tools, frontend, icculus, forbin, scri
 - codegraph: optional index init or sync.
 - backlog: Backlog.md init while preserving autoCommit unless --backlog-auto-commit opts in.
 - tools: MCP, task policy, and model-router setup.
-- frontend: installs the managed Tela product-design agent and gb-frontend-design craft skill. Tela keeps browser work opt-in through gb-ui-debug.
+- frontend: installs the managed Tela product-design agent and gb-frontend-design craft skill. Tela keeps browser work opt-in through gb-ui-check.
 - icculus: planning-only task workflow and /interrogate.
 - forbin: single-task execution by default, fresh loop workers, commit commands, enforced loop direct checks, and parallel-wave skill.
 - scribe: Backlog documentation curator plus /init-gb and /map-repo; Scribe owns the canonical Project UI Style Guide lifecycle.
 
 ## Agent-Browser Direct Checks
 
-gb-ui-debug is opt-in and task-scoped. It uses the agent-browser CLI for direct UI checks, not Playwright MCP. Start only when a user explicitly requests browser/UI work or an assigned task requires it.
-
-- Require a task ID, unique run ID, canonical worktree-derived scope, target URL/routes, expected outcome, least-privilege interaction boundary, and repository-declared or explicit app launch, readiness bound/probe, isolation, and cleanup inputs. Return blocked rather than guessing or installing missing tooling.
-- Run only non-mutating command -v agent-browser, agent-browser --version, and agent-browser --help preflight. Missing or incompatible tooling is blocked; do not install, upgrade, repair, or invoke doctor.
-- Derive namespace, browser session/profile/config, artifact directory, app marker, port allocation, and test-data namespace from the scope. Reserve that complete identity tuple; never use default/shared sessions, profiles, state, ports, or persisted data.
-- Prefer read-only interactions. Real accounts, credentials, production systems, destructive submissions, payments, external messages, migrations, and shared persisted data need explicit approval; without it return unsafe.
-- Capture an outcome-linked assertion or snapshot plus concise console/network evidence. Screenshots corroborate rather than prove outcomes. Store only scoped, secret-free artifacts.
-- On success, failure, timeout, or interruption, close only the owned browser session plus optional trace/HAR, then clean up only the owned app process group and marker. Reused apps are unowned and must never be stopped. Record readiness diagnostics and cleanup results in the result envelope.
+`gb-ui-check` is the canonical opt-in, task-scoped agent-browser contract for direct UI verification, evidence collection, and debugging; it does not use Playwright MCP. Start a check only when a user explicitly requests browser/UI work or an assigned task requires it. The skill owns the detailed preflight, launch and readiness, isolation, approval, evidence, ownership, cleanup, and result-reporting procedure; callers must load it rather than reproduce that procedure.
 
 ### Forbin Loop Enforcement
 
-For every runnable /forbin-loop task, the controller records warranted, not-warranted, or explicitly-skipped before dispatching a fresh worker and passes the decision, trigger or exclusion evidence, disablement source when applicable, and the required target/paths/expected outcome inputs.
+For every runnable /forbin-loop task, the controller records `warranted`, `not-warranted`, or `explicitly-skipped` before dispatching a fresh worker, with the supporting trigger or exclusion evidence.
 
-- A warranted check is required: the worker loads gb-ui-debug, preserves the one-task boundary and its approval, isolation, ownership, and cleanup gates, and may finalize done only after a passed expected outcome with concise outcome-linked evidence and owned-resource cleanup result.
-- A failed expected outcome or material browser error returns failed. Missing tooling, inputs, or safe setup returns blocked. Unavailable generic non-safety approval returns blocked; absent or ambiguous safety-sensitive direct-UI approval returns unsafe. Materially uncertain or missing evidence never supports successful finalization.
-- A failed, blocked, unsafe, or materially uncertain required direct check stops serial processing and uses the established downstream dependency-skip rules. Controllers do not turn these results into done.
-- Not-warranted and explicitly-skipped are the only browser bypasses. They do not launch browser tooling and retain their exclusion or disablement evidence in worker and loop summaries.
-- Summaries report the decision, exercised paths, expected outcome, status, concise artifact locations, and cleanup result without browser scratch context.
+- A warranted check must load `gb-ui-check`. A worker may finalize `done` only after its passed expected outcome, outcome-linked evidence, and verified cleanup of owned resources.
+- A failed, blocked, unsafe, or materially uncertain required check stops serial processing and applies the established downstream dependency-skip rules; it cannot become `done`.
+- Not-warranted and explicitly-skipped checks do not launch browser tooling and retain their exclusion or disablement evidence in summaries.
 
 ## Generated Workflow Source Of Truth
 
@@ -89,7 +80,7 @@ Use Backlog docs and decisions for durable repository knowledge. Prefer direct b
 
 ## Workflow Agent Summary
 
-- Tela leads product design and frontend craft from product, code, and approved project direction; browser tooling remains opt-in through gb-ui-debug.
+- Tela leads product design and frontend craft from product, code, and approved project direction; browser tooling remains opt-in through gb-ui-check.
 - Icculus plans substantial work and creates Backlog tasks only when asked or approved.
 - Forbin executes one assigned Backlog task by default, records plans and evidence, and finalizes status. /forbin-loop supplies fresh one-task workers and enforces warranted direct checks before finalization.
 - Scribe curates durable Backlog docs and decisions, owns the lazy Project UI Style Guide lifecycle, and updates AGENTS.md only through /init-gb.
@@ -97,9 +88,9 @@ Use Backlog docs and decisions for durable repository knowledge. Prefer direct b
 
 ## Suggested Search Terms And Freshness
 
-Search for init target checklist, template source of truth, managed-file safety, agent-browser direct checks, direct-check enforcement, Tela, direction lenses, Project UI Style Guide, Tela handoff, design approval, Backlog auto-commit, and model router.
+Search for init target checklist, template source of truth, managed-file safety, gb-ui-check, direct-check enforcement, Tela, direction lenses, Project UI Style Guide, Tela handoff, design approval, Backlog auto-commit, and model router.
 
-The direct-check lifecycle contract was documented in TASK-46; loop enforcement and propagation were added in TASK-47. The Tela workflow and migration were added in TASK-40. The Project UI Style Guide contract was added in TASK-39. The frontend workflow originated in TASK-36. The repo-map doc was retired in TASK-33 because structure is re-derivable.
+The direct-check lifecycle contract was documented in TASK-46; loop enforcement and propagation were added in TASK-47. TASK-48 renamed the canonical skill and consolidated detailed lifecycle guidance into it. The Tela workflow and migration were added in TASK-40. The Project UI Style Guide contract was added in TASK-39. The frontend workflow originated in TASK-36. The repo-map doc was retired in TASK-33 because structure is re-derivable.
 
 ## Evidence
 
