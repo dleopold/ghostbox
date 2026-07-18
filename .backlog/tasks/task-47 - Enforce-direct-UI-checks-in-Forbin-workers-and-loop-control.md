@@ -40,7 +40,7 @@ Wire the direct UI-check decision and reporting contract from TASK-43 into fresh
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Inspect the TASK-43 direct UI-check contract and current managed worker/loop templates. 2. Add focused worker and loop enforcement plus concise reporting while preserving serial terminal-state behavior. 3. Regenerate managed artifacts and add template regression tests. 4. Run focused and normal verification, check acceptance criteria, record evidence, and finalize.
+1. Reopen the reviewed direct-check enforcement contract and inspect cleanup/uncertainty wording. 2. Require successful owned-resource cleanup or a valid unowned/no-owned result before done, with a coherent failed mapping for cleanup failure and material uncertainty. 3. Regenerate managed worker/controller artifacts and add negative template assertions. 4. Run focused and normal verification, update finalization evidence, and return TASK-47 to Done.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
