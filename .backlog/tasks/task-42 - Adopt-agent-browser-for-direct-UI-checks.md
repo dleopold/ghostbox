@@ -1,11 +1,11 @@
 ---
 id: TASK-42
-title: Adopt agent-browser for direct UI checks
+title: Establish the managed agent-browser skill contract
 status: To Do
 assignee:
   - '@forbin'
 created_date: '2026-07-18 20:45'
-updated_date: '2026-07-18 20:50'
+updated_date: '2026-07-18 20:57'
 labels:
   - workflow
   - testing
@@ -24,7 +24,7 @@ ordinal: 34000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Replace Ghostbox’s Playwright-MCP-oriented `gb-ui-debug` execution model with a managed agent-browser CLI workflow for task-scoped direct checks of local web applications. The workflow should let an execution agent start or reuse an explicitly identified safe local app instance, wait for readiness, exercise requested interaction paths, capture concise evidence, and clean up every process and browser session it owns. Prefer repository-declared launch/readiness information and use an explicit task- or user-provided command and URL as fallback; do not silently guess credentials, production targets, or stateful setup. Ghostbox must not silently install a global agent-browser binary. The suggested approach is advisory: Forbin should validate CLI capabilities, lifecycle mechanics, and integration points against current code before implementation.
+Replace the Playwright-MCP-oriented gb-ui-debug foundation with a managed agent-browser CLI contract. This slice owns the installed skill interface, non-mutating availability and compatibility preflight, required invocation inputs, structured outcomes, baseline session and evidence conventions, and safety gates. It must not silently install or repair global tooling. App-process lifecycle mechanics are deferred to TASK-45, deterministic end-to-end validation and broad documentation to TASK-46, and Forbin trigger policy to TASK-43.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -40,16 +40,11 @@ Replace Ghostbox’s Playwright-MCP-oriented `gb-ui-debug` execution model with 
 - [ ] #9 A deterministic local fixture or equivalent integration check demonstrates launch, readiness, browser interaction, failure evidence, browser cleanup, and app-process cleanup
 - [ ] #10 Source templates, regenerated managed artifacts, README/AGENTS guidance, and relevant Backlog durable docs are consistent with the agent-browser workflow and retain managed-file safety
 - [ ] #11 The workflow defines a tested agent-browser version or capability contract and reports an actionable incompatibility instead of assuming every installed CLI exposes the required commands
+- [ ] #12 Focused managed-template tests cover agent-browser-first output, missing and incompatible CLI results, invocation and result fields, evidence semantics, safety gates, and managed-file overwrite protection
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Preflight: needs-split. This task spans managed skill/template migration, agent-browser capability/version contract, safe app lifecycle and interruption cleanup, concurrency/session/artifact isolation, evidence semantics, approval gates, deterministic fixture/integration coverage, and repository/Backlog documentation. These are cross-cutting safety and contract surfaces with 11 acceptance criteria; executing them as one pass would exceed bounded single-task scope. No source or generated-template files were modified. Worktree preflight was clean (main ahead 4).
+Rescoped with explicit user approval after needs-split preflight. This is the first executable slice in TASK-42 -> TASK-45 -> TASK-46; prior umbrella criteria were reassigned across that chain.
 <!-- SECTION:NOTES:END -->
-
-## Final Summary
-
-<!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Not implemented: requires approved subdivision before safe execution. Returned to To Do because this Backlog configuration has no needs-split terminal status.
-<!-- SECTION:FINAL_SUMMARY:END -->
