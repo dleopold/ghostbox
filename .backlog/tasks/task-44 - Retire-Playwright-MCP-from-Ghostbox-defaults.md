@@ -31,7 +31,7 @@ Complete the agent-browser adoption by removing Playwright MCP from new Ghostbox
 <!-- AC:BEGIN -->
 - [x] #1 Fresh `gb init` tool installation no longer adds or enables a Playwright MCP entry and does not add agent-browser as an MCP server
 - [x] #2 The exact historical Ghostbox Playwright MCP entry is removed during upgrade only when it matches the known prior default configuration
-- [ ] #3 Customized, differently named, or otherwise user-owned Playwright MCP entries are preserved without deletion or modification
+- [x] #3 Customized, differently named, or otherwise user-owned Playwright MCP entries are preserved without deletion or modification
 - [ ] #4 Context7, the model-router plugin, standard agent task policy, unrelated MCP entries, and unrelated OpenCode configuration remain unchanged
 - [ ] #5 The migration is idempotent and retains existing malformed-structure and conflicting-managed-entry refusal behavior where still applicable
 - [ ] #6 Agent-browser CLI availability remains governed by the TASK-42 runtime/preflight contract rather than package installation or MCP startup during `gb init`
@@ -39,6 +39,8 @@ Complete the agent-browser adoption by removing Playwright MCP from new Ghostbox
 - [ ] #8 CLI help, README, AGENTS guidance, source templates, generated `.opencode` artifacts, and relevant Backlog durable docs no longer describe Playwright MCP as the Ghostbox default and consistently identify agent-browser CLI as the direct-check backend
 - [ ] #9 Final verification includes focused init/config tests plus the normal check, typecheck, test, and build commands required for tool configuration and emitted package changes
 <!-- AC:END -->
+
+
 
 
 
