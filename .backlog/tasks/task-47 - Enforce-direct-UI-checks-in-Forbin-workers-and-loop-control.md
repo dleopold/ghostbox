@@ -1,10 +1,10 @@
 ---
 id: TASK-47
 title: Enforce direct UI checks in Forbin workers and loop control
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-07-18 20:56'
-updated_date: '2026-07-18 20:58'
+updated_date: '2026-07-18 22:07'
 labels:
   - workflow
   - forbin-loop
