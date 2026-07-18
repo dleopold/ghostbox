@@ -1,7 +1,7 @@
 ---
 id: TASK-44
 title: Retire Playwright MCP from Ghostbox defaults
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-07-18 20:46'
 updated_date: '2026-07-18 22:58'
