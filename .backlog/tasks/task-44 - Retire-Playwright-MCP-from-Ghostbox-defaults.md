@@ -4,7 +4,7 @@ title: Retire Playwright MCP from Ghostbox defaults
 status: In Progress
 assignee: []
 created_date: '2026-07-18 20:46'
-updated_date: '2026-07-18 22:53'
+updated_date: '2026-07-18 22:57'
 labels:
   - migration
   - tools
@@ -50,4 +50,6 @@ Complete the agent-browser adoption by removing Playwright MCP from new Ghostbox
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight reassessment: ready without subdivision. This remains one bounded structured-config migration task with focused preservation, idempotence, documentation, and full verification slices. It now depends on TASK-47, which transitively gates the complete replacement workflow.
+
+Implemented Context7-only fresh tools configuration and an exact legacy Playwright-entry migration that preserves customized/differently named entries and existing Context7 conflict/malformed-structure safeguards. Regenerated root tools artifacts with gb init tools --force. Test disposition: update existing init coverage because this is a bounded config migration; added fresh, migration, preservation, idempotence, malformed, conflict, help, and managed-artifact assertions. Validation passed: focused tools tests (15), pnpm check, pnpm typecheck, pnpm test (153), pnpm build, and git diff --check. Direct UI decision: not-warranted; CLI/config/docs/tests only, browser not launched.
 <!-- SECTION:NOTES:END -->
