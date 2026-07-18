@@ -1,11 +1,11 @@
 ---
 id: TASK-42
 title: Establish the managed agent-browser skill contract
-status: Done
+status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-18 20:45'
-updated_date: '2026-07-18 21:03'
+updated_date: '2026-07-18 21:07'
 labels:
   - workflow
   - testing
@@ -40,7 +40,7 @@ Replace the Playwright-MCP-oriented gb-ui-debug foundation with a managed agent-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Replace the managed gb-ui-debug template with an agent-browser CLI-first, opt-in contract that defines non-mutating compatibility preflight, required inputs, outcome envelope, isolated session/artifact conventions, evidence rules, and approval gates. 2. Add focused template/install tests for contract fields, missing/incompatible preflight outcomes, safety rules, and unmanaged skill overwrite protection. 3. Run focused Vitest plus repository diagnostics, then record verified acceptance criteria and finalization evidence.
+1. Repair the managed gb-ui-debug agent-browser invocation contract so the required namespace and session inputs are used exactly rather than derived from the run ID; explicitly distinguish passed from failed results. 2. Update focused template assertions for the finalized input-to-invocation relationship and applicable safety/result semantics. 3. Run focused Vitest and repository diagnostics, record evidence, re-check all acceptance criteria, and finalize.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
