@@ -79,20 +79,13 @@ Preflight: ready. The change is broad but bounded to the Forbin workflow contrac
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Preflight classified ready after repository and prior-task inspection. Backlog CLI materialization contract verified from installed help: direct task creation can atomically set an existing parent and dependencies; parent is immutable through task edit, dependencies can be replaced, and task view supports plain/JSON re-read. Therefore the workflow can require exact create-once lineage plus post-create reconstruction without editing Backlog Markdown. Test disposition: update existing template/install tests and add focused contract assertions because this is a generated workflow and safety-policy change.
+Preflight classified ready after repository and prior-task inspection. Backlog CLI materialization contract verified from installed help: direct task creation can atomically set an existing parent and dependencies; parent is immutable through task edit, dependencies can be replaced, and task view supports plain/JSON re-read. Test disposition: updated existing template/install tests and added focused contract assertions because this is a generated workflow and safety-policy change.
 
-Implemented the bounded splitting contract in source templates, compact guidance, README, and focused assertions. Focused Forbin tests pass (38 passed, 124 skipped). The documented 
-> ghostbox@0.1.0 dev /home/mockingbird/Projects/ghostbox
-> tsx src/main.ts -- init ... --force
+Implemented the bounded splitting contract in source templates, compact guidance, README, and focused assertions. Two documented pnpm dev init regeneration attempts failed because pnpm forwarded a literal option terminator and Commander treated --force as a target. After required oracle critique, regenerated only managed Forbin artifacts by invoking installForbin directly and refreshed only the managed Forbin AGENTS block via ensureAgentGuidance. The owned diff stayed limited to nine expected source/generated/doc/test files.
 
-┌  ghostbox init
-│
-■  Unknown init target: .... Valid targets are: codegraph, backlog, tools, frontend, icculus, forbin, scribe.
- ELIFECYCLE  Command failed with exit code 1. form failed twice because pnpm forwarded a literal option terminator; after required oracle critique, regenerated only managed Forbin artifacts by invoking installForbin directly and refreshed only the managed Forbin AGENTS block via ensureAgentGuidance. Owned diff is limited to nine expected source/generated/doc/test files; git diff --check passes.
+Final verification: focused Forbin template tests passed (38 passed); pnpm check passed; pnpm typecheck passed; pnpm test passed (164 tests); pnpm build passed; git diff --check passed. Generated artifacts were refreshed from source.
 
-Final implementation verification after the last contract refinement: focused Forbin template tests passed (38 passed); pnpm check passed; pnpm typecheck passed; pnpm test passed (164 tests); pnpm build passed; git diff --check passed. Generated artifacts were refreshed from source. The final diff remains limited to .opencode/agent/{forbin,gb-forbin-loop,gb-task-runner}.md, .opencode/command/forbin-loop.md, AGENTS.md, README.md, src/features/{agents,forbin}.ts, and test/init.test.ts.
-
-Required blocker-focused gb-reviewer review initially found four contract contradictions (materialized continuation, controller note writes, normal Forbin needs-split wording, and pre-write freshness). All were fixed in source, regenerated artifacts, and focused assertions. Verification was rerun successfully, and reviewer follow-up returned pass with no must-fix or should-fix findings and judged AC #1-22 adequately covered.
+Required blocker-focused gb-reviewer review initially found four contract contradictions: materialized continuation, controller note writes, normal Forbin needs-split wording, and pre-write freshness. All were fixed in source, regenerated artifacts, and focused assertions. Verification was rerun successfully, and reviewer follow-up returned pass with no must-fix or should-fix findings and judged AC #1-22 adequately covered.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
