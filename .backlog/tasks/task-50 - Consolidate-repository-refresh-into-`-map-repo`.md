@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 02:17'
-updated_date: '2026-07-19 03:44'
+updated_date: '2026-07-19 03:45'
 labels: []
 dependencies: []
 ordinal: 39000
@@ -28,3 +28,9 @@ Remove the redundant `/init-gb` workflow and make `/map-repo` the single Scribe-
 - [ ] #7 Verification passes focused init/template tests, `pnpm check`, `pnpm typecheck`, `pnpm test`, and `pnpm build`.
 - [ ] #8 Finalization includes a one-line documentation-drift note and follows Backlog finalization expectations; do not archive completed work.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Consolidate Scribe around map-repo: stop installing init-gb, retire only the managed legacy command, and move durable-doc plus compact managed AGENTS refresh semantics into normal map-repo while preserving explicit-only repo maps and vanilla /init. 2. Regenerate Scribe artifacts and integrate README, managed project guidance, and durable docs with the single-command contract. 3. Add and update installation/template tests for managed cleanup, unmanaged preservation, normal and dry-run behavior, routing, safety, and stale wording. 4. Run focused tests and full check, typecheck, test, build, and diff hygiene. Test disposition: update and add because installer migration and merged command semantics require explicit regression defense.
+<!-- SECTION:PLAN:END -->

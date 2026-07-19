@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 03:38'
-updated_date: '2026-07-19 03:44'
+updated_date: '2026-07-19 03:45'
 labels:
   - workflow
   - testing
@@ -43,3 +43,9 @@ Default scope includes tests and directly necessary test fixtures. Production co
 - [ ] #9 The final report summarizes dispositions, files and test-count changes, verification results, unresolved gaps, pre-existing failures, and remaining risks, and does not commit or push.
 - [ ] #10 Template and installer tests cover command targeting, both `gb-tester` modes, approval and deletion safeguards, managed-file safety, and idempotent installation; user-facing command documentation is updated.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Extend the Forbin installer with a managed user-visible curate-tests command targeting the existing gb-tester agent, without adding an agent or init target. 2. Preserve tactical delegated testing and add an explicit command-only curation mode covering baseline discovery, inventory dispositions, exact-batch approval, bounded edits, deletion safeguards, verification, stop conditions, and final reporting. 3. Regenerate managed artifacts and integrate README/user-facing guidance. 4. Add and update installer/template tests for targeting, both modes, approval/deletion safeguards, managed-file safety, and idempotence. 5. Run focused tests and full check, typecheck, test, build, and diff hygiene. Test disposition: add and update because the new explicit mode and install surface are new contracts.
+<!-- SECTION:PLAN:END -->
