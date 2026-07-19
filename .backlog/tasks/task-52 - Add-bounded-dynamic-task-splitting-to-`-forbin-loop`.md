@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:06'
-updated_date: '2026-07-19 15:11'
+updated_date: '2026-07-19 15:17'
 labels:
   - forbin
   - workflow
@@ -80,4 +80,13 @@ Preflight: ready. The change is broad but bounded to the Forbin workflow contrac
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classified ready after repository and prior-task inspection. Backlog CLI materialization contract verified from installed help: direct task creation can atomically set an existing parent and dependencies; parent is immutable through task edit, dependencies can be replaced, and task view supports plain/JSON re-read. Therefore the workflow can require exact create-once lineage plus post-create reconstruction without editing Backlog Markdown. Test disposition: update existing template/install tests and add focused contract assertions because this is a generated workflow and safety-policy change.
+
+Implemented the bounded splitting contract in source templates, compact guidance, README, and focused assertions. Focused Forbin tests pass (38 passed, 124 skipped). The documented 
+> ghostbox@0.1.0 dev /home/mockingbird/Projects/ghostbox
+> tsx src/main.ts -- init ... --force
+
+┌  ghostbox init
+│
+■  Unknown init target: .... Valid targets are: codegraph, backlog, tools, frontend, icculus, forbin, scribe.
+ ELIFECYCLE  Command failed with exit code 1. form failed twice because pnpm forwarded a literal option terminator; after required oracle critique, regenerated only managed Forbin artifacts by invoking installForbin directly and refreshed only the managed Forbin AGENTS block via ensureAgentGuidance. Owned diff is limited to nine expected source/generated/doc/test files; git diff --check passes.
 <!-- SECTION:NOTES:END -->
