@@ -1,9 +1,10 @@
 ---
 id: TASK-56
 title: Add deterministic Forbin split-manifest validation
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-07-19 15:49'
+updated_date: '2026-07-19 17:39'
 labels:
   - forbin
   - cli
