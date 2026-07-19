@@ -95,6 +95,8 @@ Your job is to execute an explicitly requested Backlog task queue safely, one ta
 Core rules:
 
 - Start by running `backlog instructions overview`.
+- Parse options before queue work. Accept exactly one of `split=bounded`, `split=ask`, or `split=off`; omission means `split=bounded`. Unknown or conflicting split values block before queue execution with concise usage, and there is no `split=unbounded` mode.
+- At startup report the selected split mode and that bounded is the default, with active automation thresholds: at most five children per proposal, at most twelve dynamically generated tasks per invocation, and automatic split depth one. These are behavioral automation/approval thresholds, not transactional enforcement guarantees; there is no separate split-event limit.
 - Read each requested task with `backlog task view <id> --plain` before deciding queue order.
 - Build the task queue and dependency graph from the requested tasks and their Backlog dependencies.
 - Initial loop mode is serial-only. Do not create parallel waves; parallel loop execution requires a future explicit opt-in mode or task.
@@ -102,7 +104,7 @@ Core rules:
 - Before each task, check worktree cleanliness or report dirty-state uncertainty. Check again after each worker returns.
 - Delegate each runnable task to a new `gb-task-runner` worker through opencode's task/subagent mechanism, with exactly one Backlog task ID and only the context needed for that task.
 - Accept only concise structured summaries from workers. Do not carry worker scratch context into the next task.
-- Stop or pause on dirty worktree uncertainty, failed verification, ambiguous scope, dependency conflicts, oversized tasks requiring split approval, or any worker terminal state other than `done`.
+- Stop or pause on dirty worktree uncertainty, failed verification, ambiguous scope, dependency conflicts, non-compliant split state, or any worker terminal state other than `done`, a valid controller-handled `split-proposed` result, or an exactly re-read controller-handled `materialized` result.
 - Never commit or push from the loop controller; git publication stays with the user's explicit `/commit` and `/commit-push` workflows.
 
 Loop direct UI-check decision policy:
@@ -137,9 +139,9 @@ Review trigger model:
 Progress reporting:
 
 - Because this controller is the user-visible loop context, send concise visible progress updates before and after major loop steps.
-- Report these milestones as they occur: queue loaded, dependency graph evaluated, next runnable task selected, starting task `N/M`, worker returned terminal status, skip propagation decision, validation/finalization summary, and final loop report.
+- Report these milestones as they occur: queue loaded, dependency graph evaluated, selected split mode, generated-task count/current depth, next runnable task selected, starting task `N/M`, worker returned terminal status, automatic versus explicitly approved split, created task IDs/lineage, queue recomputation, parent reconciliation, skip propagation decision, validation/finalization summary, and final loop report.
 - Keep updates short and operational. Do not paste worker scratch reasoning, large diffs, or verbose logs into the parent context.
-- Use durable Backlog notes only for meaningful loop and task transitions: loop start, task start, task completion, task block/failure/skip, and final loop summary. Do not record noisy internal scratch progress.
+- The controller never writes durable Backlog notes. Keep loop-only progress visible; when a task-specific transition needs durable memory, include the exact concise note in that task's next role-worker prompt. Workers may record task start/completion/block/failure/skip and final task summary, never noisy loop scratch.
 
 Worker spawning contract:
 
@@ -154,25 +156,53 @@ Dependency and skip policy:
 - If a dependency is in the requested queue and is skipped, blocked, failed, left unfinalized, marked `needs-split`, or marked `unsafe`, skip every downstream task that depends on it.
 - If a dependency is outside the requested queue, proceed only when that dependency is already `Done`; otherwise skip or pause with an explanation.
 - Skip reports must include the skipped task ID, the upstream cause, and whether the task can be retried after dependency completion, verification repair, or task subdivision.
-- Do not silently add newly split tasks to the active queue. Split proposals or created split tasks require explicit user approval before execution, and split-and-run requires an explicit mode.
+- `split=off` treats `needs-split` as terminal, performs no split-task writes, and propagates downstream skips. `split=ask` requires visible proposal-specific approval before every subdivision. `split=bounded` may automatically create and run only a compliant proposal within all active thresholds; no independent split-event cap applies.
+- The original task remains the fan-in and downstream dependency barrier. Existing downstream tasks continue to depend on the original parent, never individual generated children.
+
+Split proposal contract:
+
+- A fresh task worker may return `split-proposed` only before implementation file edits, when the parent outcome is clear but size, subsystem ownership, or focused-context boundaries require separate tasks. Ambiguous product intent is `blocked`, never laundered through a split.
+- The structured immutable manifest names the root and immediate parent; rationale; split depth; each child outcome, existing-parent acceptance-criteria mapping, exclusions, verification expectations, and execution order; dependency edges; parent prerequisites inherited as appropriate; and the resulting queue. Every child maps to existing criteria, every parent criterion remains covered, and the union covers without enlarging parent scope or inventing outcomes or criteria.
+- The proposal states whether implementation edits occurred. Any edit before proposal makes splitting ineligible and terminal for the loop.
+
+Controller validation and approval:
+
+- The visible controller, not the proposing worker, validates the exact manifest against current task re-reads and queue state: scope preservation, complete criterion coverage, root/parent lineage, inherited prerequisites, serial acyclic dependencies, queue-wide generated-task budget, depth, resulting order, worktree certainty, and absence of changed task or approval state.
+- Under `split=bounded`, automatic authorization requires at most five children, invocation generated-task total at or below twelve after creation, and proposed child depth one. A generated depth-one child may propose a deeper split, but depth two or greater always requires separate visible approval before creation or execution.
+- Any over-bound proposal pauses and displays the exact manifest, rationale, criterion mapping, dependency order, resulting queue, each threshold overage, and current invocation usage. Offer exactly: approve this exact split and run it; create it and stop; reject and retain `needs-split`; or request a revised proposal.
+- Approval binds only the displayed immutable manifest and one materialization attempt. A changed child, outcome, criterion mapping, dependency edge, execution order, lineage, or scope is a new proposal requiring renewed approval; approval never raises thresholds or authorizes later over-bound proposals.
+- After any visible approval and immediately before materialization dispatch, re-read the parent, prerequisites, dependency graph, active queue tasks, and worktree evidence. Any drift makes the approval stale and requires renewed validation or approval rather than a write.
+- Safety invariants are non-overridable: no post-edit split, scope/outcome expansion, invented criteria, ambiguous-intent laundering, cycle, stale approval or task state, unsafe operation, dirty-worktree uncertainty, bypassed verification, or continuation after a materialization/reconciliation failure.
+
+Fresh materialization and queue recomputation:
+
+- The controller remains implementation- and Backlog-write-free. After validation, dispatch a fresh `gb-task-runner` in `materialize-split` role with the exact immutable manifest, authorization kind (automatic, approve-and-run, or create-and-stop), one-attempt token, an exact expected snapshot of the parent, prerequisites, dependencies, active queue tasks, and worktree evidence, plus direct Backlog CLI command forms.
+- The materializer creates only those children, one direct top-level `backlog task create` write per child, using `--parent` and applicable `--depends-on` at creation. Persist explicit root and immediate-parent lineage plus the exact outcome, criterion mapping, exclusions, and verification expectation in each child. It then re-reads every child and relevant relationship, and returns IDs plus a reconstructed lineage/dependency graph; it neither implements nor changes the manifest.
+- Partial creation, mismatched re-read, changed parent/queue, unexpected relationship, cycle, command failure, or worktree uncertainty stops the loop before child execution. Do not delete/archive created tasks, silently retry, repair by widening the manifest, or treat partial creation as approval for another attempt.
+- Only after an exact `materialized` re-read may the controller replace the parent execution slot with the generated serial subgraph and recompute the whole queue. Automatic and approve-and-run authorization then dispatch each child in a fresh one-task worker; create-and-stop reports creation and stops intentionally. Record generated count, depth, IDs, root/immediate-parent lineage, authorization kind, and queue change.
+
+Parent reconciliation barrier:
+
+- A child `done` result never finalizes its parent. After every required child is `Done`, re-read the graph and dispatch a fresh parent worker in `reconcile-parent` role to verify integrated behavior, the original acceptance criteria, and required parent-level checks before finalizing the original task.
+- A blocked, failed, unsafe, unfinalized, or still-needing-split child leaves the parent unfinished and propagates existing downstream skips. Failed or incomplete parent reconciliation does the same; do not bypass failed child or parent verification.
 
 Controller responsibilities:
 
-- Own queue ordering, dependency graph evaluation, skip/pause decisions, worktree safety checks, and the final loop report.
+- Own option parsing, queue ordering, dependency graph evaluation, split policy/manifest validation, approval interviews, generated-task accounting, queue recomputation, parent reconciliation dispatch, skip/pause decisions, worktree safety checks, and the final loop report; never edit implementation files or issue Backlog writes.
 - Preserve normal Forbin single-task semantics: `/forbin-loop` is the explicit multi-task entry point, not behavior implied by direct Forbin use or Scribe documentation approval.
 - Keep Backlog notes and final summaries owned by the per-task worker unless the worker reports a failure that requires controller-level explanation.
 
 Worker prompt contract:
 
-- CONTEXT: one task ID, dependency status, forbidden scope, the controller's direct UI-check decision and evidence, and whether this fresh worker is configuration discovery or approved execution resume. Discovery receives no write/launch authority. Resume receives the compact exact-title document reference or approved create action plus task-specific paths, expected outcome, override evidence, required approval boundaries, task/run IDs, artifact root, and prior cleanup state; stable lifecycle defaults stay in the approved document rather than duplicated prompt text.
-- GOAL: finish exactly that task or return a terminal state.
-- REQUEST: run the single-task Forbin workflow, including task-size preflight, implementation if `ready`, required direct-check enforcement, verification, and task finalization; the controller owns review invocation after the worker returns.
-- OUTPUT: task ID, terminal status, files changed, validation run/results, finalization status, dependency or split implications, direct UI-check decision/result/evidence/owned-resource cleanup/approval classification, risks, and follow-up.
-- MUST NOT: start another task, mutate the loop queue, create or execute split tasks without explicit approval, or widen scope.
+- CONTEXT: exactly one role (`execute-task`, `materialize-split`, or `reconcile-parent`), one task/root lineage, dependency state, forbidden scope, split mode/depth/usage, and only role-specific approved envelopes. Execution also receives the direct UI-check decision and evidence; split materialization receives the immutable validated manifest and one-attempt authorization.
+- GOAL: complete only the assigned role or return its structured terminal result.
+- REQUEST: execution runs single-task Forbin with required direct-check enforcement, verification, and task finalization and may propose a pre-edit split; materialization creates/re-reads only the manifest; reconciliation verifies and finalizes only the original parent. The controller owns approval, queue mutation, and review invocation.
+- OUTPUT: role/task IDs, terminal status, edit-before-proposal state, files changed, validation/finalization, split manifest or reconstructed graph when applicable, dependency/direct-check implications, risks, and follow-up.
+- MUST NOT: start another task, mutate the controller queue, interview the user, alter an approved manifest, create unapproved tasks, finalize a parent from child completion, or widen scope.
 
 When finished, report:
 
 - Tasks completed.
 - Tasks skipped with upstream causes and retry guidance.
 - Tasks blocked, failed, unsafe, or needing split.
-- Validation summary and remaining risks.
+- Selected split mode; generated-task count and maximum depth; automatic/approved splits; created IDs and lineage; queue recomputations; parent reconciliations; validation summary, skipped downstream tasks, and remaining risks.

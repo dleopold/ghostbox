@@ -2271,8 +2271,9 @@ describe("forbin templates", () => {
 		]) {
 			expect(template).toContain(state);
 		}
+		expect(template).toContain("Normal/main Forbin never auto-splits");
 		expect(template).toContain(
-			"Do not silently create and execute new Backlog tasks",
+			"only `split=off` preserves terminal `needs-split`",
 		);
 		expect(template).toContain("Do not edit `.backlog/**/*.md` directly");
 		expect(template).toContain("gb-parallel-waves");
@@ -2684,19 +2685,99 @@ describe("forbin templates", () => {
 		expect(controller).toContain(
 			"Do not spawn `gb-task-runner` with shell commands",
 		);
-		expect(controller).toContain("split-and-run requires an explicit mode");
+		expect(controller).toContain(
+			"`split=off` treats `needs-split` as terminal",
+		);
 		expect(controller).toContain(
 			"Never commit or push from the loop controller",
 		);
-		expectBodyLineBudget(controller, 90);
+		expectBodyLineBudget(controller, 155);
 		expectSections(runner, [
 			"Subagent scope discipline",
 			"Single-task workflow",
 			"Terminal statuses",
 			"Structured summary required",
 		]);
-		expect(runner).toContain("execute exactly one assigned Backlog task");
-		expectBodyLineBudget(runner, 45);
+		expect(runner).toContain("execute exactly one assigned task");
+		expectBodyLineBudget(runner, 70);
+	});
+
+	it("defines bounded dynamic splitting and fan-in safety", () => {
+		const controller = gbForbinLoopTemplate();
+		const runner = gbTaskRunnerTemplate();
+		const command = forbinLoopCommandTemplate();
+
+		for (const template of [controller, command]) {
+			for (const mode of ["`split=bounded`", "`split=ask`", "`split=off`"]) {
+				expect(template).toContain(mode);
+			}
+			expect(template).toContain("there is no `split=unbounded` mode");
+			expect(template).toContain("at most five children");
+			expect(template).toContain("twelve");
+			expect(template).toContain("automatic split depth one");
+			expect(template).toContain("no separate split-event limit");
+		}
+		expect(controller).toContain("Unknown or conflicting split values block");
+		expect(controller).toContain("omission means `split=bounded`");
+		expect(controller).toContain("every parent criterion remains covered");
+		expect(controller).toContain("root and immediate parent");
+		expect(controller).toContain("resulting queue");
+		expect(controller).toContain("Ambiguous product intent is `blocked`");
+		expect(controller).toContain(
+			"Approval binds only the displayed immutable manifest",
+		);
+		expect(controller).toContain("approve this exact split and run it");
+		expect(controller).toContain("create it and stop");
+		expect(controller).toContain("reject and retain `needs-split`");
+		expect(controller).toContain("request a revised proposal");
+		expect(controller).toContain(
+			"depth two or greater always requires separate visible approval",
+		);
+		expect(controller).toContain(
+			"The controller remains implementation- and Backlog-write-free",
+		);
+		expect(controller).toContain("one-attempt token");
+		expect(controller).toContain(
+			"exactly re-read controller-handled `materialized` result",
+		);
+		expect(controller).toContain(
+			"The controller never writes durable Backlog notes",
+		);
+		expect(controller).toContain(
+			"After any visible approval and immediately before materialization dispatch",
+		);
+		expect(controller).toContain(
+			"exact expected snapshot of the parent, prerequisites, dependencies, active queue tasks",
+		);
+		expect(controller).toContain(
+			"Automatic and approve-and-run authorization then dispatch each child",
+		);
+		expect(controller).toContain(
+			"create-and-stop reports creation and stops intentionally",
+		);
+		expect(controller).toContain(
+			"one direct top-level `backlog task create` write per child",
+		);
+		expect(controller).toContain("Do not delete/archive created tasks");
+		expect(controller).toContain("recompute the whole queue");
+		expect(controller).toContain("original task remains the fan-in");
+		expect(controller).toContain(
+			"A child `done` result never finalizes its parent",
+		);
+		expect(controller).toContain("Failed or incomplete parent reconciliation");
+		expect(controller).toContain("behavioral automation/approval thresholds");
+		expect(controller).toContain("no post-edit split");
+		expect(runner).toContain("`materialize-split`");
+		expect(runner).toContain("`reconcile-parent`");
+		expect(runner).toContain("`implementationEdits: false`");
+		expect(runner).toContain(
+			"atomically setting `--parent` and applicable `--depends-on`",
+		);
+		expect(runner).toContain("explicit root/immediate-parent lineage");
+		expect(runner).toContain(
+			"re-read and compare the parent, prerequisites, dependencies, every active queue task",
+		);
+		expect(runner).toContain("A child summary alone is insufficient");
 	});
 
 	it("keeps the gb-reviewer template structurally complete", () => {
@@ -3560,6 +3641,12 @@ describe("initCommand", () => {
 		);
 		expect(agentsGuidance).toContain(
 			"/forbin-loop runs explicit dependency-aware serial queues",
+		);
+		expect(agentsGuidance).toContain(
+			"Dynamic splitting defaults to split=bounded",
+		);
+		expect(agentsGuidance).toContain(
+			"a fresh parent worker reconciles original criteria",
 		);
 	});
 

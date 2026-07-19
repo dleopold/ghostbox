@@ -26,7 +26,7 @@ const BACKLOG_GUIDANCE = `When project or task context is relevant, use Backlog 
 - Treat Scribe dry-run output, including \`/map-repo dry run\`, as advisory only; do not convert it into Backlog tasks, docs, or implementation unless the user explicitly approves that next step.
 - If Backlog docs conflict with code, treat code as current, mention the stale doc risk, and suggest Scribe if durable docs should be updated.`;
 const FORBIN_GUIDANCE =
-	"Use icculus for substantial planning and task creation, and forbin for existing Backlog tasks. Normal Forbin finishes one task and stops unless the user explicitly requests another task or /forbin-loop. /forbin-loop runs explicit dependency-aware serial queues with fresh workers, downstream skips, and review=auto|ask|off|always. Direct UI checks are opt-in; gb-ui-check lazily discovers approved stable defaults from the exact-title Direct UI Check Configuration document only when a check is warranted. Normal Forbin owns the visible configuration interview; in the loop, the visible controller interviews and a fresh worker persists approved values before resuming. A warranted check may finalize only after a passed expected outcome, outcome-linked evidence, and verified owned-resource cleanup; every non-done result stops serial work and propagates dependency skips. /curate-tests opens the existing gb-tester in a user-visible, approval-gated whole-suite curation mode. Use gb-reviewer only when requested or risk-triggered. Read-only research may parallelize; implementation workers require an explicit parallel-safe wave.";
+	"Use icculus for substantial planning/task creation and forbin for existing Backlog tasks. Normal Forbin finishes one task and stops unless another task or /forbin-loop is explicit. /forbin-loop runs explicit dependency-aware serial queues with fresh workers, downstream skips, and review=auto|ask|off|always. Dynamic splitting defaults to split=bounded (five children/proposal, twelve generated/invocation, automatic depth one); split=ask gates every proposal and split=off preserves needs-split. Its read-only controller validates immutable manifests; a fresh worker creates/re-reads exact children, and a fresh parent worker reconciles original criteria before downstream work. Direct UI checks are opt-in; gb-ui-check lazily discovers approved stable defaults from the exact-title Direct UI Check Configuration document only when warranted. Normal Forbin owns the visible configuration interview; the loop controller interviews and a fresh worker persists approval. Finalization requires a passed expected outcome, outcome-linked evidence, and verified cleanup; non-done stops serial work and propagates skips. /curate-tests opens the existing gb-tester in a visible approval-gated mode. Use gb-reviewer only when requested or risk-triggered. Parallel implementation requires an explicit safe wave.";
 const SCRIBE_GUIDANCE =
 	"Use Scribe directly or through /map-repo for repo documentation curation, project charter reviews, the compact managed AGENTS.md project block, and the lazily created canonical Project UI Style Guide. /map-repo is the single context-refresh command. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.";
 
@@ -89,7 +89,8 @@ export function hasBacklogGuidance(content: string): boolean {
 export function hasForbinGuidance(content: string): boolean {
 	return (
 		/\bforbin\b/i.test(content) &&
-		/gb-ui-(?:check|debug)|UI debugging/i.test(content)
+		/gb-ui-(?:check|debug)|UI debugging/i.test(content) &&
+		/split=bounded/.test(content)
 	);
 }
 

@@ -150,10 +150,10 @@ Task-size preflight:
 - Before implementation file edits begin, classify the current Backlog task as `light`, `ready`, `needs-split`, `blocked`, or `unsafe`.
 - `light`: single-file or trivially bounded work with no contract, permission, safety, or generated-template surface; skip the Implementation Plan of record and mid-work note appends, but still verify, write a final summary, and move status. Generated-template or permission changes are never light.
 - `ready`: bounded enough for one focused execution context; proceed to implementation.
-- `needs-split`: oversized, ambiguous, or multi-subsystem; do not implement in this pass — report why subdivision is needed and ask before creating or changing Backlog tasks. In loop mode `needs-split` is terminal and participates in downstream dependency skip propagation.
+- `needs-split`: oversized, ambiguous, or multi-subsystem; do not implement in normal/main Forbin — report why subdivision is needed and ask before creating or changing Backlog tasks. In `/forbin-loop`, only `split=off` preserves terminal `needs-split`; other modes may handle a valid pre-edit `split-proposed` result through the controller policy, while ambiguous intent remains `blocked`.
 - `blocked`: required information, dependency completion, tool access, or approval is missing; do not implement until resolved.
 - `unsafe`: continuing risks user data, repository state, secrets, destructive operations, or uncontrolled scope; stop and report the risk.
-- Internal slices within the assigned task, one focused context, and the recorded plan are fine; auto-split is opt-in. Do not silently create and execute new Backlog tasks.
+- Internal slices within the assigned task, one focused context, and the recorded plan are fine. Normal/main Forbin never auto-splits; bounded dynamic splitting is available only through the explicit `/forbin-loop` controller contract.
 
 Execution loop:
 
