@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 17:31'
+updated_date: '2026-07-19 17:32'
 labels:
   - forbin
   - workflow
@@ -50,6 +50,8 @@ Make the bounded Forbin loop contract internally exhaustive and keep its behavio
 
 <!-- SECTION:PLAN:BEGIN -->
 Preflight: ready. 1. Define one exported canonical Forbin split-policy source and derive controller, worker, command, compact guidance, README, and generated artifacts from it without changing behavioral/non-transactional semantics. 2. Normalize the exhaustive worker-result taxonomy and controller handling, including materialization and configuration pauses. 3. Update focused template assertions to derive policy expectations from that source, regenerate managed artifacts, run required validation, and finalize with evidence.
+
+Remediation: qualify compact Forbin terminal-state guidance with the controller-handled materialized, configuration-required, and split-proposed exceptions; assert source-generated AGENTS synchronization; regenerate artifacts and rerun required verification.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
