@@ -43,7 +43,7 @@ Replace the shared allow-by-default read-only Bash denylist with capability prof
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 The final summary includes a one-line documentation-drift assessment and recommends /map-repo after the milestone if durable workflow context may be stale.
+- [x] #1 The final summary includes a one-line documentation-drift assessment and recommends /map-repo after the milestone if durable workflow context may be stale.
 <!-- DOD:END -->
 
 ## Implementation Plan
