@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:06'
-updated_date: '2026-07-19 15:24'
+updated_date: '2026-07-19 15:25'
 labels:
   - forbin
   - workflow
@@ -67,7 +67,7 @@ The original task remains the fan-in and downstream dependency barrier. Created 
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 The final summary includes a one-line documentation-drift assessment and recommends `/map-repo` after the milestone if durable workflow context may be stale.
+- [x] #1 The final summary includes a one-line documentation-drift assessment and recommends `/map-repo` after the milestone if durable workflow context may be stale.
 <!-- DOD:END -->
 
 ## Implementation Plan
