@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 16:05'
+updated_date: '2026-07-19 16:06'
 labels:
   - security
   - permissions
@@ -45,3 +45,9 @@ Replace the shared allow-by-default read-only Bash denylist with capability prof
 <!-- DOD:BEGIN -->
 - [ ] #1 The final summary includes a one-line documentation-drift assessment and recommends /map-repo after the milestone if durable workflow context may be stale.
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Replace the shared read-only Bash profile with default-deny role profiles that explicitly permit only safe local, Git, CodeGraph, and Backlog read forms. 2. Add Icculus's separate planning profile with Backlog task writes ask-gated and other mutations denied. 3. Update role guidance and focused template/permission tests for ordering, matching, writes, and generated artifacts. 4. Run focused tests plus check, typecheck, test, and build.
+<!-- SECTION:PLAN:END -->
