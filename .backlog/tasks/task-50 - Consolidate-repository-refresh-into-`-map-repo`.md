@@ -19,14 +19,14 @@ Remove the redundant `/init-gb` workflow and make `/map-repo` the single Scribe-
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `gb init scribe` installs Scribe and `/map-repo` without installing `/init-gb`, and removes an existing Ghostbox-managed `.opencode/command/init-gb.md` while preserving an unmanaged file at that path.
-- [ ] #2 A normal `/map-repo` run reconciles the durable non-derivable Backlog doc set and updates only the `<!-- ghostbox:start project -->` through `<!-- ghostbox:end project -->` block in `AGENTS.md` when needed, preserving all surrounding user and Ghostbox operational content.
-- [ ] #3 `/map-repo dry run` and `dry-run` report proposed Backlog and managed `AGENTS.md` changes without writing files, docs, decisions, or tasks.
-- [ ] #4 Scribe guidance no longer contains `/init-gb`-only permissions or workflow branches, and continues to generate a repo-map or architecture document only when explicitly requested.
-- [ ] #5 Generated `.opencode` artifacts, README guidance, managed project guidance, and relevant durable Backlog docs consistently describe `/map-repo` as the single context-refresh command and preserve opencode vanilla `/init`.
-- [ ] #6 Tests cover command installation, managed legacy cleanup, unmanaged-file preservation, Scribe routing and safety boundaries, normal and dry-run semantics, and generated guidance without stale `/init-gb` behavior.
-- [ ] #7 Verification passes focused init/template tests, `pnpm check`, `pnpm typecheck`, `pnpm test`, and `pnpm build`.
-- [ ] #8 Finalization includes a one-line documentation-drift note and follows Backlog finalization expectations; do not archive completed work.
+- [x] #1 `gb init scribe` installs Scribe and `/map-repo` without installing `/init-gb`, and removes an existing Ghostbox-managed `.opencode/command/init-gb.md` while preserving an unmanaged file at that path.
+- [x] #2 A normal `/map-repo` run reconciles the durable non-derivable Backlog doc set and updates only the `<!-- ghostbox:start project -->` through `<!-- ghostbox:end project -->` block in `AGENTS.md` when needed, preserving all surrounding user and Ghostbox operational content.
+- [x] #3 `/map-repo dry run` and `dry-run` report proposed Backlog and managed `AGENTS.md` changes without writing files, docs, decisions, or tasks.
+- [x] #4 Scribe guidance no longer contains `/init-gb`-only permissions or workflow branches, and continues to generate a repo-map or architecture document only when explicitly requested.
+- [x] #5 Generated `.opencode` artifacts, README guidance, managed project guidance, and relevant durable Backlog docs consistently describe `/map-repo` as the single context-refresh command and preserve opencode vanilla `/init`.
+- [x] #6 Tests cover command installation, managed legacy cleanup, unmanaged-file preservation, Scribe routing and safety boundaries, normal and dry-run semantics, and generated guidance without stale `/init-gb` behavior.
+- [x] #7 Verification passes focused init/template tests, `pnpm check`, `pnpm typecheck`, `pnpm test`, and `pnpm build`.
+- [x] #8 Finalization includes a one-line documentation-drift note and follows Backlog finalization expectations; do not archive completed work.
 <!-- AC:END -->
 
 ## Implementation Plan
