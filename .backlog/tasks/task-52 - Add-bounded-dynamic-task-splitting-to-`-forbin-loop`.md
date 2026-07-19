@@ -1,7 +1,7 @@
 ---
 id: TASK-52
 title: Add bounded dynamic task splitting to `/forbin-loop`
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:06'
