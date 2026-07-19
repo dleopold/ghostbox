@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-18 23:12'
-updated_date: '2026-07-19 00:28'
+updated_date: '2026-07-19 00:29'
 labels: []
 dependencies:
   - TASK-44
@@ -47,3 +47,9 @@ Implemented the gb-ui-check rename and managed migration: fresh installs write t
 
 Final validation passed: focused template/install suite 51 passed; pnpm test 155 passed; pnpm check, pnpm typecheck, pnpm build, and git diff --check passed. Blocker-focused gb-reviewer review passed with no findings and confirmed all generated source/artifact pairs match, current old-name references are migration/history-only, and all acceptance criteria are met. Documentation drift: none; doc-1, doc-3, and doc-4 now use compact gb-ui-check ownership guidance.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Renamed the managed direct-check skill to gb-ui-check, added managed-only legacy retirement with unmanaged preservation, and regenerated all current agent/skill artifacts. Consolidated detailed agent-browser lifecycle and safety mechanics in the lazy skill while shortening AGENTS, loop, runner, README, frontend/planner, and durable docs without weakening opt-in, tri-state, finalization, or dependency-stop semantics. Verified with 51 focused tests, 155 full tests, Biome, TypeScript, build, diff hygiene, document/reference searches, source/artifact comparison, and a passing blocker-focused review.
+<!-- SECTION:FINAL_SUMMARY:END -->
