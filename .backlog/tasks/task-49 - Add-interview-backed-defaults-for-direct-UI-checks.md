@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 02:15'
-updated_date: '2026-07-19 03:44'
+updated_date: '2026-07-19 03:45'
 labels:
   - workflow
   - forbin-loop
@@ -45,3 +45,9 @@ Make direct UI checks usable without repeating stable app lifecycle instructions
 - [ ] #13 Tests cover exact-title discovery, complete reuse, absent and incomplete documents, evidence proposals, one-question-at-a-time approval, approved creation and update, no-write cancellation, multiple matches, unavailable Backlog, precedence, loop handoff and resume, prompt-size regression, idempotence, and preservation of existing UI-check terminal semantics
 - [ ] #14 Focused template and workflow tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; generated source and artifact content matches
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Preserve the completed TASK-48 gb-ui-check baseline and extend the lazy skill with exact-title Backlog configuration discovery, safe evidence proposals, one-decision-at-a-time approval, canonical CLI persistence, precedence, and no-launch setup boundaries. 2. Update normal Forbin plus loop/task-runner contracts for visible configuration-required handoff and fresh-worker resume while retaining ordinary stop and dependency semantics. 3. Regenerate owned managed artifacts, then integrate compact AGENTS/README and doc-1/doc-3/doc-4 guidance without duplicating the schema. 4. Add and update focused template/workflow tests for discovery, approval, blocking, precedence, handoff, prompt size, idempotence, and retained terminal semantics. 5. Run focused tests and full check, typecheck, test, build, and diff hygiene. Test disposition: add and update because the workflow introduces new approval and resume branches not defended by existing TASK-48 coverage.
+<!-- SECTION:PLAN:END -->
