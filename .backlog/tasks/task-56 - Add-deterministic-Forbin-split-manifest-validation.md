@@ -50,7 +50,7 @@ Add a stateless Ghostbox CLI command that turns the mechanically checkable parts
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Tighten the stateless v1 envelope validator for non-empty unique child criterion mappings and policy eligibility semantics. 2. Publish one canonical exact envelope and authorization-kind revalidation rules across README and generated Forbin controller/runner guidance. 3. Add isolated threshold boundary/overage and zero-write CLI coverage, regenerate managed artifacts, and run all required verification.
+1. Canonicalize materialization authorization kinds and require the controller handoff to carry the exact approved envelope and validator policy result. 2. Add focused controller/runner synchronization assertions and isolate the five-child boundary from invocation usage. 3. Regenerate managed Forbin artifacts and run the required focused, full, build, diff, and CLI verification.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
