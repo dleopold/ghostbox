@@ -37,7 +37,7 @@ Replace the shared allow-by-default read-only Bash denylist with capability prof
 - [x] #4 Icculus uses a separate planning profile: required Backlog read forms are allowed, only task-planning mutation families needed for approved task creation and maintenance are ask-gated, and unrelated Backlog document, decision, milestone, implementation, and Git publication writes are not implicitly enabled.
 - [x] #5 The generated agent frontmatter and installed managed artifacts reflect the role-specific profiles without weakening edit, task-delegation, external-directory, or managed-file boundaries.
 - [x] #6 Focused tests assert catch-all ordering, representative allowed reads, denied hidden-role writes, Icculus task-write prompts, and generated permissions for every affected role.
-- [ ] #7 User-facing guidance accurately distinguishes hard denies from ask-gated owner approval and notes that OpenCode auto mode does not turn ask rules into a read-only guarantee.
+- [x] #7 User-facing guidance accurately distinguishes hard denies from ask-gated owner approval and notes that OpenCode auto mode does not turn ask rules into a read-only guarantee.
 - [ ] #8 Verification includes focused permission/template tests plus pnpm check, pnpm typecheck, pnpm test, and pnpm build because generated agent surfaces change.
 <!-- AC:END -->
 
