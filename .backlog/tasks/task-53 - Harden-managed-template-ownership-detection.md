@@ -1,11 +1,11 @@
 ---
 id: TASK-53
 title: Harden managed-template ownership detection
-status: Done
+status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:48'
-updated_date: '2026-07-19 15:57'
+updated_date: '2026-07-19 16:00'
 labels:
   - safety
   - init
