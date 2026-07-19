@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 16:12'
+updated_date: '2026-07-19 16:13'
 labels:
   - security
   - permissions
@@ -56,4 +56,6 @@ Replace the shared allow-by-default read-only Bash denylist with capability prof
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented default-deny hidden-role Bash profiles and a separate Icculus planning profile. Added focused permission/template assertions for profile ordering, allowed reads, denied writes, composition denial, and Icculus ask-gated task writes; focused tests pass.
+
+Validation passed: pnpm vitest run test/init.test.ts (165 tests); pnpm check; pnpm typecheck; pnpm test (167 tests); pnpm build. OpenCode v1.1.1 permissions docs and upstream shell tests confirmed last-match-wins and parsed chained/piped commands with redirections retained in command patterns.
 <!-- SECTION:NOTES:END -->
