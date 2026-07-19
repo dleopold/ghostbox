@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-18 23:39'
+updated_date: '2026-07-19 04:01'
 tags:
   - ghostbox
   - glossary
@@ -21,107 +21,89 @@ tags:
 - **`gb`**: shipped binary built from `src/main.ts` into `dist/main.js`.
 - **`gb init`**: initializes selected targets in the current Git-root repository.
 - **Init target**: selectable bootstrap unit; defaults are `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `forbin`, and `scribe`.
-- **`frontend` target**: installs managed Tela and `gb-frontend-design` workflow artifacts and safely migrates retired managed designer state.
-- **Tela**: primary product design and frontend craft agent; it follows approved project direction, obtains user decisions when top-level direction is unresolved, and keeps browser tooling opt-in through `gb-ui-check`.
-- **`gb-frontend-design`**: reusable frontend craft doctrine and optional project-direction vocabulary.
-- **Direction lens**: adaptable starting vocabulary rather than a fixed theme, palette, component kit, or restriction. Lenses may be blended, reinterpreted, or replaced by a project-defined direction.
-- **Style tile**: comparable direction proposal using the same representative content and state. New products, major redesigns, and unresolved top-level direction use two or three tiles before user approval; bounded work under an established guide does not.
-- **`gb-ui-check`**: canonical opt-in, task-scoped agent-browser contract for direct UI verification, evidence collection, and debugging. The skill owns the detailed lifecycle and safety procedure; its presence is not permission to launch a browser or guess app setup.
-- **Agent-browser scope**: unique task-scoped identity for resources created by one direct check, preventing shared browser state and allowing cleanup only of owned resources.
-- **Outcome-linked evidence**: an observed page assertion or snapshot tied to the expected result, with concise relevant console/network/trace/HAR data. Screenshots are corroboration, not proof by themselves.
-- **Owned app**: an app launched and recorded by the scoped direct check. Reused apps are unowned and must never be stopped.
-- **Tela model policy**: repository policy defaults `agent.tela` to Sol/high as the quality-first choice for its direction-setting and frontend-craft role while generated Tela and skill templates remain provider-neutral; customize with `gb model set tela <provider/model>`.
-- **Project UI Style Guide**: canonical user-owned Backlog guide, discovered by exact title and created lazily by Scribe only when durable project design guidance is needed. It is never a prepopulated Ghostbox-managed project file.
-- **Tela-to-Scribe handoff**: structured design-documentation request carrying the decision, rationale, status, affected screens or components, implementation source references, superseded guidance, and remaining questions. Approved status includes the approved decision and explicit user approval. Scribe returns the guide document ID and concise update summary.
-- **Guidance status**: style-guide content is provisional or approved; provisional material cannot replace approved direction.
-- **Style-guide change class**: extension, project-wide revision, or local exception. Project-wide revisions require explicit user approval; exceptions remain narrowly scoped.
-- **Scribe**: documentation agent that curates durable Backlog docs and decisions and owns the lazy Project UI Style Guide lifecycle.
-- **icculus**: planning-only primary agent that creates Backlog tasks when asked or approved.
+- **`gb-ui-check`**: canonical lazy, opt-in, task-scoped agent-browser contract for direct UI verification, evidence, and debugging. Its presence is not permission to launch a browser or guess app setup.
+- **`Direct UI Check Configuration`**: exact-title, user-approved Backlog guide containing stable repository lifecycle defaults for direct checks. It excludes secrets, credentials, task-specific outcomes, and safety-sensitive approval.
+- **Configuration proposal**: safe repository evidence, source citations, confidence, precedence outcome, and unresolved values offered for owner decisions. Evidence is never authority and is never silently adopted.
+- **`configuration-required`**: narrow non-terminal `/forbin-loop` pause in which a hidden discovery worker returns a proposal, the visible controller interviews, and a fresh worker persists approved values and resumes the same task.
+- **Agent-browser scope**: deterministic task/worktree/run identity for owned resources, isolated browser state, and safe cleanup.
+- **Outcome-linked evidence**: observed page assertion or snapshot tied to the expected result with concise relevant diagnostics; screenshots alone are corroboration, not proof.
+- **Owned app**: app launched and recorded by one scoped direct check. Reused apps are unowned and must never be stopped.
+- **`/curate-tests`**: explicit user-visible whole-suite curation mode of the existing `gb-tester`; tactical Forbin delegation remains separate.
+- **Curation disposition**: `retain`, `repair`, `consolidate`, `remove`, `add`, or `uncertain`, based on distinct regression defense rather than coverage volume.
+- **`/map-repo`**: single Scribe-owned repository context refresh for durable non-derivable Backlog docs and evidence-gated compact managed `AGENTS.md` project guidance. Repo maps remain explicit-request-only.
+- **Tela**: primary product design and frontend craft agent; it follows approved project direction and keeps browser tooling opt-in.
+- **Project UI Style Guide**: exact-title user-owned Backlog guide created lazily by Scribe when durable design guidance is needed.
 - **forbin**: single-task-by-default Backlog execution orchestrator.
+- **icculus**: planning-only primary agent that creates Backlog tasks when asked or approved.
+- **Scribe**: documentation agent that curates durable Backlog docs/decisions and the managed project guidance block.
 - **Worker agents**: scoped exploration, research, review, implementation, and test subagents.
-- **`--backlog-auto-commit`**: explicit opt-in to enable Backlog automatic commits after init.
-- **`gb model`**: persistent repo model configuration UI and scriptable commands.
-- **`gb-model-router`**: temporary active-session override plugin; overrides are not persistent.
-- **Managed ownership metadata**: `ghostbox.managed` proof that Ghostbox may update a generated workflow artifact. Legacy HTML markers remain accepted for upgrades.
-- **Managed block**: named `AGENTS.md` region that Ghostbox can update while preserving surrounding user content.
+- **Managed ownership metadata**: `ghostbox.managed` proof that Ghostbox may update a generated workflow artifact.
+- **Managed block**: named `AGENTS.md` region Ghostbox may update while preserving surrounding content.
 - **Backlog.md / Backlog**: CLI-backed task, document, and decision system.
-- **Visible `.backlog` diffs**: expected when Backlog auto-commit is not enabled.
 - **CodeGraph**: optional repository index and exploration tool.
 
 ## Risk Register
 
-### Agent-Browser Direct-Check Lifecycle Drift
+### Direct-Check Configuration Authority Drift
 
-A direct UI check can collide with another run, mistake shared or reused resources for owned resources, leave owned processes behind, expose sensitive data, or overstate an outcome from insufficient evidence.
+Guessed launch details, broad document matches, stale approval, or repository evidence treated as authority can launch the wrong app or environment. Persisted defaults can also be mistaken for approval to use credentials, production, real accounts, destructive effects, payments, external messages, or shared data.
 
-Mitigation: invoke `gb-ui-check` only on explicit user or task demand and follow its canonical detailed contract for lifecycle, isolation, approvals, evidence, and cleanup. Its blocked, unsafe, failed, or uncertain results cannot support successful finalization. The hermetic TASK-46 fixture covers successful interaction, readiness-timeout evidence, and cleanup without production services or shared state.
+Mitigation: discover only one exact-title canonical document after a check is warranted. Require a complete approved schema, per-field evidence/confidence, one-decision-at-a-time interview for unresolved values, final approval for the exact CLI write, and deterministic precedence: current user approval, task values, approved defaults, then evidence as proposal only. Block multiple matches, unavailable Backlog, unsafe evidence, declined/ambiguous approval, and unresolved values without writing or launching.
+
+### Loop Interview And Resume Drift
+
+A hidden worker could interview the owner, stream scratch context, persist unapproved values, or resume from stale inputs. A special pause could accidentally bypass dirty-worktree, dependency, terminal-state, verification, or cleanup rules.
+
+Mitigation: the hidden discovery worker returns only `configuration-required`; the visible controller asks decisions and final approval; a fresh worker receives the compact approval envelope, persists/re-reads the canonical record, validates task/run/artifact inputs, and resumes the same task. The pause never counts as `done` and preserves every ordinary stop/skip/check rule.
+
+### Configuration Setup Side Effects
+
+Discovery could accidentally install or preflight agent-browser, launch an app/browser, touch state, or expose secrets while merely proposing defaults.
+
+Mitigation: configuration setup performs no browser/app launch, agent-browser install/upgrade/doctor/preflight, package installation, cleanup, or stateful interaction. Safe evidence sources exclude secret values and real credentials. The existing `gb-ui-check` lifecycle begins only after approved configuration and task-specific inputs exist.
+
+### Agent-Browser Lifecycle Drift
+
+A direct check can collide with another run, mistake shared resources for owned resources, leave processes behind, expose sensitive data, or overstate an outcome.
+
+Mitigation: follow the canonical skill for derived scope, isolation, readiness, approvals, evidence, ownership, and cleanup. Blocked, unsafe, failed, or uncertain checks cannot support finalization.
+
+### Test Curation Deletion Drift
+
+Coverage volume, age, similarity, slowness, snapshots, brittleness, or flakiness can be mistaken for evidence that a test is expendable. Broad approval can hide uncertain deletions or widen into production/config changes.
+
+Mitigation: require a trustworthy baseline, coverage inventory, exact disposition batch, visible approval before any edit, and reapproval for changes. Removal/consolidation requires current contract evidence, a named surviving/replacement defense, and equal or stronger protection; missing proof is `uncertain`. Scope defaults to tests and directly necessary fixtures, with separate approval for production/dependency/framework/CI/coverage/snapshot work. Focused and completion-suite failures stop destructive work and remain visible in the final report.
+
+### Scribe Context-Refresh Drift
+
+Two overlapping refresh commands can diverge, stale guidance can remain, or cleanup can delete user-owned commands and opencode vanilla `/init`.
+
+Mitigation: `/map-repo` is the sole refresh. Normal runs reconcile durable docs and update only the managed project block when needed; dry runs write nothing; repo maps are explicit-only. Init removes legacy `/init-gb` only with managed ownership proof and preserves unmanaged files and vanilla `/init`.
 
 ### Writes Into User Repositories
 
-`gb init` writes managed workflow and configuration surfaces. Safety depends on the Git-root guard, ownership metadata, structured JSON conflict checks, explicit opt-ins, idempotence, and managed-only stale-file removal. Tests cover these boundaries in `test/init.test.ts`.
-
-### Frontend Identity Migration
-
-Renaming an installed agent can destroy unmanaged files, discard user-selected models, overwrite a newer destination, or leave a promptless stale identity.
-
-Mitigation: the frontend installer writes `.opencode/agent/tela.md`, removes `.opencode/agent/designer.md` only with Ghostbox ownership proof, preserves and reports unmanaged conflicts, and keeps the skill under managed-template protection. Model policy migrates policy-only legacy model and variant values to Tela, preserves existing Tela choices, and retains customized legacy or unrelated configuration when deletion is not demonstrably safe.
-
-### Project UI Style Guide Ownership Drift
-
-A generic preinstalled style guide would confuse Ghostbox workflow ownership with user-owned project knowledge, while direct `.backlog` edits or substitute files would bypass the durable document system.
-
-Mitigation: Scribe discovers the exact `Project UI Style Guide` title, creates it lazily through the Backlog CLI, returns a structured handoff when persistence is unavailable, and never installs or writes an unmanaged substitute. Source templates and regenerated managed Scribe artifacts remain paired.
-
-### Design Approval Drift
-
-Implemented UI changes do not automatically authorize project-wide design policy changes. Provisional proposals, compatible extensions, broad revisions, and local exceptions have different authority and blast radius.
-
-Mitigation: Tela follows approved guidance without reopening it, uses comparable style tiles only when top-level direction is unresolved, and asks for explicit user approval before a project-wide direction change. Style-guide entries carry provisional or approved status plus a change class; local exceptions name their affected screens or components.
-
-### Direction Lens Ossification
-
-Named lenses can become repetitive fixed themes that erase project identity or encourage categorical rules about visual techniques.
-
-Mitigation: Precise Product Minimalism, Premium Dimensional, Warm Editorial, and Expressive Tech are optional starting vocabularies. Projects can blend, reinterpret, or replace them. Gradients, rounded surfaces, cards, depth, animation, playfulness, and other techniques are judged by purpose, product fit, accessibility, and execution.
-
-### Frontend Browser Boundary Drift
-
-Design work can be confused with browser debugging. Start from code, product context, approved direction, existing UI systems, and design craft. Use `gb-ui-check` only for explicitly requested or required browser verification, screenshots, interaction debugging, console/network inspection, or assigned requirements.
-
-### Provider Model Drift
-
-Repository policy may choose defaults, but generated Tela and skill templates must remain provider-neutral. Users override the persistent Tela choice with `gb model set tela <provider/model>`; active-session router overrides remain temporary.
+`gb init` writes workflow/config surfaces. Safety depends on Git-root guards, ownership metadata, structured JSON conflict checks, explicit opt-ins, idempotence, and managed-only stale-file removal. Tests cover these boundaries.
 
 ### Template Source-Of-Truth Drift
 
-Installed `.opencode/**` files are artifacts; source templates live under `src/features/*.ts`. Update templates, generated artifacts, and tests together. Managed-file overwrite refusal must remain intact.
-
-### Target Registry Drift
-
-Init target changes require coordinated type, registry, default, help, README, durable-doc, managed-guidance, and test updates. Follow doc-3.
-
-### External Command Availability
-
-Only selected features with non-null `command` are preflighted; currently `backlog`. CodeGraph remains optional. If Backlog or Scribe support is unavailable during style-guide work, Tela continues safely, reports the persistence limitation, and returns the structured handoff.
+Installed `.opencode/**` files are artifacts; source templates live under `src/features/*.ts`. Update templates, generated artifacts, focused tests, README, compact guidance, and durable docs together. Ghostbox must refuse unmanaged overwrite.
 
 ### Documentation Freshness
 
-README, `AGENTS.md`, Backlog docs, source templates, generated artifacts, and tests describe workflow behavior. Treat code as current when docs conflict, then refresh durable docs deliberately.
+README, `AGENTS.md`, Backlog docs, source templates, generated artifacts, and tests can diverge. Treat code as current when docs conflict, then refresh durable context deliberately through `/map-repo`.
 
 ### Worker Scope Laundering
 
-Workers must not redefine task scope or durable acceptance criteria. Orchestrators own Backlog writes and verify worker claims. Tela may ask Scribe for the structured style-guide update but receives no broad permission to unrelated subagents and never edits Backlog Markdown directly.
+Workers must not redefine task scope or acceptance criteria. Orchestrators own Backlog writes and verify worker claims. Parallel workers stop at shared or forbidden files instead of widening ownership.
 
 ## Suggested Search Terms And Freshness
 
-Search for `gb-ui-check`, `agent-browser direct checks`, `outcome-linked evidence`, `managed ownership metadata`, `Tela`, `direction lenses`, `style tiles`, `Project UI Style Guide`, `Tela-to-Scribe handoff`, `design approval`, `frontend browser boundary`, `Backlog auto-commit`, and `worker scope`.
+Search for `Direct UI Check Configuration`, `configuration-required`, `curate-tests`, `map-repo`, `gb-ui-check`, `outcome-linked evidence`, `managed ownership`, `Project UI Style Guide`, and `worker scope`.
 
-The direct-check lifecycle risks were added in TASK-46 after TASK-42/TASK-45; TASK-48 renamed the canonical skill and consolidated its detailed contract. The Tela identity, direction workflow, and migration safety were added in TASK-40. The style-guide ownership and approval contract was added in TASK-39. Frontend workflow defaults originated in TASK-36. Backlog auto-commit remains opt-in.
+TASK-49 added configuration authority and visible interview safeguards. TASK-50 retired `/init-gb` in favor of `/map-repo`. TASK-51 added approval-gated suite curation. TASK-48 remains the source of the canonical renamed direct-check lifecycle.
 
 ## Evidence
 
-- `src/features/forbin.ts`, `src/features/agents.ts`, `README.md`, and `AGENTS.md` for direct-check and managed guidance.
-- `test/agent-browser-workflow.test.ts` and `test/init.test.ts` for deterministic lifecycle, cleanup, template, install, migration, target, and safety evidence.
-- `src/features/frontend.ts`, `.opencode/agent/tela.md`, and `.opencode/skills/gb-frontend-design/SKILL.md` for Tela and the craft workflow.
-- `src/features/model-policy.ts` and `.opencode/opencode.json` for repository defaults and migration.
-- `src/features/scribe.ts` and `.opencode/agent/scribe.md` for the style-guide lifecycle and handoff contract.
+- `src/features/forbin.ts`, `src/features/scribe.ts`, `src/features/agents.ts`, `README.md`, and `AGENTS.md`.
+- Generated `.opencode` agents, commands, and skills.
+- `test/init.test.ts` and `test/agent-browser-workflow.test.ts`.
