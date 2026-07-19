@@ -4,7 +4,7 @@ title: Complete execution-agent command guardrails
 status: In Progress
 assignee: []
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 18:11'
+updated_date: '2026-07-19 18:16'
 labels:
   - permissions
   - agents
@@ -51,3 +51,9 @@ Close known alternate invocation gaps in the allow-by-default execution Bash pro
 <!-- SECTION:PLAN:BEGIN -->
 1. Extend the shared allow-by-default execution Bash profile with explicit ordered ask rules for package-runner aliases and Node inline evaluators while preserving declared scripts and TASK-54 read-only profiles. 2. Add shared interactive-guardrail guidance to every execution-profile template, regenerate only managed frontend/forbin/scribe artifacts, and add parser-faithful coverage for command variants, ordering, role coverage, and normal verification. 3. Run focused template tests and required check, typecheck, test, and build; verify each criterion and finalize with a documentation-drift note.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Added explicit ask guardrails for pnpm dlx, npm exec/npm x, yarn dlx, bunx/bun x, and Node -e/-p/--eval/--print forms. Test disposition: update existing parser-faithful template coverage because it now verifies no-argument, separated, and equals variants; last-match ordering; all execution-profile templates; retained default-allow scripts; and unchanged TASK-54 read-only/planning profiles. Regenerated managed frontend, Forbin, and Scribe artifacts. Validation passed: focused init templates 167/167; pnpm check; pnpm typecheck; pnpm test 200/200; pnpm build; git diff --check.
+<!-- SECTION:NOTES:END -->
