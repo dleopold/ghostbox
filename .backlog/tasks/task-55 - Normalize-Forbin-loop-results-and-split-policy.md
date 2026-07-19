@@ -31,19 +31,19 @@ Make the bounded Forbin loop contract internally exhaustive and keep its behavio
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The worker result taxonomy explicitly classifies done, split-proposed, materialized, materialization-stopped, configuration-required, blocked, failed, needs-split, and unsafe, including whether each result ends the worker, pauses or resumes the same task, stops the loop, and propagates downstream skips.
-- [ ] #2 An exact materialized result remains a controller-handled success that permits queue recomputation, while materialization-stopped always prevents child execution and reports any partial creation evidence.
-- [ ] #3 Configuration-required is consistently represented as a narrow same-task controller pause rather than done or permission to advance the queue.
-- [ ] #4 The default split mode and numeric limits for children per proposal, generated tasks per invocation, and automatic depth have one canonical source used by Forbin templates and compact generated guidance.
-- [ ] #5 Generated agent and command artifacts, AGENTS guidance, and README wording remain synchronized with the canonical split policy; historical Backlog task records are not treated as generated policy sources.
-- [ ] #6 Tests derive expected policy values from the canonical source rather than separately spelling number words, and cover every worker result and its controller behavior.
-- [ ] #7 Documentation continues to describe the limits as behavioral automation and approval thresholds, not transactional enforcement guarantees.
-- [ ] #8 Verification includes focused Forbin template tests plus pnpm check, pnpm typecheck, pnpm test, and pnpm build.
+- [x] #1 The worker result taxonomy explicitly classifies done, split-proposed, materialized, materialization-stopped, configuration-required, blocked, failed, needs-split, and unsafe, including whether each result ends the worker, pauses or resumes the same task, stops the loop, and propagates downstream skips.
+- [x] #2 An exact materialized result remains a controller-handled success that permits queue recomputation, while materialization-stopped always prevents child execution and reports any partial creation evidence.
+- [x] #3 Configuration-required is consistently represented as a narrow same-task controller pause rather than done or permission to advance the queue.
+- [x] #4 The default split mode and numeric limits for children per proposal, generated tasks per invocation, and automatic depth have one canonical source used by Forbin templates and compact generated guidance.
+- [x] #5 Generated agent and command artifacts, AGENTS guidance, and README wording remain synchronized with the canonical split policy; historical Backlog task records are not treated as generated policy sources.
+- [x] #6 Tests derive expected policy values from the canonical source rather than separately spelling number words, and cover every worker result and its controller behavior.
+- [x] #7 Documentation continues to describe the limits as behavioral automation and approval thresholds, not transactional enforcement guarantees.
+- [x] #8 Verification includes focused Forbin template tests plus pnpm check, pnpm typecheck, pnpm test, and pnpm build.
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 The final summary includes a one-line documentation-drift assessment and recommends /map-repo after the milestone if durable workflow context may be stale.
+- [x] #1 The final summary includes a one-line documentation-drift assessment and recommends /map-repo after the milestone if durable workflow context may be stale.
 <!-- DOD:END -->
 
 ## Implementation Plan
