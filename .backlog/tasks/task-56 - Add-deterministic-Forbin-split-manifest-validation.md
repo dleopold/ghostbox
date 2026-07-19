@@ -4,7 +4,7 @@ title: Add deterministic Forbin split-manifest validation
 status: In Progress
 assignee: []
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 17:39'
+updated_date: '2026-07-19 17:47'
 labels:
   - forbin
   - cli
@@ -52,3 +52,9 @@ Add a stateless Ghostbox CLI command that turns the mechanically checkable parts
 <!-- SECTION:PLAN:BEGIN -->
 1. Define a stateless versioned manifest schema and deterministic validator with stable JSON/exit semantics. 2. Wire the read-only CLI command and controller/materialization template contract, including narrowly scoped permission. 3. Add exhaustive focused validation/template/zero-write coverage, synchronize README, then run required verification.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented the stateless version-1 manifest validator, stable JSON CLI contract, controller-only validation permission, controller/materializer revalidation wording, generated artifacts, README guidance, and focused structural/graph/threshold/zero-write tests.
+<!-- SECTION:NOTES:END -->
