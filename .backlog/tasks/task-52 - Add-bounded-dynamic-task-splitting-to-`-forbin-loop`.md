@@ -94,3 +94,44 @@ Final implementation verification after the last contract refinement: focused Fo
 
 Required blocker-focused gb-reviewer review initially found four contract contradictions (materialized continuation, controller note writes, normal Forbin needs-split wording, and pre-write freshness). All were fixed in source, regenerated artifacts, and focused assertions. Verification was rerun successfully, and reviewer follow-up returned pass with no must-fix or should-fix findings and judged AC #1-22 adequately covered.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented bounded dynamic task splitting for . The generated controller and command now default to , accept ask/off modes, enforce behavioral approval thresholds of five children, twelve generated tasks, and automatic depth one, validate immutable scope/criteria/dependency manifests, revalidate approval freshness, delegate exact Backlog creation/re-read to a fresh materializer, and preserve the original task as a fresh-worker reconciliation barrier. Normal single-task Forbin remains non-splitting; compact AGENTS guidance, README documentation, installed managed artifacts, and focused assertions are synchronized. Verified with focused Forbin tests (38 passed), 
+> ghostbox@0.1.0 check /home/mockingbird/Projects/ghostbox
+> biome check .
+
+Checked 28 files in 64ms. No fixes applied., 
+> ghostbox@0.1.0 typecheck /home/mockingbird/Projects/ghostbox
+> tsc --noEmit, full 
+> ghostbox@0.1.0 test /home/mockingbird/Projects/ghostbox
+> vitest run
+
+ RUN  v2.1.9 /home/mockingbird/Projects/ghostbox
+
+ ✓ test/init.test.ts (162 tests) 125ms
+ ✓ test/agent-browser-workflow.test.ts (2 tests) 668ms
+   ✓ agent-browser direct-check fixture > captures bounded readiness failure evidence and cleans the owned app without browser state 516ms
+
+ Test Files  2 passed (2)
+      Tests  164 passed (164)
+   Start at  09:25:12
+   Duration  904ms (transform 273ms, setup 0ms, collect 333ms, tests 794ms, environment 1ms, prepare 100ms) (164 passed), 
+> ghostbox@0.1.0 build /home/mockingbird/Projects/ghostbox
+> tsup
+
+CLI Building entry: src/main.ts
+CLI Using tsconfig: tsconfig.json
+CLI tsup v8.5.1
+CLI Using tsup config: /home/mockingbird/Projects/ghostbox/tsup.config.ts
+CLI Target: node20
+CLI Cleaning output folder
+ESM Build start
+ESM dist/main.js     181.33 KB
+ESM dist/main.js.map 258.79 KB
+ESM ⚡️ Build success in 29ms
+DTS Build start
+DTS ⚡️ Build success in 608ms
+DTS dist/main.d.ts 13.00 B, , and a final gb-reviewer pass. Remaining risk: thresholds are intentionally behavioral workflow/approval boundaries, not a transactional programmatic validator. Documentation drift: durable Backlog workflow docs may still describe the prior terminal needs-split behavior; run  after the milestone to reconcile them.
+<!-- SECTION:FINAL_SUMMARY:END -->
