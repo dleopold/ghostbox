@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-18 23:38'
+updated_date: '2026-07-19 04:00'
 tags:
   - ghostbox
   - workflows
@@ -22,78 +22,83 @@ tags:
 
 Use pnpm. The lockfile and package metadata declare pnpm@9.15.9 and Node >=20.
 
-- Install: pnpm install.
-- Run source CLI: pnpm dev -- init --help or pnpm dev -- init [targets...].
-- Model UI and scripts: pnpm dev -- model, model list, set, unset, set-default, and set-small.
-- Verify: pnpm check, pnpm typecheck, and pnpm test; run pnpm build for CLI entrypoint, build configuration, emitted package shape, or default init-surface changes.
-- Focused init/template tests: pnpm vitest run test/init.test.ts -t parseInitTargets|frontend templates|scribe templates|initCommand|CLI.
+- Install: `pnpm install`.
+- Run source CLI: `pnpm dev init --help` or `pnpm dev init [targets...]`; place options before variadic targets.
+- Model UI and scripts: `pnpm dev model`, `model list`, `set`, `unset`, `set-default`, and `set-small`.
+- Verify: `pnpm check`, `pnpm typecheck`, and `pnpm test`; run `pnpm build` for CLI entrypoint, build configuration, emitted package shape, or default init-surface changes.
+- Focused init/template tests: `pnpm vitest run test/init.test.ts -t "forbin templates|scribe templates|initCommand"`.
 
-Biome owns lint and format with tab indentation. pnpm check reports diagnostics; pnpm format writes formatting changes.
+Biome owns lint and format with tab indentation.
 
 ## Init Target Contract
 
-When changing user-facing init behavior, update InitTarget when names change, DEFAULT_TARGETS, FEATURES, option/context forwarding, Commander help, test/init.test.ts, README, durable docs, and compact managed AGENTS.md guidance as applicable. External preflight commands apply only to selected features whose command is non-null; currently this is backlog. CodeGraph is optional and checked by its feature at runtime.
+When changing user-facing init behavior, update target types/registry/defaults when applicable, Commander help, source templates, regenerated `.opencode/**` artifacts, `test/init.test.ts`, README, durable docs, and compact managed `AGENTS.md` guidance. External command preflight applies only to selected features whose `command` is non-null; currently this is backlog. CodeGraph remains optional.
 
-Default target order: codegraph, backlog, tools, frontend, icculus, forbin, scribe.
+Default target order: `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `forbin`, `scribe`.
 
-- codegraph: optional index init or sync.
-- backlog: Backlog.md init while preserving autoCommit unless --backlog-auto-commit opts in.
-- tools: MCP, task policy, and model-router setup.
-- frontend: installs the managed Tela product-design agent and gb-frontend-design craft skill. Tela keeps browser work opt-in through gb-ui-check.
-- icculus: planning-only task workflow and /interrogate.
-- forbin: single-task execution by default, fresh loop workers, commit commands, enforced loop direct checks, and parallel-wave skill.
-- scribe: Backlog documentation curator plus /init-gb and /map-repo; Scribe owns the canonical Project UI Style Guide lifecycle.
+- `frontend`: Tela plus `gb-frontend-design`; browser work remains opt-in through `gb-ui-check`.
+- `icculus`: planning-only workflow plus `/interrogate`.
+- `forbin`: single-task execution, explicit `/forbin-loop`, tactical workers, `/curate-tests`, commit commands, and lazy UI-check/parallel-wave skills.
+- `scribe`: durable Backlog documentation, the lazy Project UI Style Guide, and `/map-repo` as the single context refresh. It does not install `/init-gb`.
 
-## Agent-Browser Direct Checks
+## Direct UI Check Configuration
 
-`gb-ui-check` is the canonical opt-in, task-scoped agent-browser contract for direct UI verification, evidence collection, and debugging; it does not use Playwright MCP. Start a check only when a user explicitly requests browser/UI work or an assigned task requires it. The skill owns the detailed preflight, launch and readiness, isolation, approval, evidence, ownership, cleanup, and result-reporting procedure; callers must load it rather than reproduce that procedure.
+`gb-ui-check` is the canonical lazy agent-browser lifecycle and safety contract. Search for the exact-title `Direct UI Check Configuration` Backlog document only after a direct check is explicitly requested or warranted. One complete approved exact match supplies stable repository defaults without adding always-on schema text. Multiple exact matches, unavailable Backlog, unsafe evidence, declined approval, or unresolved required values block setup without a write or launch.
 
-### Forbin Loop Enforcement
+The canonical record contains launch command, base URL, readiness probe and bound, reusable-app policy, environment allowlist, isolation inputs, owned cleanup and ownership scope, artifact root, default interaction boundary, default safety boundary, evidence references, confidence, and approval status. It excludes credentials, secrets, auth state, real-account data, task-specific paths/outcomes, and safety-sensitive action approvals.
 
-For every runnable /forbin-loop task, the controller records `warranted`, `not-warranted`, or `explicitly-skipped` before dispatching a fresh worker, with the supporting trigger or exclusion evidence.
+When absent or incomplete, inspect only safe likely sources such as package scripts, README/AGENTS guidance, framework/test configuration, Compose files, health routes, and environment-example variable names. Evidence proposes values only. Ask unresolved or low-confidence owner decisions one at a time, then show the complete proposed record and exact CLI write for final explicit approval. Use direct Backlog CLI commands only; never edit Backlog Markdown.
 
-- A warranted check must load `gb-ui-check`. A worker may finalize `done` only after its passed expected outcome, outcome-linked evidence, and verified cleanup of owned resources.
-- A failed, blocked, unsafe, or materially uncertain required check stops serial processing and applies the established downstream dependency-skip rules; it cannot become `done`.
-- Not-warranted and explicitly-skipped checks do not launch browser tooling and retain their exclusion or disablement evidence in summaries.
+Precedence is explicit current user approval, task instructions, then approved repository defaults. Lower-authority conflicts are shown as overridden; same-authority ambiguity blocks. Task text and persisted defaults never approve production, real accounts, credentials, destructive effects, payments, external messages, or shared data. Configuration setup performs no browser/app launch, agent-browser preflight/install/upgrade/doctor, package installation, cleanup, or stateful interaction.
+
+Normal Forbin owns the visible interview and can persist the approved record. In `/forbin-loop`, a discovery worker returns `configuration-required` without interviewing, writing, or launching. The visible controller asks the decisions and obtains final approval; a fresh worker receives the compact approved resume envelope, persists and re-reads the record, then resumes the same task. This narrow pause never weakens dirty-worktree checks, serial stop, dependency skips, failed verification, non-done terminal states, or owned cleanup. Worker prompts reference stable defaults and carry only task-specific paths, expected outcome, override evidence, run/artifact identifiers, and approval boundaries.
+
+## Direct Check Finalization
+
+For every runnable loop task, record `warranted`, `not-warranted`, or `explicitly-skipped`. A warranted check must load `gb-ui-check` and may finalize `done` only after a passed expected outcome, outcome-linked evidence, and verified cleanup of every owned resource. Failed, blocked, unsafe, or materially uncertain checks stop serial processing and preserve dependency-skip semantics.
+
+## Test Suite Curation
+
+`/curate-tests` is an explicit user-visible command targeting the existing `gb-tester`; ordinary Forbin delegation remains tactical and narrow. Curation discovers repository-declared test commands and scope, records a trustworthy baseline, inventories candidate and overlapping regression defenses, and classifies findings as `retain`, `repair`, `consolidate`, `remove`, `add`, or `uncertain`.
+
+No test or fixture edit occurs before explicit approval of one exact bounded batch. `uncertain` findings are never included by blanket approval. Removal or consolidation requires current contract evidence, a named surviving/replacement defense, and equal or stronger remaining regression protection. Age, similarity, line coverage, slowness, snapshot use, brittleness, or flakiness alone do not justify deletion. New tests defend observable contracts and plausible regressions rather than implementation details or every uncovered line.
+
+Approved changes stay within tests and directly necessary fixtures. Production code, dependencies, framework migrations, test-runner/CI/coverage configuration, and broad snapshot changes require separate approval. Run focused checks after each batch and the original baseline suite at completion when feasible; untrustworthy baselines or failures stop destructive work. The final report includes dispositions, files/test counts, verification, unresolved gaps, pre-existing failures, and risks. The workflow creates no tasks and performs no commit or push implicitly.
+
+## Repository Context Refresh
+
+`/map-repo` is the single Scribe-owned context refresh. A normal run reconciles the durable non-derivable Backlog doc set and updates only `<!-- ghostbox:start project -->` through `<!-- ghostbox:end project -->` in `AGENTS.md` when verified evidence shows a change is needed. Preserve all surrounding user and Ghostbox operational content. `dry run` and `dry-run` report proposed Backlog and managed-project-block changes without writing files, docs, decisions, or tasks. Repo-map and architecture docs remain explicit-request-only.
+
+The Scribe installer removes `.opencode/command/init-gb.md` only when Ghostbox managed ownership is proven and preserves unmanaged files plus opencode vanilla `/init`.
 
 ## Generated Workflow Source Of Truth
 
-Source templates under src/features/*.ts and regenerated .opencode/** managed artifacts change together. Generated Markdown uses writeManagedTemplate and ghostbox.managed frontmatter; legacy HTML markers remain accepted for upgrades. Ghostbox refuses to overwrite unmanaged files. AGENTS.md uses managed blocks and preserves surrounding user content.
+Source templates under `src/features/*.ts` and regenerated `.opencode/**` managed artifacts change together. Generated Markdown uses `writeManagedTemplate` and `ghostbox.managed` frontmatter; legacy HTML markers remain accepted. Ghostbox refuses to overwrite unmanaged files. `AGENTS.md` uses managed blocks and preserves surrounding content.
 
-The frontend installer writes .opencode/agent/tela.md and removes retired .opencode/agent/designer.md only when Ghostbox managed ownership is proven. Unmanaged designer, Tela, and skill files are preserved; conflicting unmanaged destinations are reported rather than overwritten.
-
-Repository structure is re-derivable from source and CodeGraph when available. Durable docs prioritize non-derivable goals, decisions, vocabulary, risks, invariants, and approved design direction rather than default repo maps.
+Repository structure is re-derivable from source and CodeGraph when available. Durable docs prioritize non-derivable goals, decisions, vocabulary, risks, invariants, and approved direction rather than default repo maps.
 
 ## Project UI Style Guide Lifecycle
 
-- The canonical document is a user-owned Backlog guide titled exactly Project UI Style Guide. gb init installs workflow guidance and never prepopulates a generic or Ghostbox-managed project style-guide file.
-- Tela discovers and follows approved guidance without reopening settled choices. New products, major redesigns, or unresolved top-level direction require two or three comparable style tiles and explicit user approval; bounded work under established guidance does not.
-- Scribe discovers an exact title match through the Backlog CLI and creates the guide lazily only when durable design guidance needs persistence. Multiple exact matches require user clarification.
-- Guidance is provisional or approved. Updates are extensions, project-wide revisions, or local exceptions. Provisional guidance cannot override approved guidance; project-wide revisions require explicit user approval; local exceptions stay scoped.
-- The guide records design direction, qualities and anti-goals, references, palette and type roles, density/layout, geometry/surfaces, imagery/iconography, motion, responsive/accessibility guidance, source references, exceptions, open questions, and a short change log. Component APIs remain code-owned.
+- The canonical document is a user-owned Backlog guide titled exactly `Project UI Style Guide`; init never prepopulates it.
+- Tela follows approved guidance without reopening settled choices. New products, major redesigns, or unresolved top-level direction require comparable style tiles and explicit approval.
+- Scribe creates or updates the guide lazily through the Backlog CLI. Multiple exact matches require clarification.
+- Guidance is provisional or approved and classified as extension, project-wide revision, or local exception. Project-wide revisions require explicit approval.
+- Keep design direction, qualities/anti-goals, references, palette/type roles, density/layout, geometry/surfaces, imagery/iconography, motion, responsive/accessibility guidance, implementation references, exceptions, open questions, and a short change log.
 
 ## Model And Backlog Conventions
 
-gb model edits persistent .opencode/opencode.json defaults; restart opencode for active sessions to load them. The model-router plugin provides temporary in-memory session overrides only. Repository policy defaults agent.tela to Sol/high while generated Tela and skill templates remain provider-neutral; users can select another model with gb model set tela <provider/model>.
+`gb model` edits persistent `.opencode/opencode.json` defaults; restart opencode for running sessions. The model-router plugin provides temporary in-memory overrides only. Repository policy defaults Tela to Sol/high while generated templates remain provider-neutral.
 
-Use Backlog docs and decisions for durable repository knowledge. Prefer direct backlog commands and never edit .backlog/**/*.md by hand. Visible .backlog diffs are expected when Backlog auto-commit is not enabled. CodeGraph is optional and must not be required by generated workflows.
-
-## Workflow Agent Summary
-
-- Tela leads product design and frontend craft from product, code, and approved project direction; browser tooling remains opt-in through gb-ui-check.
-- Icculus plans substantial work and creates Backlog tasks only when asked or approved.
-- Forbin executes one assigned Backlog task by default, records plans and evidence, and finalizes status. /forbin-loop supplies fresh one-task workers and enforces warranted direct checks before finalization.
-- Scribe curates durable Backlog docs and decisions, owns the lazy Project UI Style Guide lifecycle, and updates AGENTS.md only through /init-gb.
-- Tactical workers receive scoped prompts and do not mutate Backlog.
+Use direct Backlog CLI commands for durable knowledge and never edit `.backlog/**/*.md` by hand. Visible `.backlog` diffs are expected when auto-commit is disabled. CodeGraph is optional.
 
 ## Suggested Search Terms And Freshness
 
-Search for init target checklist, template source of truth, managed-file safety, gb-ui-check, direct-check enforcement, Tela, direction lenses, Project UI Style Guide, Tela handoff, design approval, Backlog auto-commit, and model router.
+Search for `init target checklist`, `managed-file safety`, `Direct UI Check Configuration`, `configuration-required`, `curate-tests`, `map-repo`, `gb-ui-check`, `Project UI Style Guide`, `Backlog auto-commit`, and `model router`.
 
-The direct-check lifecycle contract was documented in TASK-46; loop enforcement and propagation were added in TASK-47. TASK-48 renamed the canonical skill and consolidated detailed lifecycle guidance into it. The Tela workflow and migration were added in TASK-40. The Project UI Style Guide contract was added in TASK-39. The frontend workflow originated in TASK-36. The repo-map doc was retired in TASK-33 because structure is re-derivable.
+TASK-49 added interview-backed direct-check defaults and visible loop handoff. TASK-50 consolidated Scribe context refresh into `/map-repo`. TASK-51 added explicit test-suite curation. TASK-48 established the renamed canonical direct-check skill.
 
 ## Evidence
 
-- src/commands/init.ts and src/program.ts for init behavior.
-- src/features/frontend.ts, src/features/model-policy.ts, src/features/forbin.ts, and src/features/agents.ts for workflow templates, managed guidance, model migration, and safety.
-- test/init.test.ts and test/agent-browser-workflow.test.ts for template, install, lifecycle-fixture, migration, target, and safety assertions.
+- `src/features/forbin.ts`, `src/features/scribe.ts`, and `src/features/agents.ts`.
+- `.opencode/agent/*`, `.opencode/command/*`, and `.opencode/skills/*` generated artifacts.
+- `README.md`, `test/init.test.ts`, and `test/agent-browser-workflow.test.ts`.
