@@ -59,3 +59,9 @@ Implemented canonical split-policy values and an exhaustive worker-result taxono
 
 Validation passed: focused Forbin template tests (38/38), pnpm check, pnpm typecheck, full pnpm test (168/168), pnpm build, and git diff --check. The managed Forbin artifacts and AGENTS guidance were regenerated from source; the focused test derives policy values/result behavior from the canonical exports and verifies README synchronization.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added canonical split-policy and worker-result exports, rendered the exhaustive taxonomy in controller/worker templates, and synchronized compact AGENTS guidance, README, managed artifacts, and source-derived tests. Verified focused Forbin templates (38/38), pnpm check, pnpm typecheck, pnpm test (168/168), pnpm build, and git diff --check. UI check: not warranted (workflow/template/docs/tests only; no browser state). Documentation drift: durable workflow context may be stale; recommend /map-repo after the milestone. Review trigger evidence: generated workflow templates changed (hard), with workflow-state plus implementation/test/documentation changes (soft); review=auto is controller-owned and no reviewer was invoked.
+<!-- SECTION:FINAL_SUMMARY:END -->
