@@ -49,7 +49,7 @@ Close known alternate invocation gaps in the allow-by-default execution Bash pro
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Extend the shared allow-by-default execution Bash profile with explicit ordered ask rules for package-runner aliases and Node inline evaluators while preserving declared scripts and TASK-54 read-only profiles. 2. Add shared interactive-guardrail guidance to every execution-profile template, regenerate only managed frontend/forbin/scribe artifacts, and add parser-faithful coverage for command variants, ordering, role coverage, and normal verification. 3. Run focused template tests and required check, typecheck, test, and build; verify each criterion and finalize with a documentation-drift note.
+1. Review Node CLI evaluator/print option forms and the current parser-faithful permission matcher, preserving TASK-54 read-only profiles and existing TASK-57 scope. 2. Add ordered ask rules for bundled and options-first Node evaluator/print forms, extend parser-faithful regressions plus normal-script coverage, and regenerate all six execution agents. 3. Run focused permission/template tests and pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; finalize with objective evidence and documentation-drift note.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
