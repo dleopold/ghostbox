@@ -1,9 +1,11 @@
 ---
 id: TASK-49
 title: Add interview-backed defaults for direct UI checks
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-19 02:15'
+updated_date: '2026-07-19 03:44'
 labels:
   - workflow
   - forbin-loop
