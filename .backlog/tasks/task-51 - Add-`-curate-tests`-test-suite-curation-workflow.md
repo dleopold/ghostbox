@@ -57,3 +57,9 @@ Parallel wave and fan-in complete: forbin now installs managed /curate-tests tar
 
 Final validation: focused init/template workflow tests passed 68; full pnpm test passed 163; pnpm check, pnpm typecheck, pnpm build, and git diff --check passed. Tests objectively cover managed installation and parity, unmanaged preservation, visible gb-tester targeting, tactical/curation separation, required dispositions, exact approval, deletion evidence, scope stops, verification/reporting, prompt budget, and idempotence. Direct UI decision: not-warranted; this is a test-workflow command with no browser behavior. Documentation drift: none identified after updating README, AGENTS, doc-1, doc-3, and doc-4.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added managed user-visible /curate-tests targeting the existing gb-tester while preserving tactical delegated mode. Explicit curation now requires a trustworthy baseline, distinct regression-defense inventory, six curation dispositions, exact-batch approval, strong removal/consolidation evidence, bounded test/fixture edits, separate approval for broader scope, focused/completion verification, and complete risk reporting without implicit tasks or git publication. Regenerated artifacts and aligned README and durable docs. Verified with 68 focused tests, 163 full tests, check, typecheck, build, and diff hygiene. Documentation drift: none identified.
+<!-- SECTION:FINAL_SUMMARY:END -->
