@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 17:11'
+updated_date: '2026-07-19 17:15'
 labels:
   - security
   - permissions
@@ -59,7 +59,7 @@ Implement Option 3 curated default-deny Bash permission guardrails for hidden re
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Inspect the accepted TASK-53 changes and current OpenCode permission behavior, then revise the Option 3 contract to explicit best-effort guardrails. 2. Narrow the permission profiles, generated guidance, and parser-faithful tests for hidden roles and Icculus without touching TASK-55/56/57. 3. Regenerate managed artifacts, run focused and required full validation, then record evidence and finalize only if the revised criteria pass.
+1. Inspect the current TASK-54 permission profiles, generated artifacts, and parser-faithful coverage for allowed Git command families. 2. Add ordered Git option-deny rules to every allowed family that supports output-capable or external-tool options, synchronize managed artifacts, and extend focused regression assertions. 3. Run focused and required full validation, then finalize only with objective acceptance evidence.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
