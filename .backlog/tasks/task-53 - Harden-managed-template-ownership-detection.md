@@ -1,0 +1,40 @@
+---
+id: TASK-53
+title: Harden managed-template ownership detection
+status: To Do
+assignee: []
+created_date: '2026-07-19 15:48'
+labels:
+  - safety
+  - init
+  - managed-files
+dependencies: []
+references:
+  - src/lib/managed-template.ts
+  - test/init.test.ts
+  - doc-3
+priority: high
+type: bug
+ordinal: 42000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Prevent Ghostbox from treating unmanaged user files as owned because a managed marker-like value appears under the wrong YAML key, inside malformed frontmatter, or in ordinary file content. Ownership detection must remain backward-compatible with legitimate Ghostbox frontmatter and accepted legacy markers while preserving the conservative refuse-to-overwrite and refuse-to-remove behavior.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 An existing file is considered Ghostbox-owned only when its owner matches an exact accepted legacy marker location or a direct managed child of the top-level ghostbox frontmatter mapping.
+- [ ] #2 A managed value nested under another top-level key, a mismatched owner, malformed or embedded frontmatter delimiters, and marker text inside prose, quoted strings, or code examples do not establish ownership.
+- [ ] #3 Legitimate current frontmatter-managed files and accepted legacy managed files can still be refreshed and retired through the existing managed-template APIs.
+- [ ] #4 Unmanaged and ambiguously owned files are left unchanged by both write and removal paths and produce or preserve the existing conservative refusal behavior.
+- [ ] #5 Focused regression tests cover valid ownership, each false-positive class, malformed boundaries, mismatched owners, and both write and removal behavior.
+- [ ] #6 Verification includes the focused managed-template tests plus pnpm check, pnpm typecheck, and pnpm test.
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 The final summary includes a one-line documentation-drift assessment and recommends /map-repo after the milestone if durable workflow context may be stale.
+<!-- DOD:END -->
