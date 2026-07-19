@@ -4,7 +4,7 @@ title: Add deterministic Forbin split-manifest validation
 status: In Progress
 assignee: []
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 18:02'
+updated_date: '2026-07-19 18:05'
 labels:
   - forbin
   - cli
@@ -63,6 +63,8 @@ Validation passed: focused validator tests (26), focused Forbin template tests (
 Remediated review gaps: child criteria now require a non-empty unique mapping without false fan-out counts; canonical v1 envelope and authorization-kind revalidation rules are synchronized in source, README, and regenerated controller/runner artifacts; split=off is explicitly disabled/no-write. Focused validator (31) and Forbin template (38) suites plus pnpm check pass.
 
 Final verification passed after artifact regeneration: focused validator 31/31, focused Forbin templates 38/38, pnpm check, pnpm typecheck, full pnpm test 199/199, pnpm build, and git diff --check. Built CLI emitted valid automatic-eligible JSON and malformed-input JSON with exit 1; the focused zero-write test verified an empty temporary directory. No direct UI check was warranted or launched.
+
+Remediated remaining review blockers: controller, runner, command, README, and regenerated artifacts now use , , and ; approved handoffs explicitly carry the exact manifest envelope and exact validator policy result. Added synchronization assertions and isolated the five-child boundary at usage 0 (projected 5), with 12/13 usage coverage retained. Validation passed: focused validator 31/31, focused template 1/1, pnpm check, typecheck, full test 199/199, build, git diff --check, and built CLI help plus valid JSON (exit 0) and malformed JSON (exit 1).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
