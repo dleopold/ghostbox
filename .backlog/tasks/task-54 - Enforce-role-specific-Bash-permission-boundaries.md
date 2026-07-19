@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 16:37'
+updated_date: '2026-07-19 17:10'
 labels:
   - security
   - permissions
@@ -66,4 +66,6 @@ Implement Option 3 curated default-deny Bash permission guardrails for hidden re
 
 <!-- SECTION:NOTES:BEGIN -->
 TASK-54 was reopened because its prior completion claimed stronger redirect containment than the approved Option 3 contract supports. Revised scope treats curated default-deny Bash rules as best-effort guardrails, documents OpenCode last-match-wins matching, and explicitly leaves redirect containment uncontrolled. TASK-53 changes and the existing cumulative dirty worktree are preserved. UI check is not warranted for this CLI/template permission work.
+
+Synchronized managed Icculus and hidden read-only role artifacts from the accepted source templates, removing redirect denies and adding the explicit last-match-wins/non-sandboxed wording. Updated the stale Icculus auto-mode assertion; focused permission/template tests pass.
 <!-- SECTION:NOTES:END -->
