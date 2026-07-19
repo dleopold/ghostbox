@@ -1,7 +1,7 @@
 ---
 id: TASK-57
 title: Complete execution-agent command guardrails
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:49'
