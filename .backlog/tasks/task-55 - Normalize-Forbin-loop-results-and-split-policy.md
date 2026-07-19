@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 17:35'
+updated_date: '2026-07-19 17:36'
 labels:
   - forbin
   - workflow
@@ -67,5 +67,5 @@ Remediation corrected compact AGENTS guidance: materialized recomputes/resumes t
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Added canonical split-policy and worker-result exports, rendered the exhaustive taxonomy in controller/worker templates, and synchronized compact AGENTS guidance, README, managed artifacts, and source-derived tests. Verified focused Forbin templates (38/38), pnpm check, pnpm typecheck, pnpm test (168/168), pnpm build, and git diff --check. UI check: not warranted (workflow/template/docs/tests only; no browser state). Documentation drift: durable workflow context may be stale; recommend /map-repo after the milestone. Review trigger evidence: generated workflow templates changed (hard), with workflow-state plus implementation/test/documentation changes (soft); review=auto is controller-owned and no reviewer was invoked.
+Remediated compact Forbin guidance so materialized recomputes/resumes, configuration-required pauses/resumes the same task, and split-proposed pauses without immediate skips; only other non-done results stop/skip downstream work. Regenerated AGENTS guidance and added source/generated synchronization coverage. Verified focused templates (38/38), pnpm check, pnpm typecheck, pnpm test (168/168), pnpm build, and git diff --check. UI check not warranted (workflow/template/docs/tests only; no browser tooling). Documentation drift: durable workflow context may be stale; recommend /map-repo after the milestone. Review triggers: generated workflow guidance changed (hard); workflow-state/template/test/documentation changes (soft); controller-owned review was not invoked.
 <!-- SECTION:FINAL_SUMMARY:END -->
