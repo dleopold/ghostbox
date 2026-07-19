@@ -71,3 +71,9 @@ Synchronized managed Icculus and hidden read-only role artifacts from the accept
 
 Validation passed: focused permission/template tests (3/3), pnpm check, pnpm typecheck, pnpm test (168/168), and pnpm build. Full generated-template installation tests verify managed artifact synchronization; parser-faithful assertions cover default deny, ordered matching, trusted reads, denied writes/unsafe Git options, redirect non-containment, and the Icculus ask-only planning profile.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Synchronized Icculus and hidden read-only managed artifacts to the Option 3 best-effort default-deny contract, removing redirect-deny claims and adding last-match-wins/non-sandboxed guidance; updated the Icculus auto-mode assertion. Verified with focused permission/template tests, pnpm check, pnpm typecheck, pnpm test (168/168), and pnpm build. Test disposition: update existing parser-faithful coverage to match the accepted wording. Documentation drift: permission/workflow guidance changed; recommend /map-repo after the milestone if durable context may be stale.
+<!-- SECTION:FINAL_SUMMARY:END -->
