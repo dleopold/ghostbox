@@ -1,7 +1,7 @@
 ---
 id: TASK-48
 title: Rename UI-check skill and consolidate browser instructions
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-18 23:12'
