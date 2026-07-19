@@ -57,3 +57,9 @@ Close known alternate invocation gaps in the allow-by-default execution Bash pro
 <!-- SECTION:NOTES:BEGIN -->
 Added explicit ask guardrails for pnpm dlx, npm exec/npm x, yarn dlx, bunx/bun x, and Node -e/-p/--eval/--print forms. Test disposition: update existing parser-faithful template coverage because it now verifies no-argument, separated, and equals variants; last-match ordering; all execution-profile templates; retained default-allow scripts; and unchanged TASK-54 read-only/planning profiles. Regenerated managed frontend, Forbin, and Scribe artifacts. Validation passed: focused init templates 167/167; pnpm check; pnpm typecheck; pnpm test 200/200; pnpm build; git diff --check.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added explicit interactive ask guardrails for package runners (pnpm dlx, npm exec/npm x, yarn dlx, bunx/bun x) and Node evaluator/print forms, then propagated them with non-containment/auto-mode guidance to every execution-profile template and regenerated managed agents. Parser-faithful tests cover no-argument, separated, equals-sign variants, ordering, role coverage, preserved pnpm scripts, and TASK-54 profile separation. Verified focused init templates (167/167), pnpm check, pnpm typecheck, pnpm test (200/200), pnpm build, and git diff --check. Documentation drift: execution-permission guidance changed; recommend /map-repo after the milestone if durable workflow context may be stale.
+<!-- SECTION:FINAL_SUMMARY:END -->
