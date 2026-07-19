@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 02:15'
-updated_date: '2026-07-19 03:45'
+updated_date: '2026-07-19 04:01'
 labels:
   - workflow
   - forbin-loop
@@ -51,3 +51,9 @@ Make direct UI checks usable without repeating stable app lifecycle instructions
 <!-- SECTION:PLAN:BEGIN -->
 1. Preserve the completed TASK-48 gb-ui-check baseline and extend the lazy skill with exact-title Backlog configuration discovery, safe evidence proposals, one-decision-at-a-time approval, canonical CLI persistence, precedence, and no-launch setup boundaries. 2. Update normal Forbin plus loop/task-runner contracts for visible configuration-required handoff and fresh-worker resume while retaining ordinary stop and dependency semantics. 3. Regenerate owned managed artifacts, then integrate compact AGENTS/README and doc-1/doc-3/doc-4 guidance without duplicating the schema. 4. Add and update focused template/workflow tests for discovery, approval, blocking, precedence, handoff, prompt size, idempotence, and retained terminal semantics. 5. Run focused tests and full check, typecheck, test, build, and diff hygiene. Test disposition: add and update because the workflow introduces new approval and resume branches not defended by existing TASK-48 coverage.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Parallel wave and fan-in complete: extended gb-ui-check with exact-title canonical configuration discovery, complete stable-default schema, safe evidence/source/confidence proposals, one-question-at-a-time visible interview plus exact final approval, CLI-only create/update, authority precedence, blocked edge cases, and no-launch/no-install setup. Normal Forbin owns its interview; loop discovery returns configuration-required, the visible controller approves, and a fresh worker persists/re-reads before same-task resume without weakening terminal semantics. Regenerated artifacts and updated compact guidance, README, doc-1, doc-3, and doc-4. Test disposition: add/update focused template, install, prompt-size, handoff, blocking, precedence, persistence, and retained lifecycle assertions; focused Forbin/Scribe tests passed 55.
+<!-- SECTION:NOTES:END -->
