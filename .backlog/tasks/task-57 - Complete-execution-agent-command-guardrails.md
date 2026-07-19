@@ -55,9 +55,9 @@ Close known alternate invocation gaps in the allow-by-default execution Bash pro
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Added explicit ask guardrails for pnpm dlx, npm exec/npm x, yarn dlx, bunx/bun x, and Node -e/-p/--eval/--print forms. Test disposition: update existing parser-faithful template coverage because it now verifies no-argument, separated, and equals variants; last-match ordering; all execution-profile templates; retained default-allow scripts; and unchanged TASK-54 read-only/planning profiles. Regenerated managed frontend, Forbin, and Scribe artifacts. Validation passed: focused init templates 167/167; pnpm check; pnpm typecheck; pnpm test 200/200; pnpm build; git diff --check.
+Added explicit ask guardrails for pnpm dlx, npm exec/npm x, yarn dlx, bunx/bun x, and Node -e/-p/--eval/--print forms. Test disposition: update existing parser-faithful template coverage because it verifies no-argument, separated, and equals variants; last-match ordering; all execution-profile templates; retained default-allow scripts; and unchanged TASK-54 read-only/planning profiles. Regenerated managed frontend, Forbin, and Scribe artifacts. Validation passed: focused init templates 167/167; pnpm check; pnpm typecheck; pnpm test 200/200; pnpm build; git diff --check.
 
-Remediated Node evaluator matching: ordered ask rules now cover direct bundled  and /, /, and  evaluator forms after pre-evaluator Node options. Parser-faithful coverage verifies common , , and  options-first variants plus allowed normal Node/package scripts; regenerated forbin, gb-builder, gb-task-runner, gb-tester, Tela, and Scribe artifacts.
+Remediated Node evaluator matching: ordered ask rules now cover direct bundled node -pe and -e/--eval, -p/--print, and -pe evaluator forms after pre-evaluator Node options. Parser-faithful coverage verifies common --input-type, --no-warnings, and --enable-source-maps options-first variants plus allowed normal Node/package scripts; regenerated forbin, gb-builder, gb-task-runner, gb-tester, Tela, and Scribe artifacts.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
