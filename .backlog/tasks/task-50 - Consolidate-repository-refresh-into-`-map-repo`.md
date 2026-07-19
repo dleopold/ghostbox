@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 02:17'
-updated_date: '2026-07-19 04:01'
+updated_date: '2026-07-19 04:03'
 labels: []
 dependencies: []
 ordinal: 39000
@@ -39,4 +39,6 @@ Remove the redundant `/init-gb` workflow and make `/map-repo` the single Scribe-
 
 <!-- SECTION:NOTES:BEGIN -->
 Parallel wave and fan-in complete: Scribe now installs only /map-repo, retires a legacy /init-gb command only when managed ownership is proven, preserves unmanaged files and vanilla /init, and merges durable-doc plus evidence-gated managed AGENTS project-block refresh into normal map-repo. Dry-run modes write nothing and repo-map/architecture output remains explicit-request-only. Regenerated Scribe artifacts and updated README, AGENTS, doc-1, doc-3, and doc-4. Test disposition: update/add installer, managed/unmanaged migration, routing, dry-run, AGENTS boundary, idempotence, and stale-wording assertions; focused Forbin/Scribe tests passed 55.
+
+Final validation: focused init/template workflow tests passed 68; full pnpm test passed 163; pnpm check, pnpm typecheck, pnpm build, and git diff --check passed. Tests objectively cover map-repo-only installation, managed legacy removal, unmanaged preservation, vanilla /init safety, merged AGENTS/dry-run semantics, explicit-only repo maps, and generated parity/idempotence. Direct UI decision: not-warranted; documentation workflow templates have no browser behavior. Documentation drift: none identified after updating README, AGENTS, doc-1, doc-3, and doc-4.
 <!-- SECTION:NOTES:END -->
