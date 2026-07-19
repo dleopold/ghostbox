@@ -59,7 +59,14 @@ export function withGhostboxMcpTools(
 		);
 	}
 
-	const mcp = { ...((next.mcp as Record<string, unknown> | undefined) ?? {}) };
+	const existingMcp = {
+		...((next.mcp as Record<string, unknown> | undefined) ?? {}),
+	};
+	const mcp = isLegacyGhostboxPlaywrightMcp(existingMcp.playwright)
+		? Object.fromEntries(
+				Object.entries(existingMcp).filter(([name]) => name !== "playwright"),
+			)
+		: existingMcp;
 	for (const [name, entry] of Object.entries(ghostboxMcpTools())) {
 		const existing = mcp[name];
 		if (existing !== undefined && !deepEqual(existing, entry)) {
@@ -76,17 +83,31 @@ export function withGhostboxMcpTools(
 
 export function ghostboxMcpTools(): Record<string, unknown> {
 	return {
-		playwright: {
-			type: "local",
-			command: ["npx", "-y", "@playwright/mcp@latest", "--isolated"],
-			enabled: true,
-		},
 		context7: {
 			type: "remote",
 			url: "https://mcp.context7.com/mcp",
 			enabled: true,
 		},
 	};
+}
+
+function isLegacyGhostboxPlaywrightMcp(value: unknown): boolean {
+	if (!isPlainObject(value)) {
+		return false;
+	}
+
+	return (
+		Object.keys(value).length === 3 &&
+		value.type === "local" &&
+		value.enabled === true &&
+		Array.isArray(value.command) &&
+		deepEqual(value.command, [
+			"npx",
+			"-y",
+			"@playwright/mcp@latest",
+			"--isolated",
+		])
+	);
 }
 
 export function withStandardAgentTaskPolicy(

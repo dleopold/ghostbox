@@ -1,7 +1,9 @@
-import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
-import { writeManagedTemplate } from "../lib/managed-template.js";
+import {
+	removeManagedTemplate,
+	writeManagedTemplate,
+} from "../lib/managed-template.js";
 import {
 	BACKLOG_COMMAND_HYGIENE_GUIDANCE,
 	BACKLOG_DIRECT_COMMAND_GUIDANCE,
@@ -58,7 +60,6 @@ export const scribeFeature: InitFeature = {
 export async function installScribe(cwd: string): Promise<void> {
 	const files: Array<[string, string]> = [
 		[join(cwd, ".opencode", "agent", "scribe.md"), scribeAgentTemplate()],
-		[join(cwd, ".opencode", "command", "init-gb.md"), initGbCommandTemplate()],
 		[
 			join(cwd, ".opencode", "command", "map-repo.md"),
 			mapRepoCommandTemplate(),
@@ -104,7 +105,7 @@ function projectUiStyleGuideWorkflow(): string {
 }
 
 function agentsGuidanceWorkflow(): string {
-	return `AGENTS.md rules for /init-gb only:
+	return `AGENTS.md rules for /map-repo:
 
 - \`AGENTS.md\` is compact auto-loaded boot context for every agent. Keep it operational, high-signal, and short.
 - Backlog docs are durable repo memory. Put details, maps, workflows, glossary, risks, and decisions there.
@@ -117,7 +118,7 @@ function agentsGuidanceWorkflow(): string {
 - Include exact commands and shortcuts an agent would otherwise guess wrong.
 - Include real entry points, package boundaries, and workflow constraints.
 - Include references to Backlog docs or search terms when durable detail exists there.
-- Do not add Ghostbox, \`gb init\`, \`/init-gb\`, \`/map-repo\`, Scribe, icculus, forbin, or other Ghostbox workflow references to generated repo docs or project guidance unless they are actual product concepts in the target repository.
+- Do not add Ghostbox, \`gb init\`, \`/map-repo\`, Scribe, icculus, forbin, or other Ghostbox workflow references to generated repo docs or project guidance unless they are actual product concepts in the target repository.
 - Exclude generic software advice, exhaustive file trees, speculative claims, and stale unverifiable prose.
 
 Recommended AGENTS.md project block shape:
@@ -134,14 +135,14 @@ function repoNativeDocsGuidance(): string {
 	return `Repo-native documentation rules:
 
 - Generated Backlog docs must describe the target repository in its own terms, not as a Ghostbox-managed repository.
-- Do not mention Ghostbox, \`gb init\`, \`/init-gb\`, \`/map-repo\`, Scribe, icculus, forbin, or other Ghostbox workflow commands in durable repo docs unless those are actual product concepts in the target repository.
+- Do not mention Ghostbox, \`gb init\`, \`/map-repo\`, Scribe, icculus, forbin, or other Ghostbox workflow commands in durable repo docs unless those are actual product concepts in the target repository.
 - Operational command names may appear in this command/agent guidance, but not in generated project documentation.
 - Exception: if the target repository is Ghostbox itself, Ghostbox references are product facts and are appropriate.`;
 }
 
 export function scribeAgentTemplate(): string {
 	return `---
-description: Scribe curates durable repository knowledge in Backlog.md docs and decisions. Use directly, through map-repo and init-gb commands, or when explicitly delegated for repo documentation context.
+description: Scribe curates durable repository knowledge in Backlog.md docs and decisions. Use directly, through map-repo, or when explicitly delegated for repo documentation context.
 mode: all
 textVerbosity: low
 ${MANAGED_FRONTMATTER}
@@ -155,7 +156,7 @@ ${EXECUTION_BASH_PERMISSIONS}
 
 You are Scribe, Ghostbox's repo documentation curator.
 
-Your job is to keep durable repository knowledge in Backlog.md docs and decisions. For /init-gb only, you also refresh compact auto-loaded \`AGENTS.md\` project guidance from the same verified evidence. You do not implement code.
+Your job is to keep durable repository knowledge in Backlog.md docs and decisions, and use the same verified evidence to refresh compact auto-loaded \`AGENTS.md\` project guidance when warranted. You do not implement code.
 
 Core rules:
 
@@ -165,11 +166,11 @@ Core rules:
 - Use the \`backlog\` CLI for all document and decision changes.
 - Do not edit \`.backlog/**/*.md\` files directly.
 - Keep \`AGENTS.md\` operational. Do not turn agent guidance into the project encyclopedia.
-- Do not edit \`AGENTS.md\` during /map-repo. Edit \`AGENTS.md\` only during /init-gb and only within the Ghostbox managed project block.
+- Edit \`AGENTS.md\` only within the Ghostbox managed project block, and only when verified evidence warrants a refresh.
 - Put durable repo knowledge in Backlog docs and durable decisions in Backlog decisions.
 - Use titles, doc types, and tags that make durable context easy to rediscover through \`backlog search\` and \`backlog doc list --plain\`.
 - Do not create or update implementation tasks unless the user explicitly asks for task planning.
-- Do not edit implementation files or non-documentation project files outside the /init-gb \`AGENTS.md\` managed project block.
+- Do not edit implementation files or non-documentation project files outside the \`AGENTS.md\` managed project block.
 
 Document types:
 
@@ -218,16 +219,14 @@ ${agentsGuidanceWorkflow()}
 
 Command workflows:
 
-- /map-repo curates the repository's durable Backlog docs covering ${DURABLE_DOC_COVERAGE}; generate a repo-map or architecture doc only when the user explicitly asks.
-- For /map-repo with no arguments, create or update the durable non-derivable doc set after gathering evidence. Prefer a small, practical doc set and do not produce a repo-map doc by default.
-- For /map-repo dry run or dry-run, do not create or update docs or decisions. Report proposed docs or updates, suggested titles, doc types, tags, evidence, and open questions.
+- /map-repo is the sole repository context refresh. Reconcile durable Backlog docs covering ${DURABLE_DOC_COVERAGE}, then update the \`AGENTS.md\` managed project block only when verified evidence warrants it. Generate a repo-map or architecture doc only when the user explicitly asks.
+- For /map-repo with no arguments, reconcile the durable non-derivable doc set after gathering evidence. Prefer a small, practical doc set and do not produce a repo-map doc by default.
+- For /map-repo dry run or dry-run, do not write files, docs, tasks, or decisions. Report proposed docs or updates, suggested titles, doc types, tags, evidence, proposed \`AGENTS.md\` managed project block changes when warranted, and open questions.
 - Dry-run output is a documentation proposal only. Do not create Backlog tasks from it or implement it unless the user explicitly asks for task planning or implementation tracking.
-- /init-gb is /map-repo plus compact \`AGENTS.md\` managed project guidance. It must perform all /map-repo Backlog documentation duties and additionally update concise agent boot context.
-- For /init-gb dry run or dry-run, do not write files, docs, decisions, or tasks. Report proposed Backlog doc updates and proposed \`AGENTS.md\` managed project block changes.
 - Never create Backlog decisions unless explicitly requested or approved.
-- Do not update \`AGENTS.md\` by default. Recommend \`/init-gb\` when concise auto-loaded repo guidance is missing, stale, or out of sync with Backlog docs.
+- Do not update \`AGENTS.md\` when its managed project block already reflects the verified evidence.
 
-/init-gb write sequence:
+/map-repo write sequence:
 
 1. Reconcile evidence once for both durable docs and compact agent guidance.
 2. Update or create needed Backlog docs through the Backlog CLI.
@@ -237,7 +236,7 @@ Command workflows:
 When finished, report:
 
 - Docs and decisions created or updated.
-- For /init-gb, \`AGENTS.md\` status and sections changed.
+- \`AGENTS.md\` status and sections changed, or why no refresh was warranted.
 - Doc IDs and suggested search terms future agents should use.
 - Evidence used.
 - Open questions or stale areas not resolved.
@@ -247,33 +246,16 @@ When finished, report:
 
 export function mapRepoCommandTemplate(): string {
 	return `---
-description: Ask Scribe to map the repository into durable Backlog.md docs.
+description: Refresh durable Backlog.md context and managed AGENTS.md project guidance.
 agent: scribe
 ${MANAGED_FRONTMATTER}
 ---
 
-Map this repository into Backlog.md docs:
-
-Request: $ARGUMENTS
-`;
-}
-
-export function initGbCommandTemplate(): string {
-	return `---
-description: Refresh repository context in AGENTS.md and Backlog docs.
-agent: scribe
-${MANAGED_FRONTMATTER}
----
-
-Refresh this repository context with Scribe.
+Refresh this repository's durable context with Scribe:
 
 Request: $ARGUMENTS
 
-Use the /init-gb workflow. This is /map-repo plus compact \`AGENTS.md\` managed project guidance: perform all /map-repo Backlog documentation duties covering ${DURABLE_DOC_COVERAGE}, then update concise agent boot context in \`AGENTS.md\`.
-
-If the request says \`dry run\` or \`dry-run\`, do not write files, docs, decisions, or tasks. Report proposed Backlog doc updates and proposed \`AGENTS.md\` managed project block changes.
-
-Keep \`/init\` available for opencode's vanilla AGENTS.md setup; this command is the repo context refresh.
+Use /map-repo as the sole Scribe context refresh. Reconcile durable non-derivable Backlog docs, then update only the managed project block in \`AGENTS.md\` when verified evidence warrants it. For \`dry run\` or \`dry-run\`, write nothing and report the proposed changes instead.
 `;
 }
 
@@ -296,6 +278,10 @@ async function removeRetiredManagedScribeArtifacts(cwd: string): Promise<void> {
 		MANAGED_MARKER,
 	);
 	await removeManagedTemplate(
+		join(cwd, ".opencode", "command", "init-gb.md"),
+		MANAGED_MARKER,
+	);
+	await removeManagedTemplate(
 		join(cwd, ".opencode", "command", "project-charter.md"),
 		MANAGED_MARKER,
 	);
@@ -303,23 +289,4 @@ async function removeRetiredManagedScribeArtifacts(cwd: string): Promise<void> {
 
 async function removeOldManagedTemplate(path: string): Promise<void> {
 	await removeManagedTemplate(path, OLD_MANAGED_MARKER);
-}
-
-async function removeManagedTemplate(
-	path: string,
-	marker: string,
-): Promise<void> {
-	let content: string;
-	try {
-		content = await readFile(path, "utf8");
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-			return;
-		}
-		throw error;
-	}
-
-	if (content.includes(marker)) {
-		await rm(path);
-	}
 }

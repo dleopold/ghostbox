@@ -52,6 +52,7 @@ import {
 import {
 	commitCommandTemplate,
 	commitPushCommandTemplate,
+	curateTestsCommandTemplate,
 	forbinAgentTemplate,
 	forbinLoopCommandTemplate,
 	gbBuilderTemplate,
@@ -65,7 +66,7 @@ import {
 	gbScoutTemplate,
 	gbTaskRunnerTemplate,
 	gbTesterTemplate,
-	gbUiDebugSkillTemplate,
+	gbUiCheckSkillTemplate,
 	installForbin,
 } from "../src/features/forbin.js";
 import {
@@ -88,7 +89,6 @@ import {
 	validateModelRefAgainstCatalog,
 } from "../src/features/model-router.js";
 import {
-	initGbCommandTemplate,
 	installScribe,
 	mapRepoCommandTemplate,
 	scribeAgentTemplate,
@@ -465,6 +465,8 @@ describe("model config commands", () => {
 		expect(help).toContain("frontend");
 		expect(help).toContain("preserves the existing setting");
 		expect(help).not.toContain("--no-backlog-auto-commit");
+		expect(help).not.toContain("Playwright");
+		expect(help).not.toContain("agent-browser");
 	});
 });
 
@@ -1323,9 +1325,15 @@ describe("tools feature", () => {
 			join(cwd, ".opencode", "plugin", "gb-model-router.ts"),
 			"utf8",
 		);
+		const config = JSON.parse(
+			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
+		);
 		expect(plugin).toContain("<!-- ghostbox:managed model-router -->");
 		expect(plugin).toContain("gb_model_set_session");
 		expect(plugin).toContain("Use gb model for persistent repo defaults");
+		expect(config.mcp).toEqual(ghostboxMcpTools());
+		expect(config.mcp).not.toHaveProperty("playwright");
+		expect(config.mcp).not.toHaveProperty("agent-browser");
 	});
 
 	it("refreshes managed model router plugin content", async () => {
@@ -1360,7 +1368,7 @@ describe("tools feature", () => {
 		);
 	});
 
-	it("creates opencode MCP config with Playwright and Context7", async () => {
+	it("creates opencode MCP config with Context7 but no browser MCP", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const path = join(cwd, ".opencode", "opencode.json");
@@ -1373,7 +1381,9 @@ describe("tools feature", () => {
 
 		const config = JSON.parse(content);
 		expect(config.$schema).toBe("https://opencode.ai/config.json");
-		expect(config.mcp).toMatchObject(ghostboxMcpTools());
+		expect(config.mcp).toEqual(ghostboxMcpTools());
+		expect(config.mcp).not.toHaveProperty("playwright");
+		expect(config.mcp).not.toHaveProperty("agent-browser");
 		expect(config.agent.build.permission.task).toEqual(
 			standardAgentTaskPolicy(),
 		);
@@ -1403,8 +1413,92 @@ describe("tools feature", () => {
 		const config = JSON.parse(await readFile(path, "utf8"));
 		expect(config.model).toBe("custom/model");
 		expect(config.mcp.codegraph).toEqual({ enabled: true });
-		expect(config.mcp.playwright).toEqual(ghostboxMcpTools().playwright);
 		expect(config.mcp.context7).toEqual(ghostboxMcpTools().context7);
+	});
+
+	it("removes only the exact legacy Ghostbox Playwright MCP entry", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "opencode.json");
+		const legacyPlaywright = {
+			type: "local",
+			command: ["npx", "-y", "@playwright/mcp@latest", "--isolated"],
+			enabled: true,
+		};
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			path,
+			JSON.stringify({
+				model: "custom/model",
+				mcp: {
+					playwright: legacyPlaywright,
+					unrelated: { enabled: false },
+				},
+			}),
+			"utf8",
+		);
+
+		await upsertOpencodeMcpConfig(path);
+
+		const config = JSON.parse(await readFile(path, "utf8"));
+		expect(config.model).toBe("custom/model");
+		expect(config.mcp).not.toHaveProperty("playwright");
+		expect(config.mcp.unrelated).toEqual({ enabled: false });
+		expect(config.mcp.context7).toEqual(ghostboxMcpTools().context7);
+	});
+
+	it("preserves customized and differently named Playwright MCP entries", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "opencode.json");
+		const customizedPlaywright = { command: ["custom-playwright"] };
+		const differentlyNamedPlaywright = {
+			type: "local",
+			command: ["npx", "-y", "@playwright/mcp@latest", "--isolated"],
+			enabled: true,
+		};
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			path,
+			JSON.stringify({
+				mcp: {
+					playwright: customizedPlaywright,
+					"user-playwright": differentlyNamedPlaywright,
+				},
+			}),
+			"utf8",
+		);
+
+		await upsertOpencodeMcpConfig(path);
+
+		const config = JSON.parse(await readFile(path, "utf8"));
+		expect(config.mcp.playwright).toEqual(customizedPlaywright);
+		expect(config.mcp["user-playwright"]).toEqual(differentlyNamedPlaywright);
+	});
+
+	it("is idempotent after removing a legacy Playwright MCP entry", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "opencode.json");
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			path,
+			JSON.stringify({
+				mcp: {
+					playwright: {
+						type: "local",
+						command: ["npx", "-y", "@playwright/mcp@latest", "--isolated"],
+						enabled: true,
+					},
+				},
+			}),
+			"utf8",
+		);
+
+		await upsertOpencodeMcpConfig(path);
+		const once = await readFile(path, "utf8");
+		await upsertOpencodeMcpConfig(path);
+		await expect(readFile(path, "utf8")).resolves.toBe(once);
 	});
 
 	it("preserves unrelated standard agent permissions and appends Ghostbox task rules", () => {
@@ -1457,7 +1551,7 @@ describe("tools feature", () => {
 		).toThrow("Refusing to overwrite existing task permission");
 	});
 
-	it("does not overwrite conflicting MCP entries", async () => {
+	it("preserves customized Playwright entries without treating them as conflicts", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const path = join(cwd, ".opencode", "opencode.json");
@@ -1468,8 +1562,37 @@ describe("tools feature", () => {
 			"utf8",
 		);
 
+		await upsertOpencodeMcpConfig(path);
+
+		const config = JSON.parse(await readFile(path, "utf8"));
+		expect(config.mcp.playwright).toEqual({ command: ["custom"] });
+	});
+
+	it("does not overwrite conflicting Context7 MCP entries", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "opencode.json");
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			path,
+			JSON.stringify({ mcp: { context7: { command: ["custom"] } } }),
+			"utf8",
+		);
+
 		await expect(upsertOpencodeMcpConfig(path)).rejects.toThrow(
-			"Refusing to overwrite existing MCP entry",
+			'Refusing to overwrite existing MCP entry "context7"',
+		);
+	});
+
+	it("retains malformed MCP configuration refusal", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "opencode.json");
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(path, JSON.stringify({ mcp: [] }), "utf8");
+
+		await expect(upsertOpencodeMcpConfig(path)).rejects.toThrow(
+			'expected "mcp" to be an object',
 		);
 	});
 
@@ -1636,14 +1759,16 @@ describe("frontend templates", () => {
 			"You are Tela, Ghostbox's product design and frontend craft agent",
 		);
 		expect(agent).toContain("Load the `gb-frontend-design` skill");
-		expect(agent).toContain("Load `gb-ui-debug` only for browser verification");
+		expect(agent).toContain("Load `gb-ui-check` only for explicitly requested");
 		expect(agent).toContain("Ask before launching dev servers");
 		expect(agent).toContain("gb model set tela <provider/model>");
 		expect(agent).toContain('task:\n    "*": deny\n    scribe: ask');
 		expectSafeGitReadPermissions(agent);
 		expect(agent).not.toContain("gb-librarian:");
 		expect(agent).not.toMatch(/\nmodel: /);
-		expect(skill).toContain("not a browser-debugging workflow");
+		expect(skill).toContain(
+			"Pair it with `gb-ui-check` only for explicitly requested or required browser work",
+		);
 		expect(skill).toContain("Ask before launching dev servers");
 		expect(skill).toContain("gb model set tela <provider/model>");
 	});
@@ -1739,10 +1864,11 @@ describe("frontend templates", () => {
 });
 
 describe("forbin templates", () => {
-	it("installs managed orchestrator, reviewer, git command agents, worker agents, and UI debug skill", async () => {
+	it("installs managed orchestrator, workers, and UI-check skill idempotently", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 
+		await installForbin(cwd);
 		await installForbin(cwd);
 
 		await expect(
@@ -1767,6 +1893,9 @@ describe("forbin templates", () => {
 			readFile(join(cwd, ".opencode", "command", "forbin-loop.md"), "utf8"),
 		).resolves.toBe(forbinLoopCommandTemplate());
 		await expect(
+			readFile(join(cwd, ".opencode", "command", "curate-tests.md"), "utf8"),
+		).resolves.toBe(curateTestsCommandTemplate());
+		await expect(
 			readFile(join(cwd, ".opencode", "agent", "gb-committer.md"), "utf8"),
 		).resolves.toBe(gbCommitterTemplate());
 		await expect(
@@ -1780,10 +1909,10 @@ describe("forbin templates", () => {
 		).resolves.toBe(commitPushCommandTemplate());
 		await expect(
 			readFile(
-				join(cwd, ".opencode", "skills", "gb-ui-debug", "SKILL.md"),
+				join(cwd, ".opencode", "skills", "gb-ui-check", "SKILL.md"),
 				"utf8",
 			),
-		).resolves.toBe(gbUiDebugSkillTemplate());
+		).resolves.toBe(gbUiCheckSkillTemplate());
 		await expect(
 			readFile(
 				join(cwd, ".opencode", "skills", "gb-parallel-waves", "SKILL.md"),
@@ -1792,7 +1921,8 @@ describe("forbin templates", () => {
 		).resolves.toBe(gbParallelWavesSkillTemplate());
 		expectManagedFrontmatter(forbinAgentTemplate(), "forbin");
 		expectManagedFrontmatter(forbinLoopCommandTemplate(), "forbin");
-		expectManagedFrontmatter(gbUiDebugSkillTemplate(), "forbin");
+		expectManagedFrontmatter(curateTestsCommandTemplate(), "forbin");
+		expectManagedFrontmatter(gbUiCheckSkillTemplate(), "forbin");
 		expectManagedFrontmatter(gbParallelWavesSkillTemplate(), "forbin");
 	});
 
@@ -1809,6 +1939,114 @@ describe("forbin templates", () => {
 		await expect(installForbin(cwd)).rejects.toThrow(
 			"Refusing to overwrite unmanaged file",
 		);
+	});
+
+	it("does not overwrite an unmanaged curate-tests command", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const commandPath = join(cwd, ".opencode", "command", "curate-tests.md");
+		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
+		await writeFile(commandPath, "user curation workflow", "utf8");
+
+		await expect(installForbin(cwd)).rejects.toThrow(
+			"Refusing to overwrite unmanaged file",
+		);
+		await expect(readFile(commandPath, "utf8")).resolves.toBe(
+			"user curation workflow",
+		);
+	});
+
+	it("does not overwrite an unmanaged gb-ui-check skill", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const skillPath = join(
+			cwd,
+			".opencode",
+			"skills",
+			"gb-ui-check",
+			"SKILL.md",
+		);
+		await mkdir(join(cwd, ".opencode", "skills", "gb-ui-check"), {
+			recursive: true,
+		});
+		await writeFile(skillPath, "user content", "utf8");
+
+		await expect(installForbin(cwd)).rejects.toThrow(
+			"Refusing to overwrite unmanaged file",
+		);
+	});
+
+	it("removes only a managed legacy gb-ui-debug skill", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const legacyPath = join(
+			cwd,
+			".opencode",
+			"skills",
+			"gb-ui-debug",
+			"SKILL.md",
+		);
+		await mkdir(join(cwd, ".opencode", "skills", "gb-ui-debug"), {
+			recursive: true,
+		});
+		await writeFile(
+			legacyPath,
+			"---\nghostbox:\n  managed: forbin\n---\nlegacy skill\n",
+			"utf8",
+		);
+
+		await installForbin(cwd);
+
+		await expect(readFile(legacyPath, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		await expect(
+			readFile(
+				join(cwd, ".opencode", "skills", "gb-ui-check", "SKILL.md"),
+				"utf8",
+			),
+		).resolves.toBe(gbUiCheckSkillTemplate());
+	});
+
+	it("preserves a customized unmanaged legacy gb-ui-debug skill", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const legacyPath = join(
+			cwd,
+			".opencode",
+			"skills",
+			"gb-ui-debug",
+			"SKILL.md",
+		);
+		await mkdir(join(cwd, ".opencode", "skills", "gb-ui-debug"), {
+			recursive: true,
+		});
+		await writeFile(legacyPath, "user-customized skill", "utf8");
+
+		await installForbin(cwd);
+
+		await expect(readFile(legacyPath, "utf8")).resolves.toBe(
+			"user-customized skill",
+		);
+	});
+
+	it("writes direct UI-check guidance into a managed AGENTS.md block", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+
+		await ensureAgentGuidance(cwd, ["forbin"]);
+
+		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
+			"Direct UI checks are opt-in; gb-ui-check lazily discovers approved stable defaults",
+		);
+		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
+			"Normal Forbin owns the visible configuration interview",
+		);
+		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
+			"/curate-tests opens the existing gb-tester",
+		);
+		const guidance = await readFile(join(cwd, "AGENTS.md"), "utf8");
+		expect(guidance.length).toBeLessThan(1400);
 	});
 
 	it("removes managed stale forbin command shims", async () => {
@@ -2011,7 +2249,8 @@ describe("forbin templates", () => {
 			"Task finalization and maintenance",
 		]);
 		expect(template).toContain("roughly 30 lines or fewer");
-		expectBodyLineBudget(template, 80);
+		// TASK-49 adds compact configuration, approval, and resume guidance.
+		expectBodyLineBudget(template, 90);
 	});
 
 	it("keeps forbin single-task and preflight safety gates", () => {
@@ -2044,6 +2283,83 @@ describe("forbin templates", () => {
 		expectGitSafety(template);
 		expectBacklogContextLookup(template);
 		expectBacklogCommandHygiene(template);
+	});
+
+	it("defines opt-in direct UI-check decisions and loop reporting", () => {
+		const forbin = forbinAgentTemplate();
+		const loop = gbForbinLoopTemplate();
+		const runner = gbTaskRunnerTemplate();
+
+		expect(forbin).toContain(
+			"request a direct UI check only when the user or task explicitly requires browser/UI validation",
+		);
+		expect(loop).toContain(
+			"Before dispatch, record `warranted`, `not-warranted`, or `explicitly-skipped`",
+		);
+		for (const trigger of [
+			"user-visible web interactions, routes, forms, responsive behavior, or visible state",
+			"explicit user/task requirements",
+		]) {
+			expect(loop).toContain(trigger);
+		}
+		expect(loop).toContain(
+			"Exclude backend, CLI, docs, tests, and internal refactors",
+		);
+		expect(loop).toContain(
+			"use `explicitly-skipped` only for an explicit disablement",
+		);
+		expect(loop).toContain(
+			"Non-executed decisions must not launch browser tooling or invent evidence",
+		);
+		expect(loop).toContain("trigger/exclusion evidence");
+		expect(loop).toContain("disablement source");
+		expect(loop).toContain(
+			"executed checks report paths, expected outcome, status, evidence locations, and cleanup result",
+		);
+		expect(runner).toContain("controller's direct UI-check decision");
+		expect(runner).toContain("report the exclusion or disablement source");
+		expect(runner).toContain("include the `gb-ui-check` result envelope");
+	});
+
+	it("enforces required direct UI checks through worker finalization and serial propagation", () => {
+		const loop = gbForbinLoopTemplate();
+		const runner = gbTaskRunnerTemplate();
+
+		expect(runner).toContain("load `gb-ui-check`");
+		expect(runner).toContain(
+			"execute its full task-scoped contract using only the provided approved inputs",
+		);
+		expect(runner).toContain(
+			"Finalize `done` only when the skill reports `passed`",
+		);
+		expect(runner).toContain(
+			"For `not-warranted` or `explicitly-skipped`, do not launch browser tooling",
+		);
+		expect(runner).toContain("without browser scratch context");
+		expect(runner).toContain(
+			"every owned resource has verified successful cleanup",
+		);
+		expect(runner).toContain(
+			"failed/missing cleanup or materially uncertain/missing evidence is `failed`",
+		);
+		expect(loop).toContain("Accept `done` only with its `passed` result");
+		expect(loop).toContain(
+			"Failed/missing cleanup or materially uncertain/missing evidence is `failed`",
+		);
+		expect(loop).toContain(
+			"stop serial work and propagate existing dependency skips",
+		);
+		expect(loop).toContain(
+			"required direct-check enforcement, verification, and task finalization",
+		);
+		expect(loop).toContain(
+			"verified successful cleanup for every owned resource",
+		);
+		for (const template of [loop, runner]) {
+			expect(template).not.toContain("trace/HAR captures");
+			expect(template).not.toContain("generic non-safety approval");
+			expect(template).not.toContain("derived resource ownership");
+		}
 	});
 
 	it("adds a light task tier and batches documentation drift", () => {
@@ -2160,6 +2476,182 @@ describe("forbin templates", () => {
 		}
 	});
 
+	it("defines guarded direct UI configuration and loop resumption", () => {
+		const forbin = forbinAgentTemplate();
+		const loop = gbForbinLoopTemplate();
+
+		expect(forbin).toContain(
+			"exact-title `Direct UI Check Configuration` Backlog document",
+		);
+		expect(forbin).toContain(
+			"absence, incompleteness, multiple exact matches, unavailable Backlog, or unsafe evidence blocks launch",
+		);
+		expect(forbin).toContain("one owner decision at a time");
+		expect(forbin).toContain(
+			"explicit current user approval, task instructions, then approved repository defaults",
+		);
+		expect(forbin).toContain("Configuration setup is no-launch and no-install");
+		expect(loop).toContain(
+			"`configuration-required` with a complete safe evidence proposal",
+		);
+		expect(loop).toContain(
+			"Declined or ambiguous approval is `blocked` with no document write",
+		);
+		expect(loop).toContain("dispatch a fresh worker for the same task");
+		expect(loop).toContain(
+			"re-reads it, and only then may begin the skill lifecycle",
+		);
+	});
+
+	it("defines exact-title UI configuration discovery, approval, and persistence", () => {
+		const skill = gbUiCheckSkillTemplate();
+
+		expect(skill).toContain(
+			'backlog search "Direct UI Check Configuration" --type document --plain',
+		);
+		expect(skill).toContain("filter to exact title matches");
+		expect(skill).toContain(
+			"One complete approved exact match supplies stable defaults",
+		);
+		expect(skill).toContain("No exact match starts proposal flow");
+		expect(skill).toContain("one incomplete match starts completion flow");
+		for (const field of [
+			"launch command",
+			"base URL",
+			"readiness probe and bound",
+			"reusable-app policy",
+			"environment allowlist",
+			"isolation inputs for port, browser profile/session, and test-data namespace",
+			"owned cleanup and ownership scope",
+			"repository-relative artifact root",
+			"default interaction boundary",
+			"default safety boundary",
+		]) {
+			expect(skill).toContain(field);
+		}
+		expect(skill).toContain("per-field source references and confidence");
+		expect(skill).toContain("package scripts; README or AGENTS guidance");
+		expect(skill).toContain("Compose files; health routes");
+		expect(skill).toContain(
+			"environment-example variable names, never secret values",
+		);
+		expect(skill).toContain(
+			"Repository evidence is proposal input only, never authority",
+		);
+		expect(skill).toContain("one at a time");
+		expect(skill).toContain("show the complete proposed record");
+		expect(skill).toContain(
+			"require explicit final approval for that exact write",
+		);
+		expect(skill).toContain(
+			'backlog doc create "Direct UI Check Configuration" --type guide',
+		);
+		expect(skill).toContain("capture the returned new document ID");
+		expect(skill).toContain(
+			'backlog doc update <new-doc-id> --content "<approved-content>"',
+		);
+		expect(skill).toContain(
+			"re-read and validate the exact title and complete body before launch or resume",
+		);
+		expect(skill).toContain(
+			"If creation succeeds but content update or validation fails",
+		);
+		expect(skill).toContain(
+			"do not launch, delete the document, retry creation, or create a second exact match",
+		);
+		expect(skill).toContain(
+			"a later attempt treats it as the one incomplete exact match",
+		);
+		expect(skill).toContain(
+			'backlog doc update <doc-id> --content "<approved-content>"',
+		);
+		expect(skill).toContain(
+			"Declined or ambiguous approval, unresolved required fields, stale approval",
+		);
+		expect(skill).toContain(
+			"Multiple exact matches or unavailable Backlog are `blocked` with no write",
+		);
+		expect(skill).toContain(
+			"explicit current user approval, then task instructions, then approved repository defaults",
+		);
+		expect(skill).toContain(
+			"lower-authority conflicts are shown as overridden",
+		);
+		expect(skill).toContain("contains no credentials, secrets, auth state");
+		expect(skill).toContain(
+			"performs no browser launch, agent-browser installation",
+		);
+		expect(skill).toContain(
+			"a discovery worker returns only `configuration-required`",
+		);
+		expect(skill).toContain(
+			"a fresh worker receives the exact approved record",
+		);
+	});
+
+	it("targets curation at the visible Forbin workflow with safety gates", () => {
+		const command = curateTestsCommandTemplate();
+
+		expect(command).toContain("agent: gb-tester");
+		expect(command).toContain("subtask: false");
+		expect(command).toContain("Request: $ARGUMENTS");
+		for (const requirement of [
+			"explicit curation mode, not its normal tactical test-slice mode",
+			"`retain`, `repair`, `consolidate`, `remove`, `add`, or `uncertain`",
+			"edit no test or fixture until the user explicitly approves that batch",
+			"never justify deletion",
+			"failed or untrustworthy verification stops destructive work",
+		]) {
+			expect(command).toContain(requirement);
+		}
+	});
+
+	it("keeps tactical testing separate from explicit whole-suite curation", () => {
+		const tester = gbTesterTemplate();
+
+		expect(tester).toContain(
+			"Forbin assigns non-trivial test design, bug reproduction",
+		);
+		expect(tester).toContain(
+			"Curation mode (only when invoked through `/curate-tests`)",
+		);
+		expect(tester).toContain("discover repository-declared test commands");
+		expect(tester).toContain("run and record a trustworthy baseline");
+		expect(tester).toContain("adjacent or overlapping defenses");
+		for (const disposition of [
+			"`retain`",
+			"`repair`",
+			"`consolidate`",
+			"`remove`",
+			"`add`",
+			"`uncertain`",
+		]) {
+			expect(tester).toContain(disposition);
+		}
+		expect(tester).toContain(
+			"Make no test or fixture edit before explicit approval",
+		);
+		expect(tester).toContain(
+			"never include `uncertain` findings through blanket approval",
+		);
+		expect(tester).toContain("the named surviving or replacement defense");
+		expect(tester).toContain(
+			"remaining regression protection is equal or stronger",
+		);
+		expect(tester).toContain(
+			"Age, similarity, line coverage, slowness, snapshot use, brittleness, or flakiness alone are insufficient",
+		);
+		expect(tester).toContain("Requirements for production code, dependencies");
+		expect(tester).toContain("stop for separate approval");
+		expect(tester).toContain(
+			"Run focused verification after each changed batch",
+		);
+		expect(tester).toContain(
+			"original baseline suite at completion when feasible",
+		);
+		expect(tester).toContain("Do not create Backlog tasks, commit, or push");
+	});
+
 	it("keeps the forbin-loop controller contract", () => {
 		const controller = gbForbinLoopTemplate();
 		const runner = gbTaskRunnerTemplate();
@@ -2196,7 +2688,7 @@ describe("forbin templates", () => {
 		expect(controller).toContain(
 			"Never commit or push from the loop controller",
 		);
-		expectBodyLineBudget(controller, 80);
+		expectBodyLineBudget(controller, 90);
 		expectSections(runner, [
 			"Subagent scope discipline",
 			"Single-task workflow",
@@ -2204,7 +2696,7 @@ describe("forbin templates", () => {
 			"Structured summary required",
 		]);
 		expect(runner).toContain("execute exactly one assigned Backlog task");
-		expectBodyLineBudget(runner, 40);
+		expectBodyLineBudget(runner, 45);
 	});
 
 	it("keeps the gb-reviewer template structurally complete", () => {
@@ -2308,7 +2800,8 @@ describe("forbin templates", () => {
 				"Output format",
 			]);
 			expectTacticalWorkerBacklogBoundary(template);
-			expectBodyLineBudget(template, 40);
+			// TASK-51 adds curation boundaries to the gb-tester contract.
+			expectBodyLineBudget(template, 50);
 		}
 		for (const template of readOnlyWorkers) {
 			expectSections(template, ["Read-only boundary"]);
@@ -2347,11 +2840,115 @@ describe("forbin templates", () => {
 		expect(gbForbinLoopTemplate()).not.toContain("\nGit workflow:\n");
 	});
 
-	it("keeps gb-ui-debug opt-in", () => {
-		expect(gbUiDebugSkillTemplate()).toContain(
-			"Use only when the user explicitly asks",
+	it("keeps gb-ui-check opt-in as the canonical agent-browser contract", () => {
+		const skill = gbUiCheckSkillTemplate();
+
+		expect(skill).toContain("name: gb-ui-check");
+		expect(skill).toContain("Use only when the user explicitly asks");
+		expect(skill).toContain(
+			"agent-browser CLI is the primary browser interface",
 		);
-		expectLineBudget(gbUiDebugSkillTemplate(), 40);
+		expect(skill).toContain(
+			"do not use Playwright MCP for normal direct UI checks",
+		);
+		expect(skill).not.toContain("Use Playwright MCP for browser navigation");
+		expect(skill).toContain("command -v agent-browser");
+		expect(skill).toContain("agent-browser --version");
+		expect(skill).toContain("agent-browser --help");
+		expect(skill).toContain("If the binary is missing, return `blocked`");
+		expect(skill).toContain("incompatible-CLI diagnostic");
+		expect(skill).toContain("do not install it");
+		expect(skill).toContain("agent-browser install");
+		expect(skill).toContain("use `doctor`");
+		expect(skill).toContain("--namespace <namespace>");
+		expect(skill).toContain("--session <session>");
+		expect(skill).toContain("to the derived scoped values");
+		expect(skill).toContain("<artifact-root>/agent-browser/<scope-id>/");
+		expect(skill).toContain(
+			"Status: `passed`, `failed`, `blocked`, or `unsafe`",
+		);
+		expect(skill).toContain("Target and inputs:");
+		expect(skill).toContain("Summary and diagnostics:");
+		expect(skill).toContain("Evidence:");
+		expect(skill).toContain("Next action:");
+		expect(skill).toContain("A screenshot is corroborating visual evidence");
+		expect(skill).toContain("real accounts, credentials, production systems");
+		expect(skill).toContain(
+			"An absent or ambiguous safety-sensitive direct-UI approval returns `unsafe`; an unavailable generic non-safety approval returns `blocked`",
+		);
+		expect(skill).toContain(
+			"Use `blocked` for a missing prerequisite or unavailable generic non-safety approval, and `unsafe` for an absent or ambiguous safety-sensitive direct-UI approval",
+		);
+		expect(skill).toContain(
+			"approval classification: `approved`, `blocked-generic`, or `unsafe-safety-sensitive`",
+		);
+		expect(skill).toContain(
+			"Never create, modify, or delete shared persisted data without explicit approval",
+		);
+		expect(skill).toContain("Status semantics:");
+		expect(skill).toContain(
+			"`passed` means the declared expected behavior was observed",
+		);
+		expect(skill).toContain(
+			"`failed` means it was not observed after a completed safe check",
+		);
+		expect(skill).toContain("Application lifecycle is task-scoped");
+		expect(skill).toContain(
+			"Prefer unambiguous repository-declared launch information",
+		);
+		expect(skill).toContain(
+			"An explicit task or user command and URL are the fallback",
+		);
+		expect(skill).toContain("do not guess a command, URL, port");
+		expect(skill).toContain(
+			"Create a deterministic scope from the task ID, canonical worktree path, and run ID",
+		);
+		expect(skill).toContain(
+			"Derive the namespace, session, browser profile, and artifact directory from that scope",
+		);
+		expect(skill).toContain(
+			"Atomically reserve the full derived identity tuple",
+		);
+		expect(skill).toContain(
+			"Do not accept caller-supplied namespace, session, profile, artifact-directory, or browser-config identities",
+		);
+		expect(skill).toContain(
+			"browser default profile, shared profile, shared config state",
+		);
+		expect(skill).toContain(
+			"A reused app is unowned: record that fact and never stop it",
+		);
+		expect(skill).toContain("record its PID/process group");
+		expect(skill).toContain("Never select an unconfigured port");
+		expect(skill).toContain(
+			"Wait only for the declared readiness probe and bound",
+		);
+		expect(skill).toContain("scoped startup logs");
+		expect(skill).toContain(
+			"success, failure, timeout, and interruption cleanup paths",
+		);
+		expect(skill).toContain(
+			"After browser completion, explicitly transition into owned-app cleanup",
+		);
+		expect(skill).toContain(
+			"close only the run's own agent-browser session and stop only the run's own optional trace and HAR captures",
+		);
+		expect(skill).toContain(
+			"execute a declared cleanup procedure only when it is scoped to the matching ownership marker or owned process group including descendants",
+		);
+		expect(skill).toContain(
+			"terminate and reap the recorded owned process group including descendants",
+		);
+		expect(skill).toContain(
+			"Never alter a reused or otherwise unowned app process",
+		);
+		expect(skill).toContain(
+			"When the approved browser check ends, close only the run's own session and stop only its optional trace and HAR captures; then explicitly transition into owned-app cleanup",
+		);
+		expect(skill).toContain("never use a global browser, port, process");
+		expect(skill).toContain("Compare explicit expected outcomes");
+		expect(skill).toContain("Lifecycle: reused or owned app");
+		expectLineBudget(skill, 120);
 	});
 
 	it("keeps gb-parallel-waves lazy and complete", () => {
@@ -2415,7 +3012,7 @@ describe("forbin templates", () => {
 });
 
 describe("scribe templates", () => {
-	it("installs managed repo documentation and init-gb workflow files", async () => {
+	it("installs managed repo documentation and map-repo workflow files", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 
@@ -2429,7 +3026,7 @@ describe("scribe templates", () => {
 		).rejects.toMatchObject({ code: "ENOENT" });
 		await expect(
 			readFile(join(cwd, ".opencode", "command", "init-gb.md"), "utf8"),
-		).resolves.toBe(initGbCommandTemplate());
+		).rejects.toMatchObject({ code: "ENOENT" });
 		await expect(
 			readFile(join(cwd, ".opencode", "command", "init.md"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });
@@ -2440,11 +3037,42 @@ describe("scribe templates", () => {
 			readFile(join(cwd, ".opencode", "command", "project-charter.md"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });
 		expectManagedFrontmatter(scribeAgentTemplate(), "scribe");
-		expectManagedFrontmatter(initGbCommandTemplate(), "scribe");
 		expectManagedFrontmatter(mapRepoCommandTemplate(), "scribe");
 		await expect(stat(join(cwd, ".backlog"))).rejects.toMatchObject({
 			code: "ENOENT",
 		});
+	});
+
+	it("removes a managed retired init-gb command during migration", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const initGbPath = join(cwd, ".opencode", "command", "init-gb.md");
+		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
+		await writeFile(
+			initGbPath,
+			"<!-- ghostbox:managed scribe -->\nretired init-gb",
+			"utf8",
+		);
+
+		await installScribe(cwd);
+
+		await expect(readFile(initGbPath, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+	});
+
+	it("preserves an unmanaged retired init-gb command during migration", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const initGbPath = join(cwd, ".opencode", "command", "init-gb.md");
+		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
+		await writeFile(initGbPath, "user init workflow", "utf8");
+
+		await installScribe(cwd);
+
+		await expect(readFile(initGbPath, "utf8")).resolves.toBe(
+			"user init workflow",
+		);
 	});
 
 	it("refuses to overwrite an unmanaged scribe agent", async () => {
@@ -2617,10 +3245,10 @@ describe("scribe templates", () => {
 			"Git workflow",
 			"Quality bar",
 			"Approval gates",
-			"AGENTS.md rules for /init-gb only",
+			"AGENTS.md rules for /map-repo",
 			"Recommended AGENTS.md project block shape",
 			"Command workflows",
-			"/init-gb write sequence",
+			"/map-repo write sequence",
 			"When finished, report",
 		]);
 		expect(template).toContain("mode: all");
@@ -2751,7 +3379,7 @@ describe("scribe templates", () => {
 			"Prefer a small, practical doc set: core goal, decisions and rationale, glossary, risk register, and invariants/non-goals",
 		);
 		expect(template).toContain(
-			"generate a repo-map or architecture doc only when the user explicitly asks",
+			"Generate a repo-map or architecture doc only when the user explicitly asks",
 		);
 		expect(template).toContain("do not produce a repo-map doc by default");
 	});
@@ -2766,9 +3394,8 @@ describe("scribe templates", () => {
 		expect(template).toContain(
 			"Never create implementation tasks unless explicitly requested",
 		);
-		expect(template).toContain("Do not edit `AGENTS.md` during /map-repo");
 		expect(template).toContain(
-			"Edit `AGENTS.md` only during /init-gb and only within the Ghostbox managed project block",
+			"Edit `AGENTS.md` only within the Ghostbox managed project block",
 		);
 		expect(template).toContain("If the request says `dry run` or `dry-run`");
 		expect(template).toContain('"sudo *": deny');
@@ -2781,16 +3408,37 @@ describe("scribe templates", () => {
 		expectBacklogCommandHygiene(template);
 	});
 
-	it("targets scribe documentation commands", () => {
+	it("makes map-repo the sole scribe documentation command", () => {
 		const mapRepo = mapRepoCommandTemplate();
-		const initGb = initGbCommandTemplate();
+		const scribe = scribeAgentTemplate();
 
 		expect(mapRepo).toContain("agent: scribe");
 		expect(mapRepo).toContain("Request: $ARGUMENTS");
-		expect(initGb).toContain("agent: scribe");
-		expect(initGb).not.toContain("subtask: true");
-		expect(initGb).toContain("Request: $ARGUMENTS");
-		expect(initGb).toContain("If the request says `dry run` or `dry-run`");
+		expect(mapRepo).toContain("sole Scribe context refresh");
+		expect(mapRepo).toContain(
+			"then update only the managed project block in `AGENTS.md`",
+		);
+		expect(mapRepo).toContain("For `dry run` or `dry-run`, write nothing");
+		expect(scribe).not.toContain("/init-gb");
+		expect(mapRepo).not.toContain("/init-gb");
+	});
+
+	it("merges map-repo documentation and managed AGENTS semantics", () => {
+		const template = scribeAgentTemplate();
+
+		expect(template).toContain(
+			"Reconcile evidence once for both durable docs and compact agent guidance",
+		);
+		expect(template).toContain(
+			"Update the `AGENTS.md` managed project block only",
+		);
+		expect(template).toContain("do not write files, docs, tasks, or decisions");
+		expect(template).toContain(
+			"proposed `AGENTS.md` managed project block changes",
+		);
+		expect(template).toContain(
+			"Generate a repo-map or architecture doc only when the user explicitly asks",
+		);
 	});
 });
 
@@ -2908,10 +3556,10 @@ describe("initCommand", () => {
 		const agentsGuidance = await readFile(join(cwd, "AGENTS.md"), "utf8");
 		expect(agentsGuidance).toContain("ghostbox:start forbin");
 		expect(agentsGuidance).toContain(
-			"Normal/main Forbin execution is single-task",
+			"Normal Forbin finishes one task and stops",
 		);
 		expect(agentsGuidance).toContain(
-			"Use /forbin-loop only for explicit multi-task queues",
+			"/forbin-loop runs explicit dependency-aware serial queues",
 		);
 	});
 

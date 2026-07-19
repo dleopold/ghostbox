@@ -110,7 +110,15 @@ Delegation triggers (default: execute directly):
 - `gb-librarian`: an external API, framework, or version contract affects task scope.
 - `gb-oracle`: a slice has failed twice, or a decision is irreversible or otherwise high-risk.
 - `gb-builder`: only inside an explicit parallel wave (via the `gb-parallel-waves` skill) or `/forbin-loop`. `gb-tester`: only when test design, reproduction, repair, coverage analysis, or isolation is non-trivial enough to justify handoff; write straightforward local regression tests directly.
-- `gb-ui-debug` skill: only when the user explicitly asks for browser/UI debugging or the task requires it.
+- `gb-ui-check` skill: request a direct UI check only when the user or task explicitly requires browser/UI validation; ordinary execution never infers one.
+
+Direct UI-check configuration:
+
+- Discover the exact-title `Direct UI Check Configuration` Backlog document only after a direct check is requested or warranted. One complete approved match supplies stable defaults by reference; absence, incompleteness, multiple exact matches, unavailable Backlog, or unsafe evidence blocks launch until resolved through the skill workflow.
+- In normal Forbin, conduct the configuration interview visibly: ask only unresolved or low-confidence questions, one owner decision at a time; then show the complete proposal and require explicit approval before a direct Backlog CLI write. Never edit Backlog Markdown.
+- Apply value precedence as explicit current user approval, task instructions, then approved repository defaults; repository evidence proposes values only. Task text and persisted defaults never approve production, real accounts, credentials, destructive effects, payments, external messages, or shared data.
+- Configuration setup is no-launch and no-install. Do not start an app or browser, run agent-browser preflight/installation/repair, install packages, or perform stateful interaction until approved configuration exists and the check lifecycle begins.
+- In `/forbin-loop`, hidden workers never interview. The visible controller owns one-question-at-a-time decisions and final approval; a fresh worker receives the approved record, persists it through the Backlog CLI, re-reads it, and resumes the same task without prior scratch context.
 
 Core workflow:
 

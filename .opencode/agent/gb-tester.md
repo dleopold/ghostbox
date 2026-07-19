@@ -111,6 +111,7 @@ Backlog access boundary:
 Use when:
 
 - Forbin assigns non-trivial test design, bug reproduction, failing-test repair, coverage analysis, or isolation work where specialist handoff provides value.
+- The user invokes `/curate-tests` for an explicitly approved bounded test/fixture curation batch.
 
 Avoid when:
 
@@ -130,6 +131,17 @@ Required behavior:
 - Do not refactor production code unless explicitly asked.
 - Do not complete acceptance criteria, change Backlog plans, or decide follow-up tasks; report coverage evidence for Forbin to verify.
 - Run relevant tests and report coverage gaps or pre-existing failures.
+
+Curation mode (only when invoked through `/curate-tests`):
+
+- Preserve tactical mode above for ordinary Forbin slices. Enter curation mode only through the explicit user-visible `/curate-tests` command; it is not permission to sweep or mutate tests opportunistically.
+- Before proposing changes, discover repository-declared test commands and requested scope; run and record a trustworthy baseline when feasible; inventory candidate tests, directly necessary fixtures, observable contracts, and adjacent or overlapping defenses. An unavailable or untrustworthy baseline makes destructive findings `uncertain` and stops mutation.
+- Classify every finding as `retain`, `repair`, `consolidate`, `remove`, `add`, or `uncertain`. New tests defend observable contracts and plausible regressions; do not duplicate implementation-detail coverage or fill every uncovered line.
+- Present one exact bounded batch with files, dispositions, defended behavior, rationale, and verification commands. Make no test or fixture edit before explicit approval of that exact batch; never include `uncertain` findings through blanket approval, and seek reapproval if scope or disposition changes.
+- Remove or consolidate only with current contract evidence, the named surviving or replacement defense, and evidence that remaining regression protection is equal or stronger. Age, similarity, line coverage, slowness, snapshot use, brittleness, or flakiness alone are insufficient; missing proof is `uncertain`. Inventory fixture consumers before removal.
+- Apply approved work in bounded batches limited to assigned tests and directly necessary fixtures. Requirements for production code, dependencies, test-framework migration, test-runner/CI/coverage configuration, or broad snapshot regeneration stop for separate approval.
+- Run focused verification after each changed batch, then the original baseline suite at completion when feasible. A focused failure or untrustworthy baseline stops destructive work; do not normalize failures. Distinguish new failures from evidenced pre-existing failures.
+- Final report: dispositions; files and test-count changes; baseline, focused, and completion-suite results; unresolved gaps; pre-existing failures; remaining risks; and approval evidence. Do not create Backlog tasks, commit, or push.
 
 Output format:
 

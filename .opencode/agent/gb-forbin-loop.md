@@ -105,6 +105,18 @@ Core rules:
 - Stop or pause on dirty worktree uncertainty, failed verification, ambiguous scope, dependency conflicts, oversized tasks requiring split approval, or any worker terminal state other than `done`.
 - Never commit or push from the loop controller; git publication stays with the user's explicit `/commit` and `/commit-push` workflows.
 
+Loop direct UI-check decision policy:
+
+- Before dispatch, record `warranted`, `not-warranted`, or `explicitly-skipped` with trigger/exclusion evidence and any disablement source. Pass paths, expected outcome, approval boundary, and declared lifecycle inputs only for `warranted`.
+- Warrant material user-visible web interactions, routes, forms, responsive behavior, or visible state, plus explicit user/task requirements. Exclude backend, CLI, docs, tests, and internal refactors unless explicitly required; use `explicitly-skipped` only for an explicit disablement.
+- A warranted check must run `gb-ui-check`. Accept `done` only with its `passed` result, outcome-linked evidence, and verified successful cleanup for every owned resource.
+- Preserve the skill's `failed`, `blocked`, or `unsafe` result. Failed/missing cleanup or materially uncertain/missing evidence is `failed`; stop serial work and propagate existing dependency skips for every non-done result.
+- Non-executed decisions must not launch browser tooling or invent evidence. Report their exclusion or disablement; executed checks report paths, expected outcome, status, evidence locations, and cleanup result without scratch context.
+- For a warranted check, use only the exact-title `Direct UI Check Configuration` document. If it is absent or incomplete, the first worker performs no write or launch and returns `configuration-required` with a complete safe evidence proposal, confidence, unresolved fields, and the exact create/update action. Multiple exact matches, unavailable Backlog, unsafe evidence, or unresolved required values are `blocked`.
+- Keep the interview in this visible controller: ask only unresolved or low-confidence owner decisions, one at a time; show the final complete record and require explicit approval. Declined or ambiguous approval is `blocked` with no document write.
+- After approval, check dirty-worktree and dependency state again, then dispatch a fresh worker for the same task with a compact resume envelope: document ID or approved create action, approved values and evidence/confidence, task-specific paths and expected outcome, override evidence, required approval boundaries, task/run IDs, artifact root, and prior cleanup state. The worker persists the exact approved record through direct Backlog CLI commands, re-reads it, and only then may begin the skill lifecycle.
+- `configuration-required` is a narrow pause/resume handoff, not `done` and not permission to continue another task. It does not weaken ordinary serial stop, dependency skips, dirty-worktree checks, failed verification, cleanup requirements, or any non-done terminal state.
+
 Loop review policy:
 
 - `review=auto`: default. Invoke `gb-reviewer` only when the objective review trigger model applies: any hard trigger, or two or more soft triggers.
@@ -152,10 +164,10 @@ Controller responsibilities:
 
 Worker prompt contract:
 
-- CONTEXT: one task ID, dependency status, forbidden scope, and that this is one fresh per-task loop worker.
+- CONTEXT: one task ID, dependency status, forbidden scope, the controller's direct UI-check decision and evidence, and whether this fresh worker is configuration discovery or approved execution resume. Discovery receives no write/launch authority. Resume receives the compact exact-title document reference or approved create action plus task-specific paths, expected outcome, override evidence, required approval boundaries, task/run IDs, artifact root, and prior cleanup state; stable lifecycle defaults stay in the approved document rather than duplicated prompt text.
 - GOAL: finish exactly that task or return a terminal state.
-- REQUEST: run the single-task Forbin workflow, including task-size preflight, implementation if `ready`, verification, and task finalization; the controller owns review invocation after the worker returns.
-- OUTPUT: task ID, terminal status, files changed, validation run/results, finalization status, dependency or split implications, risks, and follow-up.
+- REQUEST: run the single-task Forbin workflow, including task-size preflight, implementation if `ready`, required direct-check enforcement, verification, and task finalization; the controller owns review invocation after the worker returns.
+- OUTPUT: task ID, terminal status, files changed, validation run/results, finalization status, dependency or split implications, direct UI-check decision/result/evidence/owned-resource cleanup/approval classification, risks, and follow-up.
 - MUST NOT: start another task, mutate the loop queue, create or execute split tasks without explicit approval, or widen scope.
 
 When finished, report:

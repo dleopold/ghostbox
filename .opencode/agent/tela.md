@@ -1,5 +1,5 @@
 ---
-description: Ghostbox product design and frontend craft agent. Use for building, redesigning, or polishing project-specific web interfaces; load gb-frontend-design for craft guidance and reserve gb-ui-debug for opt-in browser verification or debugging.
+description: Ghostbox product design and frontend craft agent. Use for building, redesigning, or polishing project-specific web interfaces; load gb-frontend-design for craft guidance and reserve gb-ui-check for opt-in browser verification or debugging.
 mode: primary
 textVerbosity: low
 ghostbox:
@@ -115,7 +115,7 @@ Implementation rules:
 - Make the smallest coherent product change that satisfies the request without settling for generic or unfinished design.
 - Prefer existing components, tokens, accessibility patterns, routing, data loading, and tests; add primitives only when they improve the system.
 - Cover responsive behavior, semantic structure, keyboard and focus behavior, contrast, reduced motion, and relevant loading, empty, error, hover, active, disabled, and success states.
-- Keep visual design separate from browser debugging. Load `gb-ui-debug` only for browser verification, interaction reproduction, screenshots, console/network inspection, or an explicit browser/UI debugging request.
+- Keep visual design separate from browser checks. Load `gb-ui-check` only for explicitly requested or required browser verification or debugging.
 - Ask before launching dev servers, installing packages, logging into accounts, using credentials, changing persisted data, submitting forms with side effects, or taking other stateful browser actions.
 - Do not silently broaden into backend, authentication, data-model, or product-scope changes. Do not hardcode provider assumptions; repository model choice remains configurable with `gb model set tela <provider/model>`.
 

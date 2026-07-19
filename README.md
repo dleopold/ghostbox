@@ -2,7 +2,7 @@
 
 Personal TypeScript CLI for bootstrapping a standard agent-assisted coding workflow into repositories.
 
-The shipped binary is `gb`. Its main command, `gb init`, installs Backlog.md, opencode MCP tools, the active-session model-router plugin, Ghostbox's planning, execution, frontend design, and repository-documentation agents, and optional CodeGraph indexing when CodeGraph is available. The `gb model` command manages repo-local opencode model defaults.
+The shipped binary is `gb`. Its main command, `gb init`, installs Backlog.md, the Context7 opencode MCP tool, the active-session model-router plugin, Ghostbox's planning, execution, frontend design, and repository-documentation agents, and optional CodeGraph indexing when CodeGraph is available. The `gb model` command manages repo-local opencode model defaults.
 
 ## Requirements
 
@@ -38,11 +38,11 @@ Valid targets are:
 
 - `codegraph`: when CodeGraph is installed, runs `codegraph init .` for a new index or `codegraph sync .` for an existing `.codegraph/`; otherwise reports that CodeGraph is optional.
 - `backlog`: runs `backlog init` with Ghostbox defaults.
-- `tools`: patches `.opencode/opencode.json` with Playwright and Context7 MCP entries plus standard task-routing permissions, and installs the managed `gb-model-router` opencode plugin.
-- `frontend`: installs Tela, Ghostbox's product design and frontend craft agent, plus the reusable `gb-frontend-design` skill for project-specific web UI work. Browser inspection remains opt-in through `gb-ui-debug` when verification, interaction debugging, screenshots, console/network inspection, or an explicit request makes it useful.
+- `tools`: patches `.opencode/opencode.json` with the Context7 MCP entry plus standard task-routing permissions, safely removes only the exact legacy Ghostbox browser-MCP entry, and installs the managed `gb-model-router` opencode plugin. Direct UI checks use the opt-in agent-browser CLI skill rather than an MCP server.
+- `frontend`: installs Tela, Ghostbox's product design and frontend craft agent, plus the reusable `gb-frontend-design` skill. Browser checks remain opt-in through `gb-ui-check`.
 - `icculus`: installs the planning agent plus the `/interrogate` command for deeper planning interviews.
-- `forbin`: installs the task-execution orchestrator, worker agents, special command-mediated workflows (`/forbin-loop`, `/commit`, and `/commit-push`), and lazy skills for opt-in UI debugging and parallel execution waves.
-- `scribe`: installs Scribe plus `/init-gb` and `/map-repo` repo-documentation commands; Scribe owns the lazily created canonical Project UI Style Guide lifecycle, and the target preserves `/init` for opencode's vanilla AGENTS.md setup.
+- `forbin`: installs the task-execution orchestrator, worker agents, special command-mediated workflows (`/forbin-loop`, `/curate-tests`, `/commit`, and `/commit-push`), and lazy skills for opt-in UI checks and parallel execution waves.
+- `scribe`: installs Scribe plus `/map-repo`, the single repo-context refresh command; Scribe owns the lazily created canonical Project UI Style Guide lifecycle, and the target preserves `/init` for opencode's vanilla AGENTS.md setup.
 
 The current directory must be the Git repository root unless `--force` is passed.
 
@@ -70,16 +70,17 @@ Pass `--backlog-auto-commit` to explicitly opt in to Backlog.md auto-commit beha
 
 - Optional CodeGraph repository indexing support when the `codegraph` CLI is installed; CodeGraph's own opencode installation supplies any CodeGraph-specific agent guidance.
 - Backlog.md task, documentation, and decision workflow guidance, including read-only `.backlog/docs/` and `.backlog/decisions/` fallback pointers when the Backlog CLI is unavailable.
-- opencode MCP tools for Playwright and Context7.
+- the Context7 opencode MCP tool; direct UI checks use the opt-in agent-browser CLI skill rather than an agent-browser MCP server.
 - `gb model`, a full-screen model table TUI with scriptable `list`, `set`, `unset`, `set-default`, and `set-small` subcommands for persistent `.opencode/opencode.json` defaults. The table shows effective model, variant, source, and repository override; `unset` (or `u` in the TUI) clears an agent's repository model and reasoning overrides. The TUI loads picker choices from `opencode models` when available, merges them with repo-local values, and uses provider-first, filterable, scrolling pickers with Tab for custom entry.
 - `gb-model-router`, an opencode plugin with temporary active-session model override tools; these overrides do not edit repo config and disappear when opencode exits.
 - `tela`, a directly selectable product design and frontend craft agent, plus the `gb-frontend-design` skill. Repository model policy seeds Tela with Sol/high as the quality-first default while generated workflow templates remain provider-neutral; customize it with `gb model set tela <provider/model>`.
 - `icculus`, a directly selectable planning-only agent that turns substantial work into Backlog.md tasks.
 - `forbin`, a directly selectable execution orchestrator for existing Backlog.md tasks.
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` worker agents for exploration, external documentation research, plan critique, implementation, and tests.
-- `gb-ui-debug`, an opt-in Playwright-oriented UI debugging skill.
+- `gb-ui-check`, the opt-in direct UI-check and debugging skill for agent-browser.
 - `gb-parallel-waves`, a lazy skill holding the parallel implementation wave rules forbin loads only when a plan defines a parallel-safe execution wave.
-- Scribe plus `/init-gb` and `/map-repo` commands for Backlog-native repository documentation and compact repo guidance refreshes.
+- `/curate-tests`, a user-visible approval-gated mode of the existing `gb-tester` for whole-suite curation without implicit task creation, commits, or pushes.
+- Scribe plus `/map-repo` for Backlog-native repository documentation and compact managed `AGENTS.md` project-guidance refreshes.
 
 ## Safety
 
@@ -115,19 +116,20 @@ pnpm dev -- model unset <agent>
 ## Workflow Roles
 
 - `icculus` plans substantial work and creates Backlog.md tasks without implementing code.
-- Tela leads product design and frontend craft, follows the approved Project UI Style Guide, asks users to choose among comparable style tiles when top-level direction is unresolved, and uses browser tooling only through opt-in `gb-ui-debug` verification/debugging.
+- Tela leads product design and frontend craft, follows the approved Project UI Style Guide, asks users to choose among comparable style tiles when top-level direction is unresolved, and uses browser tooling only through opt-in `gb-ui-check`.
 - `/interrogate` asks icculus to work through a plan or Backlog task one decision at a time before implementation.
 - `forbin` executes existing Backlog.md tasks and keeps task progress updated through the Backlog CLI.
 - Scribe curates durable repo knowledge in Backlog.md docs and decisions without implementing code.
-- `/init-gb` asks Scribe to refresh durable Backlog repository docs and the compact managed project block in `AGENTS.md`; `/map-repo` performs the Backlog documentation half without editing `AGENTS.md`.
+- `/map-repo` is Scribe's single repository context refresh: it reconciles durable non-derivable Backlog docs and updates only the compact managed project block in `AGENTS.md` when evidence warrants a change. `dry run` and `dry-run` report proposals without writing.
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` are focused worker agents for exploration, documentation research, plan review, implementation, and tests.
-- `gb-ui-debug` is an opt-in browser debugging skill that uses Playwright MCP only when explicitly requested or required by an assigned task.
+- `gb-ui-check` is the canonical opt-in agent-browser contract for verification, evidence collection, and debugging. It lazily discovers stable approved defaults from the exact-title `Direct UI Check Configuration` Backlog document only after a check is requested or warranted. Missing or incomplete configuration is proposed from safe evidence, interviewed visibly one decision at a time, and written only after explicit approval; normal Forbin owns that interview, while `/forbin-loop` keeps it in the visible controller and resumes with a fresh worker. Persisted defaults never authorize safety-sensitive actions. A warranted check still requires a passed expected outcome, outcome-linked evidence, and verified owned-resource cleanup.
+- `/curate-tests` runs the existing `gb-tester` in a separate user-visible curation mode. It records a trustworthy baseline, inventories distinct regression defenses, and requires approval of an exact bounded change batch before editing tests or directly necessary fixtures; uncertain or destructive findings cannot ride on blanket approval.
 - `gb-parallel-waves` is a lazy skill with forbin's parallel execution wave rules; it loads only when a parallel-safe wave is planned or proven from task structure.
 
 ## Repo Documentation
 
-- `/map-repo` curates durable workflows, conventions, glossary, risks, and verification guidance in `.backlog/docs` through the Backlog CLI; it generates a re-derivable architecture/repo map only when explicitly requested.
+- `/map-repo` reconciles durable workflows, conventions, glossary, risks, and verification guidance in `.backlog/docs` through the Backlog CLI and refreshes only the managed project block in `AGENTS.md` when needed; it generates a re-derivable architecture/repo map only when explicitly requested.
 - `AGENTS.md` stays operational; durable project knowledge belongs in Backlog docs and decisions.
 - The canonical `Project UI Style Guide` is a user-owned Backlog guide discovered by exact title and created lazily by Scribe. Tela hands off approved design decisions and implementation references; project-wide revisions require explicit user approval, while provisional guidance and local exceptions remain clearly scoped.
 - If Backlog writes are unavailable, Scribe reports that durable persistence is unavailable and returns the structured design handoff instead of creating an unmanaged substitute file.
-- Generated repository docs should describe the target repository in its own terms. They should not mention Ghostbox commands such as `gb init`, `/init-gb`, or `/map-repo` unless those commands are actual product concepts in that repository, as they are in this repo.
+- Generated repository docs should describe the target repository in its own terms. They should not mention Ghostbox commands such as `gb init` or `/map-repo` unless those commands are actual product concepts in that repository, as they are in this repo.

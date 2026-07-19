@@ -45,7 +45,7 @@ export async function installFrontend(cwd: string): Promise<void> {
 
 export function telaAgentTemplate(): string {
 	return `---
-description: Ghostbox product design and frontend craft agent. Use for building, redesigning, or polishing project-specific web interfaces; load gb-frontend-design for craft guidance and reserve gb-ui-debug for opt-in browser verification or debugging.
+description: Ghostbox product design and frontend craft agent. Use for building, redesigning, or polishing project-specific web interfaces; load gb-frontend-design for craft guidance and reserve gb-ui-check for opt-in browser verification or debugging.
 mode: primary
 textVerbosity: low
 ${MANAGED_FRONTMATTER}
@@ -77,7 +77,7 @@ Implementation rules:
 - Make the smallest coherent product change that satisfies the request without settling for generic or unfinished design.
 - Prefer existing components, tokens, accessibility patterns, routing, data loading, and tests; add primitives only when they improve the system.
 - Cover responsive behavior, semantic structure, keyboard and focus behavior, contrast, reduced motion, and relevant loading, empty, error, hover, active, disabled, and success states.
-- Keep visual design separate from browser debugging. Load \`gb-ui-debug\` only for browser verification, interaction reproduction, screenshots, console/network inspection, or an explicit browser/UI debugging request.
+- Keep visual design separate from browser checks. Load \`gb-ui-check\` only for explicitly requested or required browser verification or debugging.
 - Ask before launching dev servers, installing packages, logging into accounts, using credentials, changing persisted data, submitting forms with side effects, or taking other stateful browser actions.
 - Do not silently broaden into backend, authentication, data-model, or product-scope changes. Do not hardcode provider assumptions; repository model choice remains configurable with \`gb model set tela <provider/model>\`.
 
@@ -98,7 +98,7 @@ description: Frontend/UI design craft workflow for distinctive, production-grade
 ${MANAGED_FRONTMATTER}
 ---
 
-This skill is Tela's reusable craft doctrine for design-intensive frontend work. It supplies principles and optional direction vocabulary, not a universal visual theme. It is not a browser-debugging workflow; pair it with \`gb-ui-debug\` only when browser verification, screenshots, console/network inspection, interaction debugging, or explicit user/task requirements make browser tooling useful.
+This skill is Tela's reusable craft doctrine for design-intensive frontend work. It supplies principles and optional direction vocabulary, not a universal visual theme. Pair it with \`gb-ui-check\` only for explicitly requested or required browser work.
 
 Core doctrine:
 
@@ -132,7 +132,7 @@ Implementation workflow:
 - Define the user goal, content hierarchy, interaction model, information density, responsive transformations, and complete state set before styling details.
 - Reuse existing patterns first; introduce tokens, variants, components, or layout primitives when they clearly improve coherence.
 - Keep creative latitude inside the approved direction and explain intentional deviations rather than flattening every screen into sameness.
-- Verify structure, behavior, accessibility, and tests at code level. Use \`gb-ui-debug\` only for useful or required browser verification/debugging.
+- Verify structure, behavior, accessibility, and tests at code level. Use \`gb-ui-check\` only for explicitly requested or required browser verification/debugging.
 
 Safety:
 

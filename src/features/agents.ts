@@ -26,9 +26,9 @@ const BACKLOG_GUIDANCE = `When project or task context is relevant, use Backlog 
 - Treat Scribe dry-run output, including \`/map-repo dry run\`, as advisory only; do not convert it into Backlog tasks, docs, or implementation unless the user explicitly approves that next step.
 - If Backlog docs conflict with code, treat code as current, mention the stale doc risk, and suggest Scribe if durable docs should be updated.`;
 const FORBIN_GUIDANCE =
-	"Use the primary icculus agent directly for substantial planning and task creation. Use the primary forbin agent directly for executing existing Backlog tasks. Normal/main Forbin execution is single-task: finish one task, report its terminal state, and stop unless the user explicitly requests another task or /forbin-loop. Use /forbin-loop only for explicit multi-task queues; it runs dependency-aware serial execution with fresh per-task workers, downstream skip propagation, and review=auto|ask|off|always policy. Use gb-reviewer for read-only task-aware or standalone code review when explicitly requested or risk-triggered by Forbin policy. Forbin may parallelize read-only research and only run implementation workers in explicit parallel-safe waves with non-overlapping ownership and final fan-in verification. Keep Playwright/UI debugging opt-in through the gb-ui-debug skill; do not launch browser debugging unless explicitly requested or required by the assigned task.";
+	"Use icculus for substantial planning and task creation, and forbin for existing Backlog tasks. Normal Forbin finishes one task and stops unless the user explicitly requests another task or /forbin-loop. /forbin-loop runs explicit dependency-aware serial queues with fresh workers, downstream skips, and review=auto|ask|off|always. Direct UI checks are opt-in; gb-ui-check lazily discovers approved stable defaults from the exact-title Direct UI Check Configuration document only when a check is warranted. Normal Forbin owns the visible configuration interview; in the loop, the visible controller interviews and a fresh worker persists approved values before resuming. A warranted check may finalize only after a passed expected outcome, outcome-linked evidence, and verified owned-resource cleanup; every non-done result stops serial work and propagates dependency skips. /curate-tests opens the existing gb-tester in a user-visible, approval-gated whole-suite curation mode. Use gb-reviewer only when requested or risk-triggered. Read-only research may parallelize; implementation workers require an explicit parallel-safe wave.";
 const SCRIBE_GUIDANCE =
-	"Use Scribe for repo documentation curation, project charter reviews, and the lazily created canonical Project UI Style Guide. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.";
+	"Use Scribe directly or through /map-repo for repo documentation curation, project charter reviews, the compact managed AGENTS.md project block, and the lazily created canonical Project UI Style Guide. /map-repo is the single context-refresh command. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.";
 
 export async function ensureAgentGuidance(
 	cwd: string,
@@ -88,7 +88,8 @@ export function hasBacklogGuidance(content: string): boolean {
 
 export function hasForbinGuidance(content: string): boolean {
 	return (
-		/\bforbin\b/i.test(content) && /gb-ui-debug|UI debugging/i.test(content)
+		/\bforbin\b/i.test(content) &&
+		/gb-ui-(?:check|debug)|UI debugging/i.test(content)
 	);
 }
 

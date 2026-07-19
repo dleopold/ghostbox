@@ -18,7 +18,7 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 - Model management lives in `src/commands/model.ts` and `src/commands/model-tui.ts`; persistent defaults are `.opencode/opencode.json`, while the generated model-router plugin handles active-session overrides only.
 - `gb init` defaults to targets in this order: `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `forbin`, `scribe`.
 - Each init target is an `InitFeature` under `src/features/`; when adding or changing init behavior, update `InitTarget`/`InitOptions`, `DEFAULT_TARGETS`, `FEATURES`, Commander help text, README, Backlog docs, and `test/init.test.ts`.
-- The `frontend` target installs Tela and the `gb-frontend-design` skill. Tela follows the Project UI Style Guide and uses user-approved style tiles when top-level direction is unresolved. Keep browser inspection opt-in through `gb-ui-debug`; templates remain provider-neutral, repository policy defaults Tela to Sol/high, and users can run `gb model set tela <provider/model>`.
+- The `frontend` target installs Tela and `gb-frontend-design`. Tela follows the Project UI Style Guide and uses user-approved style tiles when top-level direction is unresolved. Browser checks stay opt-in through `gb-ui-check`; templates remain provider-neutral, repository policy defaults Tela to Sol/high, and users can run `gb model set tela <provider/model>`.
 - External preflight commands are only required for selected features whose `command` is non-null: currently `backlog`. CodeGraph is optional and checked inside `src/features/codegraph.ts` at runtime.
 
 ## Init Safety
@@ -33,17 +33,17 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 ## Workflow Files
 
 - `.opencode/**` files in this repo are installed workflow artifacts; the source of truth for changing generated content is the template functions in `src/features/*.ts` plus assertions in `test/init.test.ts`.
-- The `scribe` target installs `/init-gb` and `/map-repo`; it intentionally removes only retired managed `/init`/`gb-init` artifacts so opencode vanilla `/init` remains available.
+- The `scribe` target installs `/map-repo` as the single context refresh, removes only managed legacy `/init-gb` and retired `/init`/`gb-init` artifacts, and preserves opencode vanilla `/init` plus unmanaged files.
 - `gb model` changes persistent repo defaults and requires restarting opencode for running sessions; the `gb-model-router` opencode plugin provides temporary in-memory active-session overrides.
 - This repo uses Backlog.md; use it as read-only context when project/task history, docs, decisions, architecture, or workflow context is relevant. Prefer the `backlog` CLI; if it is unavailable, read `.backlog/docs/` and `.backlog/decisions/` directly and never edit `.backlog` markdown by hand.
 - Durable context: `doc-1` core goal, `doc-3` workflows/conventions, `doc-4` glossary/risks (`doc-2` repo map is retired; repo structure is re-derivable, mapped on explicit request only). Useful searches: `optional CodeGraph`, `retired /init`, `managed-file safety`, `model router`, `init target checklist`.
 - Normal plan/build workflows should not create Backlog tasks by default; suggest the primary icculus agent for substantial planning or decomposition, and the primary forbin agent for executing existing Backlog tasks.
-- Keep browser/UI debugging opt-in through the `gb-ui-debug` skill; do not launch Playwright/UI debugging unless explicitly requested or required by an assigned task.
+- Keep direct UI checks opt-in through `gb-ui-check`. Stable defaults live in the exact-title `Direct UI Check Configuration` Backlog document and are discovered only for a requested or warranted check; normal Forbin owns the visible interview, while the visible loop controller interviews and a fresh worker persists approved values. `/forbin-loop` may finalize only after a passed expected outcome, outcome-linked evidence, and verified owned-resource cleanup. `/curate-tests` is the explicit user-visible whole-suite mode of `gb-tester`; tactical Forbin delegation remains separate.
 - Use `codegraph explore "..."` before grep/read when discovering code structure or call paths; do not rely on discovering `.codegraph/` because hidden or ignored directories may be missed.
 <!-- ghostbox:end project -->
 
 <!-- ghostbox:start scribe -->
-Use Scribe for repo documentation curation, project charter reviews, and the lazily created canonical Project UI Style Guide. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.
+Use Scribe directly or through /map-repo for repo documentation curation, project charter reviews, the compact managed AGENTS.md project block, and the lazily created canonical Project UI Style Guide. /map-repo is the single context-refresh command. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.
 <!-- ghostbox:end scribe -->
 
 <!-- ghostbox:start backlog -->

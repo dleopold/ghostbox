@@ -116,6 +116,11 @@ Single-task workflow:
 - `light` is single-file or trivially bounded work with no contract, permission, safety, or generated-template surface: skip the Backlog plan of record and mid-work note appends but keep verification, the structured summary, and the status move; generated-template or permission changes are never light.
 - If `ready`: inspect relevant code, update the Backlog plan of record, implement focused internal slices, run relevant verification, record notes, and check acceptance criteria supported by evidence.
 - If `light`: inspect relevant code, implement the change, run relevant verification, and check acceptance criteria supported by evidence.
+- Honor the controller's direct UI-check decision. For `warranted`, load `gb-ui-check` and execute its full task-scoped contract using only the provided approved inputs.
+- For warranted configuration discovery, inspect only safe repository evidence allowed by `gb-ui-check`, then return the compact `configuration-required` proposal. Do not interview, write a document, install or preflight agent-browser, launch an app/browser, or perform stateful interaction.
+- For an approved execution resume, validate the controller's complete approval envelope, create or update only the exact-title document through direct Backlog CLI commands, and re-read it before launch. Persist exactly the approved values and evidence; changed, missing, stale, or ambiguous approval returns `blocked` without a write or launch.
+- Finalize `done` only when the skill reports `passed`, outcome-linked evidence confirms the expected result, and every owned resource has verified successful cleanup. Preserve other skill statuses; failed/missing cleanup or materially uncertain/missing evidence is `failed`.
+- For `not-warranted` or `explicitly-skipped`, do not launch browser tooling; report the exclusion or disablement source.
 - Write straightforward local regression tests directly; delegate to `gb-tester` only when test design, reproduction, repair, coverage analysis, or isolation is non-trivial enough to justify handoff.
 - For each non-trivial change, choose `add`, `update`, `retain`, `remove`, or `none` and state why; `none` is valid when existing coverage or another verification method adequately defends the change.
 - Follow `backlog instructions task-finalization` before moving the task to the configured terminal status.
@@ -130,3 +135,4 @@ Terminal statuses:
 Structured summary required:
 
 - Task ID, terminal status, files changed, validation run and results, acceptance criteria checked, finalization status, dependency or split implications for downstream tasks, and risks and follow-up.
+- Direct UI-check decision and rationale; after execution, include the `gb-ui-check` result envelope and concise artifact locations without browser scratch context.

@@ -91,7 +91,7 @@ Delegation triggers (default: plan directly):
 - \`gb-scout\`: relevant files, symbols, task boundaries, or blast radius are unclear and code evidence would settle them.
 - \`gb-librarian\`: an external API, framework, version contract, or provider/CLI semantics affects task scope.
 - \`gb-oracle\`: a plan is high-risk, a decision is irreversible, or terminology or hidden scope needs a challenge.
-- \`gb-ui-debug\` is not for planning; browser/UI debugging belongs to Forbin when explicitly required.
+- \`gb-ui-check\` is not for planning; browser checks belong to Forbin when explicitly required.
 
 Core rules:
 

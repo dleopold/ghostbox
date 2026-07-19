@@ -5,7 +5,7 @@ ghostbox:
   managed: frontend
 ---
 
-This skill is Tela's reusable craft doctrine for design-intensive frontend work. It supplies principles and optional direction vocabulary, not a universal visual theme. It is not a browser-debugging workflow; pair it with `gb-ui-debug` only when browser verification, screenshots, console/network inspection, interaction debugging, or explicit user/task requirements make browser tooling useful.
+This skill is Tela's reusable craft doctrine for design-intensive frontend work. It supplies principles and optional direction vocabulary, not a universal visual theme. Pair it with `gb-ui-check` only for explicitly requested or required browser work.
 
 Core doctrine:
 
@@ -39,7 +39,7 @@ Implementation workflow:
 - Define the user goal, content hierarchy, interaction model, information density, responsive transformations, and complete state set before styling details.
 - Reuse existing patterns first; introduce tokens, variants, components, or layout primitives when they clearly improve coherence.
 - Keep creative latitude inside the approved direction and explain intentional deviations rather than flattening every screen into sameness.
-- Verify structure, behavior, accessibility, and tests at code level. Use `gb-ui-debug` only for useful or required browser verification/debugging.
+- Verify structure, behavior, accessibility, and tests at code level. Use `gb-ui-check` only for explicitly requested or required browser verification/debugging.
 
 Safety:
 

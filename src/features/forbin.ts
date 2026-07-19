@@ -138,6 +138,10 @@ export async function installForbin(cwd: string): Promise<void> {
 			join(cwd, ".opencode", "command", "forbin-loop.md"),
 			forbinLoopCommandTemplate(),
 		],
+		[
+			join(cwd, ".opencode", "command", "curate-tests.md"),
+			curateTestsCommandTemplate(),
+		],
 		[join(cwd, ".opencode", "agent", "gb-committer.md"), gbCommitterTemplate()],
 		[
 			join(cwd, ".opencode", "agent", "gb-commit-pusher.md"),
@@ -155,20 +159,23 @@ export async function installForbin(cwd: string): Promise<void> {
 		[join(cwd, ".opencode", "agent", "gb-builder.md"), gbBuilderTemplate()],
 		[join(cwd, ".opencode", "agent", "gb-tester.md"), gbTesterTemplate()],
 		[
-			join(cwd, ".opencode", "skills", "gb-ui-debug", "SKILL.md"),
-			gbUiDebugSkillTemplate(),
+			join(cwd, ".opencode", "skills", "gb-ui-check", "SKILL.md"),
+			gbUiCheckSkillTemplate(),
 		],
 		[
 			join(cwd, ".opencode", "skills", "gb-parallel-waves", "SKILL.md"),
 			gbParallelWavesSkillTemplate(),
 		],
 	];
-	const staleCommandFiles = [join(cwd, ".opencode", "command", "forbin.md")];
+	const staleManagedFiles = [
+		join(cwd, ".opencode", "command", "forbin.md"),
+		join(cwd, ".opencode", "skills", "gb-ui-debug", "SKILL.md"),
+	];
 
 	for (const [path, content] of files) {
 		await writeManagedTemplate(path, content, MANAGED_MARKER);
 	}
-	for (const path of staleCommandFiles) {
+	for (const path of staleManagedFiles) {
 		await removeManagedTemplate(path, MANAGED_MARKER);
 	}
 }
@@ -196,7 +203,15 @@ Delegation triggers (default: execute directly):
 - \`gb-librarian\`: an external API, framework, or version contract affects task scope.
 - \`gb-oracle\`: a slice has failed twice, or a decision is irreversible or otherwise high-risk.
 - \`gb-builder\`: only inside an explicit parallel wave (via the \`gb-parallel-waves\` skill) or \`/forbin-loop\`. \`gb-tester\`: only when test design, reproduction, repair, coverage analysis, or isolation is non-trivial enough to justify handoff; write straightforward local regression tests directly.
-- \`gb-ui-debug\` skill: only when the user explicitly asks for browser/UI debugging or the task requires it.
+- \`gb-ui-check\` skill: request a direct UI check only when the user or task explicitly requires browser/UI validation; ordinary execution never infers one.
+
+Direct UI-check configuration:
+
+- Discover the exact-title \`Direct UI Check Configuration\` Backlog document only after a direct check is requested or warranted. One complete approved match supplies stable defaults by reference; absence, incompleteness, multiple exact matches, unavailable Backlog, or unsafe evidence blocks launch until resolved through the skill workflow.
+- In normal Forbin, conduct the configuration interview visibly: ask only unresolved or low-confidence questions, one owner decision at a time; then show the complete proposal and require explicit approval before a direct Backlog CLI write. Never edit Backlog Markdown.
+- Apply value precedence as explicit current user approval, task instructions, then approved repository defaults; repository evidence proposes values only. Task text and persisted defaults never approve production, real accounts, credentials, destructive effects, payments, external messages, or shared data.
+- Configuration setup is no-launch and no-install. Do not start an app or browser, run agent-browser preflight/installation/repair, install packages, or perform stateful interaction until approved configuration exists and the check lifecycle begins.
+- In \`/forbin-loop\`, hidden workers never interview. The visible controller owns one-question-at-a-time decisions and final approval; a fresh worker receives the approved record, persists it through the Backlog CLI, re-reads it, and resumes the same task without prior scratch context.
 
 Core workflow:
 
@@ -257,7 +272,6 @@ Task finalization and maintenance:
 - When finished, report task status, tests run, changed files, a one-line documentation-drift note, and remaining risks.
 `;
 }
-
 export function gbForbinLoopTemplate(): string {
 	return `---
 description: Dependency-aware Forbin loop controller for explicit multi-task Backlog queues. Orchestrates fresh per-task workers and does not implement code directly.
@@ -292,6 +306,18 @@ Core rules:
 - Accept only concise structured summaries from workers. Do not carry worker scratch context into the next task.
 - Stop or pause on dirty worktree uncertainty, failed verification, ambiguous scope, dependency conflicts, oversized tasks requiring split approval, or any worker terminal state other than \`done\`.
 - Never commit or push from the loop controller; git publication stays with the user's explicit \`/commit\` and \`/commit-push\` workflows.
+
+Loop direct UI-check decision policy:
+
+- Before dispatch, record \`warranted\`, \`not-warranted\`, or \`explicitly-skipped\` with trigger/exclusion evidence and any disablement source. Pass paths, expected outcome, approval boundary, and declared lifecycle inputs only for \`warranted\`.
+- Warrant material user-visible web interactions, routes, forms, responsive behavior, or visible state, plus explicit user/task requirements. Exclude backend, CLI, docs, tests, and internal refactors unless explicitly required; use \`explicitly-skipped\` only for an explicit disablement.
+- A warranted check must run \`gb-ui-check\`. Accept \`done\` only with its \`passed\` result, outcome-linked evidence, and verified successful cleanup for every owned resource.
+- Preserve the skill's \`failed\`, \`blocked\`, or \`unsafe\` result. Failed/missing cleanup or materially uncertain/missing evidence is \`failed\`; stop serial work and propagate existing dependency skips for every non-done result.
+- Non-executed decisions must not launch browser tooling or invent evidence. Report their exclusion or disablement; executed checks report paths, expected outcome, status, evidence locations, and cleanup result without scratch context.
+- For a warranted check, use only the exact-title \`Direct UI Check Configuration\` document. If it is absent or incomplete, the first worker performs no write or launch and returns \`configuration-required\` with a complete safe evidence proposal, confidence, unresolved fields, and the exact create/update action. Multiple exact matches, unavailable Backlog, unsafe evidence, or unresolved required values are \`blocked\`.
+- Keep the interview in this visible controller: ask only unresolved or low-confidence owner decisions, one at a time; show the final complete record and require explicit approval. Declined or ambiguous approval is \`blocked\` with no document write.
+- After approval, check dirty-worktree and dependency state again, then dispatch a fresh worker for the same task with a compact resume envelope: document ID or approved create action, approved values and evidence/confidence, task-specific paths and expected outcome, override evidence, required approval boundaries, task/run IDs, artifact root, and prior cleanup state. The worker persists the exact approved record through direct Backlog CLI commands, re-reads it, and only then may begin the skill lifecycle.
+- \`configuration-required\` is a narrow pause/resume handoff, not \`done\` and not permission to continue another task. It does not weaken ordinary serial stop, dependency skips, dirty-worktree checks, failed verification, cleanup requirements, or any non-done terminal state.
 
 Loop review policy:
 
@@ -335,10 +361,10 @@ Controller responsibilities:
 
 Worker prompt contract:
 
-- CONTEXT: one task ID, dependency status, forbidden scope, and that this is one fresh per-task loop worker.
+- CONTEXT: one task ID, dependency status, forbidden scope, the controller's direct UI-check decision and evidence, and whether this fresh worker is configuration discovery or approved execution resume. Discovery receives no write/launch authority. Resume receives the compact exact-title document reference or approved create action plus task-specific paths, expected outcome, override evidence, required approval boundaries, task/run IDs, artifact root, and prior cleanup state; stable lifecycle defaults stay in the approved document rather than duplicated prompt text.
 - GOAL: finish exactly that task or return a terminal state.
-- REQUEST: run the single-task Forbin workflow, including task-size preflight, implementation if \`ready\`, verification, and task finalization; the controller owns review invocation after the worker returns.
-- OUTPUT: task ID, terminal status, files changed, validation run/results, finalization status, dependency or split implications, risks, and follow-up.
+- REQUEST: run the single-task Forbin workflow, including task-size preflight, implementation if \`ready\`, required direct-check enforcement, verification, and task finalization; the controller owns review invocation after the worker returns.
+- OUTPUT: task ID, terminal status, files changed, validation run/results, finalization status, dependency or split implications, direct UI-check decision/result/evidence/owned-resource cleanup/approval classification, risks, and follow-up.
 - MUST NOT: start another task, mutate the loop queue, create or execute split tasks without explicit approval, or widen scope.
 
 When finished, report:
@@ -378,6 +404,11 @@ Single-task workflow:
 - \`light\` is single-file or trivially bounded work with no contract, permission, safety, or generated-template surface: skip the Backlog plan of record and mid-work note appends but keep verification, the structured summary, and the status move; generated-template or permission changes are never light.
 - If \`ready\`: inspect relevant code, update the Backlog plan of record, implement focused internal slices, run relevant verification, record notes, and check acceptance criteria supported by evidence.
 - If \`light\`: inspect relevant code, implement the change, run relevant verification, and check acceptance criteria supported by evidence.
+- Honor the controller's direct UI-check decision. For \`warranted\`, load \`gb-ui-check\` and execute its full task-scoped contract using only the provided approved inputs.
+- For warranted configuration discovery, inspect only safe repository evidence allowed by \`gb-ui-check\`, then return the compact \`configuration-required\` proposal. Do not interview, write a document, install or preflight agent-browser, launch an app/browser, or perform stateful interaction.
+- For an approved execution resume, validate the controller's complete approval envelope, create or update only the exact-title document through direct Backlog CLI commands, and re-read it before launch. Persist exactly the approved values and evidence; changed, missing, stale, or ambiguous approval returns \`blocked\` without a write or launch.
+- Finalize \`done\` only when the skill reports \`passed\`, outcome-linked evidence confirms the expected result, and every owned resource has verified successful cleanup. Preserve other skill statuses; failed/missing cleanup or materially uncertain/missing evidence is \`failed\`.
+- For \`not-warranted\` or \`explicitly-skipped\`, do not launch browser tooling; report the exclusion or disablement source.
 - Write straightforward local regression tests directly; delegate to \`gb-tester\` only when test design, reproduction, repair, coverage analysis, or isolation is non-trivial enough to justify handoff.
 ${TEST_DISPOSITION_GUIDANCE}
 - Follow \`backlog instructions task-finalization\` before moving the task to the configured terminal status.
@@ -392,6 +423,7 @@ Terminal statuses:
 Structured summary required:
 
 - Task ID, terminal status, files changed, validation run and results, acceptance criteria checked, finalization status, dependency or split implications for downstream tasks, and risks and follow-up.
+- Direct UI-check decision and rationale; after execution, include the \`gb-ui-check\` result envelope and concise artifact locations without browser scratch context.
 `;
 }
 
@@ -477,6 +509,26 @@ Report concise progress milestones while the loop runs: queue loaded, dependency
 Invoke per-task work through the managed \`gb-task-runner\` task/subagent mechanism. Do not shell out to \`opencode run --agent gb-task-runner\`; if the intended worker mechanism is unavailable, pause or explicitly report a degraded fresh one-task fallback before continuing.
 
 Review policy: default to \`review=auto\`; accept \`review=ask\`, \`review=off\`, or \`review=always\` when the request includes one. In \`review=auto\`, invoke \`gb-reviewer\` only for objective hard triggers or two or more soft triggers; do not auto-review low-risk typos, small docs-only updates, narrow test-only additions, or simple fully verified internal changes.
+
+Request: $ARGUMENTS
+`;
+}
+
+export function curateTestsCommandTemplate(): string {
+	return `---
+description: Curate an explicitly approved bounded batch of tests and fixtures with gb-tester.
+agent: gb-tester
+subtask: false
+${MANAGED_FRONTMATTER}
+---
+
+Run gb-tester in explicit curation mode, not its normal tactical test-slice mode.
+
+Keep the baseline, exact proposed batch, approval, any reapproval, and final report visible in the parent/current session. Before editing, discover repository-declared test commands and requested scope, record a trustworthy baseline, inventory candidate and overlapping regression defenses, and classify each finding as \`retain\`, \`repair\`, \`consolidate\`, \`remove\`, \`add\`, or \`uncertain\`.
+
+Present one exact bounded change batch and edit no test or fixture until the user explicitly approves that batch; blanket approval never includes \`uncertain\` findings. If scope or a disposition changes, stop for a new approval. Removal or consolidation requires the defended observable behavior, current contract evidence, the named surviving or replacement defense, and equal or stronger remaining regression protection; age, similarity, line coverage, slowness, snapshots, or flakiness alone never justify deletion.
+
+Apply approved work in bounded batches limited to tests and directly necessary fixtures. Stop for separate approval before production code, dependencies, test-framework migration, test-runner/CI/coverage configuration, or broad snapshot regeneration. Run focused verification after each batch and the original baseline suite at completion when feasible; failed or untrustworthy verification stops destructive work. Never create Backlog tasks, commit, or push implicitly.
 
 Request: $ARGUMENTS
 `;
@@ -790,6 +842,7 @@ ${TACTICAL_WORKER_BACKLOG_BOUNDARY}
 Use when:
 
 - Forbin assigns non-trivial test design, bug reproduction, failing-test repair, coverage analysis, or isolation work where specialist handoff provides value.
+- The user invokes \`/curate-tests\` for an explicitly approved bounded test/fixture curation batch.
 
 Avoid when:
 
@@ -810,44 +863,94 @@ Required behavior:
 - Do not complete acceptance criteria, change Backlog plans, or decide follow-up tasks; report coverage evidence for Forbin to verify.
 - Run relevant tests and report coverage gaps or pre-existing failures.
 
+Curation mode (only when invoked through \`/curate-tests\`):
+
+- Preserve tactical mode above for ordinary Forbin slices. Enter curation mode only through the explicit user-visible \`/curate-tests\` command; it is not permission to sweep or mutate tests opportunistically.
+- Before proposing changes, discover repository-declared test commands and requested scope; run and record a trustworthy baseline when feasible; inventory candidate tests, directly necessary fixtures, observable contracts, and adjacent or overlapping defenses. An unavailable or untrustworthy baseline makes destructive findings \`uncertain\` and stops mutation.
+- Classify every finding as \`retain\`, \`repair\`, \`consolidate\`, \`remove\`, \`add\`, or \`uncertain\`. New tests defend observable contracts and plausible regressions; do not duplicate implementation-detail coverage or fill every uncovered line.
+- Present one exact bounded batch with files, dispositions, defended behavior, rationale, and verification commands. Make no test or fixture edit before explicit approval of that exact batch; never include \`uncertain\` findings through blanket approval, and seek reapproval if scope or disposition changes.
+- Remove or consolidate only with current contract evidence, the named surviving or replacement defense, and evidence that remaining regression protection is equal or stronger. Age, similarity, line coverage, slowness, snapshot use, brittleness, or flakiness alone are insufficient; missing proof is \`uncertain\`. Inventory fixture consumers before removal.
+- Apply approved work in bounded batches limited to assigned tests and directly necessary fixtures. Requirements for production code, dependencies, test-framework migration, test-runner/CI/coverage configuration, or broad snapshot regeneration stop for separate approval.
+- Run focused verification after each changed batch, then the original baseline suite at completion when feasible. A focused failure or untrustworthy baseline stops destructive work; do not normalize failures. Distinguish new failures from evidenced pre-existing failures.
+- Final report: dispositions; files and test-count changes; baseline, focused, and completion-suite results; unresolved gaps; pre-existing failures; remaining risks; and approval evidence. Do not create Backlog tasks, commit, or push.
+
 Output format:
 
 - Test disposition, regression risk considered, existing coverage considered, edits made or no-edit rationale, verification commands and results, and remaining coverage gaps or pre-existing failures.
 `;
 }
 
-export function gbUiDebugSkillTemplate(): string {
+export function gbUiCheckSkillTemplate(): string {
 	return `---
-name: gb-ui-debug
-description: Opt-in browser and UI debugging workflow using Playwright MCP. Use only when the user explicitly asks for browser/UI debugging, console or network inspection, or when a Backlog task specifically requires UI investigation.
+name: gb-ui-check
+description: Opt-in agent-browser workflow for direct UI verification, evidence collection, and debugging. Use only when explicitly requested or required by an assigned task.
 ${MANAGED_FRONTMATTER}
 ---
 
-This skill is for task-scoped browser and UI debugging.
+This skill defines a task-scoped direct UI-check contract. agent-browser CLI is the primary browser interface; do not use Playwright MCP for normal direct UI checks.
 
 Trigger rules:
 
 - Use only when the user explicitly asks for UI/browser debugging, interaction reproduction, visual verification, console inspection, or network inspection.
 - Use when an assigned Backlog task specifically requires browser/UI investigation.
 - Do not use during ordinary backend, CLI, test, or refactor work.
-- Ask before starting if UI debugging would require launching a dev server or logging into a real account.
+- Application lifecycle is task-scoped. Prefer unambiguous repository-declared launch information (command, URL, readiness probe and bound, environment allowlist, reusable-app policy, port/profile/test-data namespace, and cleanup procedure). An explicit task or user command and URL are the fallback. If neither source identifies every required value, return \`blocked\`; do not guess a command, URL, port, environment, readiness condition, or cleanup behavior.
+
+Configuration discovery and approval:
+
+- Run \`backlog search "Direct UI Check Configuration" --type document --plain\` only after a direct check is requested or warranted, then filter to exact title matches. One complete approved exact match supplies stable defaults. No exact match starts proposal flow; one incomplete match starts completion flow. Multiple exact matches or unavailable Backlog are \`blocked\` with no write.
+- A complete canonical record contains approved values for: launch command; base URL; readiness probe and bound; reusable-app policy; environment allowlist; isolation inputs for port, browser profile/session, and test-data namespace; owned cleanup and ownership scope; repository-relative artifact root; default interaction boundary; and default safety boundary. It also records per-field source references and confidence plus final approval status. It contains no credentials, secrets, auth state, real-account data, task-specific paths/outcomes, or safety-sensitive action approval.
+- If absent or incomplete, inspect only safe likely sources: package scripts; README or AGENTS guidance; framework and test configuration; Compose files; health routes; and environment-example variable names, never secret values. Unsafe files, credentials, real accounts, or ambiguous production evidence stop discovery as \`blocked\`. Repository evidence is proposal input only, never authority.
+- Build a complete proposal with every value, source citation, confidence, precedence outcome, safety classification, unresolved fields, and the exact create/update command. Ask only unresolved or low-confidence owner decisions, one at a time. After those answers, show the complete proposed record and require explicit final approval for that exact write; changed values require renewed approval.
+- Persist only after final approval. For absence, run direct \`backlog doc create "Direct UI Check Configuration" --type guide\`, capture the returned new document ID, then run direct \`backlog doc update <new-doc-id> --content "<approved-content>"\`. For the one incomplete exact match, run direct \`backlog doc update <doc-id> --content "<approved-content>"\`. Record the approved values and evidence references, then re-read and validate the exact title and complete body before launch or resume.
+- If creation succeeds but content update or validation fails, do not launch, delete the document, retry creation, or create a second exact match. Return \`blocked\` with the new document ID and failure evidence; a later attempt treats it as the one incomplete exact match and requires a current approved completion write. Declined or ambiguous approval, unresolved required fields, stale approval, unsafe evidence, or a changed record is \`blocked\` without overwriting configuration.
+- Value precedence is explicit current user approval, then task instructions, then approved repository defaults; lower-authority conflicts are shown as overridden, while same-authority ambiguity blocks. Repository evidence can only propose. Task text and persisted defaults never grant approval for production, real accounts, credentials, destructive effects, payments, external messages, or shared data; those always require explicit current user approval.
+- Configuration setup performs no browser launch, agent-browser installation, upgrade, doctor, package installation, app launch, preflight, cleanup, or stateful interaction. Begin the existing lifecycle below only after approved configuration and all task-specific inputs and approvals are available.
+- Normal Forbin conducts the visible interview and persists the approved record. In \`/forbin-loop\`, a discovery worker returns only \`configuration-required\`; the visible controller interviews without streaming scratch context, and a fresh worker receives the exact approved record, persists it through the Backlog CLI, re-reads it, validates task/run IDs and artifact root, and resumes the same task. Missing or changed resume inputs are \`blocked\` before launch.
+
+Required inputs:
+
+- A target URL or explicitly running local-app endpoint, the route or paths to exercise, expected behavior, and the least-privilege interaction boundary.
+- A task ID, unique run ID, and repository-relative artifact root. Resolve the worktree to its canonical path before deriving scope. If any are absent, return \`blocked\` with the missing inputs; do not infer an app command or start an app.
+- Safety-sensitive actions—real accounts, credentials, production systems, destructive submissions, payments, external messages, migrations, or shared persisted data—need explicit approval. An absent or ambiguous safety-sensitive direct-UI approval returns \`unsafe\`; an unavailable generic non-safety approval returns \`blocked\`. Do not proceed.
+
+Application lifecycle:
+
+- Create a deterministic scope from the task ID, canonical worktree path, and run ID. Derive the namespace, session, browser profile, and artifact directory from that scope; use those derived identities for the app ownership marker, configured port allocation, and declared test-data namespace. Atomically reserve the full derived identity tuple with the ownership marker; if it is active, return \`blocked\` rather than colliding with or adopting it.
+- Do not accept caller-supplied namespace, session, profile, artifact-directory, or browser-config identities unless they exactly equal the derived scoped identity; reject a mismatch. Explicitly override or reject a browser default profile, shared profile, shared config state, or config path outside the scope.
+- Reuse an app only when repository-declared policy permits reuse and its exact configured URL, port, and readiness probe pass. A reused app is unowned: record that fact and never stop it. Otherwise start only the declared or explicitly provided command with the declared environment allowlist, redirect stdout/stderr to the scoped artifact directory, and record its PID/process group, command, URL, port, scope, and start time as owned.
+- Never select an unconfigured port, share a browser profile, or share a test-data namespace. If a required scoped resource collides, a port is already in use, or the declared environment cannot create an isolated resource, capture diagnostics and return \`blocked\` without retrying against an unrelated process or state.
+- Wait only for the declared readiness probe and bound. On readiness failure or timeout, capture the command, PID, elapsed time, probe result, and scoped startup logs; then run owned cleanup before returning \`failed\`. Do not treat an open TCP port or a screenshot as readiness unless the declared probe says so.
+- Install host-permitted success, failure, timeout, and interruption cleanup paths before launching. After browser completion, explicitly transition into owned-app cleanup: close only the run's own agent-browser session and stop only the run's own optional trace and HAR captures. For an owned app, execute a declared cleanup procedure only when it is scoped to the matching ownership marker or owned process group including descendants; otherwise terminate and reap the recorded owned process group including descendants. Remove only the matching ownership marker and report cleanup results. Never alter a reused or otherwise unowned app process, and never use a global browser, port, process, profile, or artifact cleanup command.
+
+Non-mutating preflight:
+
+- Run \`command -v agent-browser\`, then \`agent-browser --version\` and \`agent-browser --help\`. These checks must not install packages, run \`agent-browser install\` or \`upgrade\`, repair browsers, use \`doctor\`, or change global tooling.
+- If the binary is missing, return \`blocked\` with the command result and installation guidance for the user; do not install it.
+- If version/help fails or the help output lacks the required \`--session\`, \`--namespace\`, \`snapshot\`, \`console\`, \`network\`, \`screenshot\`, \`trace\`, or \`close\` capabilities, return \`blocked\` with an incompatible-CLI diagnostic; do not repair it.
+
+Run conventions:
+
+- Use the supplied unique run ID in every path. Set \`--namespace <namespace>\` and \`--session <session>\` to the derived scoped values for every agent-browser command; never reuse a default, shared, or real-account session.
+- Store evidence only under the derived \`<artifact-root>/agent-browser/<scope-id>/\` directory (for example, snapshots, console output, network output, screenshots, HAR, and trace files). Do not write credentials, auth state, or secrets into artifacts.
+- Exercise only the declared paths and safe interactions. Prefer read-only observation; stop before any action outside the approved boundary. Never create, modify, or delete shared persisted data without explicit approval.
 
 Workflow:
 
-- Confirm the target URL, route, or command that starts the app.
-- Use Playwright MCP for browser navigation, screenshots, console logs, network failures, and interaction reproduction.
-- Prefer isolated browser contexts.
-- Capture only the minimum evidence needed to diagnose the issue: reproduction steps, console errors, network failures, screenshots, or accessibility snapshots when useful.
-- Compare observed behavior against expected behavior.
-- Report the smallest next fix and what evidence supports it.
+- After preflight and successful readiness, use agent-browser with the scoped run namespace and session to open the approved target, inspect snapshots, and exercise only approved paths.
+- Compare explicit expected outcomes with observed page state and exercised paths. Capture the minimum outcome-linked page assertion or snapshot plus concise console errors and relevant network failures; record a screenshot, HAR, or trace only when needed to support the outcome.
+- A screenshot is corroborating visual evidence, never proof by itself. Pair it with an observed page assertion, snapshot, console, network, HAR, or trace finding.
+- When the approved browser check ends, close only the run's own session and stop only its optional trace and HAR captures; then explicitly transition into owned-app cleanup. Run a declared cleanup procedure only when it is ownership-scoped, or terminate and reap the owned process group including descendants. Never close shared sessions or alter reused or otherwise unowned application processes.
 
-Output format:
+Result envelope:
 
-- Target: URL, route, or app command.
-- Reproduction: exact steps.
-- Evidence: console/network/screenshot/accessibility findings.
-- Diagnosis: likely root cause and uncertainty.
-- Next fix: smallest recommended change.
+- Status: \`passed\`, \`failed\`, \`blocked\`, or \`unsafe\`.
+- Status semantics: \`passed\` means the declared expected behavior was observed; \`failed\` means it was not observed after a completed safe check. Use \`blocked\` for a missing prerequisite or unavailable generic non-safety approval, and \`unsafe\` for an absent or ambiguous safety-sensitive direct-UI approval.
+- Target and inputs: approved URL, exercised paths, expected behavior, run ID, task ID, worktree scope, namespace, session, artifact root, and declared or explicit launch source.
+- Lifecycle: reused or owned app, command, PID/process group, port, readiness probe/bound/result, isolated profile and test-data namespace, startup/readiness diagnostics, and cleanup result.
+- Summary and diagnostics: concise observed result, preflight/version or compatibility output, and any blocker or safety gate, including approval classification: \`approved\`, \`blocked-generic\`, or \`unsafe-safety-sensitive\`.
+- Evidence: outcome-linked page assertion or snapshot plus relevant console, network, screenshot, HAR, or trace artifact locations. State explicitly when evidence is unavailable.
+- Next action: smallest safe fix, requested approval, or prerequisite; include uncertainty without claiming a screenshot alone proves the result.
 `;
 }
 
