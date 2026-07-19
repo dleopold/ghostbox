@@ -4,7 +4,7 @@ title: Complete execution-agent command guardrails
 status: In Progress
 assignee: []
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 23:48'
+updated_date: '2026-07-19 23:49'
 labels:
   - permissions
   - agents
@@ -63,5 +63,5 @@ Remediated Node evaluator matching: ordered ask rules now cover direct bundled n
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Added explicit interactive ask guardrails for package runners (pnpm dlx, npm exec/npm x, yarn dlx, bunx/bun x) and Node evaluator/print forms, then propagated them with non-containment/auto-mode guidance to every execution-profile template and regenerated managed agents. Parser-faithful tests cover no-argument, separated, equals-sign variants, ordering, role coverage, preserved pnpm scripts, and TASK-54 profile separation. Verified focused init templates (167/167), pnpm check, pnpm typecheck, pnpm test (200/200), pnpm build, and git diff --check. Documentation drift: execution-permission guidance changed; recommend /map-repo after the milestone if durable workflow context may be stale.
+Remediated the Node evaluator bypass in the allow-by-default execution profile. Ask rules now cover direct node -pe plus node -e/--eval, node -p/--print, and bundled node -pe after pre-evaluator options; parser-faithful tests cover --input-type equals and separated forms, --no-warnings, and --enable-source-maps, while normal Node scripts and pnpm test/build/lint/typecheck remain allow. Regenerated forbin, gb-builder, gb-task-runner, gb-tester, Tela, and Scribe. Verified focused permission/template tests 2/2, pnpm check, pnpm typecheck, pnpm test 200/200, pnpm build, and git diff --check. Test disposition: updated existing parser-faithful coverage. Documentation drift: permission workflow guidance changed; recommend /map-repo after the milestone if durable context may be stale.
 <!-- SECTION:FINAL_SUMMARY:END -->
