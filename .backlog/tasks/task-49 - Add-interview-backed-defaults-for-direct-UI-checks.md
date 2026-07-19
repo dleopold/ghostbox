@@ -59,3 +59,9 @@ Parallel wave and fan-in complete: extended gb-ui-check with exact-title canonic
 
 Final validation: focused init/template workflow tests passed 68; agent-browser lifecycle fixture passed 2; full pnpm test passed 163; pnpm check, pnpm typecheck, pnpm build, and git diff --check passed. Generated artifacts were regenerated through gb init and install tests assert source/template parity and idempotence. Direct UI decision: not-warranted because this task changes workflow templates, docs, and tests without a user-facing app interaction; no browser launched. Documentation drift: none identified after updating README, AGENTS, doc-1, doc-3, and doc-4.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented interview-backed Direct UI Check Configuration defaults in the lazy gb-ui-check workflow, including exact-title discovery, complete approved schema, safe evidence/confidence proposals, one-decision visible approval, CLI-only persistence, authority and safety boundaries, and no-launch setup. Normal Forbin now owns its interview; /forbin-loop uses a narrow configuration-required pause, visible controller approval, and fresh-worker persistence/resume while retaining all terminal and cleanup rules. Regenerated managed artifacts and aligned README, AGENTS, doc-1, doc-3, and doc-4. Verified with 68 focused init/template tests, 2 agent-browser fixture tests, 163 full tests, check, typecheck, build, and diff hygiene. Documentation drift: none identified.
+<!-- SECTION:FINAL_SUMMARY:END -->
