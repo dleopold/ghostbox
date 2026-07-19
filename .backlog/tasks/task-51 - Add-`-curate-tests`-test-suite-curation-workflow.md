@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 03:38'
-updated_date: '2026-07-19 03:45'
+updated_date: '2026-07-19 04:01'
 labels:
   - workflow
   - testing
@@ -49,3 +49,9 @@ Default scope includes tests and directly necessary test fixtures. Production co
 <!-- SECTION:PLAN:BEGIN -->
 1. Extend the Forbin installer with a managed user-visible curate-tests command targeting the existing gb-tester agent, without adding an agent or init target. 2. Preserve tactical delegated testing and add an explicit command-only curation mode covering baseline discovery, inventory dispositions, exact-batch approval, bounded edits, deletion safeguards, verification, stop conditions, and final reporting. 3. Regenerate managed artifacts and integrate README/user-facing guidance. 4. Add and update installer/template tests for targeting, both modes, approval/deletion safeguards, managed-file safety, and idempotence. 5. Run focused tests and full check, typecheck, test, build, and diff hygiene. Test disposition: add and update because the new explicit mode and install surface are new contracts.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Parallel wave and fan-in complete: forbin now installs managed /curate-tests targeting existing gb-tester with subtask false for visible approval. Tactical tester behavior remains intact; explicit curation adds repository-declared baseline discovery, regression-defense inventory, retain/repair/consolidate/remove/add/uncertain dispositions, exact-batch approval and reapproval, evidence-based deletion safeguards, bounded tests/fixtures, separate-approval stops, focused/completion verification, and full reporting without implicit tasks or git publication. Regenerated artifacts and updated README/doc-1/doc-3/doc-4. Test disposition: add/update install, managed safety, target visibility, mode separation, approval, deletion, scope, verification, and idempotence assertions; focused Forbin/Scribe tests passed 55.
+<!-- SECTION:NOTES:END -->
