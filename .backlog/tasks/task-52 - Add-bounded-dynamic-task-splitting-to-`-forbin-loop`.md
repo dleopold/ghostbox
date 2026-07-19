@@ -1,10 +1,11 @@
 ---
 id: TASK-52
 title: Add bounded dynamic task splitting to `/forbin-loop`
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-19 15:06'
-updated_date: '2026-07-19 15:06'
+updated_date: '2026-07-19 15:07'
 labels:
   - forbin
   - workflow
