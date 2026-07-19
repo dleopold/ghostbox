@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:06'
-updated_date: '2026-07-19 15:07'
+updated_date: '2026-07-19 15:11'
 labels:
   - forbin
   - workflow
@@ -69,3 +69,9 @@ The original task remains the fan-in and downstream dependency barrier. Created 
 <!-- DOD:BEGIN -->
 - [ ] #1 The final summary includes a one-line documentation-drift assessment and recommends `/map-repo` after the milestone if durable workflow context may be stale.
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Preflight: ready. The change is broad but bounded to the Forbin workflow contract, generated artifacts, compact guidance, README, and focused template tests; it introduces no runtime validator or dependency. Backlog CLI contract verified before edits: task create supports --parent and repeatable --depends-on/--dep at creation; task edit safely replaces dependencies but cannot mutate parent; task view --plain/--json re-reads parent/dependency state. Implementation: 1. Update the source loop controller, task-runner, command, and normal Forbin guidance with split=bounded default, ask/off modes, structured proposal validation, threshold/approval rules, fresh materialization, fan-in reconciliation, and safety/reporting invariants. 2. Update compact AGENTS guidance detection/source and README command documentation. 3. Add focused assertions covering modes, boundaries, manifests, materialization stops, lineage/fan-in, downstream skips, and unchanged single-task behavior. 4. Regenerate managed repository artifacts from source and inspect the owned diff. 5. Run focused Forbin tests, pnpm check, pnpm typecheck, pnpm test, and pnpm build; record evidence and finalize only after required review handling.
+<!-- SECTION:PLAN:END -->
