@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 03:38'
-updated_date: '2026-07-19 04:01'
+updated_date: '2026-07-19 04:03'
 labels:
   - workflow
   - testing
@@ -54,4 +54,6 @@ Default scope includes tests and directly necessary test fixtures. Production co
 
 <!-- SECTION:NOTES:BEGIN -->
 Parallel wave and fan-in complete: forbin now installs managed /curate-tests targeting existing gb-tester with subtask false for visible approval. Tactical tester behavior remains intact; explicit curation adds repository-declared baseline discovery, regression-defense inventory, retain/repair/consolidate/remove/add/uncertain dispositions, exact-batch approval and reapproval, evidence-based deletion safeguards, bounded tests/fixtures, separate-approval stops, focused/completion verification, and full reporting without implicit tasks or git publication. Regenerated artifacts and updated README/doc-1/doc-3/doc-4. Test disposition: add/update install, managed safety, target visibility, mode separation, approval, deletion, scope, verification, and idempotence assertions; focused Forbin/Scribe tests passed 55.
+
+Final validation: focused init/template workflow tests passed 68; full pnpm test passed 163; pnpm check, pnpm typecheck, pnpm build, and git diff --check passed. Tests objectively cover managed installation and parity, unmanaged preservation, visible gb-tester targeting, tactical/curation separation, required dispositions, exact approval, deletion evidence, scope stops, verification/reporting, prompt budget, and idempotence. Direct UI decision: not-warranted; this is a test-workflow command with no browser behavior. Documentation drift: none identified after updating README, AGENTS, doc-1, doc-3, and doc-4.
 <!-- SECTION:NOTES:END -->
