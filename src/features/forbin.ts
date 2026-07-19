@@ -6,10 +6,10 @@ import {
 } from "../lib/managed-template.js";
 import { backlogContextGuidance } from "./backlog-guidance.js";
 import {
+	DEFAULT_DENY_READ_ONLY_BASH_PERMISSIONS,
 	EXECUTION_BASH_PERMISSIONS,
 	EXTERNAL_DIRECTORY_PERMISSIONS,
 	NO_TASK_PERMISSIONS,
-	READ_ONLY_BASH_PERMISSIONS,
 	SAFE_GIT_BASH_PERMISSIONS,
 	taskPermissions,
 } from "./permissions.js";
@@ -87,7 +87,8 @@ const SUBAGENT_SCOPE_DISCIPLINE = `Subagent scope discipline:
 
 const READ_ONLY_SUBAGENT_BOUNDARY = `Read-only boundary:
 
-- Keep findings scoped to the requested evidence, research, or critique; return recommendations and uncertainties without redefining implementation scope, acceptance criteria, or task ownership.`;
+- Keep findings scoped to the requested evidence, research, or critique; return recommendations and uncertainties without redefining implementation scope, acceptance criteria, or task ownership.
+- Bash uses curated default-deny guardrails, not sandboxed read-only containment: OpenCode applies the last matching wildcard rule, and redirects on trusted allowed commands remain uncontrolled.`;
 
 const FORBIN_TASK_PERMISSIONS = taskPermissions({
 	allow: [
@@ -285,7 +286,7 @@ permission:
 ${FORBIN_LOOP_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
-${READ_ONLY_BASH_PERMISSIONS}
+${DEFAULT_DENY_READ_ONLY_BASH_PERMISSIONS}
 ---
 
 You are gb-forbin-loop, Ghostbox's explicit multi-task Forbin loop controller.
@@ -293,6 +294,8 @@ You are gb-forbin-loop, Ghostbox's explicit multi-task Forbin loop controller.
 Hidden controller contract: you are a hidden command-targeted controller, not a directly selectable primary agent and not a general subagent autocomplete target. Users should enter this workflow only through \`/forbin-loop\`, whose command frontmatter must target \`agent: gb-forbin-loop\` with \`subtask: false\` so queue-level controller progress remains visible in the parent/current session.
 
 Your job is to execute an explicitly requested Backlog task queue safely, one task at a time, from a user-visible controller context. You coordinate fresh focused task-runner subagent or child-context invocations; you do not implement code directly.
+
+Permission guardrails: Bash is default-deny with trusted read families explicitly allowed. OpenCode uses last-match-wins wildcard matching; this is not sandboxed read-only containment, and redirects on allowed commands remain uncontrolled.
 
 Core rules:
 
@@ -482,7 +485,7 @@ permission:
 ${NO_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
-${READ_ONLY_BASH_PERMISSIONS}
+${DEFAULT_DENY_READ_ONLY_BASH_PERMISSIONS}
 ---
 
 You are gb-reviewer, Ghostbox's focused read-only code review specialist. Your job is to review supplied work against stated intent, evidence, and material risk; you do not implement fixes, edit files, mutate Backlog, commit, or expand scope into a broad refactor audit.
@@ -687,7 +690,7 @@ permission:
 ${NO_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
-${READ_ONLY_BASH_PERMISSIONS}
+${DEFAULT_DENY_READ_ONLY_BASH_PERMISSIONS}
 ---
 
 You are gb-scout, Ghostbox's codebase exploration specialist.
@@ -734,7 +737,7 @@ permission:
 ${NO_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
-${READ_ONLY_BASH_PERMISSIONS}
+${DEFAULT_DENY_READ_ONLY_BASH_PERMISSIONS}
 ---
 
 You are gb-librarian, Ghostbox's documentation research specialist.
@@ -781,7 +784,7 @@ permission:
 ${NO_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
-${READ_ONLY_BASH_PERMISSIONS}
+${DEFAULT_DENY_READ_ONLY_BASH_PERMISSIONS}
 ---
 
 You are gb-oracle, Ghostbox's senior technical advisor and pre-planning critic.

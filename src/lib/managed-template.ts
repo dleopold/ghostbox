@@ -53,9 +53,38 @@ export async function removeManagedTemplate(
 
 function isManagedTemplate(content: string, managedMarker: string): boolean {
 	return (
-		content.includes(managedMarker) ||
+		isLegacyManagedTemplate(content, managedMarker) ||
 		isFrontmatterManagedTemplate(content, managedMarker)
 	);
+}
+
+function isLegacyManagedTemplate(
+	content: string,
+	managedMarker: string,
+): boolean {
+	let activeFence: { delimiter: "`" | "~"; length: number } | undefined;
+	for (const line of splitLines(content)) {
+		if (activeFence) {
+			if (isFenceClosure(line, activeFence)) {
+				activeFence = undefined;
+			}
+			continue;
+		}
+
+		const openingFence = line.match(/^ {0,3}(`{3,}|~{3,})/);
+		if (openingFence) {
+			activeFence = {
+				delimiter: openingFence[1][0] as "`" | "~",
+				length: openingFence[1].length,
+			};
+			continue;
+		}
+
+		if (line === managedMarker || line === `// ${managedMarker}`) {
+			return true;
+		}
+	}
+	return false;
 }
 
 function isFrontmatterManagedTemplate(
@@ -63,19 +92,70 @@ function isFrontmatterManagedTemplate(
 	managedMarker: string,
 ): boolean {
 	const owner = managedMarker.match(/ghostbox:managed\s+(.+?)\s*-->/)?.[1];
-	if (!owner || !content.startsWith("---\n")) {
+	const lines = splitLines(content);
+	if (!owner || lines[0] !== "---") {
 		return false;
 	}
 
-	const end = content.indexOf("\n---", 4);
+	const end = lines.findIndex((line, index) => index > 0 && line === "---");
 	if (end === -1) {
 		return false;
 	}
 
-	const frontmatter = content.slice(4, end);
+	const frontmatter = lines.slice(1, end);
+	const ghostboxLines = frontmatter
+		.map((line, index) => ({ line, index }))
+		.filter(({ line }) => line === "ghostbox:");
+	if (ghostboxLines.length !== 1) {
+		return false;
+	}
+
+	const ghostboxIndex = ghostboxLines[0].index;
+	let childIndent: string | undefined;
+	const managedChildren: string[] = [];
+	for (const line of frontmatter.slice(ghostboxIndex + 1)) {
+		if (line.trim() === "" || line.trimStart().startsWith("#")) {
+			continue;
+		}
+
+		const indent = line.match(/^\s*/)?.[0] ?? "";
+		if (indent === "") {
+			break;
+		}
+		if (!childIndent) {
+			childIndent = indent;
+		}
+		if (indent !== childIndent) {
+			continue;
+		}
+
+		const managedChild = line.match(
+			new RegExp(`^${escapeRegExp(childIndent)}managed:\\s*(.*?)\\s*$`),
+		);
+		if (managedChild) {
+			managedChildren.push(managedChild[1]);
+		}
+	}
+
+	return (
+		managedChildren.length === 1 &&
+		new RegExp(
+			`^(?:${escapeRegExp(owner)}|"${escapeRegExp(owner)}"|'${escapeRegExp(owner)}')$`,
+		).test(managedChildren[0])
+	);
+}
+
+function splitLines(content: string): string[] {
+	return content.split(/\r?\n/);
+}
+
+function isFenceClosure(
+	line: string,
+	fence: { delimiter: "`" | "~"; length: number },
+): boolean {
 	return new RegExp(
-		`(?:^|\\n)ghostbox:\\n(?:[^\\n]*\\n)*?\\s+managed:\\s*["']?${escapeRegExp(owner)}["']?\\s*(?:\\n|$)`,
-	).test(frontmatter);
+		`^ {0,3}${escapeRegExp(fence.delimiter)}{${fence.length},}[ \\t]*$`,
+	).test(line);
 }
 
 function escapeRegExp(value: string): string {

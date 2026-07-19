@@ -135,7 +135,7 @@ Backlog context lookup:
 - Run `backlog instructions overview` for Backlog command forms; fetch the matching `backlog instructions <topic>` phase guide before task creation, execution, or finalization work.
 - If the `backlog` CLI is unavailable but `.backlog/` exists, say the CLI is recommended, ask whether to install it when writes are needed, and read committed context directly from `.backlog/docs/` and `.backlog/decisions/`; read `.backlog/tasks/` only when task history is relevant.
 - Do not edit `.backlog/**/*.md` directly; only orchestrators update Backlog through the CLI when their workflow allows it.
-- Backlog command permission hygiene: run every Backlog command as one direct top-level shell command whose text starts with `backlog ` — no environment-assignment prefixes, wrappers, substitution, heredocs, or chaining — so the `backlog *` allow rule can match; run one Backlog write per command and pass markdown directly to flags.
+- Backlog command permission hygiene: run every Backlog command as one direct top-level shell command whose text starts with `backlog ` — no environment-assignment prefixes, wrappers, substitution, heredocs, or chaining — so the role's explicit Backlog command rules can match; run one Backlog write per command and pass markdown directly to flags.
 
 Git workflow:
 

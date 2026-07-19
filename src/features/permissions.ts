@@ -104,36 +104,50 @@ ${SAFE_GIT_BASH_PERMISSIONS}
     "perl -e*": ask
     "ruby -e*": ask`;
 
-export const READ_ONLY_BASH_PERMISSIONS = `    "*": allow
-    "git *": ask
+const READ_ONLY_SHELL_COMMANDS = `    "pwd": allow
+    "ls": allow
+    "ls *": allow
+    "cat *": allow
+    "head *": allow
+    "tail *": allow
+    "stat *": allow
+    "wc *": allow
+    "grep *": allow
+    "codegraph status*": allow
+    "codegraph explore *": allow
 ${SAFE_GIT_BASH_PERMISSIONS}
-    "rm": deny
-    "rm *": deny
-    "rmdir": deny
-    "rmdir *": deny
-    "mv": ask
-    "mv *": ask
-    "cp": ask
-    "cp *": ask
-    "chmod": ask
-    "chmod *": ask
-    "chown": deny
-    "chown *": deny
-    "sudo": deny
-    "sudo *": deny
-    "su": deny
-    "su *": deny
-    "npx": ask
-    "npx *": ask
-    "curl": ask
-    "curl *": ask
-    "wget": ask
-    "wget *": ask
-    "bash -c*": ask
-    "sh -c*": ask
-    "zsh -c*": ask
-    "node -e*": ask
-    "python -c*": ask
-    "python3 -c*": ask
-    "perl -e*": ask
-    "ruby -e*": ask`;
+    "backlog instructions *": allow
+    "backlog search *": allow
+    "backlog task view *": allow
+    "backlog task list*": allow
+    "backlog doc view *": allow
+    "backlog doc list*": allow
+    "backlog decision view *": allow
+    "backlog decision list*": allow
+    "backlog milestone view *": allow
+    "backlog milestone list*": allow`;
+
+// These terminal denies override preceding read allows under OpenCode's
+// last-match-wins rule. They cover known command-composition and git-diff
+// mutation paths, but are best-effort guardrails rather than a sandbox.
+// Redirect syntax is intentionally omitted: an allowed wildcard command can
+// include a redirect, so Bash permission rules cannot provide containment.
+const READ_ONLY_COMMAND_MUTATION_DENIES = `    "* | *": deny
+    "* || *": deny
+    "* && *": deny
+    "* ; *": deny
+    "*$(*": deny
+    "*\`*\`*": deny
+    "git diff*--output*": deny
+    "git diff*--ext-diff*": deny
+    "git diff*--textconv*": deny`;
+
+export const DEFAULT_DENY_READ_ONLY_BASH_PERMISSIONS = `    "*": deny
+${READ_ONLY_SHELL_COMMANDS}
+${READ_ONLY_COMMAND_MUTATION_DENIES}`;
+
+export const ICCULUS_PLANNING_BASH_PERMISSIONS = `    "*": deny
+${READ_ONLY_SHELL_COMMANDS}
+    "backlog task create *": ask
+    "backlog task edit *": ask
+${READ_ONLY_COMMAND_MUTATION_DENIES}`;

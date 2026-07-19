@@ -102,6 +102,10 @@ import {
 } from "../src/features/tools.js";
 import { assertGitRoot } from "../src/lib/git.js";
 import { upsertManagedBlock } from "../src/lib/managed-block.js";
+import {
+	removeManagedTemplate,
+	writeManagedTemplate as writeManagedTemplateFile,
+} from "../src/lib/managed-template.js";
 import { createProgram } from "../src/program.js";
 
 const tempDirs: string[] = [];
@@ -1234,6 +1238,75 @@ describe("icculus templates", () => {
 		);
 	});
 
+	it("refreshes and retires exact legacy and frontmatter-managed files", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const marker = "<!-- ghostbox:managed icculus -->";
+		const managedFiles = [
+			["legacy.md", `${marker}\nold`],
+			["frontmatter.md", '---\nghostbox:\n  managed: "icculus"\n---\nold'],
+			["legacy-crlf.md", `${marker}\r\nold`],
+			[
+				"frontmatter-crlf.md",
+				'---\r\nghostbox:\r\n  managed: "icculus"\r\n---\r\nold',
+			],
+		] as const;
+
+		for (const [filename, content] of managedFiles) {
+			const path = join(cwd, filename);
+			await writeFile(path, content, "utf8");
+			await writeManagedTemplateFile(path, "refreshed", marker);
+			await expect(readFile(path, "utf8")).resolves.toBe("refreshed");
+			await writeFile(path, content, "utf8");
+			await expect(removeManagedTemplate(path, marker)).resolves.toBe(true);
+			await expect(readFile(path, "utf8")).rejects.toMatchObject({
+				code: "ENOENT",
+			});
+		}
+	});
+
+	it("refuses false-positive managed ownership markers for writes and removal", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const marker = "<!-- ghostbox:managed icculus -->";
+		const falsePositives = [
+			["nested-frontmatter", "---\nother:\n  managed: icculus\n---\nuser"],
+			[
+				"nested-ghostbox-frontmatter",
+				"---\nghostbox:\n  metadata:\n    managed: icculus\n---\nuser",
+			],
+			[
+				"duplicate-direct-managed-frontmatter",
+				"---\nghostbox:\n  managed: icculus\n  managed: scribe\n---\nuser",
+			],
+			[
+				"mismatched-frontmatter-owner",
+				"---\nghostbox:\n  managed: scribe\n---\nuser",
+			],
+			[
+				"malformed-frontmatter-boundary",
+				"---\nghostbox:\n  managed: icculus\n--- not a boundary\nuser",
+			],
+			["embedded-frontmatter", "user\n---\nghostbox:\n  managed: icculus\n---"],
+			["prose-marker", `User documentation mentions ${marker}.`],
+			["quoted-marker", `const marker = \"${marker}\";`],
+			["code-example-marker", `\`\`\`html\n${marker}\n\`\`\``],
+			["backtick-fence-with-tilde-line", `\`\`\`html\n~~~\n${marker}\n\`\`\``],
+			["tilde-fence-with-backtick-line", `~~~html\n\`\`\`\n${marker}\n~~~`],
+		] as const;
+
+		for (const [name, content] of falsePositives) {
+			const path = join(cwd, `${name}.md`);
+			await writeFile(path, content, "utf8");
+			await expect(
+				writeManagedTemplateFile(path, "replacement", marker),
+			).rejects.toThrow("Refusing to overwrite unmanaged file");
+			await expect(readFile(path, "utf8")).resolves.toBe(content);
+			await expect(removeManagedTemplate(path, marker)).resolves.toBe(false);
+			await expect(readFile(path, "utf8")).resolves.toBe(content);
+		}
+	});
+
 	it("keeps the icculus template structurally complete", () => {
 		const template = icculusAgentTemplate();
 
@@ -1267,9 +1340,9 @@ describe("icculus templates", () => {
 
 		expect(template).toContain("edit: deny");
 		expect(template).toContain('external_directory:\n    "*": ask');
-		expect(template).toContain('"rm *": deny');
-		expect(template).toContain('"sudo *": deny');
-		expect(template).toContain('"git *": ask');
+		expect(template).toContain('"*": deny');
+		expect(template).toContain('"backlog task create *": ask');
+		expect(template).toContain('"backlog task edit *": ask');
 		expect(template).toContain('"git status*": allow');
 		expect(template).toContain('task:\n    "*": deny');
 		expectSafeGitReadPermissions(template);
@@ -1280,7 +1353,7 @@ describe("icculus templates", () => {
 		expect(template).not.toContain("gb-builder: allow");
 		expect(template).not.toContain("gb-tester: allow");
 		expect(template).toContain("Do not edit Backlog markdown files directly.");
-		expect(template).toContain("Do not edit implementation files.");
+		expect(template).toContain("or implementation files");
 		expect(template).toContain(
 			"Convert a plan into Backlog tasks only when the user explicitly asks",
 		);
@@ -1889,6 +1962,15 @@ describe("forbin templates", () => {
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "gb-reviewer.md"), "utf8"),
 		).resolves.toBe(gbReviewerTemplate());
+		for (const [filename, template] of [
+			["gb-scout.md", gbScoutTemplate()],
+			["gb-librarian.md", gbLibrarianTemplate()],
+			["gb-oracle.md", gbOracleTemplate()],
+		] as const) {
+			await expect(
+				readFile(join(cwd, ".opencode", "agent", filename), "utf8"),
+			).resolves.toBe(template);
+		}
 		await expect(
 			readFile(join(cwd, ".opencode", "command", "forbin-loop.md"), "utf8"),
 		).resolves.toBe(forbinLoopCommandTemplate());
@@ -2164,17 +2246,88 @@ describe("forbin templates", () => {
 		]) {
 			expect(template).toContain("edit: deny");
 			expect(template).toContain('external_directory:\n    "*": ask');
-			expect(template).toContain('"*": allow');
-			expect(template).toContain('"git *": ask');
+			expect(template).toContain('"*": deny');
 			expect(template).toContain('"git status*": allow');
 			expect(template).toContain('"git diff*": allow');
 			expect(template).not.toContain('"git add*": ask');
-			expect(template).toContain('"rm *": deny');
-			expect(template).toContain('"sudo *": deny');
-			expect(template).toContain('"su *": deny');
-			expect(template).toContain('"zsh -c*": ask');
+			expect(template).toContain('"backlog task view *": allow');
+			expect(template).toContain('"codegraph explore *": allow');
+			expect(template).toContain('"* | *": deny');
+			expect(template).toContain('"* && *": deny');
 			expectSafeGitReadPermissions(template);
+			expect(template).not.toContain('"backlog task edit *": ask');
+			expect(template).not.toContain('"pnpm *": allow');
+			expectDefaultDenyReadOnlyBashPermissions(template);
 		}
+	});
+
+	it("models uncontrolled redirects and denies unsafe git diff options", () => {
+		for (const template of [
+			gbForbinLoopTemplate(),
+			gbScoutTemplate(),
+			gbLibrarianTemplate(),
+			gbOracleTemplate(),
+			gbReviewerTemplate(),
+			icculusAgentTemplate(),
+		]) {
+			const permissions = templateFrontmatter(template);
+
+			for (const command of [
+				"git diff --output=target",
+				"git diff --ext-diff",
+				"git diff --textconv",
+			]) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe(
+					"deny",
+				);
+			}
+
+			for (const command of [
+				"cat source>target",
+				"cat source>>target",
+				"cat source 2>target",
+				"cat source 2>>target",
+			]) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe(
+					"allow",
+				);
+			}
+
+			expect(
+				resolveOpenCodeBashPermission(permissions, "git diff --stat"),
+			).toBe("allow");
+		}
+	});
+
+	it("uses ask-gated task planning writes only for icculus", () => {
+		const permissions = templateFrontmatter(icculusAgentTemplate());
+		const fallback = permissions.indexOf('"*": deny');
+
+		expect(fallback).toBeGreaterThan(-1);
+		for (const rule of [
+			'"backlog task view *": allow',
+			'"backlog task create *": ask',
+			'"backlog task edit *": ask',
+			'"* | *": deny',
+			'"* && *": deny',
+			'"git diff*--output*": deny',
+		]) {
+			expect(permissions.indexOf(rule)).toBeGreaterThan(fallback);
+		}
+		for (const write of [
+			'"backlog doc update *": ask',
+			'"backlog decision create *": ask',
+			'"backlog milestone create *": ask',
+			'"git commit *": ask',
+		]) {
+			expect(permissions).not.toContain(write);
+		}
+		expect(icculusAgentTemplate()).toContain(
+			"OpenCode auto mode approves ask rules",
+		);
+		expectDefaultDenyReadOnlyBashPermissions(icculusAgentTemplate(), {
+			askTaskWrites: true,
+		});
 	});
 
 	it("adds explicit commit commands with elevated git permissions", () => {
@@ -3980,6 +4133,12 @@ function templateBody(template: string): string {
 	return template.slice(closing + "\n---\n".length);
 }
 
+function templateFrontmatter(template: string): string {
+	const closing = template.indexOf("\n---\n", template.indexOf("---\n"));
+	expect(closing).toBeGreaterThan(-1);
+	return template.slice(0, closing);
+}
+
 function expectBodyLineBudget(template: string, budget: number) {
 	expect(templateBody(template).trim().split("\n").length).toBeLessThanOrEqual(
 		budget,
@@ -3995,6 +4154,7 @@ function expectSafeGitReadPermissions(template: string) {
 	const fallback = Math.max(
 		template.indexOf('    "git *": ask'),
 		template.indexOf('    "*": ask'),
+		template.indexOf('    "*": deny'),
 	);
 	expect(fallback).toBeGreaterThan(-1);
 
@@ -4014,4 +4174,71 @@ function expectSafeGitReadPermissions(template: string) {
 	expect(template).not.toContain('"git switch*": allow');
 	expect(template).not.toContain('"git restore*": allow');
 	expect(template).not.toContain('"git reset*": allow');
+}
+
+function expectDefaultDenyReadOnlyBashPermissions(
+	template: string,
+	{ askTaskWrites = false }: { askTaskWrites?: boolean } = {},
+) {
+	const permissions = templateFrontmatter(template);
+	const fallback = permissions.indexOf('  bash:\n    "*": deny');
+
+	expect(fallback).toBeGreaterThan(-1);
+	for (const rule of [
+		'"git status*": allow',
+		'"codegraph explore *": allow',
+		'"backlog task view *": allow',
+		'"* | *": deny',
+		'"* && *": deny',
+	]) {
+		expect(permissions.indexOf(rule)).toBeGreaterThan(fallback);
+	}
+	// OpenCode evaluates matching wildcards in order, with the last match
+	// winning. The guardrails deliberately omit redirects because a trusted
+	// allowed wildcard can still match a redirected command.
+	expect(resolveOpenCodeBashPermission(permissions, "cat source>target")).toBe(
+		"allow",
+	);
+	for (const rule of [
+		'"backlog task create *": ask',
+		'"backlog task edit *": ask',
+	]) {
+		expect(permissions.includes(rule)).toBe(askTaskWrites);
+	}
+	for (const deniedWrite of [
+		"touch generated-file",
+		"git commit -m update",
+		"backlog doc update doc-1 --content update",
+		"backlog decision create decision",
+		"backlog milestone create milestone",
+		"pnpm install",
+		"bash -c 'touch generated-file'",
+		"node -e 'process.exit()'",
+		"python -c 'print()'",
+	]) {
+		expect(resolveOpenCodeBashPermission(permissions, deniedWrite)).toBe(
+			"deny",
+		);
+	}
+}
+
+function resolveOpenCodeBashPermission(
+	permissions: string,
+	command: string,
+): "allow" | "ask" | "deny" | undefined {
+	let result: "allow" | "ask" | "deny" | undefined;
+	for (const match of permissions.matchAll(/^\s+"(.+)": (allow|ask|deny)$/gm)) {
+		const [, pattern, action] = match;
+		if (simpleWildcardMatches(pattern, command)) {
+			result = action as "allow" | "ask" | "deny";
+		}
+	}
+	return result;
+}
+
+function simpleWildcardMatches(pattern: string, value: string): boolean {
+	const escaped = pattern.replace(/[|\\{}()[\]^$+.]/g, "\\$&");
+	return new RegExp(
+		`^${escaped.replaceAll("*", ".*").replaceAll("?", ".")}$`,
+	).test(value);
 }

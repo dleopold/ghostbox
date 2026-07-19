@@ -27,4 +27,4 @@ export function backlogContextGuidance({
 }
 
 export const BACKLOG_COMMAND_HYGIENE_GUIDANCE =
-	"Backlog command permission hygiene: run every Backlog command as one direct top-level shell command whose text starts with `backlog ` — no environment-assignment prefixes, wrappers, substitution, heredocs, or chaining — so the `backlog *` allow rule can match; run one Backlog write per command and pass markdown directly to flags.";
+	"Backlog command permission hygiene: run every Backlog command as one direct top-level shell command whose text starts with `backlog ` — no environment-assignment prefixes, wrappers, substitution, heredocs, or chaining — so the role's explicit Backlog command rules can match; run one Backlog write per command and pass markdown directly to flags.";

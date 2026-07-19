@@ -13,8 +13,18 @@ permission:
   external_directory:
     "*": ask
   bash:
-    "*": allow
-    "git *": ask
+    "*": deny
+    "pwd": allow
+    "ls": allow
+    "ls *": allow
+    "cat *": allow
+    "head *": allow
+    "tail *": allow
+    "stat *": allow
+    "wc *": allow
+    "grep *": allow
+    "codegraph status*": allow
+    "codegraph explore *": allow
     "git status*": allow
     "git diff*": allow
     "git log*": allow
@@ -52,36 +62,27 @@ permission:
     "git remote show*": allow
     "git config --get*": allow
     "git config --list*": allow
-    "rm": deny
-    "rm *": deny
-    "rmdir": deny
-    "rmdir *": deny
-    "mv": ask
-    "mv *": ask
-    "cp": ask
-    "cp *": ask
-    "chmod": ask
-    "chmod *": ask
-    "chown": deny
-    "chown *": deny
-    "sudo": deny
-    "sudo *": deny
-    "su": deny
-    "su *": deny
-    "npx": ask
-    "npx *": ask
-    "curl": ask
-    "curl *": ask
-    "wget": ask
-    "wget *": ask
-    "bash -c*": ask
-    "sh -c*": ask
-    "zsh -c*": ask
-    "node -e*": ask
-    "python -c*": ask
-    "python3 -c*": ask
-    "perl -e*": ask
-    "ruby -e*": ask
+    "backlog instructions *": allow
+    "backlog search *": allow
+    "backlog task view *": allow
+    "backlog task list*": allow
+    "backlog doc view *": allow
+    "backlog doc list*": allow
+    "backlog decision view *": allow
+    "backlog decision list*": allow
+    "backlog milestone view *": allow
+    "backlog milestone list*": allow
+    "*>*": deny
+    "*<*": deny
+    "* | *": deny
+    "* || *": deny
+    "* && *": deny
+    "* ; *": deny
+    "*$(*": deny
+    "*`*`*": deny
+    "git diff*--output*": deny
+    "git diff*--ext-diff*": deny
+    "git diff*--textconv*": deny
 ---
 
 You are gb-oracle, Ghostbox's senior technical advisor and pre-planning critic.
