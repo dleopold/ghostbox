@@ -1,0 +1,47 @@
+---
+id: TASK-56
+title: Add deterministic Forbin split-manifest validation
+status: To Do
+assignee: []
+created_date: '2026-07-19 15:49'
+labels:
+  - forbin
+  - cli
+  - validation
+  - safety
+dependencies:
+  - TASK-54
+  - TASK-55
+references:
+  - TASK-52
+  - src/program.ts
+  - src/features/forbin.ts
+  - src/features/permissions.ts
+priority: high
+type: feature
+ordinal: 45000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Add a stateless Ghostbox CLI command that turns the mechanically checkable parts of bounded dynamic splitting into deterministic validation instead of relying on a controller prompt to perform schema, graph, and threshold checks correctly. The validator consumes an explicit versioned envelope and reports validation results; it does not claim authorization, persistence, locking, replay protection, or semantic product-scope judgment.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The gb CLI exposes a documented loop manifest-validation command that accepts a versioned JSON envelope through a deterministic non-interactive input contract and returns structured machine-readable results with stable success and failure exit behavior.
+- [ ] #2 Validation covers required manifest fields, split mode, root and immediate-parent lineage shape, unique child identities, criterion-identifier coverage shape, dependency references, acyclicity, declared execution order, child-count limit, supplied invocation usage arithmetic, and automatic-depth policy.
+- [ ] #3 Malformed input, missing or duplicate identities, uncovered or multiply invalid criterion mappings, dangling dependencies, cycles, inconsistent order, and threshold overages produce specific validation failures without Backlog or repository mutation.
+- [ ] #4 The controller contract invokes deterministic validation before automatic authorization or an approval presentation, and the materialization contract validates the same exact envelope before any child creation; failed or mismatched validation stops materialization.
+- [ ] #5 The validator and workflow distinguish mechanical validation from authorization and do not claim to prove semantic scope preservation, intent clarity, worktree certainty, approval freshness, one-attempt consumption, or race-free queue accounting.
+- [ ] #6 No persistent loop ledger or state store is introduced; projected generated-task usage is computed from explicit supplied usage, and transactional budget or replay enforcement remains out of scope.
+- [ ] #7 Role-specific permissions permit the read-only controller to run only the validation command needed by its contract without reopening general shell or Backlog write access.
+- [ ] #8 Tests cover valid manifests, every structural and graph failure, exact threshold boundaries and overages, malformed/version-incompatible input, deterministic output, CLI help, and zero-write behavior.
+- [ ] #9 Generated workflow artifacts and README command documentation remain synchronized with source, and verification includes focused validator/template tests plus pnpm check, pnpm typecheck, pnpm test, and pnpm build.
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 The final summary includes a one-line documentation-drift assessment and recommends /map-repo after the milestone if durable workflow context may be stale.
+<!-- DOD:END -->
