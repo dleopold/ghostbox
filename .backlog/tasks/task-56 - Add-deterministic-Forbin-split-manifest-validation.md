@@ -65,6 +65,8 @@ Remediated review gaps: child criteria now require a non-empty unique mapping wi
 Final verification passed after artifact regeneration: focused validator 31/31, focused Forbin templates 38/38, pnpm check, pnpm typecheck, full pnpm test 199/199, pnpm build, and git diff --check. Built CLI emitted valid automatic-eligible JSON and malformed-input JSON with exit 1; the focused zero-write test verified an empty temporary directory. No direct UI check was warranted or launched.
 
 Remediated remaining review blockers: controller, runner, command, README, and regenerated artifacts now use , , and ; approved handoffs explicitly carry the exact manifest envelope and exact validator policy result. Added synchronization assertions and isolated the five-child boundary at usage 0 (projected 5), with 12/13 usage coverage retained. Validation passed: focused validator 31/31, focused template 1/1, pnpm check, typecheck, full test 199/199, build, git diff --check, and built CLI help plus valid JSON (exit 0) and malformed JSON (exit 1).
+
+Correction: canonical authorization kinds are automatic, approved-and-run, and approved-create-and-stop; approved handoffs explicitly carry the exact manifest envelope and exact validator policy result. The five-child boundary now uses invocation usage 0 (projected usage 5); separate usage tests retain the 12/13 boundary. Validation: focused validator 31/31, focused template 1/1, pnpm check, pnpm typecheck, full pnpm test 199/199, pnpm build, git diff --check, and built CLI help plus valid exit 0/malformed exit 1 JSON checks.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
