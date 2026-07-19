@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 02:17'
-updated_date: '2026-07-19 03:45'
+updated_date: '2026-07-19 04:01'
 labels: []
 dependencies: []
 ordinal: 39000
@@ -34,3 +34,9 @@ Remove the redundant `/init-gb` workflow and make `/map-repo` the single Scribe-
 <!-- SECTION:PLAN:BEGIN -->
 1. Consolidate Scribe around map-repo: stop installing init-gb, retire only the managed legacy command, and move durable-doc plus compact managed AGENTS refresh semantics into normal map-repo while preserving explicit-only repo maps and vanilla /init. 2. Regenerate Scribe artifacts and integrate README, managed project guidance, and durable docs with the single-command contract. 3. Add and update installation/template tests for managed cleanup, unmanaged preservation, normal and dry-run behavior, routing, safety, and stale wording. 4. Run focused tests and full check, typecheck, test, build, and diff hygiene. Test disposition: update and add because installer migration and merged command semantics require explicit regression defense.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Parallel wave and fan-in complete: Scribe now installs only /map-repo, retires a legacy /init-gb command only when managed ownership is proven, preserves unmanaged files and vanilla /init, and merges durable-doc plus evidence-gated managed AGENTS project-block refresh into normal map-repo. Dry-run modes write nothing and repo-map/architecture output remains explicit-request-only. Regenerated Scribe artifacts and updated README, AGENTS, doc-1, doc-3, and doc-4. Test disposition: update/add installer, managed/unmanaged migration, routing, dry-run, AGENTS boundary, idempotence, and stale-wording assertions; focused Forbin/Scribe tests passed 55.
+<!-- SECTION:NOTES:END -->
