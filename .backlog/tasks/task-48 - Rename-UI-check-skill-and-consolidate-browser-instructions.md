@@ -24,7 +24,7 @@ Rename the managed gb-ui-debug skill to gb-ui-check so its name reflects verific
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Fresh Forbin installation writes the managed gb-ui-check skill and all generated agents reference that name
+- [x] #1 Fresh Forbin installation writes the managed gb-ui-check skill and all generated agents reference that name
 - [ ] #2 Upgrade removes the legacy gb-ui-debug skill only when Ghostbox managed ownership is proven and preserves unmanaged or customized files
 - [ ] #3 The renamed skill remains the canonical detailed contract for agent-browser preflight, launch, readiness, isolation, approvals, evidence, ownership, cleanup, and result reporting
 - [ ] #4 AGENTS, Forbin-loop, task-runner, README, and durable workflow guidance retain only the minimum policy needed at their layer and avoid duplicating detailed skill mechanics
