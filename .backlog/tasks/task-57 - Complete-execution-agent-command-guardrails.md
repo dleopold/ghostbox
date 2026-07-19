@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 23:53'
+updated_date: '2026-07-19 23:58'
 labels:
   - permissions
   - agents
@@ -59,6 +59,8 @@ Close known alternate invocation gaps in the allow-by-default execution Bash pro
 Added explicit ask guardrails for pnpm dlx, npm exec/npm x, yarn dlx, bunx/bun x, and Node -e/-p/--eval/--print forms. Test disposition: update existing parser-faithful template coverage because it verifies no-argument, separated, and equals variants; last-match ordering; all execution-profile templates; retained default-allow scripts; and unchanged TASK-54 read-only/planning profiles. Regenerated managed frontend, Forbin, and Scribe artifacts. Validation passed: focused init templates 167/167; pnpm check; pnpm typecheck; pnpm test 200/200; pnpm build; git diff --check.
 
 Remediated Node evaluator matching: ordered ask rules now cover direct bundled node -pe and -e/--eval, -p/--print, and -pe evaluator forms after pre-evaluator Node options. Parser-faithful coverage verifies common --input-type, --no-warnings, and --enable-source-maps options-first variants plus allowed normal Node/package scripts; regenerated forbin, gb-builder, gb-task-runner, gb-tester, Tela, and Scribe artifacts.
+
+Remediated options-first Node matching: replaced unrestricted node * evaluator patterns with ordered --input-type (equals and separated), --no-warnings, and --enable-source-maps pre-evaluator rules; removed invalid short -e=/-p= forms. Parser-faithful regressions cover direct/bundled and valid long-equals evaluator forms, all explicit prefixes, and post-entrypoint -e/-p/--eval/--print arguments remaining allow. Regenerated forbin, gb-builder, gb-task-runner, gb-tester, Tela, and Scribe. Validation passed: focused init templates 167/167; pnpm check; pnpm typecheck; pnpm test 200/200; pnpm build; git diff --check.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
