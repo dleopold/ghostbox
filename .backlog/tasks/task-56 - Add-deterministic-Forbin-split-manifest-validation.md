@@ -67,6 +67,8 @@ Final verification passed after artifact regeneration: focused validator 31/31, 
 Remediated remaining review blockers: controller, runner, command, README, and regenerated artifacts now use , , and ; approved handoffs explicitly carry the exact manifest envelope and exact validator policy result. Added synchronization assertions and isolated the five-child boundary at usage 0 (projected 5), with 12/13 usage coverage retained. Validation passed: focused validator 31/31, focused template 1/1, pnpm check, typecheck, full test 199/199, build, git diff --check, and built CLI help plus valid JSON (exit 0) and malformed JSON (exit 1).
 
 Correction: canonical authorization kinds are automatic, approved-and-run, and approved-create-and-stop; approved handoffs explicitly carry the exact manifest envelope and exact validator policy result. The five-child boundary now uses invocation usage 0 (projected usage 5); separate usage tests retain the 12/13 boundary. Validation: focused validator 31/31, focused template 1/1, pnpm check, pnpm typecheck, full pnpm test 199/199, pnpm build, git diff --check, and built CLI help plus valid exit 0/malformed exit 1 JSON checks.
+
+Final synchronization assertion verifies the controller dispatch and runner acceptance contracts use the identical canonical authorization-kind set. Final validation remains focused validator 31/31, focused template 1/1, pnpm check, pnpm typecheck, full pnpm test 199/199, pnpm build, git diff --check, and built CLI help plus valid exit 0/malformed exit 1 JSON checks.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
