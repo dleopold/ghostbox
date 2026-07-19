@@ -32,16 +32,16 @@ Default scope includes tests and directly necessary test fixtures. Production co
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `gb init forbin` installs a managed `/curate-tests` command targeting the existing `gb-tester` agent in a user-visible command session, without adding a new agent or init target.
-- [ ] #2 `gb-tester` retains its existing tactical Forbin-delegated mode and supports a separate curation mode entered only through the explicit slash command.
-- [ ] #3 Before proposing changes, curation mode discovers repository-declared test commands and scope, records a trustworthy baseline, inventories relevant coverage, and classifies findings as retain, repair, consolidate, remove, add, or uncertain.
-- [ ] #4 The workflow presents an exact proposed change batch and makes no test or fixture edits until the user explicitly approves that batch; uncertain findings are never included through blanket approval.
-- [ ] #5 A test is removed or consolidated only when evidence identifies its defended behavior and shows equal or stronger remaining regression protection; age, similarity, line coverage, slowness, snapshot use, or flakiness alone are insufficient deletion reasons.
-- [ ] #6 New tests target observable contracts and plausible regressions, avoid duplicate or implementation-detail coverage, and do not attempt to fill every uncovered line.
-- [ ] #7 Approved repairs are applied in bounded batches limited to assigned tests and directly necessary fixtures; requirements for production, dependency, test-runner, CI, coverage, or broad snapshot changes stop for separate approval.
-- [ ] #8 Focused verification runs after each changed batch, the original baseline suite runs at completion when feasible, and failures or an untrustworthy baseline stop destructive work rather than being normalized.
-- [ ] #9 The final report summarizes dispositions, files and test-count changes, verification results, unresolved gaps, pre-existing failures, and remaining risks, and does not commit or push.
-- [ ] #10 Template and installer tests cover command targeting, both `gb-tester` modes, approval and deletion safeguards, managed-file safety, and idempotent installation; user-facing command documentation is updated.
+- [x] #1 `gb init forbin` installs a managed `/curate-tests` command targeting the existing `gb-tester` agent in a user-visible command session, without adding a new agent or init target.
+- [x] #2 `gb-tester` retains its existing tactical Forbin-delegated mode and supports a separate curation mode entered only through the explicit slash command.
+- [x] #3 Before proposing changes, curation mode discovers repository-declared test commands and scope, records a trustworthy baseline, inventories relevant coverage, and classifies findings as retain, repair, consolidate, remove, add, or uncertain.
+- [x] #4 The workflow presents an exact proposed change batch and makes no test or fixture edits until the user explicitly approves that batch; uncertain findings are never included through blanket approval.
+- [x] #5 A test is removed or consolidated only when evidence identifies its defended behavior and shows equal or stronger remaining regression protection; age, similarity, line coverage, slowness, snapshot use, or flakiness alone are insufficient deletion reasons.
+- [x] #6 New tests target observable contracts and plausible regressions, avoid duplicate or implementation-detail coverage, and do not attempt to fill every uncovered line.
+- [x] #7 Approved repairs are applied in bounded batches limited to assigned tests and directly necessary fixtures; requirements for production, dependency, test-runner, CI, coverage, or broad snapshot changes stop for separate approval.
+- [x] #8 Focused verification runs after each changed batch, the original baseline suite runs at completion when feasible, and failures or an untrustworthy baseline stop destructive work rather than being normalized.
+- [x] #9 The final report summarizes dispositions, files and test-count changes, verification results, unresolved gaps, pre-existing failures, and remaining risks, and does not commit or push.
+- [x] #10 Template and installer tests cover command targeting, both `gb-tester` modes, approval and deletion safeguards, managed-file safety, and idempotent installation; user-facing command documentation is updated.
 <!-- AC:END -->
 
 ## Implementation Plan
