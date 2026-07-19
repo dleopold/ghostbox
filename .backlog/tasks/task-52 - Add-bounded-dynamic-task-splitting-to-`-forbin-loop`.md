@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:06'
-updated_date: '2026-07-19 15:19'
+updated_date: '2026-07-19 15:24'
 labels:
   - forbin
   - workflow
@@ -91,4 +91,6 @@ Implemented the bounded splitting contract in source templates, compact guidance
  ELIFECYCLE  Command failed with exit code 1. form failed twice because pnpm forwarded a literal option terminator; after required oracle critique, regenerated only managed Forbin artifacts by invoking installForbin directly and refreshed only the managed Forbin AGENTS block via ensureAgentGuidance. Owned diff is limited to nine expected source/generated/doc/test files; git diff --check passes.
 
 Final implementation verification after the last contract refinement: focused Forbin template tests passed (38 passed); pnpm check passed; pnpm typecheck passed; pnpm test passed (164 tests); pnpm build passed; git diff --check passed. Generated artifacts were refreshed from source. The final diff remains limited to .opencode/agent/{forbin,gb-forbin-loop,gb-task-runner}.md, .opencode/command/forbin-loop.md, AGENTS.md, README.md, src/features/{agents,forbin}.ts, and test/init.test.ts.
+
+Required blocker-focused gb-reviewer review initially found four contract contradictions (materialized continuation, controller note writes, normal Forbin needs-split wording, and pre-write freshness). All were fixed in source, regenerated artifacts, and focused assertions. Verification was rerun successfully, and reviewer follow-up returned pass with no must-fix or should-fix findings and judged AC #1-22 adequately covered.
 <!-- SECTION:NOTES:END -->
