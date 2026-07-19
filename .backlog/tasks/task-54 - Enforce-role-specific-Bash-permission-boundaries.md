@@ -1,0 +1,45 @@
+---
+id: TASK-54
+title: Enforce role-specific Bash permission boundaries
+status: To Do
+assignee: []
+created_date: '2026-07-19 15:49'
+labels:
+  - security
+  - permissions
+  - agents
+  - backlog
+dependencies: []
+references:
+  - src/features/permissions.ts
+  - src/features/icculus.ts
+  - src/features/forbin.ts
+  - 'https://opencode.ai/docs/permissions/'
+  - TASK-52
+priority: high
+type: enhancement
+ordinal: 43000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Replace the shared allow-by-default read-only Bash denylist with capability profiles that mechanically preserve the intended boundaries of hidden research, review, advisory, and loop-controller roles while retaining the explicitly approved Backlog task-planning capabilities Icculus needs. OpenCode v1.1.1 uses last-match-wins wildcard rules and auto mode approves ask but not deny, so genuinely read-only roles require a deny-by-default boundary rather than prompt-only safety.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The loop controller, reviewer, scout, librarian, and oracle use a default-deny Bash profile with only the repository, Git, CodeGraph, and Backlog read commands required by their contracts explicitly allowed.
+- [ ] #2 Unlisted mutation mechanisms and Backlog writes are denied for hidden read-only roles, including alternate executable names and composition paths that are not explicitly proven safe.
+- [ ] #3 Allowed read-command patterns are validated against OpenCode command matching, ordering, chaining, pipeline, and redirection semantics so an allowed prefix cannot silently restore file or Backlog mutation.
+- [ ] #4 Icculus uses a separate planning profile: required Backlog read forms are allowed, only task-planning mutation families needed for approved task creation and maintenance are ask-gated, and unrelated Backlog document, decision, milestone, implementation, and Git publication writes are not implicitly enabled.
+- [ ] #5 The generated agent frontmatter and installed managed artifacts reflect the role-specific profiles without weakening edit, task-delegation, external-directory, or managed-file boundaries.
+- [ ] #6 Focused tests assert catch-all ordering, representative allowed reads, denied hidden-role writes, Icculus task-write prompts, and generated permissions for every affected role.
+- [ ] #7 User-facing guidance accurately distinguishes hard denies from ask-gated owner approval and notes that OpenCode auto mode does not turn ask rules into a read-only guarantee.
+- [ ] #8 Verification includes focused permission/template tests plus pnpm check, pnpm typecheck, pnpm test, and pnpm build because generated agent surfaces change.
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 The final summary includes a one-line documentation-drift assessment and recommends /map-repo after the milestone if durable workflow context may be stale.
+<!-- DOD:END -->
