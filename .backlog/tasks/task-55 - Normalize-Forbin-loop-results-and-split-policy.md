@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 17:22'
+updated_date: '2026-07-19 17:26'
 labels:
   - forbin
   - workflow
@@ -51,3 +51,9 @@ Make the bounded Forbin loop contract internally exhaustive and keep its behavio
 <!-- SECTION:PLAN:BEGIN -->
 Preflight: ready. 1. Define one exported canonical Forbin split-policy source and derive controller, worker, command, compact guidance, README, and generated artifacts from it without changing behavioral/non-transactional semantics. 2. Normalize the exhaustive worker-result taxonomy and controller handling, including materialization and configuration pauses. 3. Update focused template assertions to derive policy expectations from that source, regenerate managed artifacts, run required validation, and finalize with evidence.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented canonical split-policy values and an exhaustive worker-result taxonomy in source templates, compact guidance, README, focused assertions, and regenerated managed Forbin artifacts. Test disposition: update existing Forbin template coverage because it now derives policy expectations from the canonical source and verifies every result behavior.
+<!-- SECTION:NOTES:END -->
