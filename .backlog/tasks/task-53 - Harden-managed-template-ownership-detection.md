@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:48'
-updated_date: '2026-07-19 15:53'
+updated_date: '2026-07-19 15:55'
 labels:
   - safety
   - init
@@ -40,3 +40,9 @@ Prevent Ghostbox from treating unmanaged user files as owned because a managed m
 <!-- DOD:BEGIN -->
 - [ ] #1 The final summary includes a one-line documentation-drift assessment and recommends /map-repo after the milestone if durable workflow context may be stale.
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Restrict legacy-marker ownership to exact standalone accepted marker comment lines and parse only a bounded opening YAML frontmatter block. 2. Recognize the expected owner only as a direct child of the top-level ghostbox mapping, preserving supported generated templates. 3. Add focused write/removal regression cases for valid ownership and every identified false-positive class. 4. Run focused managed-template tests, then pnpm check, pnpm typecheck, and pnpm test; finalize only with objective evidence.
+<!-- SECTION:PLAN:END -->
