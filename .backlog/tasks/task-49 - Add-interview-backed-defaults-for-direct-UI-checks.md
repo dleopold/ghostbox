@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 02:15'
-updated_date: '2026-07-19 04:02'
+updated_date: '2026-07-19 04:03'
 labels:
   - workflow
   - forbin-loop
@@ -30,20 +30,20 @@ Make direct UI checks usable without repeating stable app lifecycle instructions
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 gb-ui-check searches Backlog for the exact title Direct UI Check Configuration only when a direct check is requested or warranted, and one complete exact match supplies stable repository defaults without adding always-on context
-- [ ] #2 The configuration contract covers launch command, base URL, readiness probe and bound, reusable-app policy, environment allowlist, isolation inputs, owned cleanup, artifact root, and default interaction and safety boundaries while excluding credentials and secrets
-- [ ] #3 When the document is absent or incomplete, discovery inspects only safe likely sources such as package scripts, README or AGENTS guidance, framework and test configuration, Compose files, health routes, and environment-example variable names; each proposed value includes evidence and confidence and is never silently adopted
-- [ ] #4 The interactive workflow asks one owner decision at a time, asks only about unresolved or low-confidence values, shows the complete proposed configuration, and requires explicit approval before any document write
-- [ ] #5 After approval, the workflow creates or updates the canonical document through direct Backlog CLI commands, records approved values and evidence references, and never edits Backlog Markdown directly
-- [ ] #6 Missing Backlog access, multiple exact-title matches, declined approval, unresolved required values, or unsafe repository evidence produces a blocked result without creating or overwriting a configuration document
-- [ ] #7 Explicit current user approval overrides task instructions, task instructions override approved repository defaults, and repository evidence is used only to propose values; persisted defaults never imply approval for production, real accounts, credentials, destructive effects, payments, external messages, or shared data
-- [ ] #8 Normal Forbin can complete the discovery interview and resume the requested check, while /forbin-loop keeps the interview visible in the parent controller, does not stream worker scratch context, and resumes with a fresh one-task worker only after approved configuration is available
-- [ ] #9 A configuration-required loop handoff is narrowly resumable and does not weaken ordinary serial stop, dependency-skip, dirty-worktree, failed-verification, or non-done terminal-state rules
-- [ ] #10 Worker prompts use approved stable defaults by reference and carry only task-specific paths, expected outcome, override evidence, and required approval boundaries, reducing duplicated lifecycle text
-- [ ] #11 Configuration setup performs no browser launch, agent-browser installation, upgrade, doctor, package installation, app launch, or stateful interaction; the existing gb-ui-check preflight and safety contract still governs the later check
-- [ ] #12 Source templates, regenerated managed artifacts, compact AGENTS and README guidance, and doc-1, doc-3, and doc-4 consistently describe the canonical configuration and visible interview ownership without duplicating the full schema or skill mechanics
-- [ ] #13 Tests cover exact-title discovery, complete reuse, absent and incomplete documents, evidence proposals, one-question-at-a-time approval, approved creation and update, no-write cancellation, multiple matches, unavailable Backlog, precedence, loop handoff and resume, prompt-size regression, idempotence, and preservation of existing UI-check terminal semantics
-- [ ] #14 Focused template and workflow tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; generated source and artifact content matches
+- [x] #1 gb-ui-check searches Backlog for the exact title Direct UI Check Configuration only when a direct check is requested or warranted, and one complete exact match supplies stable repository defaults without adding always-on context
+- [x] #2 The configuration contract covers launch command, base URL, readiness probe and bound, reusable-app policy, environment allowlist, isolation inputs, owned cleanup, artifact root, and default interaction and safety boundaries while excluding credentials and secrets
+- [x] #3 When the document is absent or incomplete, discovery inspects only safe likely sources such as package scripts, README or AGENTS guidance, framework and test configuration, Compose files, health routes, and environment-example variable names; each proposed value includes evidence and confidence and is never silently adopted
+- [x] #4 The interactive workflow asks one owner decision at a time, asks only about unresolved or low-confidence values, shows the complete proposed configuration, and requires explicit approval before any document write
+- [x] #5 After approval, the workflow creates or updates the canonical document through direct Backlog CLI commands, records approved values and evidence references, and never edits Backlog Markdown directly
+- [x] #6 Missing Backlog access, multiple exact-title matches, declined approval, unresolved required values, or unsafe repository evidence produces a blocked result without creating or overwriting a configuration document
+- [x] #7 Explicit current user approval overrides task instructions, task instructions override approved repository defaults, and repository evidence is used only to propose values; persisted defaults never imply approval for production, real accounts, credentials, destructive effects, payments, external messages, or shared data
+- [x] #8 Normal Forbin can complete the discovery interview and resume the requested check, while /forbin-loop keeps the interview visible in the parent controller, does not stream worker scratch context, and resumes with a fresh one-task worker only after approved configuration is available
+- [x] #9 A configuration-required loop handoff is narrowly resumable and does not weaken ordinary serial stop, dependency-skip, dirty-worktree, failed-verification, or non-done terminal-state rules
+- [x] #10 Worker prompts use approved stable defaults by reference and carry only task-specific paths, expected outcome, override evidence, and required approval boundaries, reducing duplicated lifecycle text
+- [x] #11 Configuration setup performs no browser launch, agent-browser installation, upgrade, doctor, package installation, app launch, or stateful interaction; the existing gb-ui-check preflight and safety contract still governs the later check
+- [x] #12 Source templates, regenerated managed artifacts, compact AGENTS and README guidance, and doc-1, doc-3, and doc-4 consistently describe the canonical configuration and visible interview ownership without duplicating the full schema or skill mechanics
+- [x] #13 Tests cover exact-title discovery, complete reuse, absent and incomplete documents, evidence proposals, one-question-at-a-time approval, approved creation and update, no-write cancellation, multiple matches, unavailable Backlog, precedence, loop handoff and resume, prompt-size regression, idempotence, and preservation of existing UI-check terminal semantics
+- [x] #14 Focused template and workflow tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; generated source and artifact content matches
 <!-- AC:END -->
 
 ## Implementation Plan
