@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 17:21'
+updated_date: '2026-07-19 17:22'
 labels:
   - forbin
   - workflow
@@ -45,3 +45,9 @@ Make the bounded Forbin loop contract internally exhaustive and keep its behavio
 <!-- DOD:BEGIN -->
 - [ ] #1 The final summary includes a one-line documentation-drift assessment and recommends /map-repo after the milestone if durable workflow context may be stale.
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Preflight: ready. 1. Define one exported canonical Forbin split-policy source and derive controller, worker, command, compact guidance, README, and generated artifacts from it without changing behavioral/non-transactional semantics. 2. Normalize the exhaustive worker-result taxonomy and controller handling, including materialization and configuration pauses. 3. Update focused template assertions to derive policy expectations from that source, regenerate managed artifacts, run required validation, and finalize with evidence.
+<!-- SECTION:PLAN:END -->
