@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 16:06'
+updated_date: '2026-07-19 16:12'
 labels:
   - security
   - permissions
@@ -51,3 +51,9 @@ Replace the shared allow-by-default read-only Bash denylist with capability prof
 <!-- SECTION:PLAN:BEGIN -->
 1. Replace the shared read-only Bash profile with default-deny role profiles that explicitly permit only safe local, Git, CodeGraph, and Backlog read forms. 2. Add Icculus's separate planning profile with Backlog task writes ask-gated and other mutations denied. 3. Update role guidance and focused template/permission tests for ordering, matching, writes, and generated artifacts. 4. Run focused tests plus check, typecheck, test, and build.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented default-deny hidden-role Bash profiles and a separate Icculus planning profile. Added focused permission/template assertions for profile ordering, allowed reads, denied writes, composition denial, and Icculus ask-gated task writes; focused tests pass.
+<!-- SECTION:NOTES:END -->
