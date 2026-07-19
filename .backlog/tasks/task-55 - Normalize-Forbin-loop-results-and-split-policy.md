@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 17:32'
+updated_date: '2026-07-19 17:35'
 labels:
   - forbin
   - workflow
@@ -60,6 +60,8 @@ Remediation: qualify compact Forbin terminal-state guidance with the controller-
 Implemented canonical split-policy values and an exhaustive worker-result taxonomy in source templates, compact guidance, README, focused assertions, and regenerated managed Forbin artifacts. Test disposition: update existing Forbin template coverage because it now derives policy expectations from the canonical source and verifies every result behavior.
 
 Validation passed: focused Forbin template tests (38/38), pnpm check, pnpm typecheck, full pnpm test (168/168), pnpm build, and git diff --check. The managed Forbin artifacts and AGENTS guidance were regenerated from source; the focused test derives policy values/result behavior from the canonical exports and verifies README synchronization.
+
+Remediation corrected compact AGENTS guidance: materialized recomputes/resumes the queue, configuration-required pauses/resumes only the same task, split-proposed pauses for validation without immediate skips, and only other non-done results stop/skip downstream work. Added source/generated synchronization assertions and regenerated Forbin artifacts. Validation passed: focused Forbin templates (38/38), pnpm check, pnpm typecheck, pnpm test (168/168), pnpm build, and git diff --check.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
