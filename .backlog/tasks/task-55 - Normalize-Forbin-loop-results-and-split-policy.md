@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 17:26'
+updated_date: '2026-07-19 17:28'
 labels:
   - forbin
   - workflow
@@ -56,4 +56,6 @@ Preflight: ready. 1. Define one exported canonical Forbin split-policy source an
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented canonical split-policy values and an exhaustive worker-result taxonomy in source templates, compact guidance, README, focused assertions, and regenerated managed Forbin artifacts. Test disposition: update existing Forbin template coverage because it now derives policy expectations from the canonical source and verifies every result behavior.
+
+Validation passed: focused Forbin template tests (38/38), pnpm check, pnpm typecheck, full pnpm test (168/168), pnpm build, and git diff --check. The managed Forbin artifacts and AGENTS guidance were regenerated from source; the focused test derives policy values/result behavior from the canonical exports and verifies README synchronization.
 <!-- SECTION:NOTES:END -->
