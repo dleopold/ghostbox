@@ -4,6 +4,7 @@ title: Add bounded dynamic task splitting to `/forbin-loop`
 status: To Do
 assignee: []
 created_date: '2026-07-19 15:06'
+updated_date: '2026-07-19 15:06'
 labels:
   - forbin
   - workflow
@@ -59,6 +60,8 @@ The original task remains the fan-in and downstream dependency barrier. Created 
 - [ ] #18 Generated source templates and installed managed artifacts, compact Forbin/AGENTS guidance, README command documentation, and focused template assertions remain consistent with the new default and controller/worker contract.
 - [ ] #19 Tests cover default bounded behavior, all explicit modes, threshold boundaries, over-bound approval and reapproval, depth handling, immutable manifests, fresh materialization, partial-write stops, parent fan-in, downstream skips, unknown options, and preservation of normal single-task Forbin behavior.
 - [ ] #20 Verification includes the focused Forbin template tests plus `pnpm check`, `pnpm typecheck`, `pnpm test`, and `pnpm build` because the default user-facing init/workflow surface changes.
+- [ ] #21 Before recording the executable implementation plan, Forbin verifies the installed Backlog CLI command forms and parent/dependency mutation semantics needed for split materialization; if required relationships cannot be created and re-read safely, implementation stops with the unsupported contract and smallest viable alternative rather than guessing or editing Backlog Markdown.
+- [ ] #22 User-facing guidance describes the numerical limits as behavioral automation and approval thresholds rather than transactional enforcement guarantees; deterministic hard enforcement is not claimed unless implementation introduces and verifies a programmatic validator.
 <!-- AC:END -->
 
 ## Definition of Done
