@@ -46,3 +46,9 @@ Add a stateless Ghostbox CLI command that turns the mechanically checkable parts
 <!-- DOD:BEGIN -->
 - [ ] #1 The final summary includes a one-line documentation-drift assessment and recommends /map-repo after the milestone if durable workflow context may be stale.
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Define a stateless versioned manifest schema and deterministic validator with stable JSON/exit semantics. 2. Wire the read-only CLI command and controller/materialization template contract, including narrowly scoped permission. 3. Add exhaustive focused validation/template/zero-write coverage, synchronize README, then run required verification.
+<!-- SECTION:PLAN:END -->
