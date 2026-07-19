@@ -1,10 +1,10 @@
 ---
 id: TASK-57
 title: Complete execution-agent command guardrails
-status: Done
+status: In Progress
 assignee: []
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 18:16'
+updated_date: '2026-07-19 18:19'
 labels:
   - permissions
   - agents
