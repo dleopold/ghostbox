@@ -1,10 +1,10 @@
 ---
 id: TASK-56
 title: Add deterministic Forbin split-manifest validation
-status: Done
+status: In Progress
 assignee: []
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 17:48'
+updated_date: '2026-07-19 17:53'
 labels:
   - forbin
   - cli
@@ -50,7 +50,7 @@ Add a stateless Ghostbox CLI command that turns the mechanically checkable parts
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Define a stateless versioned manifest schema and deterministic validator with stable JSON/exit semantics. 2. Wire the read-only CLI command and controller/materialization template contract, including narrowly scoped permission. 3. Add exhaustive focused validation/template/zero-write coverage, synchronize README, then run required verification.
+1. Tighten the stateless v1 envelope validator for non-empty unique child criterion mappings and policy eligibility semantics. 2. Publish one canonical exact envelope and authorization-kind revalidation rules across README and generated Forbin controller/runner guidance. 3. Add isolated threshold boundary/overage and zero-write CLI coverage, regenerate managed artifacts, and run all required verification.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
