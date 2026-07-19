@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 17:16'
+updated_date: '2026-07-19 17:18'
 labels:
   - security
   - permissions
@@ -70,10 +70,12 @@ TASK-54 was reopened because its prior completion claimed stronger redirect cont
 Synchronized managed Icculus and hidden read-only role artifacts from the accepted source templates, removing redirect denies and adding the explicit last-match-wins/non-sandboxed wording. Updated the stale Icculus auto-mode assertion; focused permission/template tests pass.
 
 Validation passed: focused permission/template tests (3/3), pnpm check, pnpm typecheck, pnpm test (168/168), and pnpm build. Full generated-template installation tests verify managed artifact synchronization; parser-faithful assertions cover default deny, ordered matching, trusted reads, denied writes/unsafe Git options, redirect non-containment, and the Icculus ask-only planning profile.
+
+Remediated the review finding: terminal last-match-wins denies now cover --output, --ext-diff, and --textconv for allowed git diff, log, show, stash, and reflog-show command families. Regenerated Icculus and hidden read-only artifacts; parser-faithful tests cover denied unsafe forms and allowed baseline reads. Validation passed: focused 3/3, pnpm check, pnpm typecheck, pnpm test (168/168), pnpm build.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Synchronized Icculus and hidden read-only managed artifacts to the Option 3 best-effort default-deny contract, removing redirect-deny claims and adding last-match-wins/non-sandboxed guidance; updated the Icculus auto-mode assertion. Verified with focused permission/template tests, pnpm check, pnpm typecheck, pnpm test (168/168), and pnpm build. Test disposition: update existing parser-faithful coverage to match the accepted wording. Documentation drift: permission/workflow guidance changed; recommend /map-repo after the milestone if durable context may be stale.
+Remediated TASK-54’s Git option safety gap by adding ordered terminal denies for --output, --ext-diff, and --textconv across allowed diff-capable Git families (diff, log, show, stash, reflog show), synchronizing generated Icculus/hidden-role artifacts, and extending parser-faithful regression coverage. Verified focused permission/template tests (3/3), pnpm check, pnpm typecheck, pnpm test (168/168), and pnpm build. Test disposition: update existing parser-faithful coverage. Documentation drift: permission/workflow guidance changed; recommend /map-repo after the milestone if durable context may be stale.
 <!-- SECTION:FINAL_SUMMARY:END -->
