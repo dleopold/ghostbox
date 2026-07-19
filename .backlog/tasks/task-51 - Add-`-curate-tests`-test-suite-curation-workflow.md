@@ -1,11 +1,11 @@
 ---
 id: TASK-51
 title: Add `/curate-tests` test-suite curation workflow
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-19 03:38'
-updated_date: '2026-07-19 04:03'
+updated_date: '2026-07-19 04:04'
 labels:
   - workflow
   - testing
