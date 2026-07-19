@@ -1,10 +1,10 @@
 ---
 id: TASK-56
 title: Add deterministic Forbin split-manifest validation
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 17:56'
+updated_date: '2026-07-19 17:57'
 labels:
   - forbin
   - cli
@@ -61,10 +61,12 @@ Implemented the stateless version-1 manifest validator, stable JSON CLI contract
 Validation passed: focused validator tests (26), focused Forbin template tests (38), pnpm check, pnpm typecheck, full pnpm test (194), pnpm build, and git diff --check. Manual CLI help plus valid/malformed JSON runs confirmed stable machine JSON; the zero-write test executed in an empty temporary directory.
 
 Remediated review gaps: child criteria now require a non-empty unique mapping without false fan-out counts; canonical v1 envelope and authorization-kind revalidation rules are synchronized in source, README, and regenerated controller/runner artifacts; split=off is explicitly disabled/no-write. Focused validator (31) and Forbin template (38) suites plus pnpm check pass.
+
+Final verification passed after artifact regeneration: focused validator 31/31, focused Forbin templates 38/38, pnpm check, pnpm typecheck, full pnpm test 199/199, pnpm build, and git diff --check. Built CLI emitted valid automatic-eligible JSON and malformed-input JSON with exit 1; the focused zero-write test verified an empty temporary directory. No direct UI check was warranted or launched.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Added stateless version-1 split-manifest validation at gb loop validate-manifest with stable JSON/exit semantics, structural/graph/policy findings, no persistence or authorization claim, controller-only permission, materializer revalidation, generated artifacts, README, and exhaustive focused tests. Verified focused validator/template suites, pnpm check, pnpm typecheck, pnpm test (194), pnpm build, and git diff --check. Documentation drift: durable workflow context may need refreshing after this milestone; recommend /map-repo.
+Remediated TASK-56 review gaps: every child now needs a non-empty, unique parent-criterion mapping; duplicate criteria do not create false multi-child fan-out; canonical v1 envelope and authorization-kind revalidation rules are synchronized across README and regenerated controller/runner contracts; and split=off is disabled/ineligible with no split writes. Verified focused validator 31/31, templates 38/38, pnpm check, typecheck, full test 199/199, build, git diff --check, and built-CLI valid/malformed JSON behavior with zero-write coverage. Documentation drift: durable workflow context may need refreshing after this milestone; recommend /map-repo.
 <!-- SECTION:FINAL_SUMMARY:END -->
