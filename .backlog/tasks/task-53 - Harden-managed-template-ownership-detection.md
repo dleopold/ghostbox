@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:48'
-updated_date: '2026-07-19 16:01'
+updated_date: '2026-07-19 16:03'
 labels:
   - safety
   - init
@@ -51,10 +51,12 @@ Prevent Ghostbox from treating unmanaged user files as owned because a managed m
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented bounded frontmatter parsing and exact legacy marker-line recognition. Test coverage: add — new write/removal regressions defend the managed-file overwrite/removal safety contract. Validation passed: focused managed-template tests (4/4), pnpm check, pnpm typecheck, and pnpm test (166/166).
+
+Review remediation complete: ownership now requires exactly one direct matching ghostbox.managed child; legacy fence parsing retains the active delimiter and validates closures; CRLF lines are normalized for legacy and frontmatter detection. Test coverage: add — API-level write/removal regressions cover duplicate direct keys, both mixed fence delimiters, and CRLF valid ownership. Validation passed: focused managed-template tests (2/2), pnpm check, pnpm typecheck, and pnpm test (166/166).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Hardened managed-template ownership detection to accept only exact legacy marker lines or a matching direct child of top-level ghostbox frontmatter, with regressions for false positives and write/removal preservation. Verified by focused tests, pnpm check, pnpm typecheck, and pnpm test. Documentation drift: none identified; recommend /map-repo after the milestone if durable workflow context may be stale.
+Remediated all review findings: ambiguous duplicate direct managed keys are refused, mixed fence delimiters cannot end code examples, and CRLF legacy/frontmatter markers remain supported. API-level write/removal regressions and pnpm check, pnpm typecheck, and pnpm test (166/166) pass. Documentation drift: none identified; recommend /map-repo after the milestone if durable workflow context may be stale.
 <!-- SECTION:FINAL_SUMMARY:END -->
