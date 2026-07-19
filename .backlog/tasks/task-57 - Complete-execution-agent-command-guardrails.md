@@ -50,7 +50,7 @@ Close known alternate invocation gaps in the allow-by-default execution Bash pro
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Review Node CLI evaluator/print option forms and the current parser-faithful permission matcher, preserving TASK-54 read-only profiles and existing TASK-57 scope. 2. Add ordered ask rules for bundled and options-first Node evaluator/print forms, extend parser-faithful regressions plus normal-script coverage, and regenerate all six execution agents. 3. Run focused permission/template tests and pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; finalize with objective evidence and documentation-drift note.
+1. Restrict options-first Node evaluator ask rules to parser-faithful pre-evaluator options, preserving direct and bundled evaluator forms. 2. Update parser-faithful positive and post-entrypoint negative regressions, then regenerate the six execution agents. 3. Run focused and full required validation, record evidence, and finalize with the documentation-drift note.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
