@@ -1,11 +1,11 @@
 ---
 id: TASK-54
 title: Enforce role-specific Bash permission boundaries
-status: Done
+status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 16:21'
+updated_date: '2026-07-19 16:24'
 labels:
   - security
   - permissions
