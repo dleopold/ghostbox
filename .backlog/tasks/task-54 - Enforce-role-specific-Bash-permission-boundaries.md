@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 17:10'
+updated_date: '2026-07-19 17:11'
 labels:
   - security
   - permissions
@@ -41,14 +41,14 @@ Implement Option 3 curated default-deny Bash permission guardrails for hidden re
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Hidden roles default-deny Bash and explicitly allow only their trusted required repository, Git, CodeGraph, and Backlog read command families.
-- [ ] #2 Known direct writes, Backlog writes, and unsafe Git options are denied without claiming exhaustive containment.
-- [ ] #3 Permission source and guidance document actual OpenCode last-match-wins parsed matching semantics and state that redirects are omitted/uncontrollable by these guardrails.
-- [ ] #4 Icculus has a separate task-planning profile: required read forms are allowed, only task-planning writes are ask-gated, and other Backlog, implementation, and Git publication writes remain unallowed.
-- [ ] #5 Generated managed artifacts remain synchronized without weakening edit, task-delegation, external-directory, or managed-file boundaries.
-- [ ] #6 Parser-faithful tests cover rule ordering, representative reads and writes, unsafe Git options, and every affected hidden role plus Icculus.
-- [ ] #7 User-facing guidance accurately distinguishes deny, ask, allow, and auto behavior and does not call Option 3 sandboxed or read-only containment.
-- [ ] #8 Focused permission/template tests and pnpm check, pnpm typecheck, pnpm test, and pnpm build pass; final summary includes the existing documentation-drift assessment.
+- [x] #1 Hidden roles default-deny Bash and explicitly allow only their trusted required repository, Git, CodeGraph, and Backlog read command families.
+- [x] #2 Known direct writes, Backlog writes, and unsafe Git options are denied without claiming exhaustive containment.
+- [x] #3 Permission source and guidance document actual OpenCode last-match-wins parsed matching semantics and state that redirects are omitted/uncontrollable by these guardrails.
+- [x] #4 Icculus has a separate task-planning profile: required read forms are allowed, only task-planning writes are ask-gated, and other Backlog, implementation, and Git publication writes remain unallowed.
+- [x] #5 Generated managed artifacts remain synchronized without weakening edit, task-delegation, external-directory, or managed-file boundaries.
+- [x] #6 Parser-faithful tests cover rule ordering, representative reads and writes, unsafe Git options, and every affected hidden role plus Icculus.
+- [x] #7 User-facing guidance accurately distinguishes deny, ask, allow, and auto behavior and does not call Option 3 sandboxed or read-only containment.
+- [x] #8 Focused permission/template tests and pnpm check, pnpm typecheck, pnpm test, and pnpm build pass; final summary includes the existing documentation-drift assessment.
 <!-- AC:END -->
 
 ## Definition of Done
