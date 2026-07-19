@@ -4,7 +4,7 @@ title: Complete execution-agent command guardrails
 status: In Progress
 assignee: []
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 18:09'
+updated_date: '2026-07-19 18:11'
 labels:
   - permissions
   - agents
@@ -45,3 +45,9 @@ Close known alternate invocation gaps in the allow-by-default execution Bash pro
 <!-- DOD:BEGIN -->
 - [ ] #1 The final summary includes a one-line documentation-drift assessment and recommends /map-repo after the milestone if durable workflow context may be stale.
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Extend the shared allow-by-default execution Bash profile with explicit ordered ask rules for package-runner aliases and Node inline evaluators while preserving declared scripts and TASK-54 read-only profiles. 2. Add shared interactive-guardrail guidance to every execution-profile template, regenerate only managed frontend/forbin/scribe artifacts, and add parser-faithful coverage for command variants, ordering, role coverage, and normal verification. 3. Run focused template tests and required check, typecheck, test, and build; verify each criterion and finalize with a documentation-drift note.
+<!-- SECTION:PLAN:END -->
