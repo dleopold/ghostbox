@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 16:13'
+updated_date: '2026-07-19 16:14'
 labels:
   - security
   - permissions
@@ -31,7 +31,7 @@ Replace the shared allow-by-default read-only Bash denylist with capability prof
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The loop controller, reviewer, scout, librarian, and oracle use a default-deny Bash profile with only the repository, Git, CodeGraph, and Backlog read commands required by their contracts explicitly allowed.
+- [x] #1 The loop controller, reviewer, scout, librarian, and oracle use a default-deny Bash profile with only the repository, Git, CodeGraph, and Backlog read commands required by their contracts explicitly allowed.
 - [ ] #2 Unlisted mutation mechanisms and Backlog writes are denied for hidden read-only roles, including alternate executable names and composition paths that are not explicitly proven safe.
 - [ ] #3 Allowed read-command patterns are validated against OpenCode command matching, ordering, chaining, pipeline, and redirection semantics so an allowed prefix cannot silently restore file or Backlog mutation.
 - [ ] #4 Icculus uses a separate planning profile: required Backlog read forms are allowed, only task-planning mutation families needed for approved task creation and maintenance are ask-gated, and unrelated Backlog document, decision, milestone, implementation, and Git publication writes are not implicitly enabled.
