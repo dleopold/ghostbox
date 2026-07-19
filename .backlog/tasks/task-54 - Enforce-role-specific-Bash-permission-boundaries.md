@@ -59,3 +59,9 @@ Implemented default-deny hidden-role Bash profiles and a separate Icculus planni
 
 Validation passed: pnpm vitest run test/init.test.ts (165 tests); pnpm check; pnpm typecheck; pnpm test (167 tests); pnpm build. OpenCode v1.1.1 permissions docs and upstream shell tests confirmed last-match-wins and parsed chained/piped commands with redirections retained in command patterns.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Replaced shared read-only Bash rules with default-deny hidden-role and Icculus planning profiles; added profile/frontmatter tests. Verified with focused init tests (165), pnpm check, pnpm typecheck, pnpm test (167), and pnpm build. Documentation drift: workflow/permission guidance changed; run /map-repo after the milestone if durable context needs refresh.
+<!-- SECTION:FINAL_SUMMARY:END -->
