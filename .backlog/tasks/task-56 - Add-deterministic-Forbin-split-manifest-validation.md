@@ -1,10 +1,10 @@
 ---
 id: TASK-56
 title: Add deterministic Forbin split-manifest validation
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 17:47'
+updated_date: '2026-07-19 17:48'
 labels:
   - forbin
   - cli
@@ -31,20 +31,20 @@ Add a stateless Ghostbox CLI command that turns the mechanically checkable parts
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The gb CLI exposes a documented loop manifest-validation command that accepts a versioned JSON envelope through a deterministic non-interactive input contract and returns structured machine-readable results with stable success and failure exit behavior.
-- [ ] #2 Validation covers required manifest fields, split mode, root and immediate-parent lineage shape, unique child identities, criterion-identifier coverage shape, dependency references, acyclicity, declared execution order, child-count limit, supplied invocation usage arithmetic, and automatic-depth policy.
-- [ ] #3 Malformed input, missing or duplicate identities, uncovered or multiply invalid criterion mappings, dangling dependencies, cycles, inconsistent order, and threshold overages produce specific validation failures without Backlog or repository mutation.
-- [ ] #4 The controller contract invokes deterministic validation before automatic authorization or an approval presentation, and the materialization contract validates the same exact envelope before any child creation; failed or mismatched validation stops materialization.
-- [ ] #5 The validator and workflow distinguish mechanical validation from authorization and do not claim to prove semantic scope preservation, intent clarity, worktree certainty, approval freshness, one-attempt consumption, or race-free queue accounting.
-- [ ] #6 No persistent loop ledger or state store is introduced; projected generated-task usage is computed from explicit supplied usage, and transactional budget or replay enforcement remains out of scope.
-- [ ] #7 Role-specific permissions permit the read-only controller to run only the validation command needed by its contract without reopening general shell or Backlog write access.
-- [ ] #8 Tests cover valid manifests, every structural and graph failure, exact threshold boundaries and overages, malformed/version-incompatible input, deterministic output, CLI help, and zero-write behavior.
-- [ ] #9 Generated workflow artifacts and README command documentation remain synchronized with source, and verification includes focused validator/template tests plus pnpm check, pnpm typecheck, pnpm test, and pnpm build.
+- [x] #1 The gb CLI exposes a documented loop manifest-validation command that accepts a versioned JSON envelope through a deterministic non-interactive input contract and returns structured machine-readable results with stable success and failure exit behavior.
+- [x] #2 Validation covers required manifest fields, split mode, root and immediate-parent lineage shape, unique child identities, criterion-identifier coverage shape, dependency references, acyclicity, declared execution order, child-count limit, supplied invocation usage arithmetic, and automatic-depth policy.
+- [x] #3 Malformed input, missing or duplicate identities, uncovered or multiply invalid criterion mappings, dangling dependencies, cycles, inconsistent order, and threshold overages produce specific validation failures without Backlog or repository mutation.
+- [x] #4 The controller contract invokes deterministic validation before automatic authorization or an approval presentation, and the materialization contract validates the same exact envelope before any child creation; failed or mismatched validation stops materialization.
+- [x] #5 The validator and workflow distinguish mechanical validation from authorization and do not claim to prove semantic scope preservation, intent clarity, worktree certainty, approval freshness, one-attempt consumption, or race-free queue accounting.
+- [x] #6 No persistent loop ledger or state store is introduced; projected generated-task usage is computed from explicit supplied usage, and transactional budget or replay enforcement remains out of scope.
+- [x] #7 Role-specific permissions permit the read-only controller to run only the validation command needed by its contract without reopening general shell or Backlog write access.
+- [x] #8 Tests cover valid manifests, every structural and graph failure, exact threshold boundaries and overages, malformed/version-incompatible input, deterministic output, CLI help, and zero-write behavior.
+- [x] #9 Generated workflow artifacts and README command documentation remain synchronized with source, and verification includes focused validator/template tests plus pnpm check, pnpm typecheck, pnpm test, and pnpm build.
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 The final summary includes a one-line documentation-drift assessment and recommends /map-repo after the milestone if durable workflow context may be stale.
+- [x] #1 The final summary includes a one-line documentation-drift assessment and recommends /map-repo after the milestone if durable workflow context may be stale.
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -57,4 +57,12 @@ Add a stateless Ghostbox CLI command that turns the mechanically checkable parts
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented the stateless version-1 manifest validator, stable JSON CLI contract, controller-only validation permission, controller/materializer revalidation wording, generated artifacts, README guidance, and focused structural/graph/threshold/zero-write tests.
+
+Validation passed: focused validator tests (26), focused Forbin template tests (38), pnpm check, pnpm typecheck, full pnpm test (194), pnpm build, and git diff --check. Manual CLI help plus valid/malformed JSON runs confirmed stable machine JSON; the zero-write test executed in an empty temporary directory.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added stateless version-1 split-manifest validation at gb loop validate-manifest with stable JSON/exit semantics, structural/graph/policy findings, no persistence or authorization claim, controller-only permission, materializer revalidation, generated artifacts, README, and exhaustive focused tests. Verified focused validator/template suites, pnpm check, pnpm typecheck, pnpm test (194), pnpm build, and git diff --check. Documentation drift: durable workflow context may need refreshing after this milestone; recommend /map-repo.
+<!-- SECTION:FINAL_SUMMARY:END -->
