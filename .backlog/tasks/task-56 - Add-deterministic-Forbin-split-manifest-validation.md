@@ -4,7 +4,7 @@ title: Add deterministic Forbin split-manifest validation
 status: In Progress
 assignee: []
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 17:53'
+updated_date: '2026-07-19 17:56'
 labels:
   - forbin
   - cli
@@ -59,6 +59,8 @@ Add a stateless Ghostbox CLI command that turns the mechanically checkable parts
 Implemented the stateless version-1 manifest validator, stable JSON CLI contract, controller-only validation permission, controller/materializer revalidation wording, generated artifacts, README guidance, and focused structural/graph/threshold/zero-write tests.
 
 Validation passed: focused validator tests (26), focused Forbin template tests (38), pnpm check, pnpm typecheck, full pnpm test (194), pnpm build, and git diff --check. Manual CLI help plus valid/malformed JSON runs confirmed stable machine JSON; the zero-write test executed in an empty temporary directory.
+
+Remediated review gaps: child criteria now require a non-empty unique mapping without false fan-out counts; canonical v1 envelope and authorization-kind revalidation rules are synchronized in source, README, and regenerated controller/runner artifacts; split=off is explicitly disabled/no-write. Focused validator (31) and Forbin template (38) suites plus pnpm check pass.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
