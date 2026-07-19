@@ -1,11 +1,11 @@
 ---
 id: TASK-50
 title: Consolidate repository refresh into `/map-repo`
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-19 02:17'
-updated_date: '2026-07-19 04:03'
+updated_date: '2026-07-19 04:04'
 labels: []
 dependencies: []
 ordinal: 39000
