@@ -1,7 +1,7 @@
 ---
 id: TASK-55
 title: Normalize Forbin loop results and split policy
-status: In Progress
+status: Done
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-19 15:49'
