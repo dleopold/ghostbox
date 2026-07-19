@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:48'
-updated_date: '2026-07-19 16:00'
+updated_date: '2026-07-19 16:01'
 labels:
   - safety
   - init
@@ -44,7 +44,7 @@ Prevent Ghostbox from treating unmanaged user files as owned because a managed m
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Restrict legacy-marker ownership to exact standalone accepted marker comment lines and parse only a bounded opening YAML frontmatter block. 2. Recognize the expected owner only as a direct child of the top-level ghostbox mapping, preserving supported generated templates. 3. Add focused write/removal regression cases for valid ownership and every identified false-positive class. 4. Run focused managed-template tests, then pnpm check, pnpm typecheck, and pnpm test; finalize only with objective evidence.
+1. Remediate review findings by requiring exactly one matching direct ghostbox.managed child, tracking matching fenced-code delimiters, and normalizing CRLF line parsing. 2. Add focused write/removal API regressions for duplicate direct keys, mixed fence delimiters, and CRLF legacy/frontmatter ownership. 3. Run focused managed-template tests, pnpm check, pnpm typecheck, and pnpm test; finalize against each acceptance criterion.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
