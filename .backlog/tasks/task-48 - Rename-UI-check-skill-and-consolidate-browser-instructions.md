@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-18 23:12'
-updated_date: '2026-07-18 23:40'
+updated_date: '2026-07-19 00:28'
 labels: []
 dependencies:
   - TASK-44
@@ -44,4 +44,6 @@ Rename the managed gb-ui-debug skill to gb-ui-check so its name reflects verific
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented the gb-ui-check rename and managed migration: fresh installs write the new skill before managed-only retirement of gb-ui-debug; unmanaged legacy content is preserved. Consolidated detailed agent-browser mechanics in the lazy skill and shortened Forbin-loop, runner, AGENTS, README, frontend/planner, and durable doc guidance. Test disposition: update/add focused install, migration, idempotence, renamed-reference, enforcement, and prompt-duplication/size assertions. Regenerated frontend/icculus/forbin artifacts. Focused template tests passed (51 passed). Direct UI decision: not-warranted; workflow templates/docs/tests only, browser not launched.
+
+Final validation passed: focused template/install suite 51 passed; pnpm test 155 passed; pnpm check, pnpm typecheck, pnpm build, and git diff --check passed. Blocker-focused gb-reviewer review passed with no findings and confirmed all generated source/artifact pairs match, current old-name references are migration/history-only, and all acceptance criteria are met. Documentation drift: none; doc-1, doc-3, and doc-4 now use compact gb-ui-check ownership guidance.
 <!-- SECTION:NOTES:END -->
