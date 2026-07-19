@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-19 16:24'
+updated_date: '2026-07-19 16:25'
 labels:
   - security
   - permissions
@@ -18,6 +18,16 @@ references:
   - src/features/forbin.ts
   - 'https://opencode.ai/docs/permissions/'
   - TASK-52
+modified_files:
+  - src/features/permissions.ts
+  - test/init.test.ts
+  - .opencode/agent/icculus.md
+  - .opencode/agent/gb-forbin-loop.md
+  - .opencode/agent/gb-reviewer.md
+  - .opencode/agent/gb-scout.md
+  - .opencode/agent/gb-librarian.md
+  - .opencode/agent/gb-oracle.md
+  - .opencode/agent/forbin.md
 priority: high
 type: enhancement
 ordinal: 43000
@@ -55,13 +65,11 @@ Replace the shared allow-by-default read-only Bash denylist with capability prof
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Implemented default-deny hidden-role Bash profiles and a separate Icculus planning profile. Added focused permission/template assertions for profile ordering, allowed reads, denied writes, composition denial, and Icculus ask-gated task writes; focused tests pass.
-
-Validation passed: pnpm vitest run test/init.test.ts (165 tests); pnpm check; pnpm typecheck; pnpm test (167 tests); pnpm build. OpenCode v1.1.1 permissions docs and upstream shell tests confirmed last-match-wins and parsed chained/piped commands with redirections retained in command patterns.
+Remediated review findings: terminal deny rules now match redirects independently of whitespace (including append and numbered forms), command substitutions, and git diff output/external-filter options after read allows. Reconfirmed OpenCode v1.1.1 simple wildcard and last-match-wins semantics; this is a command permission boundary, not a sandbox for trusted read commands or repository configuration. Regenerated managed agents via pnpm dev -- init icculus forbin; synchronization tests cover all affected hidden-role templates. Validation passed: pnpm vitest run test/init.test.ts (166 tests), pnpm check, pnpm typecheck, pnpm test (168 tests), pnpm build.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Replaced shared read-only Bash rules with default-deny hidden-role and Icculus planning profiles; added profile/frontmatter tests. Verified with focused init tests (165), pnpm check, pnpm typecheck, pnpm test (167), and pnpm build. Documentation drift: workflow/permission guidance changed; run /map-repo after the milestone if durable context needs refresh.
+Remediated redirect and git diff write bypasses in default-deny profiles; refreshed managed Icculus and hidden-role agent artifacts through gb init. Focused and full validation pass (166 focused, 168 total tests; check, typecheck, build). Documentation drift: permission/workflow guidance changed; run /map-repo after the milestone if durable context needs refresh.
 <!-- SECTION:FINAL_SUMMARY:END -->
