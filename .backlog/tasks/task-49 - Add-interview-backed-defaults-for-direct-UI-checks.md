@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-19 02:15'
-updated_date: '2026-07-19 04:03'
+updated_date: '2026-07-19 04:10'
 labels:
   - workflow
   - forbin-loop
@@ -58,10 +58,14 @@ Make direct UI checks usable without repeating stable app lifecycle instructions
 Parallel wave and fan-in complete: extended gb-ui-check with exact-title canonical configuration discovery, complete stable-default schema, safe evidence/source/confidence proposals, one-question-at-a-time visible interview plus exact final approval, CLI-only create/update, authority precedence, blocked edge cases, and no-launch/no-install setup. Normal Forbin owns its interview; loop discovery returns configuration-required, the visible controller approves, and a fresh worker persists/re-reads before same-task resume without weakening terminal semantics. Regenerated artifacts and updated compact guidance, README, doc-1, doc-3, and doc-4. Test disposition: add/update focused template, install, prompt-size, handoff, blocking, precedence, persistence, and retained lifecycle assertions; focused Forbin/Scribe tests passed 55.
 
 Final validation: focused init/template workflow tests passed 68; agent-browser lifecycle fixture passed 2; full pnpm test passed 163; pnpm check, pnpm typecheck, pnpm build, and git diff --check passed. Generated artifacts were regenerated through gb init and install tests assert source/template parity and idempotence. Direct UI decision: not-warranted because this task changes workflow templates, docs, and tests without a user-facing app interaction; no browser launched. Documentation drift: none identified after updating README, AGENTS, doc-1, doc-3, and doc-4.
+
+Post-review correction (task intentionally left Done per user request): fixed the absent-document path to create the canonical document, capture the returned ID, update that new ID with the exact approved content, then re-read and validate the title/body before launch or resume. Added safe partial-failure handling that blocks without launching, deleting, retrying creation, or creating a duplicate exact match; later completion uses the existing incomplete document with current approval. Regenerated gb-ui-check and strengthened the regression assertion. Validation passed: 35 focused Forbin/configuration tests, 163 full tests, pnpm check, pnpm typecheck, pnpm build, and git diff --check.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 Implemented interview-backed Direct UI Check Configuration defaults in the lazy gb-ui-check workflow, including exact-title discovery, complete approved schema, safe evidence/confidence proposals, one-decision visible approval, CLI-only persistence, authority and safety boundaries, and no-launch setup. Normal Forbin now owns its interview; /forbin-loop uses a narrow configuration-required pause, visible controller approval, and fresh-worker persistence/resume while retaining all terminal and cleanup rules. Regenerated managed artifacts and aligned README, AGENTS, doc-1, doc-3, and doc-4. Verified with 68 focused init/template tests, 2 agent-browser fixture tests, 163 full tests, check, typecheck, build, and diff hygiene. Documentation drift: none identified.
+
+Post-review fix: corrected absent-document persistence to create, capture ID, update approved content, and validate before use, with safe partial-failure handling and regression coverage.
 <!-- SECTION:FINAL_SUMMARY:END -->
