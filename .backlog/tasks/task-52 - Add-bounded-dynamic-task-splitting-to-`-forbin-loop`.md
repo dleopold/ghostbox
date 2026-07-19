@@ -1,0 +1,67 @@
+---
+id: TASK-52
+title: Add bounded dynamic task splitting to `/forbin-loop`
+status: To Do
+assignee: []
+created_date: '2026-07-19 15:06'
+labels:
+  - forbin
+  - workflow
+  - loop
+  - backlog
+dependencies: []
+references:
+  - TASK-17
+  - TASK-18
+  - TASK-20
+  - src/features/forbin.ts
+  - src/features/agents.ts
+  - test/init.test.ts
+  - README.md
+priority: high
+type: enhancement
+ordinal: 41000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Allow `/forbin-loop` to continue through tasks that are execution-ready in outcome but too large for one focused worker, without requiring routine preflight subdivision by Icculus. Dynamic splitting remains controller-mediated: a fresh task runner may propose a split before implementation edits, the visible loop controller owns policy and queue validation, and a fresh worker materializes only the validated manifest through the Backlog CLI while the controller remains read-only.
+
+The split policy defaults to `split=bounded` when omitted. Explicit alternatives are `split=ask`, which requires approval for every Backlog subdivision, and `split=off`, which preserves terminal `needs-split` behavior. There is no `split=unbounded` mode.
+
+Bounded automation thresholds are five children per split proposal, twelve dynamically generated tasks per loop invocation, and automatic split depth one. There is no separate split-event limit. Within these thresholds, compliant splits are created and run without another owner interruption. Exceeding any automation threshold pauses visibly with the exact proposed manifest, rationale, acceptance-criteria mapping, dependency order, resulting queue, threshold overage, and current loop usage. The owner may approve that exact split and run it, create it and stop, reject it, or request a revised proposal.
+
+Numerical thresholds are approval boundaries rather than absolute prohibitions. Approval is proposal-specific and does not permanently raise limits: changing a child outcome, criterion mapping, dependency edge, order, or scope requires renewed approval, and every later over-bound proposal requires its own approval. Safety invariants are non-overridable: splitting occurs before implementation edits; it cannot resolve unclear product intent, add outcomes, widen scope, lose parent-criterion coverage, introduce cycles, ignore changed task state, continue after partial creation, absorb dirty-worktree uncertainty, bypass failed verification, or proceed unsafely.
+
+The original task remains the fan-in and downstream dependency barrier. Created children run serially in fresh one-task workers. After all required children finish, a fresh worker reconciles the original acceptance criteria and integrated verification before finalizing the parent; any non-done child or failed parent reconciliation preserves downstream skip behavior.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Invoking `/forbin-loop` without a split option behaves as `split=bounded`, and startup progress states that bounded splitting is the default together with the active automation thresholds.
+- [ ] #2 The command accepts `split=bounded`, `split=ask`, and `split=off`; an unknown or conflicting split value blocks before queue execution with a concise usage explanation, and no `split=unbounded` mode is offered.
+- [ ] #3 Under `split=bounded`, a compliant proposal may be automatically created and executed only when it has at most five children, keeps the invocation total at or below twelve generated tasks, and is at automatic depth one; no independent split-event cap is applied.
+- [ ] #4 `split=ask` requires visible proposal-specific approval before every Backlog subdivision, while `split=off` records terminal `needs-split`, performs no split-task writes, and preserves downstream dependency skip propagation.
+- [ ] #5 A per-task worker may return a structured split proposal only before implementation edits and only when the parent outcome is clear but execution size, subsystem ownership, or focused-context boundaries require separate tasks; ambiguous product intent remains blocked rather than being treated as splittable.
+- [ ] #6 Each split proposal identifies the root and immediate parent, proposed child outcomes, mapping from every child to existing parent acceptance criteria, scope exclusions, verification expectations, dependency edges, execution order, split depth, and resulting queue; the union of child scope covers but does not enlarge the parent scope.
+- [ ] #7 The visible loop controller, not the proposing worker, validates queue-wide budgets, scope preservation, criterion coverage, lineage, dependencies, cycles, task freshness, and worktree state before authorizing materialization.
+- [ ] #8 The loop controller remains implementation- and Backlog-write-free; a fresh worker receives the exact validated manifest, creates only those tasks through direct Backlog CLI commands, re-reads every created task and relationship, and returns their IDs and reconstructed graph before any child executes.
+- [ ] #9 Partial creation, a mismatched re-read, a changed parent or queue, an unexpected relationship, a cycle, or dirty-worktree uncertainty stops the loop without executing children, deleting or archiving created tasks, retrying creation silently, or widening the manifest.
+- [ ] #10 When a proposal exceeds an automation threshold, the visible controller shows the exact manifest, split rationale, acceptance-criteria mapping, dependency order, resulting queue, threshold overage, and current usage, then offers: approve this exact split and run it; create it and stop; reject and retain `needs-split`; or request a revised proposal.
+- [ ] #11 An over-bound approval applies only to the displayed manifest and one materialization attempt; any changed child, outcome, criterion mapping, dependency edge, execution order, or scope requires renewed approval, and approval does not authorize later over-bound proposals.
+- [ ] #12 A dynamically generated child may not split automatically because it exceeds depth one; it may return a new proposal, but the controller must obtain separate visible approval before creating or executing that deeper split.
+- [ ] #13 Created children retain explicit root and immediate-parent lineage, inherit the parent prerequisites as appropriate, and form an acyclic serial subgraph whose completion feeds a parent reconciliation barrier; existing downstream tasks continue to depend on the original parent rather than individual children.
+- [ ] #14 Each created child executes in a fresh one-task worker. After all required children are done, a fresh parent worker verifies the original acceptance criteria and integrated outcome before finalizing the parent; no child completion alone marks the parent done.
+- [ ] #15 A blocked, failed, unsafe, unfinalized, or still-needing-split child leaves the parent unfinished and propagates existing downstream skips; failed parent reconciliation likewise prevents downstream execution.
+- [ ] #16 Non-overridable safeguards prohibit splitting after implementation edits, scope or outcome expansion, invented acceptance criteria, ambiguous intent laundering, dependency cycles, stale approval, unsafe operations, and continuation after failed verification or uncertain repository state.
+- [ ] #17 Progress and final reports show the selected split mode, generated-task count, current depth, automatic versus explicitly approved splits, created task IDs and lineage, queue recomputation, parent reconciliation, skipped downstream tasks, and remaining risks without streaming worker scratch context.
+- [ ] #18 Generated source templates and installed managed artifacts, compact Forbin/AGENTS guidance, README command documentation, and focused template assertions remain consistent with the new default and controller/worker contract.
+- [ ] #19 Tests cover default bounded behavior, all explicit modes, threshold boundaries, over-bound approval and reapproval, depth handling, immutable manifests, fresh materialization, partial-write stops, parent fan-in, downstream skips, unknown options, and preservation of normal single-task Forbin behavior.
+- [ ] #20 Verification includes the focused Forbin template tests plus `pnpm check`, `pnpm typecheck`, `pnpm test`, and `pnpm build` because the default user-facing init/workflow surface changes.
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 The final summary includes a one-line documentation-drift assessment and recommends `/map-repo` after the milestone if durable workflow context may be stale.
+<!-- DOD:END -->
