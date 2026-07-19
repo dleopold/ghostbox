@@ -1,0 +1,46 @@
+---
+id: TASK-57
+title: Complete execution-agent command guardrails
+status: To Do
+assignee: []
+created_date: '2026-07-19 15:49'
+labels:
+  - permissions
+  - agents
+  - execution
+  - safety
+dependencies:
+  - TASK-54
+references:
+  - src/features/permissions.ts
+  - src/features/forbin.ts
+  - src/features/frontend.ts
+  - src/features/scribe.ts
+  - 'https://opencode.ai/docs/permissions/'
+priority: medium
+type: enhancement
+ordinal: 46000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Close known alternate invocation gaps in the allow-by-default execution Bash profile so remote package runners, inline evaluators, and equivalent executable forms receive the intended approval prompt. This is guardrail-completeness work for implementation-capable agents, not a claim that their shell is a security sandbox or read-only boundary.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Known remote or package-runner aliases, including pnpm dlx, npm exec, yarn dlx, bunx, and materially equivalent supported forms, receive an explicit approval action consistent with npx rather than falling through to unconditional allow.
+- [ ] #2 Inline evaluator aliases and long forms, including node --eval and --print forms corresponding to node -e and -p, receive an explicit approval action; the supported runtime inventory is reviewed for equivalent common bypasses.
+- [ ] #3 Rule patterns account for no-argument, separated-argument, and equals-sign forms where the underlying command supports them, using OpenCode last-match-wins ordering correctly.
+- [ ] #4 Normal repository-declared package scripts and build, test, lint, and typecheck workflows remain usable without converting the execution profile into a default-deny shell policy.
+- [ ] #5 Generated implementation-capable agent profiles receive the updated guardrails consistently, while read-only and planning roles continue using their stricter role-specific profiles from TASK-54.
+- [ ] #6 Guidance and tests describe ask rules as interactive approval guardrails and acknowledge that OpenCode auto mode may approve them; no containment or sandbox guarantee is claimed.
+- [ ] #7 Focused tests cover each newly guarded command family, representative variants, rule ordering, generated role coverage, and preservation of documented normal verification commands.
+- [ ] #8 Verification includes focused permission/template tests plus pnpm check, pnpm typecheck, pnpm test, and pnpm build because generated agent surfaces change.
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 The final summary includes a one-line documentation-drift assessment and recommends /map-repo after the milestone if durable workflow context may be stale.
+<!-- DOD:END -->
