@@ -1,7 +1,7 @@
 ---
 id: TASK-49
 title: Add interview-backed defaults for direct UI checks
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-19 02:15'
