@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-20 21:45'
-updated_date: '2026-07-20 22:05'
+updated_date: '2026-07-20 22:11'
 labels:
   - permissions
   - backlog
@@ -58,3 +58,9 @@ Audit every managed Ghostbox agent and command path that can read, write, or del
 <!-- SECTION:PLAN:BEGIN -->
 1. Audit Backlog CLI v1.48.0 mutation families and generated role ownership, then encode ordered direct-command writer allowlists over the execution fallback. 2. Apply role-specific task-delegation and Bash permissions in managed template sources without widening non-writer access. 3. Add matrix, ordering, malformed/wrapped-form, and fresh-install regression coverage; run focused and full verification.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Audited Backlog CLI v1.48.0 command families. Test disposition: update existing init-template coverage with a parser-faithful writer/non-writer matrix, direct-argument, alias, wrapped-command, and fresh-Scribe-install assertions. Regenerated managed frontend, Icculus, Forbin, and Scribe artifacts. Validation passed: focused pnpm vitest run test/init.test.ts (168/168), pnpm check, pnpm typecheck, pnpm test (201/201), pnpm build, and git diff --check.
+<!-- SECTION:NOTES:END -->
