@@ -2990,21 +2990,15 @@ describe("forbin templates", () => {
 		);
 	});
 
-	it("targets curation at the visible Forbin workflow with safety gates", () => {
+	it("targets visible curation mode without duplicating agent policy", () => {
 		const command = curateTestsCommandTemplate();
 
 		expect(command).toContain("agent: gb-tester");
 		expect(command).toContain("subtask: false");
 		expect(command).toContain("Request: $ARGUMENTS");
-		for (const requirement of [
-			"explicit curation mode, not its normal tactical test-slice mode",
-			"`retain`, `repair`, `consolidate`, `remove`, `add`, or `uncertain`",
-			"edit no test or fixture until the user explicitly approves that batch",
-			"never justify deletion",
-			"failed or untrustworthy verification stops destructive work",
-		]) {
-			expect(command).toContain(requirement);
-		}
+		expect(command).toContain("explicit curation mode for this request");
+		expect(command).not.toContain("exact proposed batch");
+		expectBodyLineBudget(command, 3);
 	});
 
 	it("keeps tactical testing separate from explicit whole-suite curation", () => {
@@ -3061,6 +3055,8 @@ describe("forbin templates", () => {
 		expect(command).toContain("agent: gb-forbin-loop");
 		expect(command).toContain("subtask: false");
 		expect(command).toContain("Request: $ARGUMENTS");
+		expect(command).not.toContain("Split policy:");
+		expectBodyLineBudget(command, 3);
 		expectSections(controller, [
 			"Core rules",
 			"Loop review policy",
@@ -3105,7 +3101,6 @@ describe("forbin templates", () => {
 	it("defines bounded dynamic splitting, exhaustive results, and fan-in safety", async () => {
 		const controller = gbForbinLoopTemplate();
 		const runner = gbTaskRunnerTemplate();
-		const command = forbinLoopCommandTemplate();
 		const policy = FORBIN_SPLIT_POLICY;
 		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
 		const agentsGuidance = await readFile(
@@ -3116,22 +3111,20 @@ describe("forbin templates", () => {
 		const canonicalAuthorizationKinds =
 			"`automatic`, `approved-and-run`, or `approved-create-and-stop`";
 
-		for (const template of [controller, command]) {
-			for (const mode of policy.modes.map((mode) => `\`split=${mode}\``)) {
-				expect(template).toContain(mode);
-			}
-			expect(template).toContain("there is no `split=unbounded` mode");
-			expect(template).toContain(
-				`at most ${policy.maxChildrenPerProposal} children`,
-			);
-			expect(template).toContain(
-				`at most ${policy.maxGeneratedTasksPerInvocation} dynamically generated tasks`,
-			);
-			expect(template).toContain(
-				`automatic split depth ${policy.automaticDepth}`,
-			);
-			expect(template).toContain("no separate split-event limit");
+		for (const mode of policy.modes.map((mode) => `\`split=${mode}\``)) {
+			expect(controller).toContain(mode);
 		}
+		expect(controller).toContain("there is no `split=unbounded` mode");
+		expect(controller).toContain(
+			`at most ${policy.maxChildrenPerProposal} children`,
+		);
+		expect(controller).toContain(
+			`at most ${policy.maxGeneratedTasksPerInvocation} dynamically generated tasks`,
+		);
+		expect(controller).toContain(
+			`automatic split depth ${policy.automaticDepth}`,
+		);
+		expect(controller).toContain("no separate split-event limit");
 		expect(controller).toContain("Unknown or conflicting split values block");
 		expect(controller).toContain(
 			`omission means \`split=${policy.defaultMode}\``,
@@ -3995,11 +3988,15 @@ describe("scribe templates", () => {
 
 		expect(mapRepo).toContain("agent: scribe");
 		expect(mapRepo).toContain("Request: $ARGUMENTS");
-		expect(mapRepo).toContain("sole Scribe context refresh");
-		expect(mapRepo).toContain(
-			"then update only the managed project block in `AGENTS.md`",
+		expect(mapRepo).not.toContain("sole Scribe context refresh");
+		expectBodyLineBudget(mapRepo, 3);
+		expect(scribe).toContain("sole repository context refresh");
+		expect(scribe).toContain(
+			"then update the `AGENTS.md` managed project block only",
 		);
-		expect(mapRepo).toContain("For `dry run` or `dry-run`, write nothing");
+		expect(scribe).toContain(
+			"For /map-repo dry run or dry-run, do not write files",
+		);
 		expect(scribe).not.toContain("/init-gb");
 		expect(mapRepo).not.toContain("/init-gb");
 	});
