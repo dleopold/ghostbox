@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-20 00:02'
+updated_date: '2026-07-20 00:03'
 labels:
   - permissions
   - agents
@@ -50,7 +50,7 @@ Close known alternate invocation gaps in the allow-by-default execution Bash pro
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Restrict options-first Node evaluator ask rules to parser-faithful pre-evaluator options, preserving direct and bundled evaluator forms. 2. Update parser-faithful positive and post-entrypoint negative regressions, then regenerate the six execution agents. 3. Run focused and full required validation, record evidence, and finalize with the documentation-drift note.
+1. Replace --input-type wildcards with exact Node >=20 baseline commonjs/module equals and separated evaluator prefixes, retaining last-match ask ordering. 2. Update parser-faithful positive coverage and prefixed stdin/script-entrypoint -e/-p/--eval/--print allow regressions, then regenerate the six execution agents. 3. Run focused template tests and required full validation; record objective evidence and finalize with the documentation-drift note.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
