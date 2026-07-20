@@ -1,10 +1,11 @@
 ---
 id: TASK-60
 title: Audit and align Backlog write permissions across Ghostbox agents
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@gb-task-runner'
 created_date: '2026-07-20 21:45'
-updated_date: '2026-07-20 21:55'
+updated_date: '2026-07-20 22:03'
 labels:
   - permissions
   - backlog
