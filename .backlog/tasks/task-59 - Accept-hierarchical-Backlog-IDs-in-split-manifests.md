@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-20 21:39'
-updated_date: '2026-07-20 22:24'
+updated_date: '2026-07-20 22:25'
 labels:
   - forbin
   - loop
@@ -50,4 +50,6 @@ Allow the deterministic Forbin split-manifest validator to accept fully qualifie
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready (bounded validator and regression-test change in two owned files; no split-policy or generated-template edits). Updated the lineage task-ID regex to allow positive numeric dot-separated hierarchy segments and revised the diagnostic. Added accepted base/one-level/deep lineage cases for both fields and rejected trailing-dot, empty-segment, and nonnumeric-segment cases. Test disposition: add, because this validation boundary lacked regression coverage. Focused evidence: pnpm vitest run test/forbin-manifest.test.ts passed (37/37 tests).
+
+Required verification completed: pnpm check passed (31 files, no fixes); pnpm typecheck passed; pnpm test passed (3 files, 207/207 tests). The focused manifest-validator suite also passed independently (37/37).
 <!-- SECTION:NOTES:END -->
