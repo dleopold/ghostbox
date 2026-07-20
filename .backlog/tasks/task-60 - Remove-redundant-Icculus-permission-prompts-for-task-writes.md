@@ -1,20 +1,26 @@
 ---
 id: TASK-60
-title: Remove redundant Icculus permission prompts for task writes
+title: Audit and align Backlog write permissions across Ghostbox agents
 status: To Do
 assignee: []
 created_date: '2026-07-20 21:45'
+updated_date: '2026-07-20 21:55'
 labels:
-  - icculus
   - permissions
   - backlog
   - agents
+  - init
 dependencies: []
 references:
   - TASK-54
+  - TASK-57
   - src/features/permissions.ts
   - src/features/icculus.ts
-  - .opencode/agent/icculus.md
+  - src/features/scribe.ts
+  - src/features/forbin.ts
+  - src/features/frontend.ts
+  - src/features/tools.ts
+  - .opencode/agent
   - test/init.test.ts
 priority: high
 type: bug
@@ -24,17 +30,21 @@ ordinal: 49000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Let Icculus perform explicitly approved Backlog task creation and maintenance without a second OpenCode runtime permission prompt. Icculus remains a planning-only, default-deny agent: its conversational owner-approval gate stays mandatory, trusted Backlog reads stay available, and document, decision, milestone, implementation, and unrelated shell writes remain prohibited. Scope the correction to direct non-interactive task create/edit command forms, generated permission guidance, and parser-faithful coverage.
+Audit every managed Ghostbox agent and command path that can read, write, or delegate durable Backlog work, then align effective OpenCode permissions with workflow ownership. Authorized writers must not encounter a second runtime ask or deny after the workflow obtains required owner approval: Icculus owns task planning writes; Scribe owns document and decision writes; Forbin and gb-task-runner own assigned-task lifecycle, validated split materialization, and the existing Direct UI Check configuration document path. Icculus, Forbin, and Tela may hand approved durable-context work to Scribe without a separate delegation prompt. The loop controller, tactical/read-only roles, and unrelated execution workers remain non-writers. Keep external-directory access ask-gated because it is a separate workspace boundary, and keep destructive, administrative, interactive, and unknown Backlog mutation surfaces denied. Include fresh-repository generation and restart behavior so the reported Scribe initialization prompt is either reproduced and fixed or correctly attributed.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 After Icculus obtains the workflow-required owner approval, direct top-level backlog task create commands with explicit arguments run under an allow permission rather than ask.
-- [ ] #2 After Icculus obtains the workflow-required owner approval, direct top-level backlog task edit commands with explicit arguments run under an allow permission rather than ask.
-- [ ] #3 The permission change does not allow Icculus to write Backlog documents, decisions, milestones, implementation files, or unrelated shell commands, and existing trusted read behavior remains unchanged.
-- [ ] #4 Icculus guidance continues to require explicit owner approval before task creation or maintenance and accurately distinguishes that workflow gate from OpenCode runtime permissions.
-- [ ] #5 Permission source, generated Icculus agent artifacts, and parser-faithful tests remain synchronized and verify the allow and deny boundaries using OpenCode last-match-wins semantics.
-- [ ] #6 Verification passes the focused permission/template tests, pnpm check, pnpm typecheck, pnpm test, and pnpm build.
+- [ ] #1 A version-aware audit inventories Backlog mutation-capable command families, aliases, interactive surfaces, and every generated Ghostbox role, and records a testable writer/non-writer permission matrix.
+- [ ] #2 Icculus can run direct non-interactive backlog task create and backlog task edit commands with explicit arguments under allow after workflow-required owner approval, while its other Backlog writes remain denied.
+- [ ] #3 Scribe can run its documented direct in-repository backlog doc create/update and backlog decision create/update commands under allow, including from freshly generated Scribe agent configuration in a newly initialized repository.
+- [ ] #4 Main Forbin and gb-task-runner can perform their documented task lifecycle and validated split-materialization writes under allow; their existing Direct UI Check document persistence path remains usable without a runtime Backlog-write prompt.
+- [ ] #5 Approved Scribe delegation from Icculus, main Forbin, and Tela is allowed without a second OpenCode task-permission prompt, while roles without an explicit Scribe handoff contract do not gain that delegation capability.
+- [ ] #6 The gb-forbin-loop controller, reviewer, scout, librarian, oracle, builder, tester, Tela, commit roles, and other non-writer roles cannot directly mutate Backlog despite any broader execution fallback; appropriate Backlog reads remain available.
+- [ ] #7 Task archive/complete, milestone mutation, backlog init/config/cleanup, doctor repair, instruction updates, completion installation, export, browser/TUI write surfaces, MCP mutation paths, and unknown future Backlog write verbs remain denied unless a separately approved workflow explicitly owns them.
+- [ ] #8 External-directory access remains ask-gated and guidance distinguishes that workspace-boundary prompt from Backlog-write authorization; generated-agent changes document that OpenCode must restart before new permissions take effect.
+- [ ] #9 Permission rules use effective last-match-wins ordering, direct top-level command shapes, and one mutation per command; tests cover exact and argument-bearing allows, aliases and malformed or wrapped forms, cross-role denials, generated artifact synchronization, and fresh-repository installation.
+- [ ] #10 Verification passes focused permission and init-template tests, pnpm check, pnpm typecheck, pnpm test, and pnpm build.
 <!-- AC:END -->
 
 ## Definition of Done
