@@ -53,3 +53,9 @@ Preflight classification: ready (bounded validator and regression-test change in
 
 Required verification completed: pnpm check passed (31 files, no fixes); pnpm typecheck passed; pnpm test passed (3 files, 207/207 tests). The focused manifest-validator suite also passed independently (37/37).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Extended split-manifest lineage validation to accept positive numeric hierarchical Backlog IDs while rejecting malformed dotted forms, and updated the diagnostic plus focused regression coverage for both lineage fields. Verified with pnpm vitest run test/forbin-manifest.test.ts (37/37), pnpm check, pnpm typecheck, and pnpm test (207/207). Documentation drift: none; this scoped validator fix does not leave durable workflow documentation stale.
+<!-- SECTION:FINAL_SUMMARY:END -->
