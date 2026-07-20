@@ -1354,15 +1354,15 @@ describe("icculus templates", () => {
 		expect(template).toContain("edit: deny");
 		expect(template).toContain('external_directory:\n    "*": ask');
 		expect(template).toContain('"*": deny');
-		expect(template).toContain('"backlog task create *": ask');
-		expect(template).toContain('"backlog task edit *": ask');
+		expect(template).toContain('"backlog task create *": allow');
+		expect(template).toContain('"backlog task edit *": allow');
 		expect(template).toContain('"git status*": allow');
 		expect(template).toContain('task:\n    "*": deny');
 		expectSafeGitReadPermissions(template);
 		expect(template).toContain("gb-scout: allow");
 		expect(template).toContain("gb-librarian: allow");
 		expect(template).toContain("gb-oracle: allow");
-		expect(template).toContain("scribe: ask");
+		expect(template).toContain("scribe: allow");
 		expect(template).not.toContain("gb-builder: allow");
 		expect(template).not.toContain("gb-tester: allow");
 		expect(template).toContain("Do not edit Backlog markdown files directly.");
@@ -1476,7 +1476,7 @@ describe("tools feature", () => {
 		expect(config.agent.plan.permission.task).toEqual(
 			standardAgentTaskPolicy(),
 		);
-		expect(standardAgentTaskPolicy()).toMatchObject({ scribe: "ask" });
+		expect(standardAgentTaskPolicy()).toMatchObject({ scribe: "deny" });
 		expect(standardAgentTaskPolicy()).not.toHaveProperty("gb-steward");
 	});
 
@@ -1848,7 +1848,7 @@ describe("frontend templates", () => {
 		expect(agent).toContain("Load `gb-ui-check` only for explicitly requested");
 		expect(agent).toContain("Ask before launching dev servers");
 		expect(agent).toContain("gb model set tela <provider/model>");
-		expect(agent).toContain('task:\n    "*": deny\n    scribe: ask');
+		expect(agent).toContain('task:\n    "*": deny\n    scribe: allow');
 		expectSafeGitReadPermissions(agent);
 		expect(agent).not.toContain("gb-librarian:");
 		expect(agent).not.toMatch(/\nmodel: /);
@@ -2545,15 +2545,15 @@ describe("forbin templates", () => {
 		}
 	});
 
-	it("uses ask-gated task planning writes only for icculus", () => {
+	it("uses owner-approved task planning writes only for icculus", () => {
 		const permissions = templateFrontmatter(icculusAgentTemplate());
 		const fallback = permissions.indexOf('"*": deny');
 
 		expect(fallback).toBeGreaterThan(-1);
 		for (const rule of [
 			'"backlog task view *": allow',
-			'"backlog task create *": ask',
-			'"backlog task edit *": ask',
+			'"backlog task create *": allow',
+			'"backlog task edit *": allow',
 			'"* | *": deny',
 			'"* && *": deny',
 			'"git diff*--output*": deny',
@@ -2571,10 +2571,138 @@ describe("forbin templates", () => {
 		]) {
 			expect(permissions).not.toContain(write);
 		}
-		expect(icculusAgentTemplate()).toContain("Auto mode approves ask rules");
-		expectDefaultDenyReadOnlyBashPermissions(icculusAgentTemplate(), {
-			askTaskWrites: true,
-		});
+		expect(icculusAgentTemplate()).toContain(
+			"after workflow-required owner approval",
+		);
+		expectDefaultDenyReadOnlyBashPermissions(icculusAgentTemplate());
+	});
+
+	it("enforces the Backlog v1.48 writer and non-writer matrix", () => {
+		const writers: ReadonlyArray<
+			[template: string, allowed: readonly string[], denied: readonly string[]]
+		> = [
+			[
+				icculusAgentTemplate(),
+				[
+					"backlog task create Planned work --type task",
+					"backlog task edit TASK-1 --plan plan",
+				],
+				[
+					"backlog doc create Guide --type guide",
+					"backlog decision create Choice --status proposed",
+				],
+			],
+			[
+				scribeAgentTemplate(),
+				[
+					"backlog doc create Guide --type guide",
+					"backlog doc update doc-1 --content update",
+					"backlog decision create Choice --status proposed",
+					"backlog decision update dec-1 --status accepted",
+				],
+				["backlog task create Planned work --type task"],
+			],
+			[
+				forbinAgentTemplate(),
+				[
+					"backlog task create Child --parent TASK-1",
+					"backlog task edit TASK-1 --status Done",
+					"backlog doc create Direct UI Check Configuration --type guide",
+					"backlog doc update doc-1 --content approved",
+				],
+				["backlog decision create Choice --status proposed"],
+			],
+			[
+				gbTaskRunnerTemplate(),
+				[
+					"backlog task create Child --parent TASK-1",
+					"backlog task edit TASK-1 --status Done",
+					"backlog doc create Direct UI Check Configuration --type guide",
+					"backlog doc update doc-1 --content approved",
+				],
+				["backlog decision create Choice --status proposed"],
+			],
+		];
+
+		for (const [template, allowed, denied] of writers) {
+			const permissions = templateFrontmatter(template);
+			for (const command of allowed) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe(
+					"allow",
+				);
+			}
+			for (const command of denied) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe(
+					"deny",
+				);
+			}
+			for (const command of [
+				"backlog task create",
+				"backlog tasks edit TASK-1 --status Done",
+				"backlog task edit TASK-1 --status Done && git status",
+				"backlog task edit TASK-1 --status Done | tee audit",
+			]) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe(
+					"deny",
+				);
+			}
+		}
+
+		const nonWriters = [
+			telaAgentTemplate(),
+			gbForbinLoopTemplate(),
+			gbReviewerTemplate(),
+			gbScoutTemplate(),
+			gbLibrarianTemplate(),
+			gbOracleTemplate(),
+			gbBuilderTemplate(),
+			gbTesterTemplate(),
+			gbCommitterTemplate(),
+			gbCommitPusherTemplate(),
+		];
+		const mutations = [
+			"backlog task archive TASK-1",
+			"backlog task complete TASK-1",
+			"backlog milestone add milestone",
+			"backlog init",
+			"backlog config set autoCommit true",
+			"backlog cleanup",
+			"backlog doctor --fix",
+			"backlog completion install",
+			"backlog browser",
+			"backlog mcp mutate",
+			"backlog export",
+		];
+		for (const template of nonWriters) {
+			const permissions = templateFrontmatter(template);
+			expect(
+				resolveOpenCodeBashPermission(
+					permissions,
+					"backlog task view TASK-1 --plain",
+				),
+			).toBe("allow");
+			for (const command of mutations) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe(
+					"deny",
+				);
+			}
+		}
+
+		for (const template of [
+			icculusAgentTemplate(),
+			forbinAgentTemplate(),
+			telaAgentTemplate(),
+		]) {
+			expect(template).toContain("scribe: allow");
+		}
+		for (const template of [
+			scribeAgentTemplate(),
+			gbTaskRunnerTemplate(),
+			gbBuilderTemplate(),
+			gbTesterTemplate(),
+		]) {
+			expect(template).not.toContain("scribe: allow");
+		}
 	});
 
 	it("adds explicit commit commands with elevated git permissions", () => {
@@ -3570,10 +3698,10 @@ describe("forbin templates", () => {
 			expect(forbin).toContain(worker);
 			expect(runner).toContain(worker);
 		}
-		expect(forbin).toContain("scribe: ask");
+		expect(forbin).toContain("scribe: allow");
 		expect(forbin).toContain("gb-reviewer: allow");
 		expect(runner).not.toContain("gb-reviewer: allow");
-		expect(runner).not.toContain("scribe: ask");
+		expect(runner).not.toContain("scribe: allow");
 		expect(runner).toContain("Do not invoke Scribe from loop workers");
 		for (const template of [forbin, runner]) {
 			expect(template).toContain('task:\n    "*": deny');
@@ -3595,6 +3723,22 @@ describe("scribe templates", () => {
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "scribe.md"), "utf8"),
 		).resolves.toBe(scribeAgentTemplate());
+		const installedScribe = await readFile(
+			join(cwd, ".opencode", "agent", "scribe.md"),
+			"utf8",
+		);
+		const installedPermissions = templateFrontmatter(installedScribe);
+		for (const command of [
+			"backlog doc create Guide --type guide",
+			"backlog doc update doc-1 --content update",
+			"backlog decision create Choice --status proposed",
+			"backlog decision update dec-1 --status accepted",
+		]) {
+			expect(resolveOpenCodeBashPermission(installedPermissions, command)).toBe(
+				"allow",
+			);
+		}
+		expect(installedScribe).toContain("restarting OpenCode");
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "gb-init.md"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });

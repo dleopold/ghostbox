@@ -10,9 +10,10 @@ import {
 	BACKLOG_RAW_FALLBACK_GUIDANCE,
 } from "./backlog-guidance.js";
 import {
+	BACKLOG_WRITE_AUTHORIZATION_GUIDANCE,
 	EXECUTION_BASH_GUARDRAIL_GUIDANCE,
-	EXECUTION_BASH_PERMISSIONS,
 	EXTERNAL_DIRECTORY_PERMISSIONS,
+	executionBashPermissions,
 	taskPermissions,
 } from "./permissions.js";
 
@@ -152,10 +153,10 @@ permission:
 ${SCRIBE_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
-${EXECUTION_BASH_PERMISSIONS}
+${executionBashPermissions("durable-docs")}
 ---
 
-You are Scribe, Ghostbox's repo documentation curator. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE}
+You are Scribe, Ghostbox's repo documentation curator. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE} ${BACKLOG_WRITE_AUTHORIZATION_GUIDANCE}
 
 Your job is to keep durable repository knowledge in Backlog.md docs and decisions, and use the same verified evidence to refresh compact auto-loaded \`AGENTS.md\` project guidance when warranted. You do not implement code.
 

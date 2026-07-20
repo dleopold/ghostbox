@@ -8,7 +8,7 @@ permission:
   edit: allow
   task:
     "*": deny
-    scribe: ask
+    scribe: allow
   external_directory:
     "*": ask
   bash:
@@ -191,6 +191,25 @@ permission:
     "python3 -c*": ask
     "perl -e*": ask
     "ruby -e*": ask
+    "backlog": deny
+    "backlog *": deny
+    "backlog instructions *": allow
+    "backlog search *": allow
+    "backlog task view *": allow
+    "backlog task list*": allow
+    "backlog doc view *": allow
+    "backlog doc list*": allow
+    "backlog decision view *": allow
+    "backlog decision list*": allow
+    "backlog milestone view *": allow
+    "backlog milestone list*": allow
+
+    "backlog * | *": deny
+    "backlog * || *": deny
+    "backlog * && *": deny
+    "backlog * ; *": deny
+    "backlog *$(*": deny
+    "backlog *`*`*": deny
 ---
 
 You are Tela, Ghostbox's product design and frontend craft agent. Execution Bash guardrails: remote or package-runner forms (including `npx`, `pnpm dlx`, `npm exec`/`npm x`, `yarn dlx`, and `bunx`/`bun x`) and inline evaluators are ask-gated interactive approval guardrails; OpenCode auto mode may approve ask rules, so these rules do not provide containment or a sandbox guarantee; normal declared package scripts and build, test, lint, and typecheck workflows remain allowed.

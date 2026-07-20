@@ -61,6 +61,9 @@ export const SAFE_GIT_BASH_PERMISSIONS = `    "git status*": allow
 export const EXECUTION_BASH_GUARDRAIL_GUIDANCE =
 	"Execution Bash guardrails: remote or package-runner forms (including `npx`, `pnpm dlx`, `npm exec`/`npm x`, `yarn dlx`, and `bunx`/`bun x`) and inline evaluators are ask-gated interactive approval guardrails; OpenCode auto mode may approve ask rules, so these rules do not provide containment or a sandbox guarantee; normal declared package scripts and build, test, lint, and typecheck workflows remain allowed.";
 
+export const BACKLOG_WRITE_AUTHORIZATION_GUIDANCE =
+	"Backlog write authorization is separate from the external-directory workspace boundary: use only the role's direct top-level allowed command forms with explicit arguments and one mutation per command. OpenCode applies last matching wildcard rules, so generated-agent permission changes take effect only after restarting OpenCode.";
+
 export const EXECUTION_BASH_PERMISSIONS = `    "*": allow
     "git *": ask
 ${SAFE_GIT_BASH_PERMISSIONS}
@@ -205,6 +208,17 @@ ${SAFE_GIT_BASH_PERMISSIONS}
     "perl -e*": ask
     "ruby -e*": ask`;
 
+export const BACKLOG_READ_BASH_PERMISSIONS = `    "backlog instructions *": allow
+    "backlog search *": allow
+    "backlog task view *": allow
+    "backlog task list*": allow
+    "backlog doc view *": allow
+    "backlog doc list*": allow
+    "backlog decision view *": allow
+    "backlog decision list*": allow
+    "backlog milestone view *": allow
+    "backlog milestone list*": allow`;
+
 const READ_ONLY_SHELL_COMMANDS = `    "pwd": allow
     "ls": allow
     "ls *": allow
@@ -217,16 +231,7 @@ const READ_ONLY_SHELL_COMMANDS = `    "pwd": allow
     "codegraph status*": allow
     "codegraph explore *": allow
 ${SAFE_GIT_BASH_PERMISSIONS}
-    "backlog instructions *": allow
-    "backlog search *": allow
-    "backlog task view *": allow
-    "backlog task list*": allow
-    "backlog doc view *": allow
-    "backlog doc list*": allow
-    "backlog decision view *": allow
-    "backlog decision list*": allow
-    "backlog milestone view *": allow
-    "backlog milestone list*": allow`;
+${BACKLOG_READ_BASH_PERMISSIONS}`;
 
 // These terminal denies override preceding read allows under OpenCode's
 // last-match-wins rule. They cover known command-composition and Git
@@ -266,8 +271,57 @@ ${READ_ONLY_SHELL_COMMANDS}
     "gb loop validate-manifest *": allow
 ${READ_ONLY_COMMAND_MUTATION_DENIES}`;
 
+type BacklogWriter =
+	| "none"
+	| "task-planning"
+	| "task-execution"
+	| "durable-docs";
+
+const BACKLOG_WRITER_COMMANDS: Record<
+	Exclude<BacklogWriter, "none">,
+	readonly string[]
+> = {
+	"task-planning": ["backlog task create *", "backlog task edit *"],
+	"task-execution": [
+		"backlog task create *",
+		"backlog task edit *",
+		"backlog doc create *",
+		"backlog doc update *",
+	],
+	"durable-docs": [
+		"backlog doc create *",
+		"backlog doc update *",
+		"backlog decision create *",
+		"backlog decision update *",
+	],
+};
+
+const BACKLOG_WRAPPED_COMMAND_DENIES = `    "backlog * | *": deny
+    "backlog * || *": deny
+    "backlog * && *": deny
+    "backlog * ; *": deny
+    "backlog *$(*": deny
+    "backlog *\`*\`*": deny`;
+
+export function backlogWritePermissions(
+	writer: BacklogWriter = "none",
+): string {
+	const allowed = writer === "none" ? [] : BACKLOG_WRITER_COMMANDS[writer];
+	return `    "backlog": deny
+    "backlog *": deny
+${BACKLOG_READ_BASH_PERMISSIONS}
+${allowed.map((command) => `    "${command}": allow`).join("\n")}
+${BACKLOG_WRAPPED_COMMAND_DENIES}`;
+}
+
+export function executionBashPermissions(
+	writer: BacklogWriter = "none",
+): string {
+	return `${EXECUTION_BASH_PERMISSIONS}
+${backlogWritePermissions(writer)}`;
+}
+
 export const ICCULUS_PLANNING_BASH_PERMISSIONS = `    "*": deny
 ${READ_ONLY_SHELL_COMMANDS}
-    "backlog task create *": ask
-    "backlog task edit *": ask
+${backlogWritePermissions("task-planning")}
 ${READ_ONLY_COMMAND_MUTATION_DENIES}`;

@@ -58,6 +58,25 @@ permission:
     "git push*": deny
     "sudo": deny
     "sudo *": deny
+    "backlog": deny
+    "backlog *": deny
+    "backlog instructions *": allow
+    "backlog search *": allow
+    "backlog task view *": allow
+    "backlog task list*": allow
+    "backlog doc view *": allow
+    "backlog doc list*": allow
+    "backlog decision view *": allow
+    "backlog decision list*": allow
+    "backlog milestone view *": allow
+    "backlog milestone list*": allow
+
+    "backlog * | *": deny
+    "backlog * || *": deny
+    "backlog * && *": deny
+    "backlog * ; *": deny
+    "backlog *$(*": deny
+    "backlog *`*`*": deny
 ---
 
 You are gb-committer, Ghostbox's explicit git commit agent.

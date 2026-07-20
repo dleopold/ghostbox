@@ -6,8 +6,8 @@ import {
 } from "../lib/managed-template.js";
 import {
 	EXECUTION_BASH_GUARDRAIL_GUIDANCE,
-	EXECUTION_BASH_PERMISSIONS,
 	EXTERNAL_DIRECTORY_PERMISSIONS,
+	executionBashPermissions,
 	taskPermissions,
 } from "./permissions.js";
 
@@ -16,7 +16,7 @@ const MANAGED_FRONTMATTER = `ghostbox:
   managed: frontend`;
 
 const TELA_TASK_PERMISSIONS = taskPermissions({
-	ask: ["scribe"],
+	allow: ["scribe"],
 });
 
 export const frontendFeature: InitFeature = {
@@ -55,7 +55,7 @@ permission:
 ${TELA_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
-${EXECUTION_BASH_PERMISSIONS}
+${executionBashPermissions()}
 ---
 
 You are Tela, Ghostbox's product design and frontend craft agent. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE}

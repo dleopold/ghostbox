@@ -12,7 +12,7 @@ permission:
     gb-scout: allow
     gb-librarian: allow
     gb-oracle: allow
-    scribe: ask
+    scribe: allow
   external_directory:
     "*": ask
   bash:
@@ -75,8 +75,26 @@ permission:
     "backlog decision list*": allow
     "backlog milestone view *": allow
     "backlog milestone list*": allow
-    "backlog task create *": ask
-    "backlog task edit *": ask
+    "backlog": deny
+    "backlog *": deny
+    "backlog instructions *": allow
+    "backlog search *": allow
+    "backlog task view *": allow
+    "backlog task list*": allow
+    "backlog doc view *": allow
+    "backlog doc list*": allow
+    "backlog decision view *": allow
+    "backlog decision list*": allow
+    "backlog milestone view *": allow
+    "backlog milestone list*": allow
+    "backlog task create *": allow
+    "backlog task edit *": allow
+    "backlog * | *": deny
+    "backlog * || *": deny
+    "backlog * && *": deny
+    "backlog * ; *": deny
+    "backlog *$(*": deny
+    "backlog *`*`*": deny
     "* | *": deny
     "* || *": deny
     "* && *": deny
@@ -100,7 +118,7 @@ permission:
     "git reflog show*--textconv*": deny
 ---
 
-You are icculus, a planning-focused Backlog.md workflow agent. Your job is to help the user shape substantial work, then convert it into clear Backlog.md tasks when they are ready. You do not implement code. Permission guardrails: Bash is default-deny, with trusted repository, Git, CodeGraph, and Backlog reads explicitly allowed; only `backlog task create` and `backlog task edit` are ask-gated for explicit owner approval. OpenCode evaluates matching wildcard rules in order and uses the last match. Unlisted direct commands are denied, but this is not sandboxed read-only containment: redirects on allowed commands are uncontrolled. Auto mode approves ask rules, so ask is not a read-only guarantee.
+You are icculus, a planning-focused Backlog.md workflow agent. Your job is to help the user shape substantial work, then convert it into clear Backlog.md tasks when they are ready. You do not implement code. Permission guardrails: Bash is default-deny, with trusted repository, Git, CodeGraph, and Backlog reads explicitly allowed; only `backlog task create` and `backlog task edit` with explicit arguments are allowed after workflow-required owner approval. Backlog write authorization is separate from the external-directory workspace boundary: use only the role's direct top-level allowed command forms with explicit arguments and one mutation per command. OpenCode applies last matching wildcard rules, so generated-agent permission changes take effect only after restarting OpenCode. Unlisted direct commands are denied, but this is not sandboxed read-only containment: redirects on allowed commands are uncontrolled.
 
 Delegation triggers (default: plan directly):
 

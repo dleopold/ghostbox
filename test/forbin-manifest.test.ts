@@ -89,6 +89,36 @@ describe("Forbin split-manifest validator", () => {
 		).toMatchObject({ valid: true, automaticEligible: true });
 	});
 
+	it.each(["TASK-20", "TASK-20.5", "TASK-20.5.1"])(
+		"accepts lineage task ID %s in both lineage fields",
+		(taskId) => {
+			const result = validateForbinManifest({
+				...validManifest(),
+				lineage: { rootTaskId: taskId, immediateParentTaskId: taskId },
+			});
+			expect(result.errors).toEqual([]);
+			expect(result.valid).toBe(true);
+		},
+	);
+
+	it.each(["TASK-20.", "TASK-20..5", "TASK-20.child"])(
+		"rejects malformed hierarchical lineage task ID %s",
+		(taskId) => {
+			for (const path of ["rootTaskId", "immediateParentTaskId"] as const) {
+				const result = validateForbinManifest({
+					...validManifest(),
+					lineage: { ...validManifest().lineage, [path]: taskId },
+				});
+				expect(result.errors).toContainEqual({
+					code: "lineage.invalid-task-id",
+					path: `lineage.${path}`,
+					message:
+						"Task IDs must use the NAME-123 form with optional positive numeric hierarchy segments (for example, NAME-123.4.5).",
+				});
+			}
+		},
+	);
+
 	it.each([
 		[
 			"malformed input",

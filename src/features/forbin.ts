@@ -13,13 +13,15 @@ import {
 	forbinWorkerResultTaxonomy,
 } from "./forbin-policy.js";
 import {
+	BACKLOG_WRITE_AUTHORIZATION_GUIDANCE,
 	DEFAULT_DENY_READ_ONLY_BASH_PERMISSIONS,
 	EXECUTION_BASH_GUARDRAIL_GUIDANCE,
-	EXECUTION_BASH_PERMISSIONS,
 	EXTERNAL_DIRECTORY_PERMISSIONS,
 	FORBIN_LOOP_CONTROLLER_BASH_PERMISSIONS,
 	NO_TASK_PERMISSIONS,
 	SAFE_GIT_BASH_PERMISSIONS,
+	backlogWritePermissions,
+	executionBashPermissions,
 	taskPermissions,
 } from "./permissions.js";
 
@@ -42,7 +44,8 @@ ${SAFE_GIT_BASH_PERMISSIONS}
     "git push": deny
     "git push*": deny
     "sudo": deny
-    "sudo *": deny`;
+    "sudo *": deny
+${backlogWritePermissions()}`;
 
 const COMMIT_PUSH_BASH_PERMISSIONS = `    "*": ask
 ${SAFE_GIT_BASH_PERMISSIONS}
@@ -55,7 +58,8 @@ ${SAFE_GIT_BASH_PERMISSIONS}
     "git push --force*": ask
     "git push -f*": ask
     "sudo": deny
-    "sudo *": deny`;
+    "sudo *": deny
+${backlogWritePermissions()}`;
 
 const GIT_REQUEST_GUIDANCE = `Git workflow:
 
@@ -107,8 +111,8 @@ const FORBIN_TASK_PERMISSIONS = taskPermissions({
 		"gb-reviewer",
 		"gb-builder",
 		"gb-tester",
+		"scribe",
 	],
-	ask: ["scribe"],
 });
 
 const TASK_RUNNER_TASK_PERMISSIONS = taskPermissions({
@@ -201,10 +205,10 @@ permission:
 ${FORBIN_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
-${EXECUTION_BASH_PERMISSIONS}
+${executionBashPermissions("task-execution")}
 ---
 
-You are forbin, Ghostbox's task-execution orchestrator. Your job is to execute committed Backlog.md tasks without expanding scope silently. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE}
+You are forbin, Ghostbox's task-execution orchestrator. Your job is to execute committed Backlog.md tasks without expanding scope silently. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE} ${BACKLOG_WRITE_AUTHORIZATION_GUIDANCE}
 
 Delegation triggers (default: execute directly):
 
@@ -441,10 +445,10 @@ permission:
 ${TASK_RUNNER_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
-${EXECUTION_BASH_PERMISSIONS}
+${executionBashPermissions("task-execution")}
 ---
 
-You are gb-task-runner, Ghostbox's fresh role-scoped worker for \`/forbin-loop\`. Your job is to execute exactly one assigned task, materialize one validated split manifest, or reconcile one original parent in a fresh focused context, return a concise structured summary, and stop. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE}
+You are gb-task-runner, Ghostbox's fresh role-scoped worker for \`/forbin-loop\`. Your job is to execute exactly one assigned task, materialize one validated split manifest, or reconcile one original parent in a fresh focused context, return a concise structured summary, and stop. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE} ${BACKLOG_WRITE_AUTHORIZATION_GUIDANCE}
 
 ${SUBAGENT_SCOPE_DISCIPLINE}
 
@@ -835,7 +839,7 @@ permission:
 ${NO_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
-${EXECUTION_BASH_PERMISSIONS}
+${executionBashPermissions()}
 ---
 
 You are gb-builder, Ghostbox's focused implementation specialist. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE}
@@ -883,7 +887,7 @@ permission:
 ${NO_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
-${EXECUTION_BASH_PERMISSIONS}
+${executionBashPermissions()}
 ---
 
 You are gb-tester, Ghostbox's test specialist. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE}

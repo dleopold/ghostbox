@@ -135,7 +135,7 @@ export function standardAgentTaskPolicy(): Record<string, string> {
 	return {
 		"*": "allow",
 		"gb-*": "deny",
-		scribe: "ask",
+		scribe: "deny",
 		forbin: "deny",
 		icculus: "deny",
 	};

@@ -22,7 +22,7 @@ const LIMITATIONS = [
 	"Mechanical validation does not prove semantic scope preservation, intent clarity, worktree certainty, approval freshness, one-attempt consumption, or race-free queue accounting.",
 	"Validation is stateless and does not authorize materialization, persist usage, lock a queue, or provide replay protection.",
 ];
-const taskIdPattern = /^[A-Za-z][A-Za-z0-9_-]*-[1-9]\d*$/;
+const taskIdPattern = /^[A-Za-z][A-Za-z0-9_-]*-[1-9]\d*(?:\.[1-9]\d*)*$/;
 
 export function validateForbinManifestInput(
 	input: string,
@@ -390,7 +390,7 @@ function validateTaskId(
 			issue(
 				"lineage.invalid-task-id",
 				path,
-				"Task IDs must use the NAME-123 form.",
+				"Task IDs must use the NAME-123 form with optional positive numeric hierarchy segments (for example, NAME-123.4.5).",
 			),
 		);
 }
