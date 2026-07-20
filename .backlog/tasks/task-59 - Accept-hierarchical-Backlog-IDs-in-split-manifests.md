@@ -45,3 +45,9 @@ Allow the deterministic Forbin split-manifest validator to accept fully qualifie
 <!-- SECTION:PLAN:BEGIN -->
 1. Update the lineage task-ID pattern to accept one or more positive numeric dot-separated hierarchy segments while preserving the existing base ID rules, and revise the invalid-ID diagnostic to describe the hierarchical form. 2. Add focused validator regression cases covering valid base, one-level, and deeper IDs in both lineage fields plus malformed dotted variants; test disposition: add, because the bug is an uncovered validation boundary. 3. Run the focused manifest-validator test file, then pnpm check, pnpm typecheck, and pnpm test; record objective evidence before finalization.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preflight classification: ready (bounded validator and regression-test change in two owned files; no split-policy or generated-template edits). Updated the lineage task-ID regex to allow positive numeric dot-separated hierarchy segments and revised the diagnostic. Added accepted base/one-level/deep lineage cases for both fields and rejected trailing-dot, empty-segment, and nonnumeric-segment cases. Test disposition: add, because this validation boundary lacked regression coverage. Focused evidence: pnpm vitest run test/forbin-manifest.test.ts passed (37/37 tests).
+<!-- SECTION:NOTES:END -->
