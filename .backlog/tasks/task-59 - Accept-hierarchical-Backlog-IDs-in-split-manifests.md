@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-20 21:39'
-updated_date: '2026-07-20 22:23'
+updated_date: '2026-07-20 22:24'
 labels:
   - forbin
   - loop
@@ -39,3 +39,9 @@ Allow the deterministic Forbin split-manifest validator to accept fully qualifie
 <!-- DOD:BEGIN -->
 - [ ] #1 Before finalization, record validation evidence and include a one-line documentation-drift assessment in the final summary; use /map-repo after the milestone if durable context needs refresh rather than requiring a per-task documentation pass.
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Update the lineage task-ID pattern to accept one or more positive numeric dot-separated hierarchy segments while preserving the existing base ID rules, and revise the invalid-ID diagnostic to describe the hierarchical form. 2. Add focused validator regression cases covering valid base, one-level, and deeper IDs in both lineage fields plus malformed dotted variants; test disposition: add, because the bug is an uncovered validation boundary. 3. Run the focused manifest-validator test file, then pnpm check, pnpm typecheck, and pnpm test; record objective evidence before finalization.
+<!-- SECTION:PLAN:END -->
