@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-20 21:45'
-updated_date: '2026-07-20 22:11'
+updated_date: '2026-07-20 22:12'
 labels:
   - permissions
   - backlog
@@ -45,7 +45,7 @@ Audit every managed Ghostbox agent and command path that can read, write, or del
 - [x] #7 Task archive/complete, milestone mutation, backlog init/config/cleanup, doctor repair, instruction updates, completion installation, export, browser/TUI write surfaces, MCP mutation paths, and unknown future Backlog write verbs remain denied unless a separately approved workflow explicitly owns them.
 - [x] #8 External-directory access remains ask-gated and guidance distinguishes that workspace-boundary prompt from Backlog-write authorization; generated-agent changes document that OpenCode must restart before new permissions take effect.
 - [x] #9 Permission rules use effective last-match-wins ordering, direct top-level command shapes, and one mutation per command; tests cover exact and argument-bearing allows, aliases and malformed or wrapped forms, cross-role denials, generated artifact synchronization, and fresh-repository installation.
-- [ ] #10 Verification passes focused permission and init-template tests, pnpm check, pnpm typecheck, pnpm test, and pnpm build.
+- [x] #10 Verification passes focused permission and init-template tests, pnpm check, pnpm typecheck, pnpm test, and pnpm build.
 <!-- AC:END -->
 
 ## Definition of Done
