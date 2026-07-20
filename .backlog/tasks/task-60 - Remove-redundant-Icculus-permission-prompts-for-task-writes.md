@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-20 21:45'
-updated_date: '2026-07-20 22:04'
+updated_date: '2026-07-20 22:05'
 labels:
   - permissions
   - backlog
@@ -56,5 +56,5 @@ Audit every managed Ghostbox agent and command path that can read, write, or del
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Audit Backlog CLI v1.1.1 mutation families and generated role ownership, then encode ordered direct-command writer allowlists over the execution fallback. 2. Apply role-specific task-delegation and Bash permissions in managed template sources without widening non-writer access. 3. Add matrix, ordering, malformed/wrapped-form, and fresh-install regression coverage; run focused and full verification.
+1. Audit Backlog CLI v1.48.0 mutation families and generated role ownership, then encode ordered direct-command writer allowlists over the execution fallback. 2. Apply role-specific task-delegation and Bash permissions in managed template sources without widening non-writer access. 3. Add matrix, ordering, malformed/wrapped-form, and fresh-install regression coverage; run focused and full verification.
 <!-- SECTION:PLAN:END -->
