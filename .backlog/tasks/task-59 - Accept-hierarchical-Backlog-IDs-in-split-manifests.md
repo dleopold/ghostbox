@@ -37,7 +37,7 @@ Allow the deterministic Forbin split-manifest validator to accept fully qualifie
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Before finalization, record validation evidence and include a one-line documentation-drift assessment in the final summary; use /map-repo after the milestone if durable context needs refresh rather than requiring a per-task documentation pass.
+- [x] #1 Before finalization, record validation evidence and include a one-line documentation-drift assessment in the final summary; use /map-repo after the milestone if durable context needs refresh rather than requiring a per-task documentation pass.
 <!-- DOD:END -->
 
 ## Implementation Plan
