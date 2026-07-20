@@ -44,7 +44,7 @@ Audit every managed Ghostbox agent and command path that can read, write, or del
 - [x] #6 The gb-forbin-loop controller, reviewer, scout, librarian, oracle, builder, tester, Tela, commit roles, and other non-writer roles cannot directly mutate Backlog despite any broader execution fallback; appropriate Backlog reads remain available.
 - [x] #7 Task archive/complete, milestone mutation, backlog init/config/cleanup, doctor repair, instruction updates, completion installation, export, browser/TUI write surfaces, MCP mutation paths, and unknown future Backlog write verbs remain denied unless a separately approved workflow explicitly owns them.
 - [x] #8 External-directory access remains ask-gated and guidance distinguishes that workspace-boundary prompt from Backlog-write authorization; generated-agent changes document that OpenCode must restart before new permissions take effect.
-- [ ] #9 Permission rules use effective last-match-wins ordering, direct top-level command shapes, and one mutation per command; tests cover exact and argument-bearing allows, aliases and malformed or wrapped forms, cross-role denials, generated artifact synchronization, and fresh-repository installation.
+- [x] #9 Permission rules use effective last-match-wins ordering, direct top-level command shapes, and one mutation per command; tests cover exact and argument-bearing allows, aliases and malformed or wrapped forms, cross-role denials, generated artifact synchronization, and fresh-repository installation.
 - [ ] #10 Verification passes focused permission and init-template tests, pnpm check, pnpm typecheck, pnpm test, and pnpm build.
 <!-- AC:END -->
 
