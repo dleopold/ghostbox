@@ -1,10 +1,11 @@
 ---
 id: TASK-59
 title: Accept hierarchical Backlog IDs in split manifests
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-20 21:39'
-updated_date: '2026-07-20 21:40'
+updated_date: '2026-07-20 22:23'
 labels:
   - forbin
   - loop
