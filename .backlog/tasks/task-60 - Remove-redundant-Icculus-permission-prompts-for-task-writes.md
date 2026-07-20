@@ -50,7 +50,7 @@ Audit every managed Ghostbox agent and command path that can read, write, or del
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Before finalization, record validation evidence and include a one-line documentation-drift assessment in the final summary; note that OpenCode must restart to load regenerated agent permissions.
+- [x] #1 Before finalization, record validation evidence and include a one-line documentation-drift assessment in the final summary; note that OpenCode must restart to load regenerated agent permissions.
 <!-- DOD:END -->
 
 ## Implementation Plan
