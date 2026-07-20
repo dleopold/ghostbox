@@ -4,6 +4,7 @@ title: Accept hierarchical Backlog IDs in split manifests
 status: To Do
 assignee: []
 created_date: '2026-07-20 21:39'
+updated_date: '2026-07-20 21:40'
 labels:
   - forbin
   - loop
@@ -32,3 +33,8 @@ Allow the deterministic Forbin split-manifest validator to accept fully qualifie
 - [ ] #4 Focused regression tests cover accepted hierarchical lineage IDs and rejected malformed variants without weakening unrelated manifest validation.
 - [ ] #5 Verification passes the focused manifest-validator tests, pnpm check, pnpm typecheck, and pnpm test.
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 Before finalization, record validation evidence and include a one-line documentation-drift assessment in the final summary; use /map-repo after the milestone if durable context needs refresh rather than requiring a per-task documentation pass.
+<!-- DOD:END -->
