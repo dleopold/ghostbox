@@ -1,11 +1,11 @@
 ---
 id: TASK-57
 title: Complete execution-agent command guardrails
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-19 15:49'
-updated_date: '2026-07-20 00:03'
+updated_date: '2026-07-20 00:06'
 labels:
   - permissions
   - agents
@@ -61,10 +61,12 @@ Added explicit ask guardrails for pnpm dlx, npm exec/npm x, yarn dlx, bunx/bun x
 Remediated Node evaluator matching: ordered ask rules now cover direct bundled node -pe and -e/--eval, -p/--print, and -pe evaluator forms after pre-evaluator Node options. Parser-faithful coverage verifies common --input-type, --no-warnings, and --enable-source-maps options-first variants plus allowed normal Node/package scripts; regenerated forbin, gb-builder, gb-task-runner, gb-tester, Tela, and Scribe artifacts.
 
 Remediated options-first Node matching: replaced unrestricted node * evaluator patterns with ordered --input-type (equals and separated), --no-warnings, and --enable-source-maps pre-evaluator rules; removed invalid short -e=/-p= forms. Parser-faithful regressions cover direct/bundled and valid long-equals evaluator forms, all explicit prefixes, and post-entrypoint -e/-p/--eval/--print arguments remaining allow. Regenerated forbin, gb-builder, gb-task-runner, gb-tester, Tela, and Scribe. Validation passed: focused init templates 167/167; pnpm check; pnpm typecheck; pnpm test 200/200; pnpm build; git diff --check.
+
+Final remediation: replaced all --input-type wildcard prefixes with literal commonjs/module values in equals and separated forms; added positive matrix coverage plus prefixed stdin/script-entrypoint -e/-p/--eval/--print allow regressions; regenerated forbin, gb-builder, gb-task-runner, gb-tester, Tela, and Scribe. Validation passed: focused permission/template test 1/1 (167 tests discovered); pnpm check; pnpm typecheck; pnpm test 200/200; pnpm build; git diff --check.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Corrected TASK-57 Node guardrails by replacing unrestricted node * evaluator rules with ordered parser-faithful --input-type (equals/separated), --no-warnings, and --enable-source-maps pre-evaluator forms; direct/bundled evaluators and valid long equals remain ask-gated, while post-entrypoint -e/-p/--eval/--print arguments remain allow. Removed invalid short -e=/-p= forms, regenerated forbin, gb-builder, gb-task-runner, gb-tester, Tela, and Scribe, and verified focused templates 167/167, pnpm check, pnpm typecheck, pnpm test 200/200, pnpm build, and git diff --check. Test disposition: updated existing parser-faithful coverage. Documentation drift: permission workflow guidance changed; recommend /map-repo after the milestone if durable context may be stale.
+Eliminated TASK-57 input-type wildcard overmatch by enumerating the Node >=20 contract values commonjs and module in exact equals and separated evaluator ask rules. Parser-faithful tests now prove all supported pre-evaluator forms ask while prefixed stdin/script-entrypoint -e/-p/--eval/--print arguments allow; regenerated six execution agents. Verified focused template test 1/1, pnpm check, pnpm typecheck, pnpm test 200/200, pnpm build, and git diff --check. Documentation drift: permission workflow guidance changed; recommend /map-repo after the milestone if durable context may be stale.
 <!-- SECTION:FINAL_SUMMARY:END -->
