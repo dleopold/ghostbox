@@ -58,6 +58,9 @@ export const SAFE_GIT_BASH_PERMISSIONS = `    "git status*": allow
     "git config --get*": allow
     "git config --list*": allow`;
 
+export const EXECUTION_BASH_GUARDRAIL_GUIDANCE =
+	"Execution Bash guardrails: remote or package-runner forms (including `npx`, `pnpm dlx`, `npm exec`/`npm x`, `yarn dlx`, and `bunx`/`bun x`) and inline evaluators are ask-gated interactive approval guardrails; OpenCode auto mode may approve ask rules, so these rules do not provide containment or a sandbox guarantee; normal declared package scripts and build, test, lint, and typecheck workflows remain allowed.";
+
 export const EXECUTION_BASH_PERMISSIONS = `    "*": allow
     "git *": ask
 ${SAFE_GIT_BASH_PERMISSIONS}
@@ -91,6 +94,18 @@ ${SAFE_GIT_BASH_PERMISSIONS}
     "uv add*": ask
     "npx": ask
     "npx *": ask
+    "pnpm dlx": ask
+    "pnpm dlx *": ask
+    "npm exec": ask
+    "npm exec *": ask
+    "npm x": ask
+    "npm x *": ask
+    "yarn dlx": ask
+    "yarn dlx *": ask
+    "bunx": ask
+    "bunx *": ask
+    "bun x": ask
+    "bun x *": ask
     "curl": ask
     "curl *": ask
     "wget": ask
@@ -98,7 +113,93 @@ ${SAFE_GIT_BASH_PERMISSIONS}
     "bash -c*": ask
     "sh -c*": ask
     "zsh -c*": ask
-    "node -e*": ask
+    "node -e": ask
+    "node -e *": ask
+    "node --eval": ask
+    "node --eval *": ask
+    "node --eval=*": ask
+    "node -p": ask
+    "node -p *": ask
+    "node -pe": ask
+    "node -pe *": ask
+    "node --print": ask
+    "node --print *": ask
+    "node --print=*": ask
+    # Node >=20 supports commonjs and module input types across the repository
+    # runtime contract. Keep these values literal: a wildcard could consume stdin
+    # or a script entrypoint before an evaluator-like argument.
+    "node --input-type=commonjs -e": ask
+    "node --input-type=commonjs -e *": ask
+    "node --input-type=commonjs --eval": ask
+    "node --input-type=commonjs --eval *": ask
+    "node --input-type=commonjs --eval=*": ask
+    "node --input-type=commonjs -p": ask
+    "node --input-type=commonjs -p *": ask
+    "node --input-type=commonjs -pe": ask
+    "node --input-type=commonjs -pe *": ask
+    "node --input-type=commonjs --print": ask
+    "node --input-type=commonjs --print *": ask
+    "node --input-type=commonjs --print=*": ask
+    "node --input-type commonjs -e": ask
+    "node --input-type commonjs -e *": ask
+    "node --input-type commonjs --eval": ask
+    "node --input-type commonjs --eval *": ask
+    "node --input-type commonjs --eval=*": ask
+    "node --input-type commonjs -p": ask
+    "node --input-type commonjs -p *": ask
+    "node --input-type commonjs -pe": ask
+    "node --input-type commonjs -pe *": ask
+    "node --input-type commonjs --print": ask
+    "node --input-type commonjs --print *": ask
+    "node --input-type commonjs --print=*": ask
+    "node --input-type=module -e": ask
+    "node --input-type=module -e *": ask
+    "node --input-type=module --eval": ask
+    "node --input-type=module --eval *": ask
+    "node --input-type=module --eval=*": ask
+    "node --input-type=module -p": ask
+    "node --input-type=module -p *": ask
+    "node --input-type=module -pe": ask
+    "node --input-type=module -pe *": ask
+    "node --input-type=module --print": ask
+    "node --input-type=module --print *": ask
+    "node --input-type=module --print=*": ask
+    "node --input-type module -e": ask
+    "node --input-type module -e *": ask
+    "node --input-type module --eval": ask
+    "node --input-type module --eval *": ask
+    "node --input-type module --eval=*": ask
+    "node --input-type module -p": ask
+    "node --input-type module -p *": ask
+    "node --input-type module -pe": ask
+    "node --input-type module -pe *": ask
+    "node --input-type module --print": ask
+    "node --input-type module --print *": ask
+    "node --input-type module --print=*": ask
+    "node --no-warnings -e": ask
+    "node --no-warnings -e *": ask
+    "node --no-warnings --eval": ask
+    "node --no-warnings --eval *": ask
+    "node --no-warnings --eval=*": ask
+    "node --no-warnings -p": ask
+    "node --no-warnings -p *": ask
+    "node --no-warnings -pe": ask
+    "node --no-warnings -pe *": ask
+    "node --no-warnings --print": ask
+    "node --no-warnings --print *": ask
+    "node --no-warnings --print=*": ask
+    "node --enable-source-maps -e": ask
+    "node --enable-source-maps -e *": ask
+    "node --enable-source-maps --eval": ask
+    "node --enable-source-maps --eval *": ask
+    "node --enable-source-maps --eval=*": ask
+    "node --enable-source-maps -p": ask
+    "node --enable-source-maps -p *": ask
+    "node --enable-source-maps -pe": ask
+    "node --enable-source-maps -pe *": ask
+    "node --enable-source-maps --print": ask
+    "node --enable-source-maps --print *": ask
+    "node --enable-source-maps --print=*": ask
     "python -c*": ask
     "python3 -c*": ask
     "perl -e*": ask
@@ -128,8 +229,9 @@ ${SAFE_GIT_BASH_PERMISSIONS}
     "backlog milestone list*": allow`;
 
 // These terminal denies override preceding read allows under OpenCode's
-// last-match-wins rule. They cover known command-composition and git-diff
-// mutation paths, but are best-effort guardrails rather than a sandbox.
+// last-match-wins rule. They cover known command-composition and Git
+// diff-capable mutation paths, but are best-effort guardrails rather than a
+// sandbox.
 // Redirect syntax is intentionally omitted: an allowed wildcard command can
 // include a redirect, so Bash permission rules cannot provide containment.
 const READ_ONLY_COMMAND_MUTATION_DENIES = `    "* | *": deny
@@ -140,10 +242,28 @@ const READ_ONLY_COMMAND_MUTATION_DENIES = `    "* | *": deny
     "*\`*\`*": deny
     "git diff*--output*": deny
     "git diff*--ext-diff*": deny
-    "git diff*--textconv*": deny`;
+    "git diff*--textconv*": deny
+    "git log*--output*": deny
+    "git log*--ext-diff*": deny
+    "git log*--textconv*": deny
+    "git show*--output*": deny
+    "git show*--ext-diff*": deny
+    "git show*--textconv*": deny
+    "git stash*--output*": deny
+    "git stash*--ext-diff*": deny
+    "git stash*--textconv*": deny
+    "git reflog show*--output*": deny
+    "git reflog show*--ext-diff*": deny
+    "git reflog show*--textconv*": deny`;
 
 export const DEFAULT_DENY_READ_ONLY_BASH_PERMISSIONS = `    "*": deny
 ${READ_ONLY_SHELL_COMMANDS}
+${READ_ONLY_COMMAND_MUTATION_DENIES}`;
+
+export const FORBIN_LOOP_CONTROLLER_BASH_PERMISSIONS = `    "*": deny
+${READ_ONLY_SHELL_COMMANDS}
+    "gb loop validate-manifest": allow
+    "gb loop validate-manifest *": allow
 ${READ_ONLY_COMMAND_MUTATION_DENIES}`;
 
 export const ICCULUS_PLANNING_BASH_PERMISSIONS = `    "*": deny

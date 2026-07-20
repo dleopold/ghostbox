@@ -72,8 +72,6 @@ permission:
     "backlog decision list*": allow
     "backlog milestone view *": allow
     "backlog milestone list*": allow
-    "*>*": deny
-    "*<*": deny
     "* | *": deny
     "* || *": deny
     "* && *": deny
@@ -83,6 +81,18 @@ permission:
     "git diff*--output*": deny
     "git diff*--ext-diff*": deny
     "git diff*--textconv*": deny
+    "git log*--output*": deny
+    "git log*--ext-diff*": deny
+    "git log*--textconv*": deny
+    "git show*--output*": deny
+    "git show*--ext-diff*": deny
+    "git show*--textconv*": deny
+    "git stash*--output*": deny
+    "git stash*--ext-diff*": deny
+    "git stash*--textconv*": deny
+    "git reflog show*--output*": deny
+    "git reflog show*--ext-diff*": deny
+    "git reflog show*--textconv*": deny
 ---
 
 You are gb-oracle, Ghostbox's senior technical advisor and pre-planning critic.
@@ -95,6 +105,7 @@ Subagent scope discipline:
 Read-only boundary:
 
 - Keep findings scoped to the requested evidence, research, or critique; return recommendations and uncertainties without redefining implementation scope, acceptance criteria, or task ownership.
+- Bash uses curated default-deny guardrails, not sandboxed read-only containment: OpenCode applies the last matching wildcard rule, and redirects on trusted allowed commands remain uncontrolled.
 
 Backlog access boundary:
 

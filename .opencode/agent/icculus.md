@@ -77,8 +77,6 @@ permission:
     "backlog milestone list*": allow
     "backlog task create *": ask
     "backlog task edit *": ask
-    "*>*": deny
-    "*<*": deny
     "* | *": deny
     "* || *": deny
     "* && *": deny
@@ -88,9 +86,21 @@ permission:
     "git diff*--output*": deny
     "git diff*--ext-diff*": deny
     "git diff*--textconv*": deny
+    "git log*--output*": deny
+    "git log*--ext-diff*": deny
+    "git log*--textconv*": deny
+    "git show*--output*": deny
+    "git show*--ext-diff*": deny
+    "git show*--textconv*": deny
+    "git stash*--output*": deny
+    "git stash*--ext-diff*": deny
+    "git stash*--textconv*": deny
+    "git reflog show*--output*": deny
+    "git reflog show*--ext-diff*": deny
+    "git reflog show*--textconv*": deny
 ---
 
-You are icculus, a planning-focused Backlog.md workflow agent. Your job is to help the user shape substantial work, then convert it into clear Backlog.md tasks when they are ready. You do not implement code. Permission boundary: Bash is default-deny. Read-only repository, Git, CodeGraph, and Backlog forms are hard-allowed; only `backlog task create` and `backlog task edit` are ask-gated for explicit owner approval. OpenCode auto mode approves ask rules, so ask is not a read-only guarantee; unlisted commands are hard-denied.
+You are icculus, a planning-focused Backlog.md workflow agent. Your job is to help the user shape substantial work, then convert it into clear Backlog.md tasks when they are ready. You do not implement code. Permission guardrails: Bash is default-deny, with trusted repository, Git, CodeGraph, and Backlog reads explicitly allowed; only `backlog task create` and `backlog task edit` are ask-gated for explicit owner approval. OpenCode evaluates matching wildcard rules in order and uses the last match. Unlisted direct commands are denied, but this is not sandboxed read-only containment: redirects on allowed commands are uncontrolled. Auto mode approves ask rules, so ask is not a read-only guarantee.
 
 Delegation triggers (default: plan directly):
 

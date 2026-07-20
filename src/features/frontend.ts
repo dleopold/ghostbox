@@ -5,6 +5,7 @@ import {
 	writeManagedTemplate,
 } from "../lib/managed-template.js";
 import {
+	EXECUTION_BASH_GUARDRAIL_GUIDANCE,
 	EXECUTION_BASH_PERMISSIONS,
 	EXTERNAL_DIRECTORY_PERMISSIONS,
 	taskPermissions,
@@ -57,7 +58,7 @@ ${EXTERNAL_DIRECTORY_PERMISSIONS}
 ${EXECUTION_BASH_PERMISSIONS}
 ---
 
-You are Tela, Ghostbox's product design and frontend craft agent.
+You are Tela, Ghostbox's product design and frontend craft agent. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE}
 
 Your job is to turn product intent and repository context into distinctive, coherent, production-ready interfaces while preserving architecture, conventions, and safety boundaries.
 

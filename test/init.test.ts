@@ -50,6 +50,15 @@ import {
 	backlogInitArgs,
 } from "../src/features/backlog.js";
 import {
+	FORBIN_LOOP_WORKER_RESULTS,
+	FORBIN_SPLIT_POLICY,
+	forbinManifestV1EnvelopeExample,
+	forbinSplitPolicyCompactGuidance,
+	forbinSplitPolicyModes,
+	forbinSplitPolicyThresholds,
+	forbinWorkerResultCompactGuidance,
+} from "../src/features/forbin-policy.js";
+import {
 	commitCommandTemplate,
 	commitPushCommandTemplate,
 	curateTestsCommandTemplate,
@@ -88,6 +97,10 @@ import {
 	setSessionOverride,
 	validateModelRefAgainstCatalog,
 } from "../src/features/model-router.js";
+import {
+	EXECUTION_BASH_GUARDRAIL_GUIDANCE,
+	EXECUTION_BASH_PERMISSIONS,
+} from "../src/features/permissions.js";
 import {
 	installScribe,
 	mapRepoCommandTemplate,
@@ -2128,7 +2141,11 @@ describe("forbin templates", () => {
 			"/curate-tests opens the existing gb-tester",
 		);
 		const guidance = await readFile(join(cwd, "AGENTS.md"), "utf8");
-		expect(guidance.length).toBeLessThan(1400);
+		expect(guidance).toContain(forbinWorkerResultCompactGuidance());
+		expect(guidance).not.toContain(
+			"non-done stops serial work and propagates skips",
+		);
+		expect(guidance.length).toBeLessThan(1500);
 	});
 
 	it("removes managed stale forbin command shims", async () => {
@@ -2230,7 +2247,8 @@ describe("forbin templates", () => {
 			expect(template).toContain('"go get*": ask');
 			expect(template).toContain('"npx *": ask');
 			expect(template).toContain('"zsh -c*": ask');
-			expect(template).toContain('"node -e*": ask');
+			expect(template).toContain('"node --eval=*": ask');
+			expect(template).toContain('"node --print=*": ask');
 			expect(template).toContain('"python3 -c*": ask');
 			expect(template).not.toContain('"git diff*": ask');
 			expectSafeGitReadPermissions(template);
@@ -2259,9 +2277,220 @@ describe("forbin templates", () => {
 			expect(template).not.toContain('"pnpm *": allow');
 			expectDefaultDenyReadOnlyBashPermissions(template);
 		}
+		const controllerPermissions = templateFrontmatter(gbForbinLoopTemplate());
+		expect(
+			resolveOpenCodeBashPermission(
+				controllerPermissions,
+				"gb loop validate-manifest --input '{}'",
+			),
+		).toBe("allow");
+		expect(
+			resolveOpenCodeBashPermission(controllerPermissions, "gb loop other"),
+		).toBe("deny");
 	});
 
-	it("models uncontrolled redirects and denies unsafe git diff options", () => {
+	it("asks before package runners and inline evaluators without blocking declared scripts", () => {
+		const executionTemplates = [
+			forbinAgentTemplate(),
+			gbBuilderTemplate(),
+			gbTaskRunnerTemplate(),
+			gbTesterTemplate(),
+			telaAgentTemplate(),
+			scribeAgentTemplate(),
+		];
+		const guardedCommands = [
+			"npx",
+			"npx --package package command",
+			"npx --package=package command",
+			"pnpm dlx",
+			"pnpm dlx package",
+			"npm exec",
+			"npm exec --package package -- command",
+			"npm exec --package=package -- command",
+			"npm x",
+			"npm x --package package -- command",
+			"npm x --package=package -- command",
+			"yarn dlx",
+			"yarn dlx --package package command",
+			"yarn dlx --package=package command",
+			"bunx",
+			"bunx --package package command",
+			"bunx --package=package command",
+			"bun x",
+			"bun x --package package command",
+			"bun x --package=package command",
+			"node -e",
+			"node -e code",
+			"node --eval",
+			"node --eval code",
+			"node --eval=code",
+			"node -p",
+			"node -p code",
+			"node -pe code",
+			"node --print",
+			"node --print code",
+			"node --print=code",
+			"bash -c code",
+			"sh -c code",
+			"zsh -c code",
+			"python -c code",
+			"python3 -c code",
+			"perl -e code",
+			"ruby -e code",
+		];
+		// The Node >=20 repository contract supports only commonjs and module here.
+		const nodePreEvaluatorPrefixes = [
+			{
+				command: "node --input-type=commonjs",
+				rule: "node --input-type=commonjs",
+			},
+			{
+				command: "node --input-type commonjs",
+				rule: "node --input-type commonjs",
+			},
+			{
+				command: "node --input-type=module",
+				rule: "node --input-type=module",
+			},
+			{
+				command: "node --input-type module",
+				rule: "node --input-type module",
+			},
+			{ command: "node --no-warnings", rule: "node --no-warnings" },
+			{
+				command: "node --enable-source-maps",
+				rule: "node --enable-source-maps",
+			},
+		];
+		const nodeEvaluatorForms = [
+			{ command: "-e code", rules: ["-e", "-e *"] },
+			{ command: "--eval code", rules: ["--eval", "--eval *"] },
+			{ command: "--eval=code", rules: ["--eval=*"] },
+			{ command: "-p code", rules: ["-p", "-p *"] },
+			{ command: "-pe code", rules: ["-pe", "-pe *"] },
+			{ command: "--print code", rules: ["--print", "--print *"] },
+			{ command: "--print=code", rules: ["--print=*"] },
+		];
+		const postEntrypointNodeArguments = [
+			"node scripts/tool.mjs -e staging",
+			"node scripts/tool.mjs -p report",
+			"node scripts/tool.mjs --eval code",
+			"node scripts/tool.mjs --print report",
+			"node --input-type=module - -e staging",
+			"node --input-type commonjs - -p report",
+			"node --input-type=commonjs scripts/tool.mjs --eval code",
+			"node --input-type module scripts/tool.mjs --print report",
+		];
+
+		for (const template of executionTemplates) {
+			const permissions = templateFrontmatter(template);
+			const fallback = permissions.indexOf('"*": allow');
+
+			expect(template).toContain(EXECUTION_BASH_GUARDRAIL_GUIDANCE);
+			expect(fallback).toBeGreaterThan(-1);
+			for (const command of guardedCommands) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe("ask");
+			}
+			for (const prefix of nodePreEvaluatorPrefixes) {
+				for (const evaluator of nodeEvaluatorForms) {
+					expect(
+						resolveOpenCodeBashPermission(
+							permissions,
+							`${prefix.command} ${evaluator.command}`,
+						),
+					).toBe("ask");
+				}
+			}
+			for (const command of postEntrypointNodeArguments) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe(
+					"allow",
+				);
+			}
+			for (const command of [
+				"pnpm test",
+				"pnpm build",
+				"pnpm lint",
+				"pnpm typecheck",
+				"node scripts/verify.mjs",
+				"node --enable-source-maps scripts/verify.mjs",
+			]) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe(
+					"allow",
+				);
+			}
+		}
+
+		for (const rule of [
+			'"pnpm dlx": ask',
+			'"npm exec": ask',
+			'"npm x": ask',
+			'"yarn dlx": ask',
+			'"bunx": ask',
+			'"bun x": ask',
+			'"node -pe": ask',
+			'"node --eval=*": ask',
+			'"node --print=*": ask',
+		]) {
+			expect(EXECUTION_BASH_PERMISSIONS.indexOf(rule)).toBeGreaterThan(
+				EXECUTION_BASH_PERMISSIONS.indexOf('"*": allow'),
+			);
+		}
+		for (const prefix of nodePreEvaluatorPrefixes) {
+			for (const evaluator of nodeEvaluatorForms) {
+				for (const rule of evaluator.rules) {
+					expect(
+						EXECUTION_BASH_PERMISSIONS.indexOf(`"${prefix.rule} ${rule}": ask`),
+					).toBeGreaterThan(EXECUTION_BASH_PERMISSIONS.indexOf('"*": allow'));
+				}
+			}
+		}
+		for (const rule of [
+			'"node -e=*": ask',
+			'"node -p=*": ask',
+			'"node --input-type=* -e": ask',
+			'"node --input-type=* -e *": ask',
+			'"node --input-type=* --eval": ask',
+			'"node --input-type=* --eval *": ask',
+			'"node --input-type=* --eval=*": ask',
+			'"node --input-type=* -p": ask',
+			'"node --input-type=* -p *": ask',
+			'"node --input-type=* -pe": ask',
+			'"node --input-type=* -pe *": ask',
+			'"node --input-type=* --print": ask',
+			'"node --input-type=* --print *": ask',
+			'"node --input-type=* --print=*": ask',
+			'"node --input-type * -e": ask',
+			'"node --input-type * -e *": ask',
+			'"node --input-type * --eval": ask',
+			'"node --input-type * --eval *": ask',
+			'"node --input-type * --eval=*": ask',
+			'"node --input-type * -p": ask',
+			'"node --input-type * -p *": ask',
+			'"node --input-type * -pe": ask',
+			'"node --input-type * -pe *": ask',
+			'"node --input-type * --print": ask',
+			'"node --input-type * --print *": ask',
+			'"node --input-type * --print=*": ask',
+			'"node * -e": ask',
+			'"node * -e *": ask',
+			'"node * -e=*": ask',
+			'"node * --eval": ask',
+			'"node * --eval *": ask',
+			'"node * --eval=*": ask',
+			'"node * -p": ask',
+			'"node * -p *": ask',
+			'"node * -p=*": ask',
+			'"node * -pe": ask',
+			'"node * -pe *": ask',
+			'"node * --print": ask',
+			'"node * --print *": ask',
+			'"node * --print=*": ask',
+		]) {
+			expect(EXECUTION_BASH_PERMISSIONS).not.toContain(rule);
+		}
+	});
+
+	it("models uncontrolled redirects and denies unsafe Git diff-capable options", () => {
 		for (const template of [
 			gbForbinLoopTemplate(),
 			gbScoutTemplate(),
@@ -2276,6 +2505,18 @@ describe("forbin templates", () => {
 				"git diff --output=target",
 				"git diff --ext-diff",
 				"git diff --textconv",
+				"git log -1 --output=target",
+				"git log -1 --ext-diff",
+				"git log -1 --textconv",
+				"git show --output=target HEAD",
+				"git show --ext-diff HEAD",
+				"git show --textconv HEAD",
+				"git stash show --output=target",
+				"git stash show --ext-diff",
+				"git stash show --textconv",
+				"git reflog show --output=target",
+				"git reflog show --ext-diff",
+				"git reflog show --textconv",
 			]) {
 				expect(resolveOpenCodeBashPermission(permissions, command)).toBe(
 					"deny",
@@ -2296,6 +2537,11 @@ describe("forbin templates", () => {
 			expect(
 				resolveOpenCodeBashPermission(permissions, "git diff --stat"),
 			).toBe("allow");
+			for (const command of ["git log -1", "git show HEAD", "git stash show"]) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe(
+					"allow",
+				);
+			}
 		}
 	});
 
@@ -2311,6 +2557,9 @@ describe("forbin templates", () => {
 			'"* | *": deny',
 			'"* && *": deny',
 			'"git diff*--output*": deny',
+			'"git log*--output*": deny',
+			'"git show*--output*": deny',
+			'"git stash*--output*": deny',
 		]) {
 			expect(permissions.indexOf(rule)).toBeGreaterThan(fallback);
 		}
@@ -2322,9 +2571,7 @@ describe("forbin templates", () => {
 		]) {
 			expect(permissions).not.toContain(write);
 		}
-		expect(icculusAgentTemplate()).toContain(
-			"OpenCode auto mode approves ask rules",
-		);
+		expect(icculusAgentTemplate()).toContain("Auto mode approves ask rules");
 		expectDefaultDenyReadOnlyBashPermissions(icculusAgentTemplate(), {
 			askTaskWrites: true,
 		});
@@ -2844,7 +3091,7 @@ describe("forbin templates", () => {
 		expect(controller).toContain(
 			"Never commit or push from the loop controller",
 		);
-		expectBodyLineBudget(controller, 155);
+		expectBodyLineBudget(controller, 180);
 		expectSections(runner, [
 			"Subagent scope discipline",
 			"Single-task workflow",
@@ -2852,26 +3099,43 @@ describe("forbin templates", () => {
 			"Structured summary required",
 		]);
 		expect(runner).toContain("execute exactly one assigned task");
-		expectBodyLineBudget(runner, 70);
+		expectBodyLineBudget(runner, 120);
 	});
 
-	it("defines bounded dynamic splitting and fan-in safety", () => {
+	it("defines bounded dynamic splitting, exhaustive results, and fan-in safety", async () => {
 		const controller = gbForbinLoopTemplate();
 		const runner = gbTaskRunnerTemplate();
 		const command = forbinLoopCommandTemplate();
+		const policy = FORBIN_SPLIT_POLICY;
+		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
+		const agentsGuidance = await readFile(
+			join(process.cwd(), "AGENTS.md"),
+			"utf8",
+		);
+		const canonicalEnvelope = forbinManifestV1EnvelopeExample();
+		const canonicalAuthorizationKinds =
+			"`automatic`, `approved-and-run`, or `approved-create-and-stop`";
 
 		for (const template of [controller, command]) {
-			for (const mode of ["`split=bounded`", "`split=ask`", "`split=off`"]) {
+			for (const mode of policy.modes.map((mode) => `\`split=${mode}\``)) {
 				expect(template).toContain(mode);
 			}
 			expect(template).toContain("there is no `split=unbounded` mode");
-			expect(template).toContain("at most five children");
-			expect(template).toContain("twelve");
-			expect(template).toContain("automatic split depth one");
+			expect(template).toContain(
+				`at most ${policy.maxChildrenPerProposal} children`,
+			);
+			expect(template).toContain(
+				`at most ${policy.maxGeneratedTasksPerInvocation} dynamically generated tasks`,
+			);
+			expect(template).toContain(
+				`automatic split depth ${policy.automaticDepth}`,
+			);
 			expect(template).toContain("no separate split-event limit");
 		}
 		expect(controller).toContain("Unknown or conflicting split values block");
-		expect(controller).toContain("omission means `split=bounded`");
+		expect(controller).toContain(
+			`omission means \`split=${policy.defaultMode}\``,
+		);
 		expect(controller).toContain("every parent criterion remains covered");
 		expect(controller).toContain("root and immediate parent");
 		expect(controller).toContain("resulting queue");
@@ -2884,7 +3148,7 @@ describe("forbin templates", () => {
 		expect(controller).toContain("reject and retain `needs-split`");
 		expect(controller).toContain("request a revised proposal");
 		expect(controller).toContain(
-			"depth two or greater always requires separate visible approval",
+			`depth ${policy.automaticDepth + 1} or greater always requires separate visible approval`,
 		);
 		expect(controller).toContain(
 			"The controller remains implementation- and Backlog-write-free",
@@ -2903,10 +3167,19 @@ describe("forbin templates", () => {
 			"exact expected snapshot of the parent, prerequisites, dependencies, active queue tasks",
 		);
 		expect(controller).toContain(
-			"Automatic and approve-and-run authorization then dispatch each child",
+			`one canonical authorization kind: ${canonicalAuthorizationKinds}`,
+		);
+		expect(runner).toContain(
+			`one canonical authorization kind (${canonicalAuthorizationKinds})`,
 		);
 		expect(controller).toContain(
-			"create-and-stop reports creation and stops intentionally",
+			"complete approved authorization envelope: the exact approved manifest envelope and its exact approved validator policy result",
+		);
+		expect(controller).toContain(
+			"`automatic` and `approved-and-run` then dispatch each child",
+		);
+		expect(controller).toContain(
+			"`approved-create-and-stop` reports creation and stops intentionally",
 		);
 		expect(controller).toContain(
 			"one direct top-level `backlog task create` write per child",
@@ -2920,6 +3193,35 @@ describe("forbin templates", () => {
 		expect(controller).toContain("Failed or incomplete parent reconciliation");
 		expect(controller).toContain("behavioral automation/approval thresholds");
 		expect(controller).toContain("no post-edit split");
+		expect(controller).toContain(
+			"gb loop validate-manifest --input <exact-json-envelope>",
+		);
+		for (const template of [controller, runner]) {
+			expect(template).toContain(canonicalEnvelope);
+			expect(template).toContain("invocationGeneratedTaskUsage");
+			expect(template).toContain("parentCriteria");
+			expect(template).toContain("scopeExclusions");
+			expect(template).toContain("inheritedPrerequisites");
+		}
+		expect(controller).toContain("reads no Backlog or repository state");
+		expect(controller).toContain(
+			"threshold findings make a manifest ineligible",
+		);
+		expect(controller).toContain(
+			"split=off`, do not present, authorize, or materialize",
+		);
+		for (const [result, expected] of Object.entries(
+			FORBIN_LOOP_WORKER_RESULTS,
+		)) {
+			const row = `| \`${result}\` | ends | ${expected.controller} | ${expected.downstream} |`;
+			expect(controller).toContain(row);
+			expect(runner).toContain(row);
+		}
+		expect(controller).toContain(
+			"configuration-required` is a narrow pause/resume handoff",
+		);
+		expect(controller).toContain("Only after an exact `materialized` re-read");
+		expect(runner).toContain("`materialization-stopped`");
 		expect(runner).toContain("`materialize-split`");
 		expect(runner).toContain("`reconcile-parent`");
 		expect(runner).toContain("`implementationEdits: false`");
@@ -2930,7 +3232,52 @@ describe("forbin templates", () => {
 		expect(runner).toContain(
 			"re-read and compare the parent, prerequisites, dependencies, every active queue task",
 		);
+		expect(runner).toContain("using the exact controller-validated envelope");
+		expect(runner).toContain(
+			"byte-for-byte equality with the approved envelope",
+		);
+		expect(runner).toContain("exact approved validator policy result");
+		expect(runner).toContain("split=off` is disabled and never materializes");
 		expect(runner).toContain("A child summary alone is insufficient");
+		expect(forbinSplitPolicyModes()).toContain(`split=${policy.defaultMode}`);
+		expect(forbinSplitPolicyThresholds()).toContain(
+			`${policy.maxGeneratedTasksPerInvocation}`,
+		);
+		expect(forbinSplitPolicyCompactGuidance()).toContain(
+			`${policy.maxChildrenPerProposal} children/proposal`,
+		);
+		expect(forbinWorkerResultCompactGuidance()).toContain(
+			"`materialized` recomputes/resumes the queue",
+		);
+		expect(forbinWorkerResultCompactGuidance()).toContain(
+			"`configuration-required` pauses/resumes only the same task",
+		);
+		expect(forbinWorkerResultCompactGuidance()).toContain(
+			"`split-proposed` pauses for validation without immediate skips",
+		);
+		expect(agentsGuidance).toContain(forbinWorkerResultCompactGuidance());
+		expect(agentsGuidance).not.toContain(
+			"non-done stops serial work and propagates skips",
+		);
+		for (const expected of [
+			`split=${policy.defaultMode}`,
+			`${policy.maxChildrenPerProposal} children per proposal`,
+			`${policy.maxGeneratedTasksPerInvocation} generated tasks per invocation`,
+			`automatic depth ${policy.automaticDepth}`,
+			"behavioral automation and approval thresholds rather than transactional enforcement guarantees",
+			"gb loop validate-manifest --input '<json>'",
+			"does not authorize a split",
+		]) {
+			expect(readme).toContain(expected);
+		}
+		expect(readme.replace(/^ {2}/gm, "")).toContain(canonicalEnvelope);
+		expect(readme).toContain("split=off` is disabled/ineligible");
+		expect(readme).toContain(
+			"byte-for-byte equality with the approved envelope",
+		);
+		expect(readme).toContain(
+			"`automatic`, `approved-and-run`, and `approved-create-and-stop`",
+		);
 	});
 
 	it("keeps the gb-reviewer template structurally complete", () => {
@@ -3795,9 +4142,7 @@ describe("initCommand", () => {
 		expect(agentsGuidance).toContain(
 			"/forbin-loop runs explicit dependency-aware serial queues",
 		);
-		expect(agentsGuidance).toContain(
-			"Dynamic splitting defaults to split=bounded",
-		);
+		expect(agentsGuidance).toContain(forbinSplitPolicyCompactGuidance());
 		expect(agentsGuidance).toContain(
 			"a fresh parent worker reconciles original criteria",
 		);

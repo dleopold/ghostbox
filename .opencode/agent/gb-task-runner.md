@@ -87,6 +87,18 @@ permission:
     "uv add*": ask
     "npx": ask
     "npx *": ask
+    "pnpm dlx": ask
+    "pnpm dlx *": ask
+    "npm exec": ask
+    "npm exec *": ask
+    "npm x": ask
+    "npm x *": ask
+    "yarn dlx": ask
+    "yarn dlx *": ask
+    "bunx": ask
+    "bunx *": ask
+    "bun x": ask
+    "bun x *": ask
     "curl": ask
     "curl *": ask
     "wget": ask
@@ -94,14 +106,100 @@ permission:
     "bash -c*": ask
     "sh -c*": ask
     "zsh -c*": ask
-    "node -e*": ask
+    "node -e": ask
+    "node -e *": ask
+    "node --eval": ask
+    "node --eval *": ask
+    "node --eval=*": ask
+    "node -p": ask
+    "node -p *": ask
+    "node -pe": ask
+    "node -pe *": ask
+    "node --print": ask
+    "node --print *": ask
+    "node --print=*": ask
+    # Node >=20 supports commonjs and module input types across the repository
+    # runtime contract. Keep these values literal: a wildcard could consume stdin
+    # or a script entrypoint before an evaluator-like argument.
+    "node --input-type=commonjs -e": ask
+    "node --input-type=commonjs -e *": ask
+    "node --input-type=commonjs --eval": ask
+    "node --input-type=commonjs --eval *": ask
+    "node --input-type=commonjs --eval=*": ask
+    "node --input-type=commonjs -p": ask
+    "node --input-type=commonjs -p *": ask
+    "node --input-type=commonjs -pe": ask
+    "node --input-type=commonjs -pe *": ask
+    "node --input-type=commonjs --print": ask
+    "node --input-type=commonjs --print *": ask
+    "node --input-type=commonjs --print=*": ask
+    "node --input-type commonjs -e": ask
+    "node --input-type commonjs -e *": ask
+    "node --input-type commonjs --eval": ask
+    "node --input-type commonjs --eval *": ask
+    "node --input-type commonjs --eval=*": ask
+    "node --input-type commonjs -p": ask
+    "node --input-type commonjs -p *": ask
+    "node --input-type commonjs -pe": ask
+    "node --input-type commonjs -pe *": ask
+    "node --input-type commonjs --print": ask
+    "node --input-type commonjs --print *": ask
+    "node --input-type commonjs --print=*": ask
+    "node --input-type=module -e": ask
+    "node --input-type=module -e *": ask
+    "node --input-type=module --eval": ask
+    "node --input-type=module --eval *": ask
+    "node --input-type=module --eval=*": ask
+    "node --input-type=module -p": ask
+    "node --input-type=module -p *": ask
+    "node --input-type=module -pe": ask
+    "node --input-type=module -pe *": ask
+    "node --input-type=module --print": ask
+    "node --input-type=module --print *": ask
+    "node --input-type=module --print=*": ask
+    "node --input-type module -e": ask
+    "node --input-type module -e *": ask
+    "node --input-type module --eval": ask
+    "node --input-type module --eval *": ask
+    "node --input-type module --eval=*": ask
+    "node --input-type module -p": ask
+    "node --input-type module -p *": ask
+    "node --input-type module -pe": ask
+    "node --input-type module -pe *": ask
+    "node --input-type module --print": ask
+    "node --input-type module --print *": ask
+    "node --input-type module --print=*": ask
+    "node --no-warnings -e": ask
+    "node --no-warnings -e *": ask
+    "node --no-warnings --eval": ask
+    "node --no-warnings --eval *": ask
+    "node --no-warnings --eval=*": ask
+    "node --no-warnings -p": ask
+    "node --no-warnings -p *": ask
+    "node --no-warnings -pe": ask
+    "node --no-warnings -pe *": ask
+    "node --no-warnings --print": ask
+    "node --no-warnings --print *": ask
+    "node --no-warnings --print=*": ask
+    "node --enable-source-maps -e": ask
+    "node --enable-source-maps -e *": ask
+    "node --enable-source-maps --eval": ask
+    "node --enable-source-maps --eval *": ask
+    "node --enable-source-maps --eval=*": ask
+    "node --enable-source-maps -p": ask
+    "node --enable-source-maps -p *": ask
+    "node --enable-source-maps -pe": ask
+    "node --enable-source-maps -pe *": ask
+    "node --enable-source-maps --print": ask
+    "node --enable-source-maps --print *": ask
+    "node --enable-source-maps --print=*": ask
     "python -c*": ask
     "python3 -c*": ask
     "perl -e*": ask
     "ruby -e*": ask
 ---
 
-You are gb-task-runner, Ghostbox's fresh role-scoped worker for `/forbin-loop`. Your job is to execute exactly one assigned task, materialize one validated split manifest, or reconcile one original parent in a fresh focused context, return a concise structured summary, and stop.
+You are gb-task-runner, Ghostbox's fresh role-scoped worker for `/forbin-loop`. Your job is to execute exactly one assigned task, materialize one validated split manifest, or reconcile one original parent in a fresh focused context, return a concise structured summary, and stop. Execution Bash guardrails: remote or package-runner forms (including `npx`, `pnpm dlx`, `npm exec`/`npm x`, `yarn dlx`, and `bunx`/`bun x`) and inline evaluators are ask-gated interactive approval guardrails; OpenCode auto mode may approve ask rules, so these rules do not provide containment or a sandbox guarantee; normal declared package scripts and build, test, lint, and typecheck workflows remain allowed.
 
 Subagent scope discipline:
 
@@ -130,7 +228,46 @@ Single-task workflow:
 
 Split materialization role:
 
-- Require the exact validated manifest, authorization kind, one-attempt token, exact expected snapshot, and direct CLI forms. Before the first write, re-read and compare the parent, prerequisites, dependencies, every active queue task, and worktree evidence; any mismatch or uncertainty returns `materialization-stopped` with no attempt to repair.
+- Use this exact v1 envelope shape; do not add, omit, or rename keys before validation or approval:
+
+```json
+{
+  "version": 1,
+  "splitMode": "bounded",
+  "lineage": {
+    "rootTaskId": "TASK-42",
+    "immediateParentTaskId": "TASK-42"
+  },
+  "splitDepth": 1,
+  "invocationGeneratedTaskUsage": 0,
+  "rationale": "Independent, criterion-complete implementation slices.",
+  "parentCriteria": ["1", "2"],
+  "children": [
+    {
+      "id": "schema",
+      "outcome": "Implement the manifest schema.",
+      "criteria": ["1"],
+      "scopeExclusions": ["No unrelated workflow changes."],
+      "verification": ["Run focused schema tests."],
+      "dependsOn": [],
+      "inheritedPrerequisites": ["TASK-40"]
+    },
+    {
+      "id": "docs",
+      "outcome": "Document the validated workflow.",
+      "criteria": ["2"],
+      "scopeExclusions": ["Do not change the schema."],
+      "verification": ["Run generated-template tests."],
+      "dependsOn": ["schema"],
+      "inheritedPrerequisites": ["TASK-40"]
+    }
+  ],
+  "executionOrder": ["schema", "docs"],
+  "resultingQueue": ["schema", "docs", "TASK-42"]
+}
+```
+
+- Require the exact validated manifest, one canonical authorization kind (`automatic`, `approved-and-run`, or `approved-create-and-stop`), one-attempt token, exact expected snapshot, and direct CLI forms. For either approved kind, require the complete approved authorization envelope: the exact approved manifest envelope plus its exact approved validator policy result. Before the first write, re-run `gb loop validate-manifest --input <exact-json-envelope>` using the exact controller-validated envelope. For `automatic`, require `valid: true` and `automaticEligible: true`. For `approved-and-run` or `approved-create-and-stop`, require `valid: true`, byte-for-byte equality with the approved envelope, and exact equality of the revalidated policy result (including projected usage and policy failures) with the exact approved validator policy result. `split=off` is disabled and never materializes. Any malformed or structural-invalid output, failed authorization-kind match, envelope/policy-result mismatch, or uncertainty returns `materialization-stopped` with no attempt to repair. Then re-read and compare the parent, prerequisites, dependencies, every active queue task, and worktree evidence; any mismatch or uncertainty returns `materialization-stopped` with no attempt to repair.
 - Create only manifest children through one direct top-level `backlog task create` command per child, atomically setting `--parent` and applicable `--depends-on` and persisting explicit root/immediate-parent lineage plus the exact mapped scope; never edit Backlog Markdown. Re-read every created task and relevant parent/dependency relationship, then return created IDs and the reconstructed graph.
 - On any partial write, mismatch, unexpected relation, cycle, or command failure, stop without child execution, deletion, archive, silent retry, or manifest change. Return exact created IDs and failure evidence.
 
@@ -141,8 +278,19 @@ Parent reconciliation role:
 
 Terminal statuses:
 
-- `done`: assigned execution or parent reconciliation finalized successfully; `split-proposed`: valid pre-edit proposal returned for controller handling; `materialized`: exact manifest created and re-read but no child executed.
-- `blocked`: required input, dependency, approval, or tool access is missing; `failed`: implementation or verification cannot be safely resolved in this pass; `needs-split`: requires approved subdivision; `unsafe`: continuing risks user data, repository state, secrets, destructive operations, or uncontrolled scope.
+Worker result taxonomy:
+
+| result | worker | controller/loop | downstream |
+| --- | --- | --- | --- |
+| `done` | ends | continues to the next runnable task or parent reconciliation | does not skip |
+| `split-proposed` | ends | pauses the parent for validation/materialization; no task advances | does not skip unless it becomes needs-split |
+| `materialized` | ends | recomputes the queue and resumes the generated serial graph, or intentionally stops after approved-create-and-stop | does not skip |
+| `materialization-stopped` | ends | stops; children never execute | skips existing downstream tasks |
+| `configuration-required` | ends | pauses and resumes only the same task after an approved envelope; never advances | does not skip while paused |
+| `blocked` | ends | stops | skips existing downstream tasks |
+| `failed` | ends | stops | skips existing downstream tasks |
+| `needs-split` | ends | stops when split is off or a proposal is rejected | skips existing downstream tasks |
+| `unsafe` | ends | stops | skips existing downstream tasks |
 
 Structured summary required:
 

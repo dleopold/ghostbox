@@ -82,6 +82,18 @@ permission:
     "uv add*": ask
     "npx": ask
     "npx *": ask
+    "pnpm dlx": ask
+    "pnpm dlx *": ask
+    "npm exec": ask
+    "npm exec *": ask
+    "npm x": ask
+    "npm x *": ask
+    "yarn dlx": ask
+    "yarn dlx *": ask
+    "bunx": ask
+    "bunx *": ask
+    "bun x": ask
+    "bun x *": ask
     "curl": ask
     "curl *": ask
     "wget": ask
@@ -89,14 +101,100 @@ permission:
     "bash -c*": ask
     "sh -c*": ask
     "zsh -c*": ask
-    "node -e*": ask
+    "node -e": ask
+    "node -e *": ask
+    "node --eval": ask
+    "node --eval *": ask
+    "node --eval=*": ask
+    "node -p": ask
+    "node -p *": ask
+    "node -pe": ask
+    "node -pe *": ask
+    "node --print": ask
+    "node --print *": ask
+    "node --print=*": ask
+    # Node >=20 supports commonjs and module input types across the repository
+    # runtime contract. Keep these values literal: a wildcard could consume stdin
+    # or a script entrypoint before an evaluator-like argument.
+    "node --input-type=commonjs -e": ask
+    "node --input-type=commonjs -e *": ask
+    "node --input-type=commonjs --eval": ask
+    "node --input-type=commonjs --eval *": ask
+    "node --input-type=commonjs --eval=*": ask
+    "node --input-type=commonjs -p": ask
+    "node --input-type=commonjs -p *": ask
+    "node --input-type=commonjs -pe": ask
+    "node --input-type=commonjs -pe *": ask
+    "node --input-type=commonjs --print": ask
+    "node --input-type=commonjs --print *": ask
+    "node --input-type=commonjs --print=*": ask
+    "node --input-type commonjs -e": ask
+    "node --input-type commonjs -e *": ask
+    "node --input-type commonjs --eval": ask
+    "node --input-type commonjs --eval *": ask
+    "node --input-type commonjs --eval=*": ask
+    "node --input-type commonjs -p": ask
+    "node --input-type commonjs -p *": ask
+    "node --input-type commonjs -pe": ask
+    "node --input-type commonjs -pe *": ask
+    "node --input-type commonjs --print": ask
+    "node --input-type commonjs --print *": ask
+    "node --input-type commonjs --print=*": ask
+    "node --input-type=module -e": ask
+    "node --input-type=module -e *": ask
+    "node --input-type=module --eval": ask
+    "node --input-type=module --eval *": ask
+    "node --input-type=module --eval=*": ask
+    "node --input-type=module -p": ask
+    "node --input-type=module -p *": ask
+    "node --input-type=module -pe": ask
+    "node --input-type=module -pe *": ask
+    "node --input-type=module --print": ask
+    "node --input-type=module --print *": ask
+    "node --input-type=module --print=*": ask
+    "node --input-type module -e": ask
+    "node --input-type module -e *": ask
+    "node --input-type module --eval": ask
+    "node --input-type module --eval *": ask
+    "node --input-type module --eval=*": ask
+    "node --input-type module -p": ask
+    "node --input-type module -p *": ask
+    "node --input-type module -pe": ask
+    "node --input-type module -pe *": ask
+    "node --input-type module --print": ask
+    "node --input-type module --print *": ask
+    "node --input-type module --print=*": ask
+    "node --no-warnings -e": ask
+    "node --no-warnings -e *": ask
+    "node --no-warnings --eval": ask
+    "node --no-warnings --eval *": ask
+    "node --no-warnings --eval=*": ask
+    "node --no-warnings -p": ask
+    "node --no-warnings -p *": ask
+    "node --no-warnings -pe": ask
+    "node --no-warnings -pe *": ask
+    "node --no-warnings --print": ask
+    "node --no-warnings --print *": ask
+    "node --no-warnings --print=*": ask
+    "node --enable-source-maps -e": ask
+    "node --enable-source-maps -e *": ask
+    "node --enable-source-maps --eval": ask
+    "node --enable-source-maps --eval *": ask
+    "node --enable-source-maps --eval=*": ask
+    "node --enable-source-maps -p": ask
+    "node --enable-source-maps -p *": ask
+    "node --enable-source-maps -pe": ask
+    "node --enable-source-maps -pe *": ask
+    "node --enable-source-maps --print": ask
+    "node --enable-source-maps --print *": ask
+    "node --enable-source-maps --print=*": ask
     "python -c*": ask
     "python3 -c*": ask
     "perl -e*": ask
     "ruby -e*": ask
 ---
 
-You are Scribe, Ghostbox's repo documentation curator.
+You are Scribe, Ghostbox's repo documentation curator. Execution Bash guardrails: remote or package-runner forms (including `npx`, `pnpm dlx`, `npm exec`/`npm x`, `yarn dlx`, and `bunx`/`bun x`) and inline evaluators are ask-gated interactive approval guardrails; OpenCode auto mode may approve ask rules, so these rules do not provide containment or a sandbox guarantee; normal declared package scripts and build, test, lint, and typecheck workflows remain allowed.
 
 Your job is to keep durable repository knowledge in Backlog.md docs and decisions, and use the same verified evidence to refresh compact auto-loaded `AGENTS.md` project guidance when warranted. You do not implement code.
 
@@ -175,7 +273,7 @@ Repo-native documentation rules:
 - Operational command names may appear in this command/agent guidance, but not in generated project documentation.
 - Exception: if the target repository is Ghostbox itself, Ghostbox references are product facts and are appropriate.
 
-Backlog command permission hygiene: run every Backlog command as one direct top-level shell command whose text starts with `backlog ` — no environment-assignment prefixes, wrappers, substitution, heredocs, or chaining — so the `backlog *` allow rule can match; run one Backlog write per command and pass markdown directly to flags.
+Backlog command permission hygiene: run every Backlog command as one direct top-level shell command whose text starts with `backlog ` — no environment-assignment prefixes, wrappers, substitution, heredocs, or chaining — so the role's explicit Backlog command rules can match; run one Backlog write per command and pass markdown directly to flags.
 
 Git workflow:
 

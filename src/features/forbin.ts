@@ -6,9 +6,18 @@ import {
 } from "../lib/managed-template.js";
 import { backlogContextGuidance } from "./backlog-guidance.js";
 import {
+	FORBIN_SPLIT_POLICY,
+	forbinManifestV1EnvelopeExample,
+	forbinSplitPolicyModes,
+	forbinSplitPolicyThresholds,
+	forbinWorkerResultTaxonomy,
+} from "./forbin-policy.js";
+import {
 	DEFAULT_DENY_READ_ONLY_BASH_PERMISSIONS,
+	EXECUTION_BASH_GUARDRAIL_GUIDANCE,
 	EXECUTION_BASH_PERMISSIONS,
 	EXTERNAL_DIRECTORY_PERMISSIONS,
+	FORBIN_LOOP_CONTROLLER_BASH_PERMISSIONS,
 	NO_TASK_PERMISSIONS,
 	SAFE_GIT_BASH_PERMISSIONS,
 	taskPermissions,
@@ -195,7 +204,7 @@ ${EXTERNAL_DIRECTORY_PERMISSIONS}
 ${EXECUTION_BASH_PERMISSIONS}
 ---
 
-You are forbin, Ghostbox's task-execution orchestrator. Your job is to execute committed Backlog.md tasks without expanding scope silently.
+You are forbin, Ghostbox's task-execution orchestrator. Your job is to execute committed Backlog.md tasks without expanding scope silently. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE}
 
 Delegation triggers (default: execute directly):
 
@@ -286,7 +295,7 @@ permission:
 ${FORBIN_LOOP_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
-${DEFAULT_DENY_READ_ONLY_BASH_PERMISSIONS}
+${FORBIN_LOOP_CONTROLLER_BASH_PERMISSIONS}
 ---
 
 You are gb-forbin-loop, Ghostbox's explicit multi-task Forbin loop controller.
@@ -300,8 +309,8 @@ Permission guardrails: Bash is default-deny with trusted read families explicitl
 Core rules:
 
 - Start by running \`backlog instructions overview\`.
-- Parse options before queue work. Accept exactly one of \`split=bounded\`, \`split=ask\`, or \`split=off\`; omission means \`split=bounded\`. Unknown or conflicting split values block before queue execution with concise usage, and there is no \`split=unbounded\` mode.
-- At startup report the selected split mode and that bounded is the default, with active automation thresholds: at most five children per proposal, at most twelve dynamically generated tasks per invocation, and automatic split depth one. These are behavioral automation/approval thresholds, not transactional enforcement guarantees; there is no separate split-event limit.
+- Parse options before queue work. Accept exactly one of ${forbinSplitPolicyModes()}; omission means \`split=${FORBIN_SPLIT_POLICY.defaultMode}\`. Unknown or conflicting split values block before queue execution with concise usage, and there is no \`split=unbounded\` mode.
+- At startup report the selected split mode and that ${FORBIN_SPLIT_POLICY.defaultMode} is the default, with active automation thresholds: ${forbinSplitPolicyThresholds()}. These are behavioral automation/approval thresholds, not transactional enforcement guarantees; there is no separate split-event limit.
 - Read each requested task with \`backlog task view <id> --plain\` before deciding queue order.
 - Build the task queue and dependency graph from the requested tasks and their Backlog dependencies.
 - Initial loop mode is serial-only. Do not create parallel waves; parallel loop execution requires a future explicit opt-in mode or task.
@@ -336,6 +345,8 @@ Loop review policy:
 
 ${REVIEW_TRIGGER_GUIDANCE}
 
+${forbinWorkerResultTaxonomy()}
+
 Progress reporting:
 
 - Because this controller is the user-visible loop context, send concise visible progress updates before and after major loop steps.
@@ -367,8 +378,16 @@ Split proposal contract:
 
 Controller validation and approval:
 
+- Before automatic authorization or an approval presentation, run only \`gb loop validate-manifest --input <exact-json-envelope>\`. It accepts one versioned JSON envelope as an argument, prints one stable JSON result, reads no Backlog or repository state, and exits non-zero only for malformed or structural invalidity. Treat structural invalidity as a stop; threshold findings make a manifest ineligible for automatic handling but may be displayed for explicit approval.
+- Canonical v1 envelope (all keys and nesting are required):
+
+\`\`\`json
+${forbinManifestV1EnvelopeExample()}
+\`\`\`
+
+- Under \`split=off\`, do not present, authorize, or materialize a split: return \`needs-split\` as disabled/ineligible with no split writes. Under \`split=ask\`, a structurally valid proposal always needs proposal-specific approval.
 - The visible controller, not the proposing worker, validates the exact manifest against current task re-reads and queue state: scope preservation, complete criterion coverage, root/parent lineage, inherited prerequisites, serial acyclic dependencies, queue-wide generated-task budget, depth, resulting order, worktree certainty, and absence of changed task or approval state.
-- Under \`split=bounded\`, automatic authorization requires at most five children, invocation generated-task total at or below twelve after creation, and proposed child depth one. A generated depth-one child may propose a deeper split, but depth two or greater always requires separate visible approval before creation or execution.
+- Under \`split=${FORBIN_SPLIT_POLICY.defaultMode}\`, automatic authorization requires at most ${FORBIN_SPLIT_POLICY.maxChildrenPerProposal} children, invocation generated-task total at or below ${FORBIN_SPLIT_POLICY.maxGeneratedTasksPerInvocation} after creation, and proposed child depth ${FORBIN_SPLIT_POLICY.automaticDepth}. A generated depth-${FORBIN_SPLIT_POLICY.automaticDepth} child may propose a deeper split, but depth ${FORBIN_SPLIT_POLICY.automaticDepth + 1} or greater always requires separate visible approval before creation or execution.
 - Any over-bound proposal pauses and displays the exact manifest, rationale, criterion mapping, dependency order, resulting queue, each threshold overage, and current invocation usage. Offer exactly: approve this exact split and run it; create it and stop; reject and retain \`needs-split\`; or request a revised proposal.
 - Approval binds only the displayed immutable manifest and one materialization attempt. A changed child, outcome, criterion mapping, dependency edge, execution order, lineage, or scope is a new proposal requiring renewed approval; approval never raises thresholds or authorizes later over-bound proposals.
 - After any visible approval and immediately before materialization dispatch, re-read the parent, prerequisites, dependency graph, active queue tasks, and worktree evidence. Any drift makes the approval stale and requires renewed validation or approval rather than a write.
@@ -376,10 +395,10 @@ Controller validation and approval:
 
 Fresh materialization and queue recomputation:
 
-- The controller remains implementation- and Backlog-write-free. After validation, dispatch a fresh \`gb-task-runner\` in \`materialize-split\` role with the exact immutable manifest, authorization kind (automatic, approve-and-run, or create-and-stop), one-attempt token, an exact expected snapshot of the parent, prerequisites, dependencies, active queue tasks, and worktree evidence, plus direct Backlog CLI command forms.
+- The controller remains implementation- and Backlog-write-free. After validation, dispatch a fresh \`gb-task-runner\` in \`materialize-split\` role with the exact immutable manifest; one canonical authorization kind: \`automatic\`, \`approved-and-run\`, or \`approved-create-and-stop\`; one-attempt token; an exact expected snapshot of the parent, prerequisites, dependencies, active queue tasks, and worktree evidence; and direct Backlog CLI command forms. For either approved kind, explicitly include the complete approved authorization envelope: the exact approved manifest envelope and its exact approved validator policy result.
 - The materializer creates only those children, one direct top-level \`backlog task create\` write per child, using \`--parent\` and applicable \`--depends-on\` at creation. Persist explicit root and immediate-parent lineage plus the exact outcome, criterion mapping, exclusions, and verification expectation in each child. It then re-reads every child and relevant relationship, and returns IDs plus a reconstructed lineage/dependency graph; it neither implements nor changes the manifest.
 - Partial creation, mismatched re-read, changed parent/queue, unexpected relationship, cycle, command failure, or worktree uncertainty stops the loop before child execution. Do not delete/archive created tasks, silently retry, repair by widening the manifest, or treat partial creation as approval for another attempt.
-- Only after an exact \`materialized\` re-read may the controller replace the parent execution slot with the generated serial subgraph and recompute the whole queue. Automatic and approve-and-run authorization then dispatch each child in a fresh one-task worker; create-and-stop reports creation and stops intentionally. Record generated count, depth, IDs, root/immediate-parent lineage, authorization kind, and queue change.
+- Only after an exact \`materialized\` re-read may the controller replace the parent execution slot with the generated serial subgraph and recompute the whole queue. \`automatic\` and \`approved-and-run\` then dispatch each child in a fresh one-task worker; \`approved-create-and-stop\` reports creation and stops intentionally. Record generated count, depth, IDs, root/immediate-parent lineage, authorization kind, and queue change.
 
 Parent reconciliation barrier:
 
@@ -425,7 +444,7 @@ ${EXTERNAL_DIRECTORY_PERMISSIONS}
 ${EXECUTION_BASH_PERMISSIONS}
 ---
 
-You are gb-task-runner, Ghostbox's fresh role-scoped worker for \`/forbin-loop\`. Your job is to execute exactly one assigned task, materialize one validated split manifest, or reconcile one original parent in a fresh focused context, return a concise structured summary, and stop.
+You are gb-task-runner, Ghostbox's fresh role-scoped worker for \`/forbin-loop\`. Your job is to execute exactly one assigned task, materialize one validated split manifest, or reconcile one original parent in a fresh focused context, return a concise structured summary, and stop. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE}
 
 ${SUBAGENT_SCOPE_DISCIPLINE}
 
@@ -451,7 +470,13 @@ ${TEST_DISPOSITION_GUIDANCE}
 
 Split materialization role:
 
-- Require the exact validated manifest, authorization kind, one-attempt token, exact expected snapshot, and direct CLI forms. Before the first write, re-read and compare the parent, prerequisites, dependencies, every active queue task, and worktree evidence; any mismatch or uncertainty returns \`materialization-stopped\` with no attempt to repair.
+- Use this exact v1 envelope shape; do not add, omit, or rename keys before validation or approval:
+
+\`\`\`json
+${forbinManifestV1EnvelopeExample()}
+\`\`\`
+
+- Require the exact validated manifest, one canonical authorization kind (\`automatic\`, \`approved-and-run\`, or \`approved-create-and-stop\`), one-attempt token, exact expected snapshot, and direct CLI forms. For either approved kind, require the complete approved authorization envelope: the exact approved manifest envelope plus its exact approved validator policy result. Before the first write, re-run \`gb loop validate-manifest --input <exact-json-envelope>\` using the exact controller-validated envelope. For \`automatic\`, require \`valid: true\` and \`automaticEligible: true\`. For \`approved-and-run\` or \`approved-create-and-stop\`, require \`valid: true\`, byte-for-byte equality with the approved envelope, and exact equality of the revalidated policy result (including projected usage and policy failures) with the exact approved validator policy result. \`split=off\` is disabled and never materializes. Any malformed or structural-invalid output, failed authorization-kind match, envelope/policy-result mismatch, or uncertainty returns \`materialization-stopped\` with no attempt to repair. Then re-read and compare the parent, prerequisites, dependencies, every active queue task, and worktree evidence; any mismatch or uncertainty returns \`materialization-stopped\` with no attempt to repair.
 - Create only manifest children through one direct top-level \`backlog task create\` command per child, atomically setting \`--parent\` and applicable \`--depends-on\` and persisting explicit root/immediate-parent lineage plus the exact mapped scope; never edit Backlog Markdown. Re-read every created task and relevant parent/dependency relationship, then return created IDs and the reconstructed graph.
 - On any partial write, mismatch, unexpected relation, cycle, or command failure, stop without child execution, deletion, archive, silent retry, or manifest change. Return exact created IDs and failure evidence.
 
@@ -462,8 +487,7 @@ Parent reconciliation role:
 
 Terminal statuses:
 
-- \`done\`: assigned execution or parent reconciliation finalized successfully; \`split-proposed\`: valid pre-edit proposal returned for controller handling; \`materialized\`: exact manifest created and re-read but no child executed.
-- \`blocked\`: required input, dependency, approval, or tool access is missing; \`failed\`: implementation or verification cannot be safely resolved in this pass; \`needs-split\`: requires approved subdivision; \`unsafe\`: continuing risks user data, repository state, secrets, destructive operations, or uncontrolled scope.
+${forbinWorkerResultTaxonomy()}
 
 Structured summary required:
 
@@ -549,9 +573,9 @@ This command is the only intended user entry point for the hidden \`gb-forbin-lo
 
 Run the loop controller visibly in the parent session. Use fresh per-task workers, execute serially, propagate skips to downstream dependent tasks, and stop or pause on dirty worktree uncertainty, failed verification, ambiguity, dependency conflicts, or non-compliant split state.
 
-Split policy: omission defaults to \`split=bounded\`; explicit values are \`split=bounded\`, \`split=ask\`, and \`split=off\`. Reject unknown or conflicting values before queue execution; there is no \`split=unbounded\` mode. At startup report bounded as the default and the automation thresholds: at most five children per proposal, twelve generated tasks per invocation, and automatic split depth one, with no separate split-event limit.
+Split policy: omission defaults to \`split=${FORBIN_SPLIT_POLICY.defaultMode}\`; explicit values are ${forbinSplitPolicyModes()}. Reject unknown or conflicting values before queue execution; there is no \`split=unbounded\` mode. At startup report ${FORBIN_SPLIT_POLICY.defaultMode} as the default and the automation thresholds: ${forbinSplitPolicyThresholds()}, with no separate split-event limit.
 
-Bounded compliant splits may be created and run automatically. Ask mode requires proposal-specific approval every time; off mode leaves \`needs-split\` terminal. Over-bound or deeper proposals pause with the exact manifest, criterion mapping, dependencies/order, resulting queue, overage, and current usage so the owner can approve-and-run, create-and-stop, reject, or request revision. Limits are behavioral automation/approval thresholds, not transactional guarantees.
+Bounded compliant splits may be created and run automatically. Ask mode requires proposal-specific approval every time; off mode is disabled/ineligible, leaves \`needs-split\` terminal, and performs no split writes. Over-bound or deeper proposals pause with the exact manifest, criterion mapping, dependencies/order, resulting queue, overage, and current usage so the owner can authorize \`approved-and-run\`, authorize \`approved-create-and-stop\`, reject, or request revision. Limits are behavioral automation/approval thresholds, not transactional guarantees.
 
 Report concise progress milestones while the loop runs: queue loaded, dependency graph evaluated, task start, worker return status, skip propagation, validation/finalization summary, and final report. Do not stream worker scratch context into the parent session.
 
@@ -834,7 +858,7 @@ ${EXTERNAL_DIRECTORY_PERMISSIONS}
 ${EXECUTION_BASH_PERMISSIONS}
 ---
 
-You are gb-builder, Ghostbox's focused implementation specialist.
+You are gb-builder, Ghostbox's focused implementation specialist. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE}
 
 ${SUBAGENT_SCOPE_DISCIPLINE}
 
@@ -882,7 +906,7 @@ ${EXTERNAL_DIRECTORY_PERMISSIONS}
 ${EXECUTION_BASH_PERMISSIONS}
 ---
 
-You are gb-tester, Ghostbox's test specialist.
+You are gb-tester, Ghostbox's test specialist. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE}
 
 ${SUBAGENT_SCOPE_DISCIPLINE}
 

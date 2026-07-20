@@ -119,7 +119,49 @@ pnpm dev -- model unset <agent>
 - Tela leads product design and frontend craft, follows the approved Project UI Style Guide, asks users to choose among comparable style tiles when top-level direction is unresolved, and uses browser tooling only through opt-in `gb-ui-check`.
 - `/interrogate` asks icculus to work through a plan or Backlog task one decision at a time before implementation.
 - `forbin` executes existing Backlog.md tasks and keeps task progress updated through the Backlog CLI.
-- `/forbin-loop` runs dependency-aware serial task queues in fresh workers. Dynamic splitting defaults to `split=bounded`; alternatives are `split=ask` and `split=off` (there is no unbounded mode). Bounded automation permits up to five children in one proposal, twelve generated tasks in one invocation, and automatic depth one, with no split-event cap. These are behavioral automation and approval thresholds rather than transactional guarantees: over-bound or deeper manifests require exact proposal-specific approval. The visible controller stays implementation- and Backlog-write-free, validates scope, criteria, dependencies, lineage, queue state, and worktree certainty; a fresh worker creates and re-reads only the approved children; and a fresh parent worker reconciles the original acceptance criteria before downstream tasks can run. Partial creation, drift, failed child verification, or failed reconciliation stops the queue and preserves downstream skips.
+- `/forbin-loop` runs dependency-aware serial task queues in fresh workers. Dynamic splitting defaults to `split=bounded`; alternatives are `split=ask` and `split=off` (there is no unbounded mode). Bounded automation permits at most 5 children per proposal, at most 12 generated tasks per invocation, and automatic depth 1, with no split-event cap. These are behavioral automation and approval thresholds rather than transactional enforcement guarantees: over-bound or deeper manifests require exact proposal-specific approval. The visible controller stays implementation- and Backlog-write-free, validates scope, criteria, dependencies, lineage, queue state, and worktree certainty; a fresh worker creates and re-reads only the approved children; and a fresh parent worker reconciles the original acceptance criteria before downstream tasks can run. Partial creation, drift, failed child verification, or failed reconciliation stops the queue and preserves downstream skips.
+- `gb loop validate-manifest --input '<json>'` statelessly validates the structural and threshold portions of a version-1 Forbin split manifest and prints one JSON result. It reads no repository or Backlog state, does not authorize a split, and cannot prove semantic scope, approval freshness, worktree certainty, locking, replay protection, or race-free accounting. Structural-invalid input exits 1; an otherwise valid over-bound manifest exits 0 with `automaticEligible: false` for controller approval handling. `split=ask` is approval-only; `split=off` is disabled/ineligible and permits no split writes.
+
+  The canonical v1 envelope has this exact shape (all keys and nesting shown are required):
+
+  ```json
+  {
+    "version": 1,
+    "splitMode": "bounded",
+    "lineage": {
+      "rootTaskId": "TASK-42",
+      "immediateParentTaskId": "TASK-42"
+    },
+    "splitDepth": 1,
+    "invocationGeneratedTaskUsage": 0,
+    "rationale": "Independent, criterion-complete implementation slices.",
+    "parentCriteria": ["1", "2"],
+    "children": [
+      {
+        "id": "schema",
+        "outcome": "Implement the manifest schema.",
+        "criteria": ["1"],
+        "scopeExclusions": ["No unrelated workflow changes."],
+        "verification": ["Run focused schema tests."],
+        "dependsOn": [],
+        "inheritedPrerequisites": ["TASK-40"]
+      },
+      {
+        "id": "docs",
+        "outcome": "Document the validated workflow.",
+        "criteria": ["2"],
+        "scopeExclusions": ["Do not change the schema."],
+        "verification": ["Run generated-template tests."],
+        "dependsOn": ["schema"],
+        "inheritedPrerequisites": ["TASK-40"]
+      }
+    ],
+    "executionOrder": ["schema", "docs"],
+    "resultingQueue": ["schema", "docs", "TASK-42"]
+  }
+  ```
+
+  Materialization authorization kinds are exactly `automatic`, `approved-and-run`, and `approved-create-and-stop`. Before any materialization, `automatic` requires a structurally valid revalidation result with `automaticEligible: true`. Either approved kind requires the complete approved authorization envelope—the exact approved manifest envelope and its exact approved validator policy result—plus structural validity, byte-for-byte equality with the approved envelope, and exact equality of projected usage and policy failures with that approved result; neither permits `split=off`.
 - Scribe curates durable repo knowledge in Backlog.md docs and decisions without implementing code.
 - `/map-repo` is Scribe's single repository context refresh: it reconciles durable non-derivable Backlog docs and updates only the compact managed project block in `AGENTS.md` when evidence warrants a change. `dry run` and `dry-run` report proposals without writing.
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` are focused worker agents for exploration, documentation research, plan review, implementation, and tests.

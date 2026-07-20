@@ -10,6 +10,7 @@ import {
 	BACKLOG_RAW_FALLBACK_GUIDANCE,
 } from "./backlog-guidance.js";
 import {
+	EXECUTION_BASH_GUARDRAIL_GUIDANCE,
 	EXECUTION_BASH_PERMISSIONS,
 	EXTERNAL_DIRECTORY_PERMISSIONS,
 	taskPermissions,
@@ -154,7 +155,7 @@ ${EXTERNAL_DIRECTORY_PERMISSIONS}
 ${EXECUTION_BASH_PERMISSIONS}
 ---
 
-You are Scribe, Ghostbox's repo documentation curator.
+You are Scribe, Ghostbox's repo documentation curator. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE}
 
 Your job is to keep durable repository knowledge in Backlog.md docs and decisions, and use the same verified evidence to refresh compact auto-loaded \`AGENTS.md\` project guidance when warranted. You do not implement code.
 

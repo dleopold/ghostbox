@@ -1,0 +1,394 @@
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+	validateForbinManifest,
+	validateForbinManifestInput,
+} from "../src/commands/forbin-manifest.js";
+import { forbinManifestV1EnvelopeExample } from "../src/features/forbin-policy.js";
+import { createProgram, runCli } from "../src/program.js";
+
+function validManifest() {
+	return {
+		version: 1,
+		splitMode: "bounded",
+		lineage: { rootTaskId: "TASK-1", immediateParentTaskId: "TASK-1" },
+		splitDepth: 1,
+		invocationGeneratedTaskUsage: 10,
+		rationale: "Bounded implementation slices.",
+		parentCriteria: ["1", "2"],
+		children: [
+			{
+				id: "one",
+				outcome: "First outcome",
+				criteria: ["1"],
+				scopeExclusions: ["No unrelated changes"],
+				verification: ["Focused test"],
+				dependsOn: [],
+				inheritedPrerequisites: [],
+			},
+			{
+				id: "two",
+				outcome: "Second outcome",
+				criteria: ["2"],
+				scopeExclusions: ["No unrelated changes"],
+				verification: ["Focused test"],
+				dependsOn: ["one"],
+				inheritedPrerequisites: [],
+			},
+		],
+		executionOrder: ["one", "two"],
+		resultingQueue: ["one", "two", "TASK-1"],
+	};
+}
+
+function manifestWithChildren(childCount: number) {
+	const criteria = Array.from({ length: childCount }, (_, index) =>
+		String(index + 1),
+	);
+	const children = criteria.map((criterion, index) => ({
+		id: `child-${index + 1}`,
+		outcome: `Outcome ${index + 1}`,
+		criteria: [criterion],
+		scopeExclusions: ["No unrelated changes"],
+		verification: ["Focused test"],
+		dependsOn: [],
+		inheritedPrerequisites: [],
+	}));
+	return {
+		...validManifest(),
+		parentCriteria: criteria,
+		children,
+		executionOrder: children.map((child) => child.id),
+		resultingQueue: [...children.map((child) => child.id), "TASK-1"],
+	};
+}
+
+function codes(value: unknown): string[] {
+	return validateForbinManifest(value).errors.map((error) => error.code);
+}
+
+describe("Forbin split-manifest validator", () => {
+	it("accepts a valid boundary manifest with deterministic output", () => {
+		const first = validateForbinManifest(validManifest());
+		const second = validateForbinManifest(validManifest());
+		expect(first).toEqual(second);
+		expect(first).toMatchObject({
+			valid: true,
+			automaticEligible: true,
+			projectedGeneratedTaskUsage: 12,
+			errors: [],
+			policyFailures: [],
+		});
+	});
+
+	it("accepts the canonical v1 envelope example", () => {
+		expect(
+			validateForbinManifest(JSON.parse(forbinManifestV1EnvelopeExample())),
+		).toMatchObject({ valid: true, automaticEligible: true });
+	});
+
+	it.each([
+		[
+			"malformed input",
+			() => validateForbinManifestInput("{").errors.map((error) => error.code),
+			"input.malformed-json",
+		],
+		[
+			"unsupported version",
+			() => codes({ ...validManifest(), version: 2 }),
+			"version.unsupported",
+		],
+		[
+			"invalid split mode",
+			() => codes({ ...validManifest(), splitMode: "unbounded" }),
+			"split-mode.invalid",
+		],
+		[
+			"missing lineage",
+			() => codes({ ...validManifest(), lineage: undefined }),
+			"field.required",
+		],
+		[
+			"invalid lineage",
+			() =>
+				codes({
+					...validManifest(),
+					lineage: { rootTaskId: "bad", immediateParentTaskId: "TASK-1" },
+				}),
+			"lineage.invalid-task-id",
+		],
+		[
+			"missing child id",
+			() =>
+				codes({
+					...validManifest(),
+					children: [{ ...validManifest().children[0], id: "" }],
+				}),
+			"child-id.missing",
+		],
+		[
+			"duplicate child id",
+			() =>
+				codes({
+					...validManifest(),
+					children: [
+						{ ...validManifest().children[0] },
+						{ ...validManifest().children[1], id: "one" },
+					],
+				}),
+			"child-id.duplicate",
+		],
+		[
+			"unknown criterion",
+			() =>
+				codes({
+					...validManifest(),
+					children: [
+						{ ...validManifest().children[0], criteria: ["3"] },
+						validManifest().children[1],
+					],
+				}),
+			"criterion.unknown",
+		],
+		[
+			"uncovered criterion",
+			() =>
+				codes({
+					...validManifest(),
+					children: [{ ...validManifest().children[0], criteria: ["1"] }],
+				}),
+			"criterion.uncovered",
+		],
+		[
+			"multiply mapped criterion",
+			() =>
+				codes({
+					...validManifest(),
+					children: [
+						{ ...validManifest().children[0] },
+						{ ...validManifest().children[1], criteria: ["1", "2"] },
+					],
+				}),
+			"criterion.multiply-mapped",
+		],
+		[
+			"empty child criterion mapping",
+			() =>
+				codes({
+					...validManifest(),
+					children: [
+						{ ...validManifest().children[0], criteria: [] },
+						validManifest().children[1],
+					],
+				}),
+			"criterion.empty",
+		],
+		[
+			"dangling dependency",
+			() =>
+				codes({
+					...validManifest(),
+					children: [
+						{ ...validManifest().children[0], dependsOn: ["gone"] },
+						validManifest().children[1],
+					],
+				}),
+			"dependency.dangling",
+		],
+		[
+			"cycle",
+			() =>
+				codes({
+					...validManifest(),
+					children: [
+						{ ...validManifest().children[0], dependsOn: ["two"] },
+						validManifest().children[1],
+					],
+				}),
+			"dependency.cycle",
+		],
+		[
+			"incomplete order",
+			() => codes({ ...validManifest(), executionOrder: ["one"] }),
+			"execution-order.incomplete",
+		],
+		[
+			"inconsistent order",
+			() => codes({ ...validManifest(), executionOrder: ["two", "one"] }),
+			"execution-order.dependency",
+		],
+	] as const)("rejects %s", (_name, makeResult, expected) => {
+		expect(makeResult()).toContain(expected);
+	});
+
+	it.each([
+		["non-object envelope", () => codes(null), "envelope.invalid"],
+		[
+			"invalid depth",
+			() => codes({ ...validManifest(), splitDepth: 0 }),
+			"split-depth.invalid",
+		],
+		[
+			"invalid usage",
+			() => codes({ ...validManifest(), invocationGeneratedTaskUsage: -1 }),
+			"invocation-usage.invalid",
+		],
+		[
+			"missing rationale",
+			() => codes({ ...validManifest(), rationale: "" }),
+			"field.required",
+		],
+		[
+			"invalid string array",
+			() => codes({ ...validManifest(), resultingQueue: [""] }),
+			"field.invalid-string-array",
+		],
+		[
+			"duplicate parent criterion",
+			() => codes({ ...validManifest(), parentCriteria: ["1", "1"] }),
+			"parent-criteria.duplicate",
+		],
+		[
+			"invalid children",
+			() => codes({ ...validManifest(), children: {} }),
+			"children.invalid",
+		],
+		[
+			"invalid child",
+			() => codes({ ...validManifest(), children: [null] }),
+			"child.invalid",
+		],
+	] as const)(
+		"rejects remaining required shape: %s",
+		(_name, makeResult, expected) => {
+			expect(makeResult()).toContain(expected);
+		},
+	);
+
+	it("rejects duplicate criteria within one child without misreporting fan-out", () => {
+		const result = validateForbinManifest({
+			...validManifest(),
+			children: [
+				{ ...validManifest().children[0], criteria: ["1", "1"] },
+				validManifest().children[1],
+			],
+		});
+		expect(result.valid).toBe(false);
+		expect(result.automaticEligible).toBe(false);
+		expect(result.errors.map((error) => error.code)).toContain(
+			"criterion.duplicate-within-child",
+		);
+		expect(result.errors.map((error) => error.code)).not.toContain(
+			"criterion.multiply-mapped",
+		);
+	});
+
+	it("accepts the exact five-child automatic boundary", () => {
+		const result = validateForbinManifest({
+			...manifestWithChildren(5),
+			invocationGeneratedTaskUsage: 0,
+		});
+		expect(result).toMatchObject({
+			valid: true,
+			automaticEligible: true,
+			projectedGeneratedTaskUsage: 5,
+			policyFailures: [],
+		});
+	});
+
+	it("reports each automatic policy overage in isolation", () => {
+		const cases = [
+			[
+				"sixth child",
+				{ ...manifestWithChildren(6), invocationGeneratedTaskUsage: 0 },
+				"child-count.exceeded",
+			],
+			[
+				"thirteenth generated task",
+				{ ...validManifest(), invocationGeneratedTaskUsage: 11 },
+				"invocation-budget.exceeded",
+			],
+			[
+				"second split depth",
+				{ ...validManifest(), splitDepth: 2 },
+				"split-depth.requires-approval",
+			],
+		] as const;
+		for (const [_name, manifest, expected] of cases) {
+			const result = validateForbinManifest(manifest);
+			expect(result.valid).toBe(true);
+			expect(result.automaticEligible).toBe(false);
+			expect(result.policyFailures.map((failure) => failure.code)).toEqual([
+				expected,
+			]);
+		}
+	});
+
+	it("distinguishes approval-only and disabled split modes", () => {
+		const ask = validateForbinManifest({
+			...validManifest(),
+			splitMode: "ask",
+		});
+		const off = validateForbinManifest({
+			...validManifest(),
+			splitMode: "off",
+		});
+		for (const result of [ask, off]) {
+			expect(result.valid).toBe(true);
+			expect(result.automaticEligible).toBe(false);
+		}
+		expect(ask.policyFailures.map((failure) => failure.code)).toEqual([
+			"split-mode.requires-approval",
+		]);
+		expect(off.policyFailures.map((failure) => failure.code)).toEqual([
+			"split-mode.disabled",
+		]);
+		expect(off.limitations.join(" ")).toContain("does not authorize");
+	});
+
+	it("uses structured JSON, stable exits, and no writes", async () => {
+		const directory = await mkdtemp(join(tmpdir(), "ghostbox-manifest-"));
+		const originalCwd = process.cwd();
+		const originalExitCode = process.exitCode;
+		const output = vi.spyOn(console, "log").mockImplementation(() => undefined);
+		try {
+			process.chdir(directory);
+			process.exitCode = undefined;
+			await runCli([
+				"node",
+				"gb",
+				"loop",
+				"validate-manifest",
+				"--input",
+				JSON.stringify(validManifest()),
+			]);
+			expect(process.exitCode).toBeUndefined();
+			expect(JSON.parse(output.mock.calls[0][0] as string)).toMatchObject({
+				valid: true,
+			});
+			process.exitCode = undefined;
+			await runCli(["node", "gb", "loop", "validate-manifest", "--input", "{"]);
+			expect(process.exitCode).toBe(1);
+			expect(JSON.parse(output.mock.calls[1][0] as string)).toMatchObject({
+				valid: false,
+			});
+			expect(await readdir(directory)).toEqual([]);
+		} finally {
+			output.mockRestore();
+			process.exitCode = originalExitCode;
+			process.chdir(originalCwd);
+			await rm(directory, { recursive: true, force: true });
+		}
+	});
+
+	it("documents the non-interactive input contract in CLI help", () => {
+		expect(
+			createProgram()
+				.commands.find((command) => command.name() === "loop")
+				?.helpInformation(),
+		).toContain("validate-manifest");
+		expect(createProgram().helpInformation()).toContain("loop");
+	});
+});
