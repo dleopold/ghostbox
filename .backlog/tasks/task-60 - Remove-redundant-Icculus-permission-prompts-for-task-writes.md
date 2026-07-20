@@ -64,3 +64,9 @@ Audit every managed Ghostbox agent and command path that can read, write, or del
 <!-- SECTION:NOTES:BEGIN -->
 Audited Backlog CLI v1.48.0 command families. Test disposition: update existing init-template coverage with a parser-faithful writer/non-writer matrix, direct-argument, alias, wrapped-command, and fresh-Scribe-install assertions. Regenerated managed frontend, Icculus, Forbin, and Scribe artifacts. Validation passed: focused pnpm vitest run test/init.test.ts (168/168), pnpm check, pnpm typecheck, pnpm test (201/201), pnpm build, and git diff --check.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Aligned generated Backlog permissions to role ownership: direct argument-bearing writer allows for Icculus, Scribe, Forbin, and gb-task-runner; allowed Scribe handoffs only from Icculus, Forbin, and Tela; and ordered denials for all other Backlog mutations. Regenerated managed agent artifacts and verified focused init templates (168/168), pnpm check, pnpm typecheck, pnpm test (201/201), pnpm build, and git diff --check. Documentation drift: permission/workflow guidance changed; recommend /map-repo after the milestone. Restart OpenCode to load regenerated agent permissions.
+<!-- SECTION:FINAL_SUMMARY:END -->
