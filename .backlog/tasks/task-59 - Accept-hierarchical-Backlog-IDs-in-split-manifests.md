@@ -31,7 +31,7 @@ Allow the deterministic Forbin split-manifest validator to accept fully qualifie
 - [x] #1 Both root and immediate-parent lineage fields accept hierarchical IDs such as TASK-20.5 and deeper forms such as TASK-20.5.1.
 - [x] #2 Existing non-hierarchical task IDs remain valid, while malformed dotted forms such as trailing dots, empty segments, or nonnumeric hierarchy segments remain invalid.
 - [x] #3 The validation diagnostic accurately describes the accepted hierarchical task-ID form instead of claiming that only NAME-123 is valid.
-- [ ] #4 Focused regression tests cover accepted hierarchical lineage IDs and rejected malformed variants without weakening unrelated manifest validation.
+- [x] #4 Focused regression tests cover accepted hierarchical lineage IDs and rejected malformed variants without weakening unrelated manifest validation.
 - [ ] #5 Verification passes the focused manifest-validator tests, pnpm check, pnpm typecheck, and pnpm test.
 <!-- AC:END -->
 
