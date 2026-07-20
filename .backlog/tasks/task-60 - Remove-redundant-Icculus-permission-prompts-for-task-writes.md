@@ -36,7 +36,7 @@ Audit every managed Ghostbox agent and command path that can read, write, or del
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A version-aware audit inventories Backlog mutation-capable command families, aliases, interactive surfaces, and every generated Ghostbox role, and records a testable writer/non-writer permission matrix.
+- [x] #1 A version-aware audit inventories Backlog mutation-capable command families, aliases, interactive surfaces, and every generated Ghostbox role, and records a testable writer/non-writer permission matrix.
 - [ ] #2 Icculus can run direct non-interactive backlog task create and backlog task edit commands with explicit arguments under allow after workflow-required owner approval, while its other Backlog writes remain denied.
 - [ ] #3 Scribe can run its documented direct in-repository backlog doc create/update and backlog decision create/update commands under allow, including from freshly generated Scribe agent configuration in a newly initialized repository.
 - [ ] #4 Main Forbin and gb-task-runner can perform their documented task lifecycle and validated split-materialization writes under allow; their existing Direct UI Check document persistence path remains usable without a runtime Backlog-write prompt.
