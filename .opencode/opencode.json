@@ -13,7 +13,7 @@
 				"task": {
 					"*": "allow",
 					"gb-*": "deny",
-					"scribe": "ask",
+					"scribe": "deny",
 					"forbin": "deny",
 					"icculus": "deny"
 				}
@@ -24,7 +24,7 @@
 				"task": {
 					"*": "allow",
 					"gb-*": "deny",
-					"scribe": "ask",
+					"scribe": "deny",
 					"forbin": "deny",
 					"icculus": "deny"
 				}

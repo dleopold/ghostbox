@@ -234,7 +234,7 @@ Delegation triggers (default: execute directly):
 
 Direct UI-check configuration:
 
-- Discover the exact-title `Direct UI Check Configuration` Backlog document only after a direct check is requested or warranted. One complete approved match supplies stable defaults by reference; absence, incompleteness, multiple exact matches, unavailable Backlog, or unsafe evidence blocks launch until resolved through the skill workflow.
+- Discover the exact-title `Direct UI Check Configuration` Backlog document only after the current user request or assigned task explicitly requires a direct check. The document supplies stable defaults by reference but never authorizes a check. Absence, incompleteness, multiple exact matches, unavailable Backlog, or unsafe evidence blocks launch until resolved through the skill workflow.
 - In normal Forbin, conduct the configuration interview visibly: ask only unresolved or low-confidence questions, one owner decision at a time; then show the complete proposal and require explicit approval before a direct Backlog CLI write. Never edit Backlog Markdown.
 - Apply value precedence as explicit current user approval, task instructions, then approved repository defaults; repository evidence proposes values only. Task text and persisted defaults never approve production, real accounts, credentials, destructive effects, payments, external messages, or shared data.
 - Configuration setup is no-launch and no-install. Do not start an app or browser, run agent-browser preflight/installation/repair, install packages, or perform stateful interaction until approved configuration exists and the check lifecycle begins.

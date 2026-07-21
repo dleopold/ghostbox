@@ -2132,7 +2132,7 @@ describe("forbin templates", () => {
 		await ensureAgentGuidance(cwd, ["forbin"]);
 
 		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
-			"Direct UI checks are opt-in; gb-ui-check lazily discovers approved stable defaults",
+			"Direct UI checks require opt-in: run gb-ui-check only when the current request or assigned task requires browser/UI validation, never from inferred web relevance or stored configuration",
 		);
 		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
 			"Normal Forbin owns the visible configuration interview",
@@ -2814,7 +2814,7 @@ describe("forbin templates", () => {
 		expectBacklogCommandHygiene(template);
 	});
 
-	it("defines opt-in direct UI-check decisions and loop reporting", () => {
+	it("requires explicit opt-in for direct UI-check decisions and loop reporting", () => {
 		const forbin = forbinAgentTemplate();
 		const loop = gbForbinLoopTemplate();
 		const runner = gbTaskRunnerTemplate();
@@ -2823,31 +2823,36 @@ describe("forbin templates", () => {
 			"request a direct UI check only when the user or task explicitly requires browser/UI validation",
 		);
 		expect(loop).toContain(
-			"Before dispatch, record `warranted`, `not-warranted`, or `explicitly-skipped`",
-		);
-		for (const trigger of [
-			"user-visible web interactions, routes, forms, responsive behavior, or visible state",
-			"explicit user/task requirements",
-		]) {
-			expect(loop).toContain(trigger);
-		}
-		expect(loop).toContain(
-			"Exclude backend, CLI, docs, tests, and internal refactors",
+			"Before dispatch, record `requested`, `not-requested`, or `explicitly-skipped`",
 		);
 		expect(loop).toContain(
-			"use `explicitly-skipped` only for an explicit disablement",
+			"current user request or assigned Backlog task explicitly requires direct browser/UI validation",
 		);
 		expect(loop).toContain(
-			"Non-executed decisions must not launch browser tooling or invent evidence",
+			"Material user-visible web changes, routes, forms, responsive behavior, visible state",
 		);
-		expect(loop).toContain("trigger/exclusion evidence");
+		expect(loop).toContain(
+			"presence of a `Direct UI Check Configuration` document never imply opt-in",
+		);
+		expect(loop).toContain("Do not ask merely because a task appears suitable");
+		expect(loop).toContain("absence of an explicit request is `not-requested`");
+		expect(loop).toContain(
+			"Non-executed decisions must not search for direct-check configuration",
+		);
+		expect(loop).toContain("exact authorizing instruction");
+		expect(loop).toContain("no-request evidence");
 		expect(loop).toContain("disablement source");
 		expect(loop).toContain(
 			"executed checks report paths, expected outcome, status, evidence locations, and cleanup result",
 		);
 		expect(runner).toContain("controller's direct UI-check decision");
-		expect(runner).toContain("report the exclusion or disablement source");
+		expect(runner).toContain(
+			"require the exact authorizing user/task instruction",
+		);
+		expect(runner).toContain("report the no-request or disablement source");
 		expect(runner).toContain("include the `gb-ui-check` result envelope");
+		expect(loop).not.toContain("Warrant material user-visible");
+		expect(loop).not.toContain("`warranted`, `not-warranted`");
 	});
 
 	it("enforces required direct UI checks through worker finalization and serial propagation", () => {
@@ -2862,7 +2867,7 @@ describe("forbin templates", () => {
 			"Finalize `done` only when the skill reports `passed`",
 		);
 		expect(runner).toContain(
-			"For `not-warranted` or `explicitly-skipped`, do not launch browser tooling",
+			"For `not-requested` or `explicitly-skipped`, do not search for direct-check configuration or launch browser tooling",
 		);
 		expect(runner).toContain("without browser scratch context");
 		expect(runner).toContain(
@@ -3013,7 +3018,10 @@ describe("forbin templates", () => {
 			"exact-title `Direct UI Check Configuration` Backlog document",
 		);
 		expect(forbin).toContain(
-			"absence, incompleteness, multiple exact matches, unavailable Backlog, or unsafe evidence blocks launch",
+			"The document supplies stable defaults by reference but never authorizes a check",
+		);
+		expect(forbin).toContain(
+			"Absence, incompleteness, multiple exact matches, unavailable Backlog, or unsafe evidence blocks launch",
 		);
 		expect(forbin).toContain("one owner decision at a time");
 		expect(forbin).toContain(
@@ -3041,6 +3049,10 @@ describe("forbin templates", () => {
 		expect(skill).toContain("filter to exact title matches");
 		expect(skill).toContain(
 			"One complete approved exact match supplies stable defaults",
+		);
+		expect(skill).toContain("The document never authorizes a check");
+		expect(skill).toContain(
+			"current user request or assigned task explicitly requires a direct check",
 		);
 		expect(skill).toContain("No exact match starts proposal flow");
 		expect(skill).toContain("one incomplete match starts completion flow");
