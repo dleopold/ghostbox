@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-21 20:21'
-updated_date: '2026-07-21 20:37'
+updated_date: '2026-07-21 20:49'
 labels:
   - forbin
   - workflow
@@ -52,4 +52,6 @@ Preflight: ready — the generated workflow safety change is cross-file but boun
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented the bounded worktree-attribution contract in source templates and shared result policy: one invocation baseline, audited accepted cumulative state, sole-worker post-start attribution presumption, exact contrary-evidence threshold, compact worker envelope, provisional worktree-attribution-review, controller resume-vs-block audit, conservative initial dirtiness, audited Backlog auto-commit HEAD movement, and no implicit commit authority. Updated README and focused template assertions, then regenerated gb-forbin-loop, gb-task-runner, and managed AGENTS guidance. Test disposition: update — added regression assertions for clean/owned edits, cumulative serial dirtiness, unsupported claim resume without skips, supported exact drift blocking, Backlog-caused HEAD movement, and explicit commit-only behavior. Focused Forbin template tests pass (41 passed). Two initial regeneration syntax attempts made no writes; oracle confirmed pnpm dev init --force forbin. A second oracle-guided compaction kept controller/AGENTS budgets intact after focused tests exposed one-line/nine-character overruns.
+
+Final validation after required review remediation: compact guidance now exempts done, initially dirty invocations deterministically block before dispatch until the user resolves state and starts a new invocation, UI-check skips are limited to terminal UI-check results, and six scenario-specific tests bind causes to outcomes. Regenerated managed artifacts. Verification passed: focused Forbin templates 46/46; pnpm check; pnpm typecheck; pnpm test 213/213; pnpm build; git diff --check. Required gb-reviewer follow-up verdict: pass, no must-fix or should-fix findings; all acceptance criteria assessed met.
 <!-- SECTION:NOTES:END -->
