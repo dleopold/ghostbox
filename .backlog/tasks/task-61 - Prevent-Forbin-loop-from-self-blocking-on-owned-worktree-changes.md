@@ -39,7 +39,7 @@ Make `/forbin-loop` distinguish expected cumulative changes produced by serial t
 - [x] #7 Initially dirty invocation behavior remains conservative, and neither the controller nor task worker gains implicit commit, push, destructive cleanup, broad process-inspection, or additional write authority.
 - [x] #8 Source templates, generated managed agents, compact AGENTS guidance, README behavior, and focused tests stay consistent without duplicating the full protocol outside the controller and worker contracts.
 - [x] #9 Tests cover clean-start worker edits, cumulative dirtiness across two serial tasks, an unsupported interference claim that resumes without skips, supported exact foreign drift that blocks, expected Backlog-caused HEAD movement, and preservation of explicit commit-only behavior.
-- [ ] #10 Verification includes focused Forbin template tests, `pnpm check`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `git diff --check`, and a final review because generated workflow and worktree-safety behavior changes.
+- [x] #10 Verification includes focused Forbin template tests, `pnpm check`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `git diff --check`, and a final review because generated workflow and worktree-safety behavior changes.
 <!-- AC:END -->
 
 ## Implementation Plan
