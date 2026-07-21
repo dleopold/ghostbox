@@ -55,3 +55,9 @@ Implemented the bounded worktree-attribution contract in source templates and sh
 
 Final validation after required review remediation: compact guidance now exempts done, initially dirty invocations deterministically block before dispatch until the user resolves state and starts a new invocation, UI-check skips are limited to terminal UI-check results, and six scenario-specific tests bind causes to outcomes. Regenerated managed artifacts. Verification passed: focused Forbin templates 46/46; pnpm check; pnpm typecheck; pnpm test 213/213; pnpm build; git diff --check. Required gb-reviewer follow-up verdict: pass, no must-fix or should-fix findings; all acceptance criteria assessed met.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented evidence-based /forbin-loop worktree attribution: a clean invocation baseline seeds an audited cumulative state, later serial workers may inherit exactly attributed dirtiness, and provisional interference claims are controller-audited before same-task resume or terminal blocking. Added the compact worker envelope and worktree-attribution-review result, preserved conservative initially dirty and explicit commit-only behavior, synchronized source/generated agents/AGENTS/README, and added six scenario-specific regression tests. Verified with focused Forbin templates (46/46), pnpm check, pnpm typecheck, pnpm test (213/213), pnpm build, git diff --check, and required gb-reviewer follow-up pass. Documentation drift: durable Backlog workflow/risk docs may not yet describe the new attribution path; consider /map-repo after the milestone.
+<!-- SECTION:FINAL_SUMMARY:END -->
