@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-19 04:00'
+updated_date: '2026-07-21 15:21'
 tags:
   - ghostbox
   - workflows
@@ -36,14 +36,14 @@ When changing user-facing init behavior, update target types/registry/defaults w
 
 Default target order: `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `forbin`, `scribe`.
 
-- `frontend`: Tela plus `gb-frontend-design`; browser work remains opt-in through `gb-ui-check`.
+- `frontend`: Tela plus `gb-frontend-design`; browser work remains explicit opt-in through `gb-ui-check`.
 - `icculus`: planning-only workflow plus `/interrogate`.
 - `forbin`: single-task execution, explicit `/forbin-loop`, tactical workers, `/curate-tests`, commit commands, and lazy UI-check/parallel-wave skills.
 - `scribe`: durable Backlog documentation, the lazy Project UI Style Guide, and `/map-repo` as the single context refresh. It does not install `/init-gb`.
 
 ## Direct UI Check Configuration
 
-`gb-ui-check` is the canonical lazy agent-browser lifecycle and safety contract. Search for the exact-title `Direct UI Check Configuration` Backlog document only after a direct check is explicitly requested or warranted. One complete approved exact match supplies stable repository defaults without adding always-on schema text. Multiple exact matches, unavailable Backlog, unsafe evidence, declined approval, or unresolved required values block setup without a write or launch.
+`gb-ui-check` is the canonical lazy agent-browser lifecycle and safety contract. A direct check runs only when the current user request or assigned Backlog task explicitly requires browser/UI validation. Only after that explicit opt-in, search for the exact-title `Direct UI Check Configuration` Backlog document. This document supplies lifecycle defaults only and never authorizes a check. One complete approved exact match supplies stable repository defaults without adding always-on schema text. Multiple exact matches, unavailable Backlog, unsafe evidence, declined approval, or unresolved required values block setup without a write or launch.
 
 The canonical record contains launch command, base URL, readiness probe and bound, reusable-app policy, environment allowlist, isolation inputs, owned cleanup and ownership scope, artifact root, default interaction boundary, default safety boundary, evidence references, confidence, and approval status. It excludes credentials, secrets, auth state, real-account data, task-specific paths/outcomes, and safety-sensitive action approvals.
 
@@ -55,7 +55,7 @@ Normal Forbin owns the visible interview and can persist the approved record. In
 
 ## Direct Check Finalization
 
-For every runnable loop task, record `warranted`, `not-warranted`, or `explicitly-skipped`. A warranted check must load `gb-ui-check` and may finalize `done` only after a passed expected outcome, outcome-linked evidence, and verified cleanup of every owned resource. Failed, blocked, unsafe, or materially uncertain checks stop serial processing and preserve dependency-skip semantics.
+For every runnable loop task, record `requested`, `not-requested`, or `explicitly-skipped`. `requested` means the current user request or assigned Backlog task explicitly requires browser/UI validation. `not-requested` means neither does. `explicitly-skipped` means a current-user instruction disables an otherwise task-requested check. `/forbin-loop` must never infer `requested` from material visible web changes, apparent verification value, or the presence of Direct UI Check Configuration. Only a `requested` check loads `gb-ui-check` and may finalize `done` only after a passed expected outcome, outcome-linked evidence, and verified cleanup of every owned resource. Failed, blocked, unsafe, or materially uncertain checks stop serial processing and preserve dependency-skip semantics.
 
 ## Test Suite Curation
 
