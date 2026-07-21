@@ -1,9 +1,11 @@
 ---
 id: TASK-61
 title: Prevent Forbin loop from self-blocking on owned worktree changes
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-21 20:21'
+updated_date: '2026-07-21 20:26'
 labels:
   - forbin
   - workflow
