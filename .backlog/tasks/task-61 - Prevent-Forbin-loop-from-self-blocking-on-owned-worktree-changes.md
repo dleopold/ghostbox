@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-21 20:21'
-updated_date: '2026-07-21 20:26'
+updated_date: '2026-07-21 20:27'
 labels:
   - forbin
   - workflow
@@ -41,3 +41,9 @@ Make `/forbin-loop` distinguish expected cumulative changes produced by serial t
 - [ ] #9 Tests cover clean-start worker edits, cumulative dirtiness across two serial tasks, an unsupported interference claim that resumes without skips, supported exact foreign drift that blocks, expected Backlog-caused HEAD movement, and preservation of explicit commit-only behavior.
 - [ ] #10 Verification includes focused Forbin template tests, `pnpm check`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `git diff --check`, and a final review because generated workflow and worktree-safety behavior changes.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Preflight: ready — the generated workflow safety change is cross-file but bounded to the Forbin controller/worker contracts, shared result policy, regenerated managed artifacts, compact guidance, README, and focused template tests.\n\n1. Add a narrow worktree-attribution-review worker result and define controller invariants for one invocation baseline, accepted cumulative state, initially dirty conservatism, compact audits, and evidence-based interference decisions.\n2. Update the task-runner contract to consume the accepted start state and return a compact attribution envelope with HEAD/status, paths, effect sources, and exact unexplained deltas.\n3. Align compact AGENTS guidance and README, then regenerate managed Forbin artifacts from source templates.\n4. Update focused template tests for clean worker edits, cumulative serial dirtiness, unsupported provisional claims, supported exact foreign drift, Backlog-caused HEAD movement, and explicit commit-only behavior. Test disposition: update, because the changed safety/result contract needs regression assertions.\n5. Run focused Forbin tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, git diff --check, and the task-required blocker-focused final review; remediate must-fix findings before finalization.
+<!-- SECTION:PLAN:END -->
