@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-19 04:01'
+updated_date: '2026-07-21 15:22'
 tags:
   - ghostbox
   - glossary
@@ -21,10 +21,11 @@ tags:
 - **`gb`**: shipped binary built from `src/main.ts` into `dist/main.js`.
 - **`gb init`**: initializes selected targets in the current Git-root repository.
 - **Init target**: selectable bootstrap unit; defaults are `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `forbin`, and `scribe`.
-- **`gb-ui-check`**: canonical lazy, opt-in, task-scoped agent-browser contract for direct UI verification, evidence, and debugging. Its presence is not permission to launch a browser or guess app setup.
-- **`Direct UI Check Configuration`**: exact-title, user-approved Backlog guide containing stable repository lifecycle defaults for direct checks. It excludes secrets, credentials, task-specific outcomes, and safety-sensitive approval.
+- **`gb-ui-check`**: canonical lazy, explicit-opt-in, task-scoped agent-browser contract for direct UI verification, evidence, and debugging. A check runs only when the current user request or assigned Backlog task explicitly requires browser/UI validation; its presence is not permission to launch a browser or guess app setup.
+- **`Direct UI Check Configuration`**: exact-title, user-approved Backlog guide containing stable repository lifecycle defaults for direct checks. It is consulted only after a check is explicitly requested and never authorizes a check. It excludes secrets, credentials, task-specific outcomes, and safety-sensitive approval.
 - **Configuration proposal**: safe repository evidence, source citations, confidence, precedence outcome, and unresolved values offered for owner decisions. Evidence is never authority and is never silently adopted.
 - **`configuration-required`**: narrow non-terminal `/forbin-loop` pause in which a hidden discovery worker returns a proposal, the visible controller interviews, and a fresh worker persists approved values and resumes the same task.
+- **Direct-check decision**: `/forbin-loop` record of `requested`, `not-requested`, or `explicitly-skipped`. `requested` requires an explicit current-user request or assigned Backlog task requirement; `explicitly-skipped` is a current-user instruction that disables an otherwise task-requested check.
 - **Agent-browser scope**: deterministic task/worktree/run identity for owned resources, isolated browser state, and safe cleanup.
 - **Outcome-linked evidence**: observed page assertion or snapshot tied to the expected result with concise relevant diagnostics; screenshots alone are corroboration, not proof.
 - **Owned app**: app launched and recorded by one scoped direct check. Reused apps are unowned and must never be stopped.
@@ -44,11 +45,11 @@ tags:
 
 ## Risk Register
 
-### Direct-Check Configuration Authority Drift
+### Direct-Check Authorization Drift
 
-Guessed launch details, broad document matches, stale approval, or repository evidence treated as authority can launch the wrong app or environment. Persisted defaults can also be mistaken for approval to use credentials, production, real accounts, destructive effects, payments, external messages, or shared data.
+Material visible web changes, apparent verification value, or the presence of Direct UI Check Configuration could be mistaken for permission to run a direct check. Guessed launch details, broad document matches, stale approval, or repository evidence treated as authority can also launch the wrong app or environment. Persisted defaults can also be mistaken for approval to use credentials, production, real accounts, destructive effects, payments, external messages, or shared data.
 
-Mitigation: discover only one exact-title canonical document after a check is warranted. Require a complete approved schema, per-field evidence/confidence, one-decision-at-a-time interview for unresolved values, final approval for the exact CLI write, and deterministic precedence: current user approval, task values, approved defaults, then evidence as proposal only. Block multiple matches, unavailable Backlog, unsafe evidence, declined/ambiguous approval, and unresolved values without writing or launching.
+Mitigation: run a direct check only when the current user request or assigned Backlog task explicitly requires browser/UI validation; `/forbin-loop` records `requested`, `not-requested`, or `explicitly-skipped` and never infers `requested` from those signals. Consult one exact-title canonical document only after a check is requested. Require a complete approved schema, per-field evidence/confidence, one-decision-at-a-time interview for unresolved values, final approval for the exact CLI write, and deterministic precedence: current user approval, task values, approved defaults, then evidence as proposal only. Block multiple matches, unavailable Backlog, unsafe evidence, declined/ambiguous approval, and unresolved values without writing or launching.
 
 ### Loop Interview And Resume Drift
 
@@ -60,7 +61,7 @@ Mitigation: the hidden discovery worker returns only `configuration-required`; t
 
 Discovery could accidentally install or preflight agent-browser, launch an app/browser, touch state, or expose secrets while merely proposing defaults.
 
-Mitigation: configuration setup performs no browser/app launch, agent-browser install/upgrade/doctor/preflight, package installation, cleanup, or stateful interaction. Safe evidence sources exclude secret values and real credentials. The existing `gb-ui-check` lifecycle begins only after approved configuration and task-specific inputs exist.
+Mitigation: configuration setup performs no browser/app launch, agent-browser install/upgrade/doctor/preflight, package installation, cleanup, or stateful interaction. Safe evidence sources exclude secret values and real credentials. The existing `gb-ui-check` lifecycle begins only after an explicitly requested check, approved configuration, and task-specific inputs exist.
 
 ### Agent-Browser Lifecycle Drift
 
@@ -98,7 +99,7 @@ Workers must not redefine task scope or acceptance criteria. Orchestrators own B
 
 ## Suggested Search Terms And Freshness
 
-Search for `Direct UI Check Configuration`, `configuration-required`, `curate-tests`, `map-repo`, `gb-ui-check`, `outcome-linked evidence`, `managed ownership`, `Project UI Style Guide`, and `worker scope`.
+Search for `Direct UI Check Configuration`, `configuration-required`, `requested`, `explicitly-skipped`, `curate-tests`, `map-repo`, `gb-ui-check`, `outcome-linked evidence`, `managed ownership`, `Project UI Style Guide`, and `worker scope`.
 
 TASK-49 added configuration authority and visible interview safeguards. TASK-50 retired `/init-gb` in favor of `/map-repo`. TASK-51 added approval-gated suite curation. TASK-48 remains the source of the canonical renamed direct-check lifecycle.
 
