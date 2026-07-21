@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-21 20:55'
+updated_date: '2026-07-21 20:56'
 tags:
   - ghostbox
   - workflows
@@ -15,6 +15,7 @@ tags:
   - loop
   - icculus
   - delegation
+  - worktree-attribution
 ---
 # Ghostbox Workflows and Conventions
 
