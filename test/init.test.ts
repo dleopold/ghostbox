@@ -2881,7 +2881,7 @@ describe("forbin templates", () => {
 			"Failed/missing cleanup or materially uncertain/missing evidence is `failed`",
 		);
 		expect(loop).toContain(
-			"stop serial work and propagate existing dependency skips",
+			"each of those terminal UI-check results stops serial work and propagates existing dependency skips",
 		);
 		expect(loop).toContain(
 			"required direct-check enforcement, verification, and task finalization",
@@ -3231,11 +3231,131 @@ describe("forbin templates", () => {
 		expectSections(runner, [
 			"Subagent scope discipline",
 			"Single-task workflow",
+			"Worktree attribution contract",
 			"Terminal statuses",
 			"Structured summary required",
 		]);
 		expect(runner).toContain("execute exactly one assigned task");
 		expectBodyLineBudget(runner, 120);
+	});
+
+	it("accepts clean-start worker edits through the attribution envelope", async () => {
+		const controller = gbForbinLoopTemplate();
+		const runner = gbTaskRunnerTemplate();
+		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
+
+		expect(controller).toContain("one invocation baseline");
+		expect(controller).toContain(
+			"a clean baseline seeds the initial accepted cumulative state",
+		);
+		expect(controller).toContain(
+			"With one active worker, presume task-relevant post-start changes are its direct, delegated, or tool effects",
+		);
+		expect(runner).toContain("start and end HEAD/status");
+		expect(runner).toContain("`unexplainedDelta: none`");
+		expect(readme).toContain("A clean baseline seeds the accepted state");
+	});
+
+	it("carries accepted cumulative dirtiness into a second serial task", async () => {
+		const controller = gbForbinLoopTemplate();
+		const runner = gbTaskRunnerTemplate();
+		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
+
+		expect(controller).toContain(
+			"Advance the accepted cumulative state only after audit; later serial tasks may start with changes only when their start state exactly matches accepted earlier-worker and Backlog effects",
+		);
+		expect(runner).toContain(
+			"An already dirty start is allowed only when it exactly matches that accepted cumulative state",
+		);
+		expect(readme).toContain(
+			"later tasks may start dirty when every change is attributable to earlier workers in that loop",
+		);
+		expect(readme).toContain(
+			"an initially dirty invocation blocks before dispatch until the user resolves it and starts a new invocation",
+		);
+	});
+
+	it("resumes an unsupported interference claim without downstream skips", async () => {
+		const controller = gbForbinLoopTemplate();
+		const runner = gbTaskRunnerTemplate();
+		const agentsGuidance = await readFile(
+			join(process.cwd(), "AGENTS.md"),
+			"utf8",
+		);
+		const attributionPolicy =
+			FORBIN_LOOP_WORKER_RESULTS["worktree-attribution-review"];
+
+		expect(controller).toContain(
+			"do not skip dependencies before controller audit; unsupported claims accept the audited state and resume the same task in a fresh worker",
+		);
+		expect(runner).toContain(
+			"return `worktree-attribution-review`, not `blocked`",
+		);
+		expect(attributionPolicy.controller).toContain(
+			"unsupported claims resume the same task",
+		);
+		expect(attributionPolicy.downstream).toContain(
+			"does not skip before the controller audit",
+		);
+		expect(FORBIN_LOOP_WORKER_RESULTS.done.downstream).toBe("does not skip");
+		expect(forbinWorkerResultCompactGuidance()).toContain(
+			"other non-done results stop/skip downstream",
+		);
+		expect(agentsGuidance).toContain(forbinWorkerResultCompactGuidance());
+	});
+
+	it("blocks supported exact foreign drift after controller audit", async () => {
+		const controller = gbForbinLoopTemplate();
+		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
+		const attributionPolicy =
+			FORBIN_LOOP_WORKER_RESULTS["worktree-attribution-review"];
+
+		expect(controller).toContain(
+			"Blocking evidence names an unmatched text hunk, artifact, deletion, forbidden-scope change, or HEAD movement",
+		);
+		expect(controller).toContain("supported claims become terminal `blocked`");
+		expect(attributionPolicy.controller).toContain(
+			"supported claims become blocked",
+		);
+		expect(FORBIN_LOOP_WORKER_RESULTS.blocked.downstream).toContain(
+			"skips existing downstream tasks",
+		);
+		expect(readme).toContain(
+			"converting supported foreign drift to terminal `blocked`",
+		);
+	});
+
+	it("accepts only exactly attributed Backlog-caused HEAD movement", async () => {
+		const controller = gbForbinLoopTemplate();
+		const runner = gbTaskRunnerTemplate();
+		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
+
+		expect(controller).toContain(
+			"Backlog auto-commit HEAD movement is accepted only when it exactly matches declared Backlog effects",
+		);
+		expect(runner).toContain(
+			"Record Backlog-triggered HEAD movement separately and name the direct Backlog command/effect that explains it",
+		);
+		expect(readme).toContain(
+			"Backlog auto-commit HEAD movement must exactly match declared Backlog effects",
+		);
+	});
+
+	it("preserves explicit commit-only authority without implicit checkpoints", async () => {
+		const controller = gbForbinLoopTemplate();
+		const runner = gbTaskRunnerTemplate();
+		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
+
+		expect(controller).toContain(
+			"other commits remain exclusive to explicit `/commit` or `/commit-push` requests",
+		);
+		expect(runner).toContain(
+			"Backlog auto-commit is evidence to audit, not worker permission to commit",
+		);
+		expect(runner).toContain(
+			"never create an implicit checkpoint or use commit/push commands outside the explicit commit-only workflows",
+		);
+		expect(readme).toContain("no implicit commit checkpoint is created");
 	});
 
 	it("defines bounded dynamic splitting, exhaustive results, and fan-in safety", async () => {
@@ -3380,13 +3500,16 @@ describe("forbin templates", () => {
 			`${policy.maxChildrenPerProposal} children/proposal`,
 		);
 		expect(forbinWorkerResultCompactGuidance()).toContain(
-			"`materialized` recomputes/resumes the queue",
+			"`materialized` recomputes/resumes",
 		);
 		expect(forbinWorkerResultCompactGuidance()).toContain(
-			"`configuration-required` pauses/resumes only the same task",
+			"`configuration-required` pauses/resumes that task",
 		);
 		expect(forbinWorkerResultCompactGuidance()).toContain(
-			"`split-proposed` pauses for validation without immediate skips",
+			"`split-proposed` pauses for validation",
+		);
+		expect(forbinWorkerResultCompactGuidance()).toContain(
+			"`worktree-attribution-review` audits before skips",
 		);
 		expect(agentsGuidance).toContain(forbinWorkerResultCompactGuidance());
 		expect(agentsGuidance).not.toContain(
@@ -4289,9 +4412,7 @@ describe("initCommand", () => {
 		});
 		const agentsGuidance = await readFile(join(cwd, "AGENTS.md"), "utf8");
 		expect(agentsGuidance).toContain("ghostbox:start forbin");
-		expect(agentsGuidance).toContain(
-			"Normal Forbin finishes one task and stops",
-		);
+		expect(agentsGuidance).toContain("Normal Forbin stops after one task");
 		expect(agentsGuidance).toContain(
 			"/forbin-loop runs explicit dependency-aware serial queues",
 		);

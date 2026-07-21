@@ -319,11 +319,12 @@ Core rules:
 - Build the task queue and dependency graph from the requested tasks and their Backlog dependencies.
 - Initial loop mode is serial-only. Do not create parallel waves; parallel loop execution requires a future explicit opt-in mode or task.
 - Review policy defaults to \`review=auto\` unless the user requests \`review=ask\`, \`review=off\`, or \`review=always\`.
-- Before each task, check worktree cleanliness or report dirty-state uncertainty. Check again after each worker returns.
 - Delegate each runnable task to a new \`gb-task-runner\` worker through opencode's task/subagent mechanism, with exactly one Backlog task ID and only the context needed for that task.
 - Accept only concise structured summaries from workers. Do not carry worker scratch context into the next task.
-- Stop or pause on dirty worktree uncertainty, failed verification, ambiguous scope, dependency conflicts, non-compliant split state, or any worker terminal state other than \`done\`, a valid controller-handled \`split-proposed\` result, or an exactly re-read controller-handled \`materialized\` result.
+- Stop or pause on audited worktree uncertainty, failed verification, ambiguous scope, dependency conflicts, non-compliant split state, or any worker terminal state other than \`done\`, a valid controller-handled \`split-proposed\` result, an exactly re-read controller-handled \`materialized\` result, or \`worktree-attribution-review\` while its audit is pending.
 - Never commit or push from the loop controller; git publication stays with the user's explicit \`/commit\` and \`/commit-push\` workflows.
+- Worktree attribution protocol: before the first worker, record one invocation baseline with HEAD, concise status, changed paths, and exact comparison evidence; a clean baseline seeds the initial accepted cumulative state. If it starts dirty, block before dispatch, require the user to resolve the state and start a new invocation, retain the baseline evidence, and do not clean, reset, stash, commit, or adopt changes. Advance the accepted cumulative state only after audit; later serial tasks may start with changes only when their start state exactly matches accepted earlier-worker and Backlog effects. With one active worker, presume task-relevant post-start changes are its direct, delegated, or tool effects absent an exact unexplained delta; a dirty filename or overlap is never enough.
+- Send that accepted state to each worker, then audit current HEAD/status, diffs, untracked artifacts, and deletions against its compact envelope. Blocking evidence names an unmatched text hunk, artifact, deletion, forbidden-scope change, or HEAD movement, never large dumps or scratch reasoning. Every interference claim is provisional \`worktree-attribution-review\`: do not skip dependencies before controller audit; unsupported claims accept the audited state and resume the same task in a fresh worker, while supported claims become terminal \`blocked\`. Backlog auto-commit HEAD movement is accepted only when it exactly matches declared Backlog effects; it grants no commit authority or implicit checkpoint, and other commits remain exclusive to explicit \`/commit\` or \`/commit-push\` requests.
 
 Loop direct UI-check decision policy:
 
@@ -331,7 +332,7 @@ Loop direct UI-check decision policy:
 - Use \`requested\` only when the current user request or assigned Backlog task explicitly requires direct browser/UI validation. Material user-visible web changes, routes, forms, responsive behavior, visible state, missing code-level coverage, or the presence of a \`Direct UI Check Configuration\` document never imply opt-in. Do not ask merely because a task appears suitable for browser validation.
 - Use \`explicitly-skipped\` only when a higher-authority current user instruction disables an otherwise explicitly task-requested check; otherwise absence of an explicit request is \`not-requested\`.
 - A requested check must run \`gb-ui-check\`. Accept \`done\` only with its \`passed\` result, outcome-linked evidence, and verified successful cleanup for every owned resource.
-- Preserve the skill's \`failed\`, \`blocked\`, or \`unsafe\` result. Failed/missing cleanup or materially uncertain/missing evidence is \`failed\`; stop serial work and propagate existing dependency skips for every non-done result.
+- Preserve the skill's \`failed\`, \`blocked\`, or \`unsafe\` result. Failed/missing cleanup or materially uncertain/missing evidence is \`failed\`; each of those terminal UI-check results stops serial work and propagates existing dependency skips.
 - Non-executed decisions must not search for direct-check configuration, interview the user, launch browser tooling, or invent evidence. Report the no-request or disablement source; executed checks report paths, expected outcome, status, evidence locations, and cleanup result without scratch context.
 - For a requested check, use only the exact-title \`Direct UI Check Configuration\` document. If it is absent or incomplete, the first worker performs no write or launch and returns \`configuration-required\` with a complete safe evidence proposal, confidence, unresolved fields, and the exact create/update action. Multiple exact matches, unavailable Backlog, unsafe evidence, or unresolved required values are \`blocked\`.
 - Keep the interview in this visible controller: ask only unresolved or low-confidence owner decisions, one at a time; show the final complete record and require explicit approval. Declined or ambiguous approval is \`blocked\` with no document write.
@@ -418,10 +419,10 @@ Controller responsibilities:
 
 Worker prompt contract:
 
-- CONTEXT: exactly one role (\`execute-task\`, \`materialize-split\`, or \`reconcile-parent\`), one task/root lineage, dependency state, forbidden scope, split mode/depth/usage, and only role-specific approved envelopes. Execution also receives the direct UI-check decision and evidence; split materialization receives the immutable validated manifest and one-attempt authorization.
+- CONTEXT: exactly one role (\`execute-task\`, \`materialize-split\`, or \`reconcile-parent\`), one task/root lineage, dependency state, forbidden scope, split mode/depth/usage, the accepted cumulative worktree start state, and only role-specific approved envelopes. Execution also receives the direct UI-check decision and evidence; split materialization receives the immutable validated manifest and one-attempt authorization.
 - GOAL: complete only the assigned role or return its structured terminal result.
 - REQUEST: execution runs single-task Forbin with required direct-check enforcement, verification, and task finalization and may propose a pre-edit split; materialization creates/re-reads only the manifest; reconciliation verifies and finalizes only the original parent. The controller owns approval, queue mutation, and review invocation.
-- OUTPUT: role/task IDs, terminal status, edit-before-proposal state, files changed, validation/finalization, split manifest or reconstructed graph when applicable, dependency/direct-check implications, risks, and follow-up.
+- OUTPUT: role/task IDs, terminal status, edit-before-proposal state, compact worktree attribution envelope, validation/finalization, split manifest or reconstructed graph when applicable, dependency/direct-check implications, risks, and follow-up.
 - MUST NOT: start another task, mutate the controller queue, interview the user, alter an approved manifest, create unapproved tasks, finalize a parent from child completion, or widen scope.
 
 When finished, report:
@@ -473,6 +474,14 @@ ${TEST_DISPOSITION_GUIDANCE}
 - Do not invoke Scribe from loop workers; note possible durable documentation drift in the structured summary and suggest \`/map-repo\` after a milestone for the controller and user to handle after the loop.
 - Do not start another task, mutate the loop queue, or create or execute split tasks from \`execute-task\`; report only the pre-edit proposal or terminal result.
 
+Worktree attribution contract:
+
+- For every role, require and verify the controller's accepted start state before writing: start HEAD, concise status, changed paths, and exact comparison evidence. An already dirty start is allowed only when it exactly matches that accepted cumulative state; any mismatch returns \`worktree-attribution-review\` without implementation or Backlog writes.
+- While this worker is the sole active task worker, presume task-relevant changes after start are its own direct effects, declared delegated-agent effects, or effects of tools it launched. Do not self-block on a dirty filename or overlap with a previously changed file.
+- Return a compact attribution envelope containing start and end HEAD/status, changed paths, direct effects, delegated effects, tool effects, Backlog commands/effects, and \`unexplainedDelta\`. Use \`unexplainedDelta: none\` when every observed change is attributable; otherwise identify only the exact hunk, untracked artifact, deletion, forbidden-scope change, or unmatched HEAD movement, without large diff dumps or scratch reasoning.
+- A suspected foreign change is provisional: return \`worktree-attribution-review\`, not \`blocked\`. The controller alone audits repository evidence, decides whether the claim is supported, and controls resume or skip propagation.
+- Record Backlog-triggered HEAD movement separately and name the direct Backlog command/effect that explains it. Backlog auto-commit is evidence to audit, not worker permission to commit; never create an implicit checkpoint or use commit/push commands outside the explicit commit-only workflows.
+
 Split materialization role:
 
 - Use this exact v1 envelope shape; do not add, omit, or rename keys before validation or approval:
@@ -496,7 +505,7 @@ ${forbinWorkerResultTaxonomy()}
 
 Structured summary required:
 
-- Worker role, task/root/immediate-parent IDs, split depth and invocation usage when supplied, terminal status, implementation-edit state, files changed, validation/results, acceptance criteria checked, finalization status, proposal/reconstructed graph and created IDs when applicable, dependency or split implications, and risks/follow-up.
+- Worker role, task/root/immediate-parent IDs, split depth and invocation usage when supplied, terminal status, implementation-edit state, compact worktree attribution envelope, validation/results, acceptance criteria checked, finalization status, proposal/reconstructed graph and created IDs when applicable, dependency or split implications, and risks/follow-up.
 - Direct UI-check decision and rationale; after execution, include the \`gb-ui-check\` result envelope and concise artifact locations without browser scratch context.
 `;
 }

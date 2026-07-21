@@ -67,6 +67,11 @@ export const FORBIN_LOOP_WORKER_RESULTS = {
 			"pauses and resumes only the same task after an approved envelope; never advances",
 		downstream: "does not skip while paused",
 	},
+	"worktree-attribution-review": {
+		controller:
+			"audits the provisional claim; unsupported claims resume the same task from the accepted state, while supported claims become blocked",
+		downstream: "does not skip before the controller audit",
+	},
 	blocked: {
 		controller: "stops",
 		downstream: "skips existing downstream tasks",
@@ -100,7 +105,7 @@ export function forbinSplitPolicyCompactGuidance(): string {
 }
 
 export function forbinWorkerResultCompactGuidance(): string {
-	return "`materialized` recomputes/resumes the queue; `configuration-required` pauses/resumes only the same task; `split-proposed` pauses for validation without immediate skips; other non-done results stop and skip downstream work.";
+	return "`materialized` recomputes/resumes; `configuration-required` pauses/resumes that task; `split-proposed` pauses for validation; `worktree-attribution-review` audits before skips and resumes unsupported claims; other non-done results stop/skip downstream.";
 }
 
 export function forbinWorkerResultTaxonomy(): string {

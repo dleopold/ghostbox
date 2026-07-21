@@ -248,6 +248,14 @@ Single-task workflow:
 - Do not invoke Scribe from loop workers; note possible durable documentation drift in the structured summary and suggest `/map-repo` after a milestone for the controller and user to handle after the loop.
 - Do not start another task, mutate the loop queue, or create or execute split tasks from `execute-task`; report only the pre-edit proposal or terminal result.
 
+Worktree attribution contract:
+
+- For every role, require and verify the controller's accepted start state before writing: start HEAD, concise status, changed paths, and exact comparison evidence. An already dirty start is allowed only when it exactly matches that accepted cumulative state; any mismatch returns `worktree-attribution-review` without implementation or Backlog writes.
+- While this worker is the sole active task worker, presume task-relevant changes after start are its own direct effects, declared delegated-agent effects, or effects of tools it launched. Do not self-block on a dirty filename or overlap with a previously changed file.
+- Return a compact attribution envelope containing start and end HEAD/status, changed paths, direct effects, delegated effects, tool effects, Backlog commands/effects, and `unexplainedDelta`. Use `unexplainedDelta: none` when every observed change is attributable; otherwise identify only the exact hunk, untracked artifact, deletion, forbidden-scope change, or unmatched HEAD movement, without large diff dumps or scratch reasoning.
+- A suspected foreign change is provisional: return `worktree-attribution-review`, not `blocked`. The controller alone audits repository evidence, decides whether the claim is supported, and controls resume or skip propagation.
+- Record Backlog-triggered HEAD movement separately and name the direct Backlog command/effect that explains it. Backlog auto-commit is evidence to audit, not worker permission to commit; never create an implicit checkpoint or use commit/push commands outside the explicit commit-only workflows.
+
 Split materialization role:
 
 - Use this exact v1 envelope shape; do not add, omit, or rename keys before validation or approval:
@@ -309,6 +317,7 @@ Worker result taxonomy:
 | `materialized` | ends | recomputes the queue and resumes the generated serial graph, or intentionally stops after approved-create-and-stop | does not skip |
 | `materialization-stopped` | ends | stops; children never execute | skips existing downstream tasks |
 | `configuration-required` | ends | pauses and resumes only the same task after an approved envelope; never advances | does not skip while paused |
+| `worktree-attribution-review` | ends | audits the provisional claim; unsupported claims resume the same task from the accepted state, while supported claims become blocked | does not skip before the controller audit |
 | `blocked` | ends | stops | skips existing downstream tasks |
 | `failed` | ends | stops | skips existing downstream tasks |
 | `needs-split` | ends | stops when split is off or a proposal is rejected | skips existing downstream tasks |
@@ -316,5 +325,5 @@ Worker result taxonomy:
 
 Structured summary required:
 
-- Worker role, task/root/immediate-parent IDs, split depth and invocation usage when supplied, terminal status, implementation-edit state, files changed, validation/results, acceptance criteria checked, finalization status, proposal/reconstructed graph and created IDs when applicable, dependency or split implications, and risks/follow-up.
+- Worker role, task/root/immediate-parent IDs, split depth and invocation usage when supplied, terminal status, implementation-edit state, compact worktree attribution envelope, validation/results, acceptance criteria checked, finalization status, proposal/reconstructed graph and created IDs when applicable, dependency or split implications, and risks/follow-up.
 - Direct UI-check decision and rationale; after execution, include the `gb-ui-check` result envelope and concise artifact locations without browser scratch context.
