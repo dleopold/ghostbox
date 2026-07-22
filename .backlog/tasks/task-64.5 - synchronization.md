@@ -43,3 +43,9 @@ Verification expectations:
 <!-- SECTION:PLAN:BEGIN -->
 1. Compare TASK-64 direct-UI contract source templates with managed .opencode artifacts and focused assertions. 2. Run the conservative idempotent forbin installer only if parity inspection identifies affected managed artifacts, then re-check parity. 3. Run focused and required project verification, record criterion evidence, and finalize only if every check passes.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Synchronized stale managed forbin artifacts (.opencode/agent/forbin.md, gb-forbin-loop.md, and gb-task-runner.md) with two successful pnpm dev -- init forbin runs; the second added no changes. Retained existing focused template/result coverage (209 tests). Full verification passed: pnpm check, pnpm typecheck, pnpm test (311 tests), pnpm build, and git diff --check.
+<!-- SECTION:NOTES:END -->
