@@ -4,7 +4,7 @@ title: result-schema
 status: In Progress
 assignee: []
 created_date: '2026-07-22 21:42'
-updated_date: '2026-07-22 22:02'
+updated_date: '2026-07-22 22:04'
 labels: []
 dependencies:
   - TASK-63
@@ -55,6 +55,8 @@ Implemented a standalone v1 result-envelope schema and fail-closed validator wit
 Validation passed: pnpm vitest run test/agent-browser-result.test.ts (15/15), pnpm check, pnpm typecheck, and git diff --check. The focused suite demonstrates all six distinct terminal outcomes plus malformed envelopes, identity and approval mismatch, contradictory passed states, unsafe evidence paths, missing evidence, and unverified cleanup rejection.
 
 Correction pass: added focused regression coverage because the result-envelope contract changed. Rejects POSIX and Windows drive-qualified absolute paths using normalized containment; binds outcome path and browser/diagnostic evidence to every referenced assertion or observation; and resolves cleanup evidence as cleanup-kind while rejecting empty, dangling, wrong-kind, or contradictory successful-cleanup states. Verified ownedResources:none may finalize only when verified with cleanup evidence. Validation passed: pnpm vitest run test/agent-browser-result.test.ts (26/26), pnpm check, pnpm typecheck, and git diff --check plus untracked-file whitespace checks.
+
+Correction pass: normalized malformed cleanup, assertion, observation, and outcome evidence-id arrays to safe empty arrays before reference traversal. Added four focused no-throw invalid-envelope regressions (missing/invalid cleanup and claim evidence arrays). Verification passed: pnpm vitest run test/agent-browser-result.test.ts (30/30), pnpm check, pnpm typecheck, tracked git diff --check, and untracked-file whitespace checks. Advisory retained: passed results may still include unrelated not-run assertions; this narrow parser correction does not alter that existing contract.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
