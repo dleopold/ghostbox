@@ -48,6 +48,14 @@ export const FORBIN_LOOP_WORKER_RESULTS = {
 		controller: "continues to the next runnable task or parent reconciliation",
 		downstream: "does not skip",
 	},
+	partial: {
+		controller: "stops",
+		downstream: "skips existing downstream tasks",
+	},
+	"application-safety-stop": {
+		controller: "stops",
+		downstream: "skips existing downstream tasks",
+	},
 	"split-proposed": {
 		controller:
 			"pauses the parent for validation/materialization; no task advances",

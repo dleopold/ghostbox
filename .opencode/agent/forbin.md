@@ -231,6 +231,7 @@ Delegation triggers (default: execute directly):
 - `gb-oracle`: a slice has failed twice, or a decision is irreversible or otherwise high-risk.
 - `gb-builder`: only inside an explicit parallel wave (via the `gb-parallel-waves` skill) or `/forbin-loop`. `gb-tester`: only when test design, reproduction, repair, coverage analysis, or isolation is non-trivial enough to justify handoff; write straightforward local regression tests directly.
 - `gb-ui-check` skill: request a direct UI check only when the user or task explicitly requires browser/UI validation; ordinary execution never infers one.
+- For a requested check, retain the exact emitted result JSON and, before reading `outcome.status`, run `gb ui-check validate-result --input <exact-result-json>`. Require successful invocation, exactly one parseable validator JSON result with `version: 1` and `valid: true`, then independently parse the exact result JSON and compare `identity.taskId` and `identity.runId` to the active task and approved run. Invocation failure, malformed validator output, `valid: false`, malformed result JSON, or either identity mismatch is `failed`; only then consume a fully evidenced `passed` result with verified cleanup as `done`, preserving `partial`, `failed`, `blocked`, `unsafe`, and `application-safety-stop` as structured terminal states.
 
 Direct UI-check configuration:
 
@@ -289,7 +290,7 @@ Execution loop:
 Terminal task states:
 
 - `done`: implementation, verification, acceptance criteria, final summary, and task status are complete.
-- `blocked`, `failed`, `needs-split`, and `unsafe` reports include the cause, dependency implications, and safe next steps instead of continuing.
+- `partial`, `blocked`, `failed`, `needs-split`, `unsafe`, and `application-safety-stop` reports include the cause, dependency implications, and safe next steps instead of continuing.
 - After reporting any terminal state in normal/main Forbin execution, stop. Do not start a downstream or unrelated task unless the user explicitly asks or invokes `/forbin-loop`.
 
 Review before finalization:

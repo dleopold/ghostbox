@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	type AgentBrowserResultEnvelope,
 	validateAgentBrowserResult,
 	validateAgentBrowserResultInput,
 } from "../src/commands/agent-browser-result.js";
+import { createProgram, runCli } from "../src/program.js";
 
 function validResult(): AgentBrowserResultEnvelope {
 	return {
@@ -54,12 +55,110 @@ function validResult(): AgentBrowserResultEnvelope {
 }
 
 describe("agent-browser result envelope validation", () => {
+	it("exposes a fail-closed JSON CLI validator without reading repository state", async () => {
+		const originalExitCode = process.exitCode;
+		const output = vi.spyOn(console, "log").mockImplementation(() => undefined);
+		try {
+			process.exitCode = undefined;
+			await runCli([
+				"node",
+				"gb",
+				"ui-check",
+				"validate-result",
+				"--input",
+				JSON.stringify(validResult()),
+			]);
+			expect(JSON.parse(output.mock.calls[0][0] as string)).toMatchObject({
+				version: 1,
+				valid: true,
+			});
+			expect(process.exitCode).toBeUndefined();
+
+			process.exitCode = undefined;
+			await runCli([
+				"node",
+				"gb",
+				"ui-check",
+				"validate-result",
+				"--input",
+				"{",
+			]);
+			expect(JSON.parse(output.mock.calls[1][0] as string)).toMatchObject({
+				valid: false,
+			});
+			expect(process.exitCode).toBe(1);
+			expect(
+				createProgram()
+					.commands.find((command) => command.name() === "ui-check")
+					?.helpInformation(),
+			).toContain("validate-result");
+		} finally {
+			output.mockRestore();
+			process.exitCode = originalExitCode;
+		}
+	});
+
 	it("accepts a fully evidenced, identity-bound passed result", () => {
 		expect(validateAgentBrowserResult(validResult())).toEqual({
 			version: 1,
 			valid: true,
 			errors: [],
 		});
+	});
+
+	it("covers the required assertion, diagnostic, safety, malformed, identity, and cleanup matrix", () => {
+		const diagnosticMismatch = validResult();
+		diagnosticMismatch.outcome.diagnosticEvidenceIds = ["browser-snapshot"];
+		const identityMismatch = validResult();
+		identityMismatch.approvals[0].runId = "run-other";
+		const missingCleanupEvidence = validResult();
+		missingCleanupEvidence.cleanup.evidenceIds = [];
+
+		for (const [name, validation, code] of [
+			[
+				"assertion success",
+				validateAgentBrowserResult(validResult()),
+				undefined,
+			],
+			[
+				"browser diagnostic kind",
+				validateAgentBrowserResult(diagnosticMismatch),
+				"outcome.evidence.invalid",
+			],
+			[
+				"application safety stop",
+				validateAgentBrowserResult({
+					...validResult(),
+					outcome: {
+						...validResult().outcome,
+						status: "application-safety-stop",
+						finalization: "not-eligible",
+					},
+				}),
+				undefined,
+			],
+			[
+				"malformed result",
+				validateAgentBrowserResultInput("{"),
+				"input.malformed-json",
+			],
+			[
+				"identity mismatch",
+				validateAgentBrowserResult(identityMismatch),
+				"approval.identity.mismatch",
+			],
+			[
+				"missing cleanup evidence",
+				validateAgentBrowserResult(missingCleanupEvidence),
+				"finalization.cleanup.evidence-required",
+			],
+		] as const) {
+			expect(validation.valid, name).toBe(code === undefined);
+			if (code)
+				expect(validation.errors, name).toEqual(
+					expect.arrayContaining([expect.objectContaining({ code })]),
+				);
+		}
 	});
 
 	it("keeps observations distinct for an observation-only partial result", () => {

@@ -4,6 +4,7 @@ import {
 	collectAgentBrowserPreflightInput,
 	evaluateAgentBrowserPreflight,
 } from "./commands/agent-browser-preflight.js";
+import { validateAgentBrowserResultInput } from "./commands/agent-browser-result.js";
 import { validateForbinManifestInput } from "./commands/forbin-manifest.js";
 import { type InitOptions, initCommand } from "./commands/init.js";
 import { runModelTui } from "./commands/model-tui.js";
@@ -167,6 +168,19 @@ export function createProgram() {
 			const result = evaluateAgentBrowserPreflight(input);
 			console.log(JSON.stringify(result));
 			if (!result.compatible) process.exitCode = 1;
+		});
+
+	uiCheck
+		.command("validate-result")
+		.description("validate a versioned direct UI-check result JSON envelope")
+		.option(
+			"--input <json>",
+			"single JSON envelope; no files, stdin, or repository state are read",
+		)
+		.action((options: { input?: string }) => {
+			const validation = validateAgentBrowserResultInput(options.input ?? "");
+			console.log(JSON.stringify(validation));
+			if (!validation.valid) process.exitCode = 1;
 		});
 
 	const loop = program

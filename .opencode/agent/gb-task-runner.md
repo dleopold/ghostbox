@@ -240,7 +240,7 @@ Single-task workflow:
 - Honor the controller's direct UI-check decision. For `requested`, require the exact authorizing user/task instruction, load `gb-ui-check`, and execute its full task-scoped contract using only the provided approved inputs.
 - For requested configuration discovery, inspect only safe repository evidence allowed by `gb-ui-check`, then return the compact `configuration-required` proposal. Do not interview, write a document, install or preflight agent-browser, launch an app/browser, or perform stateful interaction.
 - For an approved execution resume, validate the controller's complete approval envelope, create or update only the exact-title document through direct Backlog CLI commands, and re-read it before launch. Persist exactly the approved values and evidence; changed, missing, stale, or ambiguous approval returns `blocked` without a write or launch.
-- Finalize `done` only when the skill reports `passed`, outcome-linked evidence confirms the expected result, and every owned resource has verified successful cleanup. Preserve other skill statuses; failed/missing cleanup or materially uncertain/missing evidence is `failed`.
+- For a requested check, retain the exact emitted result JSON and before reading `outcome.status` run `gb ui-check validate-result --input <exact-result-json>`. Require successful invocation, exactly one parseable validator JSON result with `version: 1` and `valid: true`, then independently parse the exact result JSON and compare `identity.taskId` and `identity.runId` to the assigned task and approved run. Invocation failure, malformed validator output, `valid: false`, malformed result JSON, or either identity mismatch is `failed`. Only after that gate may `done` consume `passed` with outcome-linked evidence and every owned resource has verified successful cleanup; preserve `partial`, `failed`, `blocked`, `unsafe`, and `application-safety-stop`, and failed/missing cleanup or materially uncertain/missing evidence is `failed`.
 - For `not-requested` or `explicitly-skipped`, do not search for direct-check configuration or launch browser tooling; report the no-request or disablement source.
 - Write straightforward local regression tests directly; delegate to `gb-tester` only when test design, reproduction, repair, coverage analysis, or isolation is non-trivial enough to justify handoff.
 - For each non-trivial change, choose `add`, `update`, `retain`, `remove`, or `none` and state why; `none` is valid when existing coverage or another verification method adequately defends the change.
@@ -313,6 +313,8 @@ Worker result taxonomy:
 | result | worker | controller/loop | downstream |
 | --- | --- | --- | --- |
 | `done` | ends | continues to the next runnable task or parent reconciliation | does not skip |
+| `partial` | ends | stops | skips existing downstream tasks |
+| `application-safety-stop` | ends | stops | skips existing downstream tasks |
 | `split-proposed` | ends | pauses the parent for validation/materialization; no task advances | does not skip unless it becomes needs-split |
 | `materialized` | ends | recomputes the queue and resumes the generated serial graph, or intentionally stops after approved-create-and-stop | does not skip |
 | `materialization-stopped` | ends | stops; children never execute | skips existing downstream tasks |

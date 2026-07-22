@@ -2863,15 +2863,30 @@ describe("forbin templates", () => {
 	});
 
 	it("enforces required direct UI checks through worker finalization and serial propagation", () => {
+		const forbin = forbinAgentTemplate();
 		const loop = gbForbinLoopTemplate();
 		const runner = gbTaskRunnerTemplate();
 
+		for (const template of [forbin, loop, runner]) {
+			expect(template).toContain(
+				"gb ui-check validate-result --input <exact-result-json>",
+			);
+			expect(template).toContain("before reading `outcome.status`");
+			expect(template).toContain("successful invocation");
+			expect(template).toContain("exactly one parseable validator JSON result");
+			expect(template).toContain("`valid: true`");
+			expect(template).toContain("independently parse the exact result JSON");
+			expect(template).toContain(
+				"Invocation failure, malformed validator output",
+			);
+			expect(template).toContain("either identity mismatch is `failed`");
+		}
 		expect(runner).toContain("load `gb-ui-check`");
 		expect(runner).toContain(
 			"execute its full task-scoped contract using only the provided approved inputs",
 		);
 		expect(runner).toContain(
-			"Finalize `done` only when the skill reports `passed`",
+			"Only after that gate may `done` consume `passed`",
 		);
 		expect(runner).toContain(
 			"For `not-requested` or `explicitly-skipped`, do not search for direct-check configuration or launch browser tooling",
@@ -2883,12 +2898,14 @@ describe("forbin templates", () => {
 		expect(runner).toContain(
 			"failed/missing cleanup or materially uncertain/missing evidence is `failed`",
 		);
-		expect(loop).toContain("Accept `done` only with its `passed` result");
+		expect(loop).toContain(
+			"Only after that gate may `done` consume its `passed` result",
+		);
 		expect(loop).toContain(
 			"Failed/missing cleanup or materially uncertain/missing evidence is `failed`",
 		);
 		expect(loop).toContain(
-			"each of those terminal UI-check results stops serial work and propagates existing dependency skips",
+			"each non-done structured UI-check result stops serial work and propagates existing dependency skips",
 		);
 		expect(loop).toContain(
 			"required direct-check enforcement, verification, and task finalization",
@@ -2901,6 +2918,33 @@ describe("forbin templates", () => {
 			expect(template).not.toContain("generic non-safety approval");
 			expect(template).not.toContain("derived resource ownership");
 		}
+	});
+
+	it("preserves every non-done structured direct UI-check result through loop propagation", () => {
+		const forbin = forbinAgentTemplate();
+		const loop = gbForbinLoopTemplate();
+		const runner = gbTaskRunnerTemplate();
+
+		for (const result of [
+			"partial",
+			"failed",
+			"blocked",
+			"unsafe",
+			"application-safety-stop",
+		] as const) {
+			expect(forbin).toContain(`\`${result}\``);
+			expect(loop).toContain(`\`${result}\``);
+			expect(runner).toContain(`\`${result}\``);
+			expect(FORBIN_LOOP_WORKER_RESULTS[result].controller).toBe("stops");
+			expect(FORBIN_LOOP_WORKER_RESULTS[result].downstream).toBe(
+				"skips existing downstream tasks",
+			);
+		}
+		expect(loop).toContain(
+			"each non-done structured UI-check result stops serial work",
+		);
+		expect(loop).toContain("partial, blocked, failed");
+		expect(loop).toContain("or `application-safety-stop`");
 	});
 
 	it("adds a light task tier and batches documentation drift", () => {
@@ -3709,32 +3753,22 @@ describe("forbin templates", () => {
 		expect(skill).toContain("to the derived scoped values");
 		expect(skill).toContain("<artifact-root>/agent-browser/<scope-id>/");
 		expect(skill).toContain(
-			"Status: `passed`, `failed`, `blocked`, or `unsafe`",
+			"Status: `passed`, `partial`, `failed`, `blocked`, `unsafe`, or `application-safety-stop`",
 		);
-		expect(skill).toContain("Target and inputs:");
-		expect(skill).toContain("Summary and diagnostics:");
-		expect(skill).toContain("Evidence:");
-		expect(skill).toContain("Next action:");
+		expect(skill).toContain(
+			"Emit the validated v1 structured envelope, not a free-form browser summary",
+		);
+		expect(skill).toContain("one outcome claim");
 		expect(skill).toContain("A screenshot is corroborating visual evidence");
 		expect(skill).toContain("real accounts, credentials, production systems");
 		expect(skill).toContain(
 			"An absent or ambiguous safety-sensitive direct-UI approval returns `unsafe`; an unavailable generic non-safety approval returns `blocked`",
 		);
 		expect(skill).toContain(
-			"Use `blocked` for a missing prerequisite or unavailable generic non-safety approval, and `unsafe` for an absent or ambiguous safety-sensitive direct-UI approval",
-		);
-		expect(skill).toContain(
-			"approval classification: `approved`, `blocked-generic`, or `unsafe-safety-sensitive`",
-		);
-		expect(skill).toContain(
 			"Never create, modify, or delete shared persisted data without explicit approval",
 		);
-		expect(skill).toContain("Status semantics:");
 		expect(skill).toContain(
-			"`passed` means the declared expected behavior was observed",
-		);
-		expect(skill).toContain(
-			"`failed` means it was not observed after a completed safe check",
+			"only a fully evidenced `passed` outcome with verified cleanup is finalizable as `done`",
 		);
 		expect(skill).toContain("Application lifecycle is task-scoped");
 		expect(skill).toContain(
@@ -3790,8 +3824,10 @@ describe("forbin templates", () => {
 			"When the approved browser check ends, close only the run's own session and stop only its optional trace and HAR captures; then explicitly transition into owned-app cleanup",
 		);
 		expect(skill).toContain("never use a global browser, port, process");
-		expect(skill).toContain("Compare explicit expected outcomes");
-		expect(skill).toContain("Lifecycle: reused or owned app");
+		expect(skill).toContain("Compare each explicit expected outcome");
+		expect(skill).toContain(
+			"The outcome must link its path, assertion or observation, browser and diagnostic evidence, approval, and cleanup",
+		);
 		expectLineBudget(skill, 120);
 	});
 

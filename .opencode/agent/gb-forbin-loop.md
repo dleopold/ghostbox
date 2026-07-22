@@ -128,11 +128,9 @@ Loop direct UI-check decision policy:
 - Before dispatch, record `requested`, `not-requested`, or `explicitly-skipped` with the exact authorizing instruction, no-request evidence, or disablement source. Pass paths, expected outcome, approval boundary, and declared lifecycle inputs only for `requested`.
 - Use `requested` only when the current user request or assigned Backlog task explicitly requires direct browser/UI validation. Material user-visible web changes, routes, forms, responsive behavior, visible state, missing code-level coverage, or the presence of a `Direct UI Check Configuration` document never imply opt-in. Do not ask merely because a task appears suitable for browser validation.
 - Use `explicitly-skipped` only when a higher-authority current user instruction disables an otherwise explicitly task-requested check; otherwise absence of an explicit request is `not-requested`.
-- A requested check must run `gb-ui-check`. Accept `done` only with its `passed` result, outcome-linked evidence, and verified successful cleanup for every owned resource.
-- Preserve the skill's `failed`, `blocked`, or `unsafe` result. Failed/missing cleanup or materially uncertain/missing evidence is `failed`; each of those terminal UI-check results stops serial work and propagates existing dependency skips.
+- A requested check must run `gb-ui-check`, retain its exact emitted result JSON, and before reading `outcome.status` run `gb ui-check validate-result --input <exact-result-json>`. Require successful invocation, exactly one parseable validator JSON result with `version: 1` and `valid: true`, then independently parse the exact result JSON and compare `identity.taskId` and `identity.runId` to the dispatched task and approved run. Invocation failure, malformed validator output, `valid: false`, malformed result JSON, or either identity mismatch is `failed`. Only after that gate may `done` consume its `passed` result, outcome-linked evidence, and verified successful cleanup for every owned resource; preserve the skill's `partial`, `failed`, `blocked`, `unsafe`, or `application-safety-stop` result. Failed/missing cleanup or materially uncertain/missing evidence is `failed`; each non-done structured UI-check result stops serial work and propagates existing dependency skips.
 - Non-executed decisions must not search for direct-check configuration, interview the user, launch browser tooling, or invent evidence. Report the no-request or disablement source; executed checks report paths, expected outcome, status, evidence locations, and cleanup result without scratch context.
-- For a requested check, use only the exact-title `Direct UI Check Configuration` document. If it is absent or incomplete, the first worker performs no write or launch and returns `configuration-required` with a complete safe evidence proposal, confidence, unresolved fields, and the exact create/update action. Multiple exact matches, unavailable Backlog, unsafe evidence, or unresolved required values are `blocked`.
-- Keep the interview in this visible controller: ask only unresolved or low-confidence owner decisions, one at a time; show the final complete record and require explicit approval. Declined or ambiguous approval is `blocked` with no document write.
+- For a requested check, use only the exact-title `Direct UI Check Configuration` document. If it is absent or incomplete, the first worker performs no write or launch and returns `configuration-required` with a complete safe evidence proposal, confidence, unresolved fields, and the exact create/update action. Multiple exact matches, unavailable Backlog, unsafe evidence, or unresolved required values are `blocked`. Keep the interview in this visible controller: ask only unresolved or low-confidence owner decisions, one at a time; show the final complete record and require explicit approval. Declined or ambiguous approval is `blocked` with no document write.
 - After approval, check dirty-worktree and dependency state again, then dispatch a fresh worker for the same task with a compact resume envelope: document ID or approved create action, approved values and evidence/confidence, task-specific paths and expected outcome, override evidence, required approval boundaries, task/run IDs, artifact root, and prior cleanup state. The worker persists the exact approved record through direct Backlog CLI commands, re-reads it, and only then may begin the skill lifecycle.
 - `configuration-required` is a narrow pause/resume handoff, not `done` and not permission to continue another task. It does not weaken ordinary serial stop, dependency skips, dirty-worktree checks, failed verification, cleanup requirements, or any non-done terminal state.
 
@@ -158,6 +156,8 @@ Worker result taxonomy:
 | result | worker | controller/loop | downstream |
 | --- | --- | --- | --- |
 | `done` | ends | continues to the next runnable task or parent reconciliation | does not skip |
+| `partial` | ends | stops | skips existing downstream tasks |
+| `application-safety-stop` | ends | stops | skips existing downstream tasks |
 | `split-proposed` | ends | pauses the parent for validation/materialization; no task advances | does not skip unless it becomes needs-split |
 | `materialized` | ends | recomputes the queue and resumes the generated serial graph, or intentionally stops after approved-create-and-stop | does not skip |
 | `materialization-stopped` | ends | stops; children never execute | skips existing downstream tasks |
@@ -185,7 +185,7 @@ Worker spawning contract:
 Dependency and skip policy:
 
 - A task is runnable only when all dependencies are satisfied.
-- If a dependency is in the requested queue and is skipped, blocked, failed, left unfinalized, marked `needs-split`, or marked `unsafe`, skip every downstream task that depends on it.
+- If a dependency is in the requested queue and is skipped, partial, blocked, failed, left unfinalized, marked `needs-split`, `unsafe`, or `application-safety-stop`, skip every downstream task that depends on it.
 - If a dependency is outside the requested queue, proceed only when that dependency is already `Done`; otherwise skip or pause with an explanation.
 - Skip reports must include the skipped task ID, the upstream cause, and whether the task can be retried after dependency completion, verification repair, or task subdivision.
 - `split=off` treats `needs-split` as terminal, performs no split-task writes, and propagates downstream skips. `split=ask` requires visible proposal-specific approval before every subdivision. `split=bounded` may automatically create and run only a compliant proposal within all active thresholds; no independent split-event cap applies.
@@ -257,7 +257,7 @@ Fresh materialization and queue recomputation:
 Parent reconciliation barrier:
 
 - A child `done` result never finalizes its parent. After every required child is `Done`, re-read the graph and dispatch a fresh parent worker in `reconcile-parent` role to verify integrated behavior, the original acceptance criteria, and required parent-level checks before finalizing the original task.
-- A blocked, failed, unsafe, unfinalized, or still-needing-split child leaves the parent unfinished and propagates existing downstream skips. Failed or incomplete parent reconciliation does the same; do not bypass failed child or parent verification.
+- A partial, blocked, failed, unsafe, application-safety-stop, unfinalized, or still-needing-split child leaves the parent unfinished and propagates existing downstream skips. Failed or incomplete parent reconciliation does the same; do not bypass failed child or parent verification.
 
 Controller responsibilities:
 
