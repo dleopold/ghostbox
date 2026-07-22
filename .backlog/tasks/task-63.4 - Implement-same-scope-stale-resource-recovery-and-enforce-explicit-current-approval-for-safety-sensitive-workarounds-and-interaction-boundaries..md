@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-07-22 19:34'
-updated_date: '2026-07-22 21:04'
+updated_date: '2026-07-22 21:08'
 labels: []
 dependencies:
   - TASK-62
@@ -56,6 +56,8 @@ Serial sibling dependency:
 Implemented an exact-identity stale run-scope recovery contract that validates the private ownership marker, preserves uncertain/active scopes and siblings, and verifies removal only of the recovered scope. Added task/run-bound explicit-current approval evaluation for interaction boundaries and named safety-sensitive workarounds; no persisted-default or prior-run fallback exists. Test disposition: update focused preflight and operation suites because they directly defend mapped parent criteria #6 and #7. Focused evidence: pnpm vitest run test/agent-browser-preflight.test.ts test/agent-browser-operation.test.ts (54/54).
 
 Validation passed after formatting: pnpm vitest run test/agent-browser-preflight.test.ts test/agent-browser-operation.test.ts (54/54); pnpm typecheck; pnpm check; git diff --check; and no-index whitespace validation for the untracked operation source/test. No build was run because this focused library/test slice does not change the CLI entrypoint, build config, or emitted package shape. Direct UI check was not requested by the queue-selection request or TASK-63.4, so no configuration discovery or browser tooling ran. Controller owns auto review; no reviewer was invoked.
+
+Reviewer repair: runScopedAgentBrowserOperation now fail-closes before adapter dispatch unless an explicit-current-user approval is bound to reservation identity.taskId and identity.run, names the interaction boundary, and names any requested workaround. Focused regression proves one adapter receives no calls for absent, persisted-default, prior-run, out-of-boundary, or unapproved-workaround inputs. Stale recovery now retains marker token plus dev/inode state, revalidates after caller inspection, atomically renames only the exact scope to .<run>.<token>.releasing, revalidates it there, and invokes cleanup only against that isolated identity; a replacement-during-inspection regression proves the replacement survives and cleanup is not called. Validation passed: pnpm vitest run test/agent-browser-preflight.test.ts test/agent-browser-operation.test.ts (56/56); pnpm typecheck; pnpm check; git diff --check; git diff --no-index --check /dev/null src/commands/agent-browser-operation.ts; git diff --no-index --check /dev/null test/agent-browser-operation.test.ts. Direct UI check was not requested by the assignment; no browser tooling/configuration discovery ran. Test disposition: update focused preflight/operation coverage because it directly defends mapped parent criteria #6 and #7. No durable documentation change required; consider /map-repo after the TASK-63 milestone if lifecycle documentation is curated.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
