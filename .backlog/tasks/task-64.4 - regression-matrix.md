@@ -1,0 +1,38 @@
+---
+id: TASK-64.4
+title: regression-matrix
+status: To Do
+assignee: []
+created_date: '2026-07-22 21:42'
+labels: []
+dependencies:
+  - TASK-63
+  - TASK-64.3
+parent_task_id: TASK-64
+ordinal: 70000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Manifest child ID: regression-matrix
+Root task ID: TASK-64
+Immediate parent task ID: TASK-64
+
+Outcome:
+Add the required automated matrix for assertions, observations, diagnostics, application safety stops, malformed results, identity mismatch, cleanup evidence, and loop propagation.
+
+Mapped parent acceptance criteria: #8
+
+Scope exclusions:
+- Do not redesign validated result semantics or workflow policy.
+- Do not run or launch a direct browser check.
+
+Verification expectations:
+- Run the focused direct UI-check, result-schema, and loop-propagation regression suites.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Parent criterion #8
+<!-- AC:END -->
