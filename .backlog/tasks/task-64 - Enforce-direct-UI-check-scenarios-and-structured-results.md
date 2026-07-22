@@ -49,3 +49,9 @@ Make direct agent-browser checks follow explicit scenario outcomes and produce v
 <!-- SECTION:NOTES:BEGIN -->
 Parent reconciliation: re-read TASK-63 and TASK-64.1-.5; TASK-63 and all serial children are Done. Integrated diff confirms validated-result CLI, fail-closed template consumption, structured non-done propagation, and focused matrix. Parent verification passed: pnpm vitest run test/agent-browser-result.test.ts test/init.test.ts (209/209); pnpm check; pnpm typecheck; pnpm test (311/311); pnpm build; git diff --check. Test disposition: retain; no reconciliation edits. Direct UI check not requested, so no configuration discovery or browser tooling ran. Controller-provided reviews for TASK-64.2, corrected .3, and .5 passed; .4 was test-only.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Reconciled TASK-64 across prerequisite TASK-63 and children TASK-64.1-.5. All nine original criteria are supported by the integrated focused suite (209/209), pnpm check, pnpm typecheck, full pnpm test (311/311), pnpm build, and git diff --check. No reconciliation edits were needed; direct UI validation was not requested or run.
+<!-- SECTION:FINAL_SUMMARY:END -->
