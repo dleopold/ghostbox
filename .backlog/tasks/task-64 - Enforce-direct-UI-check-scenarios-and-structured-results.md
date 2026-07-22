@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 16:08'
-updated_date: '2026-07-22 22:49'
+updated_date: '2026-07-22 22:50'
 labels:
   - agent-browser
   - ui-check
@@ -41,5 +41,5 @@ Make direct agent-browser checks follow explicit scenario outcomes and produce v
 - [x] #6 Normal Forbin and gb-task-runner consume validated results, and forbin-loop preserves its existing stop, resume, and dependency-skip behavior for every non-done terminal state
 - [x] #7 Agent scratch output and raw browser transcripts remain bounded and are not substituted for the structured final result or streamed through loop handoffs
 - [x] #8 Automated coverage includes successful machine assertions, observation-only partial results, assertion failure, browser diagnostics, application safety stops, malformed envelopes, identity mismatch, missing cleanup evidence, and loop propagation
-- [ ] #9 Managed templates, generated artifacts, focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check remain synchronized and pass
+- [x] #9 Managed templates, generated artifacts, focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check remain synchronized and pass
 <!-- AC:END -->
