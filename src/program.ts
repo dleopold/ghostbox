@@ -1,5 +1,9 @@
 import { intro, log, note, outro, spinner } from "@clack/prompts";
 import { Command } from "commander";
+import {
+	collectAgentBrowserPreflightInput,
+	evaluateAgentBrowserPreflight,
+} from "./commands/agent-browser-preflight.js";
 import { validateForbinManifestInput } from "./commands/forbin-manifest.js";
 import { type InitOptions, initCommand } from "./commands/init.js";
 import { runModelTui } from "./commands/model-tui.js";
@@ -11,7 +15,7 @@ import {
 	setSmallModel,
 	unsetAgentModel,
 } from "./commands/model.js";
-import { commandExists, runCommand } from "./lib/exec.js";
+import { captureCommand, commandExists, runCommand } from "./lib/exec.js";
 import { getGitRoot } from "./lib/git.js";
 
 export function createProgram() {
@@ -143,6 +147,26 @@ export function createProgram() {
 				log.error(error instanceof Error ? error.message : String(error));
 				process.exitCode = 1;
 			}
+		});
+
+	const uiCheck = program
+		.command("ui-check")
+		.description("run explicit direct UI-check support commands");
+
+	uiCheck
+		.command("preflight")
+		.description(
+			"emit the deterministic non-interactive agent-browser compatibility result",
+		)
+		.action(async () => {
+			const input = await collectAgentBrowserPreflightInput({
+				commandExists,
+				captureCommand: (command, args) =>
+					captureCommand(command, args, { cwd: process.cwd() }),
+			});
+			const result = evaluateAgentBrowserPreflight(input);
+			console.log(JSON.stringify(result));
+			if (!result.compatible) process.exitCode = 1;
 		});
 
 	const loop = program

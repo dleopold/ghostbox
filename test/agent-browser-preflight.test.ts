@@ -16,6 +16,7 @@ import {
 	AGENT_BROWSER_PREFLIGHT_SCHEMA_VERSION,
 	AGENT_BROWSER_SOCKET_PATH_LIMIT,
 	AGENT_BROWSER_VERSION_POLICY,
+	collectAgentBrowserPreflightInput,
 	deriveAgentBrowserRunScopeIdentity,
 	evaluateAgentBrowserPreflight,
 	reserveAgentBrowserRunScope,
@@ -49,6 +50,37 @@ afterEach(async () => {
 });
 
 describe("agent-browser compatibility preflight", () => {
+	it("collects only non-interactive compatibility inputs for the CLI adapter", async () => {
+		const captureCommand = vi.fn(async (_command: string, args: string[]) =>
+			args[0] === "--version" ? "agent-browser 0.1.4" : compatibleHelp,
+		);
+
+		await expect(
+			collectAgentBrowserPreflightInput({
+				commandExists: async () => true,
+				captureCommand,
+			}),
+		).resolves.toEqual({
+			binaryFound: true,
+			versionOutput: "agent-browser 0.1.4",
+			helpOutput: compatibleHelp,
+		});
+		expect(captureCommand).toHaveBeenCalledWith("agent-browser", ["--version"]);
+		expect(captureCommand).toHaveBeenCalledWith("agent-browser", ["--help"]);
+	});
+
+	it("does not invoke agent-browser when it is unavailable", async () => {
+		const captureCommand = vi.fn();
+
+		await expect(
+			collectAgentBrowserPreflightInput({
+				commandExists: async () => false,
+				captureCommand,
+			}),
+		).resolves.toEqual({ binaryFound: false });
+		expect(captureCommand).not.toHaveBeenCalled();
+	});
+
 	it("returns a deterministic versioned compatible result", () => {
 		const input = {
 			binaryFound: true,
@@ -127,6 +159,43 @@ describe("agent-browser compatibility preflight", () => {
 		});
 	});
 
+	it.each([
+		{
+			name: "an unreadable version",
+			input: {
+				binaryFound: true,
+				versionOutput: "agent-browser development build",
+				helpOutput: compatibleHelp,
+			},
+			failure: "agent-browser.version.unreadable",
+		},
+		{
+			name: "missing help output",
+			input: {
+				binaryFound: true,
+				versionOutput: "agent-browser 0.1.4",
+			},
+			failure: "agent-browser.help.unavailable",
+		},
+	])(
+		"keeps compatibility diagnostics blocked for $name",
+		async ({ input, failure }) => {
+			const result = await runAgentBrowserPreflightDiagnostics(input, {
+				inspectSandbox: async () => ({ state: "clean" }),
+				cleanupStaleOwnedSandbox: async () => {
+					throw new Error("clean sandbox must not be cleaned");
+				},
+			});
+
+			expect(result).toMatchObject({
+				classification: "incompatible",
+				approval: "blocked-generic",
+				sandbox: { state: "clean", cleanup: "not-required" },
+				preflight: { failures: [{ code: failure }] },
+			});
+		},
+	);
+
 	it("classifies a clean compatible diagnostic as approved", async () => {
 		const result = await runAgentBrowserPreflightDiagnostics(
 			{
@@ -174,6 +243,31 @@ describe("agent-browser compatibility preflight", () => {
 			preflight: {
 				failures: [{ code: "agent-browser.version.incompatible" }],
 			},
+		});
+	});
+
+	it("approves a compatible retry after only stale owned sandbox cleanup", async () => {
+		let cleanups = 0;
+		const result = await runAgentBrowserPreflightDiagnostics(
+			{
+				binaryFound: true,
+				versionOutput: "agent-browser 0.1.4",
+				helpOutput: compatibleHelp,
+			},
+			{
+				inspectSandbox: async () => ({ state: "stale-owned" }),
+				cleanupStaleOwnedSandbox: async () => {
+					cleanups += 1;
+				},
+			},
+		);
+
+		expect(cleanups).toBe(1);
+		expect(result).toMatchObject({
+			classification: "compatible",
+			approval: "approved",
+			sandbox: { state: "stale-owned", cleanup: "completed" },
+			failures: [],
 		});
 	});
 
@@ -292,6 +386,28 @@ describe("agent-browser run scope reservations", () => {
 		await expect(access(reservation.paths.profile)).resolves.toBeUndefined();
 		await expect(access(reservation.paths.artifacts)).resolves.toBeUndefined();
 		await reservation.release();
+	});
+
+	it("derives distinct identities for every run-scope input dimension", () => {
+		const input = {
+			repositoryPath: "/repo",
+			artifactPath: "/artifacts",
+			taskId: "TASK-62.4",
+			runLabel: "matrix",
+		};
+		const identity = deriveAgentBrowserRunScopeIdentity(input);
+
+		for (const key of Object.keys(input) as Array<keyof typeof input>) {
+			expect(
+				deriveAgentBrowserRunScopeIdentity({
+					...input,
+					[key]: `${input[key]}-other`,
+				}),
+			).not.toEqual(identity);
+		}
+		expect(() =>
+			deriveAgentBrowserRunScopeIdentity({ ...input, runLabel: " " }),
+		).toThrow(/runLabel must be a non-empty string/);
 	});
 
 	it("creates a missing run-scope tree with private ownership and modes", async () => {

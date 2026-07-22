@@ -35,6 +35,11 @@ export interface AgentBrowserPreflightInput {
 	helpOutput?: string;
 }
 
+export interface AgentBrowserPreflightCommandDeps {
+	commandExists(command: string): Promise<boolean>;
+	captureCommand(command: string, args: string[]): Promise<string>;
+}
+
 export interface AgentBrowserCapabilityResult {
 	required: true;
 	supported: boolean;
@@ -407,6 +412,30 @@ export function evaluateAgentBrowserPreflight(
 		capabilities,
 		failures,
 	};
+}
+
+/**
+ * Captures only the non-interactive agent-browser compatibility inputs. It
+ * never launches a browser, target application, or run-scope reservation.
+ */
+export async function collectAgentBrowserPreflightInput(
+	deps: AgentBrowserPreflightCommandDeps,
+): Promise<AgentBrowserPreflightInput> {
+	if (!(await deps.commandExists("agent-browser"))) {
+		return { binaryFound: false };
+	}
+	const capture = async (args: string): Promise<string | undefined> => {
+		try {
+			return await deps.captureCommand("agent-browser", [args]);
+		} catch {
+			return undefined;
+		}
+	};
+	const [versionOutput, helpOutput] = await Promise.all([
+		capture("--version"),
+		capture("--help"),
+	]);
+	return { binaryFound: true, versionOutput, helpOutput };
 }
 
 /**

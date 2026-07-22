@@ -473,6 +473,13 @@ describe("model config commands", () => {
 		expect(help).toContain("model");
 	});
 
+	it("wires the explicit non-launching preflight command into the CLI", () => {
+		const uiCheck = createProgram().commands.find(
+			(command) => command.name() === "ui-check",
+		);
+		expect(uiCheck?.helpInformation()).toContain("preflight");
+	});
+
 	it("wires backlog auto-commit opt-in into init help", () => {
 		const help = createProgram()
 			.commands.find((command) => command.name() === "init")

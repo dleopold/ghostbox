@@ -40,3 +40,36 @@ export async function runCommand(
 		});
 	});
 }
+
+export async function captureCommand(
+	command: string,
+	args: string[],
+	options: { cwd: string },
+): Promise<string> {
+	return new Promise((resolve, reject) => {
+		const child = spawn(command, args, {
+			cwd: options.cwd,
+			stdio: ["ignore", "pipe", "pipe"],
+			shell: false,
+		});
+		let output = "";
+		child.stdout.on("data", (chunk) => {
+			output += chunk;
+		});
+		child.stderr.on("data", (chunk) => {
+			output += chunk;
+		});
+		child.on("error", reject);
+		child.on("close", (code) => {
+			if (code === 0) {
+				resolve(output);
+				return;
+			}
+			reject(
+				new Error(
+					`${command} ${args.join(" ")} failed with exit code ${code ?? "unknown"}`,
+				),
+			);
+		});
+	});
+}
