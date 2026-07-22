@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-07-22 19:34'
-updated_date: '2026-07-22 20:19'
+updated_date: '2026-07-22 20:27'
 labels: []
 dependencies:
   - TASK-62
@@ -49,3 +49,9 @@ Serial sibling dependency:
 <!-- SECTION:PLAN:BEGIN -->
 1. Inspect the inherited reservation-derived browser/application ownership boundary and define cleanup only for exact owned resources. 2. Implement idempotent scoped cleanup that records and verifies browser closure, owned process exit, owned port closure, and temporary ownership-state removal across terminal outcomes without global actions. 3. Add focused lifecycle regressions for success, browser/application failures, readiness and command timeouts, interruption, cancellation, and partial cleanup failure; run focused tests, typecheck, check, and whitespace validation.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented exact-reservation browser, port, application, and scope-state cleanup with per-resource verification, continuing through partial failures. Owned applications now receive only their tracked process-group SIGTERM with a bounded exit wait; reusable applications are not stopped or inspected. Test disposition: update existing focused application/operation suites because they directly defend lifecycle behavior. Evidence: pnpm vitest run test/agent-browser-application.test.ts test/agent-browser-operation.test.ts (18/18), pnpm typecheck, pnpm check, and tracked/untracked whitespace checks passed. Direct UI check remained not requested; no browser/configuration tooling ran. Review trigger evidence: this changes lifecycle cleanup and scoped process termination; controller owns any auto-review invocation.
+<!-- SECTION:NOTES:END -->
