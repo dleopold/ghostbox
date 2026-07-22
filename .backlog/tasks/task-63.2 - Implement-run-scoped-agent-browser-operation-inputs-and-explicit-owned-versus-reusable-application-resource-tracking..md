@@ -3,7 +3,7 @@ id: TASK-63.2
 title: >-
   Implement run-scoped agent-browser operation inputs and explicit owned versus
   reusable application resource tracking.
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-07-22 19:34'
 updated_date: '2026-07-22 20:02'
