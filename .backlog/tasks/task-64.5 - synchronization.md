@@ -49,3 +49,9 @@ Verification expectations:
 <!-- SECTION:NOTES:BEGIN -->
 Synchronized stale managed forbin artifacts (.opencode/agent/forbin.md, gb-forbin-loop.md, and gb-task-runner.md) with two successful pnpm dev -- init forbin runs; the second added no changes. Retained existing focused template/result coverage (209 tests). Full verification passed: pnpm check, pnpm typecheck, pnpm test (311 tests), pnpm build, and git diff --check.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Synchronized the three stale managed Forbin agent artifacts with the TASK-64 direct-UI contract. Idempotence was confirmed by a second successful initializer run. Verified with focused Vitest (209 tests), pnpm check, pnpm typecheck, pnpm test (311 tests), pnpm build, and git diff --check.
+<!-- SECTION:FINAL_SUMMARY:END -->
