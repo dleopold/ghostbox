@@ -38,3 +38,9 @@ Verification expectations:
 <!-- AC:BEGIN -->
 - [ ] #1 Parent criterion #6
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Inspect the current normal Forbin and loop templates plus their focused regression assertions. 2. Add only validated direct UI-check result consumption and preserve the full structured terminal-result propagation matrix. 3. Run focused template/propagation tests and static checks; record objective evidence before finalization.
+<!-- SECTION:PLAN:END -->
