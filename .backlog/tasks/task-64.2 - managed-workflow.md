@@ -39,3 +39,9 @@ Verification expectations:
 - [ ] #2 Parent criterion #2
 - [ ] #3 Parent criterion #7
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Extend the managed gb-ui-check template with a pre-launch task scenario, snapshot-reference freshness/refresh rules, bounded diagnostic capture, and v1 structured-result handoff requirements. 2. Synchronize the installed managed skill from its source template without touching accepted result-schema files. 3. Add focused template assertions for the child contract and run managed-template/artifact tests plus static checks.
+<!-- SECTION:PLAN:END -->
