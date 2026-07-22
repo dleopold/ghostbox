@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 19:34'
-updated_date: '2026-07-22 20:06'
+updated_date: '2026-07-22 20:08'
 labels: []
 dependencies:
   - TASK-62
@@ -55,6 +55,8 @@ Serial sibling dependency:
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented a pure scoped agent-browser operation input derived only from the reservation, carrying session, namespace, socket, profile, and artifact paths. Added explicit owned and reusable application resource records; reusable records have no process or lifecycle capability. Test disposition: add—two focused regressions defend derived scoped inputs and unowned reusable-app classification. Evidence: pnpm vitest run test/agent-browser-operation.test.ts (2/2), pnpm typecheck, pnpm check, and git diff --check passed.
+
+Repair progress: replaced the publicly constructible scoped-input factory with a reservation-consuming operation boundary that injects all five scoped arguments and rejects supplied scoped flags. Owned records now carry an immutable reservation-derived scope and are cleanup-eligible only through exact WeakMap-backed reservation provenance. Test disposition: add—three focused regressions cover injection, ambient-argument rejection, and cross-run/structural provenance rejection. Focused evidence: pnpm vitest run test/agent-browser-operation.test.ts (3/3) passed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
