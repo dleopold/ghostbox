@@ -4,7 +4,7 @@ title: result-schema
 status: In Progress
 assignee: []
 created_date: '2026-07-22 21:42'
-updated_date: '2026-07-22 21:49'
+updated_date: '2026-07-22 21:50'
 labels: []
 dependencies:
   - TASK-63
@@ -49,4 +49,6 @@ Verification expectations:
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented a standalone v1 result-envelope schema and fail-closed validator with focused contract coverage. Test disposition: add, because this new public validation contract needs direct regressions for malformed input, identity/approval mismatch, contradictory outcomes, evidence paths, evidence sufficiency, and verified cleanup.
+
+Validation passed: pnpm vitest run test/agent-browser-result.test.ts (15/15), pnpm check, pnpm typecheck, and git diff --check. The focused suite demonstrates all six distinct terminal outcomes plus malformed envelopes, identity and approval mismatch, contradictory passed states, unsafe evidence paths, missing evidence, and unverified cleanup rejection.
 <!-- SECTION:NOTES:END -->
