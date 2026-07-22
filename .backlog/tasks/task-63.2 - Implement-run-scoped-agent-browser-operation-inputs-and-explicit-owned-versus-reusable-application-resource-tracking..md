@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 19:34'
-updated_date: '2026-07-22 20:14'
+updated_date: '2026-07-22 20:16'
 labels: []
 dependencies:
   - TASK-62
@@ -59,6 +59,8 @@ Implemented a pure scoped agent-browser operation input derived only from the re
 Repair progress: replaced the publicly constructible scoped-input factory with a reservation-consuming operation boundary that injects all five scoped arguments and rejects supplied scoped flags. Owned records now carry an immutable reservation-derived scope and are cleanup-eligible only through exact WeakMap-backed reservation provenance. Test disposition: add—three focused regressions cover injection, ambient-argument rejection, and cross-run/structural provenance rejection. Focused evidence: pnpm vitest run test/agent-browser-operation.test.ts (3/3) passed.
 
 Final repair validation passed: pnpm vitest run test/agent-browser-operation.test.ts (3/3), pnpm typecheck, and pnpm check. git diff --check HEAD plus git diff --no-index --check /dev/null for both untracked implementation files produced no whitespace findings. Mapped parent criterion #2 is defended by exact reservation argument injection and rejection for all five scoped flags; #3 by immutable scope recording and exact-reservation cleanup eligibility, including cross-run and structural-copy rejection. Direct UI check remained not requested; no browser/configuration tooling ran. Controller owns review; no reviewer was invoked.
+
+Second repair pass: process identity now has exact WeakMap-backed reservation provenance, so binding the same OwnedApplicationProcess to another reservation throws before any cleanup-eligible wrapper can be created. Command validation now permits only lowercase hyphenated subcommand tokens; focused coverage rejects -- and --session=ambient. Test disposition: update existing focused operation coverage because it directly defends both repaired contracts. Evidence: pnpm vitest run test/agent-browser-operation.test.ts (4/4), pnpm typecheck, pnpm check, and git diff --check plus no-index whitespace checks for both untracked files all passed. Direct UI check remained not requested; no browser/configuration tooling ran. Controller owns review; no reviewer was invoked.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
