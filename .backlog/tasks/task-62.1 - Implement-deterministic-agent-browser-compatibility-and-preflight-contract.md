@@ -26,5 +26,5 @@ Root task: TASK-62. Immediate parent task: TASK-62. Outcome: Implement the deter
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Inspect the existing direct UI-check workflow and CLI wiring to locate the smallest compatibility/preflight boundary.\n2. Implement deterministic agent-browser compatibility validation and a versioned machine-readable preflight result without launching a browser/app or reserving filesystem paths.\n3. Add focused compatibility/result-schema tests and run the scoped verification commands.
+1. Inspect the direct UI-check workflow and CLI wiring. 2. Implement deterministic compatibility validation and a versioned machine-readable preflight result without browser/app launch or filesystem reservations. 3. Add focused compatibility/result-schema tests and run scoped verification.
 <!-- SECTION:PLAN:END -->
