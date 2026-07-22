@@ -58,5 +58,5 @@ Correction pass: added focused regression coverage because the result-envelope c
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Added a versioned direct UI-check result-envelope schema and fail-closed validator for distinct terminal outcomes, claims, evidence, identity-bound approvals, and verified cleanup. Verified with the 15-case focused contract suite, pnpm check, pnpm typecheck, and git diff --check.
+Corrected result-envelope validation to reject POSIX and Windows absolute or drive-qualified evidence paths, require outcome path/evidence agreement with all referenced claims, and require consistent cleanup-kind evidence for successful finalization. Verified ownedResources:none may finalize only when cleanup is verified and evidenced. Revalidated with 26 focused contract tests, pnpm check, pnpm typecheck, and whitespace checks.
 <!-- SECTION:FINAL_SUMMARY:END -->
