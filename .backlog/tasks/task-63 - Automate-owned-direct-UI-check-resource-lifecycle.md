@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 16:08'
-updated_date: '2026-07-22 19:31'
+updated_date: '2026-07-22 21:28'
 labels:
   - agent-browser
   - ui-check
@@ -42,3 +42,9 @@ Move direct UI-check application startup, bounded readiness, agent-browser scopi
 - [ ] #8 Automated coverage exercises owned and reused apps, readiness failure, browser failure, interruption, stale recovery, partial cleanup failure, concurrent scopes, and preservation of unrelated resources
 - [ ] #9 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass for the changed lifecycle and CLI surfaces
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Re-read TASK-63, TASK-62, and TASK-63.1 through TASK-63.5, confirming the serial dependency graph and accepted cumulative worktree baseline. 2. Inspect the integrated owned-application, scoped-operation, cleanup, stale-recovery, and approval-boundary behavior plus focused regression matrix without implementation changes. 3. Run parent-level focused lifecycle tests and required pnpm check, pnpm typecheck, pnpm test, pnpm build, and tracked/untracked whitespace validation. 4. Check each original acceptance criterion only from objective evidence; record reconciliation notes/final summary and mark TASK-63 Done only if all evidence passes.
+<!-- SECTION:PLAN:END -->
