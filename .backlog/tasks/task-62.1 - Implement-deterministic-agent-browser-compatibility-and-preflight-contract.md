@@ -4,7 +4,7 @@ title: Implement deterministic agent-browser compatibility and preflight contrac
 status: In Progress
 assignee: []
 created_date: '2026-07-22 16:18'
-updated_date: '2026-07-22 16:40'
+updated_date: '2026-07-22 16:41'
 labels: []
 dependencies: []
 parent_task_id: TASK-62
@@ -19,8 +19,8 @@ Root task: TASK-62. Immediate parent task: TASK-62. Outcome: Implement the deter
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Mapped parent criteria #1 and #6: implement the deterministic agent-browser compatibility and machine-readable preflight contract with testable compatibility enforcement and versioned machine-readable preflight output.
-- [ ] #2 Verification expectation: Run focused compatibility and result-schema tests.
+- [x] #1 Mapped parent criteria #1 and #6: implement the deterministic agent-browser compatibility and machine-readable preflight contract with testable compatibility enforcement and versioned machine-readable preflight output.
+- [x] #2 Verification expectation: Run focused compatibility and result-schema tests.
 <!-- AC:END -->
 
 ## Implementation Plan
