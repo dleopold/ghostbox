@@ -67,5 +67,5 @@ Test-only repair: the rename interceptor now moves the exact stale source to its
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Closed the stale-isolation race with an atomic private per-run mutation gate shared by reservation and recovery. Exact marker/inode validation and token-bound isolation remain in place; a deterministic rename-boundary regression proves a competing same-scope reservation is rejected before it can replace or be displaced. Verified 57 focused tests, typecheck, Biome check, and tracked/untracked whitespace checks.
+Repaired the stale-isolation boundary regression so it vacates the exact source pathname before a competing reservation attempts creation, observes run-scope.collision while recovery owns the mutation gate, restores that exact candidate, and completes recovery. The post-release reservation remains successful. Verified 57 focused tests, typecheck, Biome check, and tracked/untracked whitespace checks.
 <!-- SECTION:FINAL_SUMMARY:END -->
