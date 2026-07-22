@@ -4,6 +4,7 @@ title: Add bounded autonomous remediation to the Forbin loop
 status: To Do
 assignee: []
 created_date: '2026-07-22 17:16'
+updated_date: '2026-07-22 17:59'
 labels:
   - forbin
   - loop
@@ -48,3 +49,31 @@ Extend /forbin-loop so concrete, in-scope review blockers can be repaired autono
 - [ ] #1 Record the explicit interactive approval evidence for the exact pre-implementation remediation contract before any implementation file edit.
 - [ ] #2 Final review confirms the implemented behavior matches the interactively approved contract or records renewed approval for every material contract change.
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Approved contract and implementation plan:
+
+1. Pre-implementation gate and baseline. Keep TASK-66 unimplemented until the current-user approval evidence below is recorded. On pickup, re-read the task and current code, classify preflight, mark the task In Progress, assign the worker, inspect the clean invocation baseline and accepted worktree state, and renew approval before edits if any material contract detail changes.
+
+2. Canonical remediation policy and deterministic evaluator. Add one canonical policy source for `repair=bounded`, `repair=ask`, and `repair=off`; omission defaults to bounded and no unbounded mode exists. Set a hard maximum of five remediation-worker passes per task. Add a versioned pure TypeScript envelope and `gb loop evaluate-remediation --input <json>` support command that validates structure and returns an exact action such as finalize, automatic repair, approval required, disabled, owner required, ineligible, no progress, regression, or budget exhausted. The controller must follow that result and must not improvise retries. Mechanical validation must disclose that it cannot prove semantic mappings.
+
+3. Progress contract. One remediation pass handles the complete validated batch of eligible must-fix findings. Each fresh follow-up reviewer compares stable finding keys and exact prior evidence and classifies prior findings as resolved, narrowed, unchanged, or regressed, while identifying distinct new findings. Another pass is allowed only when at least one prior blocker is objectively resolved or narrowed. Narrowed requires smaller exact residual evidence with a still-bounded correction or objectively improved named verification. File edits, recommendation rewording, and unchanged check reruns are not progress. The same finding may continue while demonstrably narrowing. An entirely unchanged pass, regression, failed verification, owner gate, unsafe or expanded scope, or remaining blockers after pass five stops immediately. New eligible findings may join a later batch only when the preceding pass made objective progress.
+
+4. Eligibility and owner gates. Require every blocker in a review batch to provide a stable key, exact evidence, an existing acceptance-criterion or established-policy mapping, a bounded correction, owned-task scope, fresh queue/task state, accepted worktree attribution, and a known focused verification path. Automatic handling is all-or-nothing for the batch. Never auto-repair task creation, task scope, acceptance criteria, or dependency changes. Project direction, unsettled public-contract choices, security, permissions, authentication, secrets, destructive or irreversible work, migrations, production or shared data, external effects, dependency changes, scope expansion, acceptance-criteria changes, and material verification uncertainty remain owner-gated and preserve normal stop/skip semantics.
+
+5. Explicit task lifecycle and fresh roles. `execute-task` and parent reconciliation leave review-required work In Progress and return `review-ready`. Review bypass or a reviewer pass dispatches a fresh `finalize-task` worker; only that role completes acceptance criteria, final summary, and Done status after re-reading the reviewed snapshot and verification. `remediate-task` receives only the validated repair envelope, may reopen a prematurely Done task, may update only its implementation plan and notes among task metadata, performs bounded implementation edits and focused verification, cannot split or widen scope, and returns for a fresh independent review. Blocked, failed, unsafe, unclear, regressed, no-progress, and budget-exhausted outcomes leave the task unfinalized and propagate existing downstream skips.
+
+6. Tight-context workflow surfaces. Add a managed lazy `gb-forbin-remediation` skill containing detailed review triggers, envelope schemas, eligibility and progress rules, role procedures, and owner gates. Load it only for review-ready, remediation, or finalization handling. Keep standing controller and worker prompts to the mode/default, a compact generated transition contract, the skill trigger, role names, and terminal vocabulary. Move the existing expanded review-trigger and result-taxonomy details out of default bodies rather than duplicating them. Enforce body ceilings of 170 lines for `gb-forbin-loop`, 120 for `gb-task-runner`, 55 for `gb-reviewer`, and 90 for the lazy skill; keep compact AGENTS guidance to one sentence.
+
+7. Source, generated, and documentation synchronization. Update `src/features/forbin-policy.ts`, add `src/commands/forbin-remediation.ts`, wire `src/program.ts`, extend controller command permissions in `src/features/permissions.ts`, update `src/features/forbin.ts` and `src/features/agents.ts`, install and regenerate the managed skill and affected `.opencode` agents, and synchronize README, AGENTS.md, doc-3 workflow guidance, and doc-4 glossary/risk guidance. Preserve worktree attribution, Backlog auto-commit auditing, direct UI-check authorization, split/materialization/parent reconciliation semantics, commit restrictions, and serial one-active-worker execution.
+
+8. Regression defense and finalization. Add focused pure evaluator/state-transition tests covering bounded success and queue continuation, no-review and reviewer-pass finalization, ask/off modes, five-pass exhaustion, progressing repeated findings, unchanged-pass stop, regression, distinct new findings, all owner gates, premature-Done reopening, remediation failure, accepted worktree inheritance, task status lifecycle, and downstream skips. Update template/install/synchronization and line-budget assertions. Run focused tests, `pnpm check`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `git diff --check`. Run a fresh blocker-focused final review; remediate only under the approved contract, and obtain renewed current-user approval before implementing any material contract change.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Pre-implementation approval evidence (2026-07-22): the current user interactively reviewed the proposed controller state machine, `repair=bounded|ask|off` policy, deterministic evaluator, eligibility and owner gates, task-status lifecycle, fresh worker roles, affected surfaces, lazy-context design, and verification plan. The user selected bounded as the default, a finite ceiling of five remediation passes per task, and immediate stop after a pass with no objective progress. The user then explicitly selected “Approve revised contract.” Multiple passes may address the same finding only while fresh review evidence shows it is resolved or objectively narrowed; unchanged or regressed findings stop immediately. No implementation file edits occurred before this approval. Any material change to this recorded contract requires a new exact proposal and renewed current-user approval before implementation.
+<!-- SECTION:NOTES:END -->
