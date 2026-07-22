@@ -52,3 +52,9 @@ Updated the result-schema regression matrix (test disposition: update) to assert
 
 Final validation passed after formatting correction: pnpm vitest run test/agent-browser-result.test.ts test/init.test.ts (209/209), pnpm check, pnpm typecheck, and git diff --check. No direct UI check was requested; per task instruction no configuration discovery or browser/UI tooling ran.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Updated the direct UI-check result regression matrix without changing result semantics or workflow policy. Coverage now explicitly anchors successful assertions, observation-only partials, failed assertions, diagnostic evidence, application-safety-stop, malformed inputs, identity mismatch, cleanup evidence, and non-done loop propagation. Verified with focused result-schema/loop tests (209/209), pnpm check, pnpm typecheck, and git diff --check; no browser tooling ran.
+<!-- SECTION:FINAL_SUMMARY:END -->
