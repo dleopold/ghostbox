@@ -4,7 +4,7 @@ title: Implement collision-safe run-scope reservations
 status: In Progress
 assignee: []
 created_date: '2026-07-22 16:19'
-updated_date: '2026-07-22 17:50'
+updated_date: '2026-07-22 18:02'
 labels: []
 dependencies:
   - TASK-62.1
@@ -27,7 +27,7 @@ Root task: TASK-62. Immediate parent task: TASK-62. Outcome: Implement concise c
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Reassess the existing verify/rename/remove and initialization sequencing against Node's available filesystem primitives. 2. Implement only a fail-closed redesign that cannot overwrite or recursively delete mutable unverified pathname state; otherwise record the exact API limitation and leave the accepted implementation unchanged. 3. Add deterministic race-boundary regressions only if a materially safe contract is implementable, then run the requested focused and static verification.
+1. Adopt the user-approved threat model: the run-scope root is dedicated, permission-restricted, owned by the effective UID, located beneath a trusted stable parent, and shared only by cooperative Ghostbox processes; hostile same-UID pathname replacement is out of scope. 2. Enforce that contract by rejecting empty, symlinked, non-directory, wrong-owner, or non-0700 roots without mutation; create roots/scopes/profile/artifact directories as 0700 and ownership markers as 0600. 3. Tighten deterministic runtime identity validation, make setup sequential with ownership-aware rollback, and preserve active or unrelated reservations under ordinary concurrency and cleanup errors. 4. Update focused tests for private-root permissions/rejections, complete identities, UTF-8 path bytes, collision preservation, rollback/clean retry behavior, then run focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
