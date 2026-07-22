@@ -36,7 +36,7 @@ Verification expectations:
 <!-- AC:BEGIN -->
 - [ ] #1 Parent criterion #3
 - [ ] #2 Parent criterion #4
-- [x] #3 Parent criterion #5
+- [ ] #3 Parent criterion #5
 <!-- AC:END -->
 
 ## Implementation Plan
