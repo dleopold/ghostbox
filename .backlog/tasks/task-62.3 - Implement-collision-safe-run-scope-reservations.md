@@ -4,7 +4,7 @@ title: Implement collision-safe run-scope reservations
 status: In Progress
 assignee: []
 created_date: '2026-07-22 16:19'
-updated_date: '2026-07-22 17:49'
+updated_date: '2026-07-22 17:50'
 labels: []
 dependencies:
   - TASK-62.1
@@ -20,7 +20,7 @@ Root task: TASK-62. Immediate parent task: TASK-62. Outcome: Implement concise c
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [x] #1 Mapped parent criteria #3 and #4: implement concise deterministic collision-safe identities and testable atomic scoped socket, profile, and artifact reservations.
+- [ ] #1 Mapped parent criteria #3 and #4: implement concise deterministic collision-safe identities and testable atomic scoped socket, profile, and artifact reservations.
 - [x] #2 Verification expectation: Run focused long-path, collision, atomic-reservation, and clean-retry tests.
 <!-- AC:END -->
 
