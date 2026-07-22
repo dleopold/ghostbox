@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-07-22 19:34'
-updated_date: '2026-07-22 20:56'
+updated_date: '2026-07-22 20:59'
 labels: []
 dependencies:
   - TASK-62
@@ -49,3 +49,9 @@ Serial sibling dependency:
 <!-- SECTION:PLAN:BEGIN -->
 1. Inspect the inherited lifecycle contracts and focused tests for stale ownership state and approval boundaries. 2. Implement bounded same-scope-only stale recovery and require explicit current approval for safety-sensitive workarounds and application interaction boundaries. 3. Add focused regressions for stale recovery, concurrent-scope preservation, and non-inference of approval. 4. Run focused lifecycle tests, static checks, and whitespace validation; record objective evidence and finalize only when it supports mapped parent criteria #6 and #7.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented an exact-identity stale run-scope recovery contract that validates the private ownership marker, preserves uncertain/active scopes and siblings, and verifies removal only of the recovered scope. Added task/run-bound explicit-current approval evaluation for interaction boundaries and named safety-sensitive workarounds; no persisted-default or prior-run fallback exists. Test disposition: update focused preflight and operation suites because they directly defend mapped parent criteria #6 and #7. Focused evidence: pnpm vitest run test/agent-browser-preflight.test.ts test/agent-browser-operation.test.ts (54/54).
+<!-- SECTION:NOTES:END -->
