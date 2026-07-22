@@ -1,9 +1,10 @@
 ---
 id: TASK-62.3
 title: Implement collision-safe run-scope reservations
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-07-22 16:19'
+updated_date: '2026-07-22 17:28'
 labels: []
 dependencies:
   - TASK-62.1
