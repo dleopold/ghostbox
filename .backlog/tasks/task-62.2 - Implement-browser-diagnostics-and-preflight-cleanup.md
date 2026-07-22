@@ -20,7 +20,7 @@ Root task: TASK-62. Immediate parent task: TASK-62. Outcome: Implement pre-targe
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Mapped parent criteria #2 and #5: implement pre-target browser and sandbox diagnostics with testable classifications plus safe failed or unsafe preflight cleanup.
+- [x] #1 Mapped parent criteria #2 and #5: implement pre-target browser and sandbox diagnostics with testable classifications plus safe failed or unsafe preflight cleanup.
 - [ ] #2 Verification expectation: Run focused diagnostic, sandbox-failure, stale-state, and cleanup tests.
 <!-- AC:END -->
 
