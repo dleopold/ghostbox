@@ -1,9 +1,10 @@
 ---
 id: TASK-62
 title: Add deterministic agent-browser preflight and run identity
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-07-22 16:08'
+updated_date: '2026-07-22 16:13'
 labels:
   - agent-browser
   - ui-check
