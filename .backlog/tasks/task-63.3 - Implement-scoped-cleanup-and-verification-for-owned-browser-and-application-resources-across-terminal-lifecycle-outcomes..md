@@ -3,10 +3,10 @@ id: TASK-63.3
 title: >-
   Implement scoped cleanup and verification for owned browser and application
   resources across terminal lifecycle outcomes.
-status: Done
+status: In Progress
 assignee: []
 created_date: '2026-07-22 19:34'
-updated_date: '2026-07-22 20:45'
+updated_date: '2026-07-22 20:49'
 labels: []
 dependencies:
   - TASK-62
@@ -47,7 +47,7 @@ Serial sibling dependency:
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Keep idempotent SIGINT/SIGTERM handlers installed until cleanup terminal processing completes, then restore default delivery and re-signal the first received signal. 2. Make browser closure depend on the exact reservation-bound close adapter's independently reported daemon state, and add a live scoped Unix-socket fixture that remains active until adapter cleanup. 3. Define owned application exit as tracked-leader exit plus absence of its exact owned process group; cover descendant survival. 4. Correct the reservation artifact-location comment. 5. Run focused suites, typecheck, check, and whitespace validation for all changed tracked and untracked files.
+1. Inspect bounded signal cleanup and its focused lifecycle tests. 2. Remove the outer-abandonment race so signal handlers stay installed until cleanup reaches a terminal result, preserving scoped re-signal semantics. 3. Add deterministic regression coverage for cleanup past the prior five-second outer bound. 4. Run focused tests, typecheck, check, and tracked/untracked whitespace validation; record evidence and finalize only if all pass.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
