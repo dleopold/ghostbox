@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 21:42'
-updated_date: '2026-07-22 22:35'
+updated_date: '2026-07-22 22:36'
 labels: []
 dependencies:
   - TASK-63
@@ -56,5 +56,5 @@ Correction: added the callable fail-closed gb ui-check validate-result --input <
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Updated normal Forbin, gb-task-runner, and loop templates to require task/run-identity-validated direct UI result envelopes; only passed results may finalize done, while every other structured UI outcome stops and propagates dependency skips. Added focused propagation coverage for partial, failed, blocked, unsafe, and application-safety-stop. Verified with test/init.test.ts (177/177), pnpm check, pnpm typecheck, and git diff --check; no direct UI check ran.
+Resolved the review must-fix by exposing gb ui-check validate-result and requiring normal Forbin, loop, and task-runner workflows to invoke it on the exact result JSON before reading outcome.status. They fail closed on invocation or parse failure, valid:false, and task/run identity mismatch; application-safety-stop is canonical. Added direct CLI and template propagation regressions. Verified: pnpm vitest run test/agent-browser-result.test.ts test/init.test.ts (208/208), pnpm check, pnpm typecheck, and git diff --check. Direct UI was not requested; no browser/configuration discovery ran. No durable documentation drift identified.
 <!-- SECTION:FINAL_SUMMARY:END -->
