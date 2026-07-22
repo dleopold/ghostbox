@@ -47,7 +47,7 @@ Serial sibling dependency:
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Inspect the inherited lifecycle contracts and focused tests for stale ownership state and approval boundaries. 2. Implement bounded same-scope-only stale recovery and require explicit current approval for safety-sensitive workarounds and application interaction boundaries. 3. Add focused regressions for stale recovery, concurrent-scope preservation, and non-inference of approval. 4. Run focused lifecycle tests, static checks, and whitespace validation; record objective evidence and finalize only when it supports mapped parent criteria #6 and #7.
+1. Require run-scoped operation dispatch to receive and fail closed on an explicit-current approval bound to the reservation task/run, named interaction boundary, and any named workaround. 2. Retain stale scope marker token and device/inode state across caller inspection, revalidate it, atomically rename it to a token-bound releasing path, then allow cleanup only of that isolated identity. 3. Add regressions proving no adapter dispatch for missing/persisted/prior-run/out-of-boundary/unapproved-workaround approvals and that a replacement during inspection survives. 4. Run focused tests, typecheck, check, and tracked/untracked whitespace validation; finalize only with objective evidence for mapped parent criteria #6 and #7.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
