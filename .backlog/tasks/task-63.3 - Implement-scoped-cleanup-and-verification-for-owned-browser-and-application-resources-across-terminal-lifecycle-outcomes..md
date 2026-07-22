@@ -47,7 +47,7 @@ Serial sibling dependency:
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Inspect the inherited reservation-derived browser/application ownership boundary and define cleanup only for exact owned resources. 2. Implement idempotent scoped cleanup that records and verifies browser closure, owned process exit, owned port closure, and temporary ownership-state removal across terminal outcomes without global actions. 3. Add focused lifecycle regressions for success, browser/application failures, readiness and command timeouts, interruption, cancellation, and partial cleanup failure; run focused tests, typecheck, check, and whitespace validation.
+1. Preserve the exact reservation ownership boundary while separating temporary reservation state from durable artifacts. 2. Strengthen scoped application shutdown to verify the owned process group has no surviving members after SIGTERM, without escalation or ambient discovery. 3. Bind browser daemon/session cleanup to the reservation-derived operation adapter and independently verify both closures. 4. Install bounded idempotent host signal cleanup around lifecycle execution while preserving signal semantics. 5. Add real child-process and failure-path regressions, then run focused tests, typecheck, check, and whitespace validation.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
