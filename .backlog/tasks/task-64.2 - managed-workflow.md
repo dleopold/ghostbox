@@ -1,9 +1,10 @@
 ---
 id: TASK-64.2
 title: managed-workflow
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-07-22 21:42'
+updated_date: '2026-07-22 22:07'
 labels: []
 dependencies:
   - TASK-63
