@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 21:42'
-updated_date: '2026-07-22 22:41'
+updated_date: '2026-07-22 22:42'
 labels: []
 dependencies:
   - TASK-63
@@ -49,4 +49,6 @@ Verification expectations:
 
 <!-- SECTION:NOTES:BEGIN -->
 Updated the result-schema regression matrix (test disposition: update) to assert fail-closed diagnostic-kind, malformed-input, identity-mismatch, missing-cleanup-evidence, and application-safety-stop outcomes alongside existing successful assertion, observation-only partial, assertion failure, and loop-propagation cases. Focused verification passed: pnpm vitest run test/agent-browser-result.test.ts test/init.test.ts (209/209) and git diff --check.
+
+Final validation passed after formatting correction: pnpm vitest run test/agent-browser-result.test.ts test/init.test.ts (209/209), pnpm check, pnpm typecheck, and git diff --check. No direct UI check was requested; per task instruction no configuration discovery or browser/UI tooling ran.
 <!-- SECTION:NOTES:END -->
