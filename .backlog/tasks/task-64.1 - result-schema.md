@@ -62,5 +62,5 @@ Correction pass: normalized malformed cleanup, assertion, observation, and outco
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Corrected result-envelope validation to reject POSIX and Windows absolute or drive-qualified evidence paths, require outcome path/evidence agreement with all referenced claims, and require consistent cleanup-kind evidence for successful finalization. Verified ownedResources:none may finalize only when cleanup is verified and evidenced. Revalidated with 26 focused contract tests, pnpm check, pnpm typecheck, and whitespace checks.
+Fail-closed result-envelope parsing now normalizes malformed nested evidence-ID arrays before cleanup or claim reference traversal, so invalid input returns valid:false instead of throwing. Added four focused regressions for missing/invalid cleanup and claim lists. Verified with 30 focused tests, pnpm check, pnpm typecheck, and tracked/untracked whitespace checks; unrelated not-run assertion behavior remains unchanged.
 <!-- SECTION:FINAL_SUMMARY:END -->
