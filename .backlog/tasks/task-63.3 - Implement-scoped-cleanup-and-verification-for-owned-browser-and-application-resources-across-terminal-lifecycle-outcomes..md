@@ -55,3 +55,9 @@ Serial sibling dependency:
 <!-- SECTION:NOTES:BEGIN -->
 Implemented exact-reservation browser, port, application, and scope-state cleanup with per-resource verification, continuing through partial failures. Owned applications now receive only their tracked process-group SIGTERM with a bounded exit wait; reusable applications are not stopped or inspected. Test disposition: update existing focused application/operation suites because they directly defend lifecycle behavior. Evidence: pnpm vitest run test/agent-browser-application.test.ts test/agent-browser-operation.test.ts (18/18), pnpm typecheck, pnpm check, and tracked/untracked whitespace checks passed. Direct UI check remained not requested; no browser/configuration tooling ran. Review trigger evidence: this changes lifecycle cleanup and scoped process termination; controller owns any auto-review invocation.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented scoped owned-resource cleanup: exact-reservation browser closure, owned application process-group termination and exit verification, port verification, and reservation-state removal; reusable applications stay untouched. Focused lifecycle tests cover success, browser/application failures, readiness and command timeouts, interruption, cancellation, and partial cleanup failure. Verified by 18 focused tests plus pnpm typecheck, pnpm check, and whitespace checks.
+<!-- SECTION:FINAL_SUMMARY:END -->
