@@ -47,7 +47,7 @@ Serial sibling dependency:
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Add a per-run atomic mutation gate that reservation and stale recovery both acquire before any scope creation, validation, or isolation. 2. Keep recovery's exact marker/inode checks and isolate only while that gate is held; a competing same-scope reservation fails closed rather than replacing the candidate. 3. Add a deterministic boundary regression that attempts same-scope replacement immediately before isolation, then run focused tests and repository checks.
+1. Repair the rename-boundary regression so its interceptor temporarily moves the exact stale source out of the candidate pathname while recovery retains the per-run mutation gate. 2. Attempt a same-identity reservation during that vacancy, assert run-scope.collision, restore the exact candidate, and delegate the isolation rename. 3. Re-run focused stale-recovery and approval-boundary tests plus repository checks, then finalize from evidence.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
