@@ -51,6 +51,8 @@ Verification expectations:
 Implemented a standalone v1 result-envelope schema and fail-closed validator with focused contract coverage. Test disposition: add, because this new public validation contract needs direct regressions for malformed input, identity/approval mismatch, contradictory outcomes, evidence paths, evidence sufficiency, and verified cleanup.
 
 Validation passed: pnpm vitest run test/agent-browser-result.test.ts (15/15), pnpm check, pnpm typecheck, and git diff --check. The focused suite demonstrates all six distinct terminal outcomes plus malformed envelopes, identity and approval mismatch, contradictory passed states, unsafe evidence paths, missing evidence, and unverified cleanup rejection.
+
+Correction pass: added focused regression coverage because the result-envelope contract changed. Rejects POSIX and Windows drive-qualified absolute paths using normalized containment; binds outcome path and browser/diagnostic evidence to every referenced assertion or observation; and resolves cleanup evidence as cleanup-kind while rejecting empty, dangling, wrong-kind, or contradictory successful-cleanup states. Verified ownedResources:none may finalize only when verified with cleanup evidence. Validation passed: pnpm vitest run test/agent-browser-result.test.ts (26/26), pnpm check, pnpm typecheck, and git diff --check plus untracked-file whitespace checks.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
