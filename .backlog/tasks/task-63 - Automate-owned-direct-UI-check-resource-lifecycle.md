@@ -1,7 +1,7 @@
 ---
 id: TASK-63
 title: Automate owned direct UI-check resource lifecycle
-status: In Progress
+status: Done
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 16:08'
