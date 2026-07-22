@@ -4,7 +4,7 @@ title: Implement collision-safe run-scope reservations
 status: In Progress
 assignee: []
 created_date: '2026-07-22 16:19'
-updated_date: '2026-07-22 17:48'
+updated_date: '2026-07-22 17:49'
 labels: []
 dependencies:
   - TASK-62.1
@@ -27,7 +27,7 @@ Root task: TASK-62. Immediate parent task: TASK-62. Outcome: Implement concise c
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Reopen the reviewed reservation implementation and make cleanup conditional on the exact owned directory state, refusing symlink or replacement state and normalizing marker/read/remove races to ownership-unknown. 2. Serialize release idempotently so concurrent release and clean retry cannot delete a newer reservation. 3. Measure socket paths as UTF-8 bytes and add focused concurrent-release/retry, replacement, and multibyte-root regressions; run requested validation.
+1. Reassess the existing verify/rename/remove and initialization sequencing against Node's available filesystem primitives. 2. Implement only a fail-closed redesign that cannot overwrite or recursively delete mutable unverified pathname state; otherwise record the exact API limitation and leave the accepted implementation unchanged. 3. Add deterministic race-boundary regressions only if a materially safe contract is implementable, then run the requested focused and static verification.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
