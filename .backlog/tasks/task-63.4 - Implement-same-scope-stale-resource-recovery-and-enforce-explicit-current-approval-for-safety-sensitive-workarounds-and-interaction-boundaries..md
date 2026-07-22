@@ -57,3 +57,9 @@ Implemented an exact-identity stale run-scope recovery contract that validates t
 
 Validation passed after formatting: pnpm vitest run test/agent-browser-preflight.test.ts test/agent-browser-operation.test.ts (54/54); pnpm typecheck; pnpm check; git diff --check; and no-index whitespace validation for the untracked operation source/test. No build was run because this focused library/test slice does not change the CLI entrypoint, build config, or emitted package shape. Direct UI check was not requested by the queue-selection request or TASK-63.4, so no configuration discovery or browser tooling ran. Controller owns auto review; no reviewer was invoked.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented exact-identity stale run-scope recovery that validates private ownership markers, preserves uncertain/active and concurrent scopes, and removes only the proven stale scope. Added explicit-current user approval enforcement bound to task/run, interaction boundary, and individually named safety-sensitive workaround, with no default or prior-run fallback. Verified by focused preflight/operation tests (54/54), pnpm typecheck, pnpm check, git diff --check, and no-index whitespace checks for untracked files.
+<!-- SECTION:FINAL_SUMMARY:END -->
