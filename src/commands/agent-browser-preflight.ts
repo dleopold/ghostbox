@@ -13,6 +13,9 @@ export const AGENT_BROWSER_PREFLIGHT_SCHEMA_VERSION = 1;
 export const AGENT_BROWSER_VERSION_POLICY = ">=0.1.0 <1.0.0";
 export const AGENT_BROWSER_SOCKET_PATH_LIMIT = 104;
 
+const PRIVATE_DIRECTORY_MODE = 0o700;
+const PRIVATE_FILE_MODE = 0o600;
+
 const REQUIRED_CAPABILITIES = [
 	"--session",
 	"--namespace",
@@ -130,6 +133,11 @@ export interface AgentBrowserRunScopeIdentity {
 }
 
 export interface AgentBrowserRunScopeReservationInput {
+	/**
+	 * A dedicated root beneath a trusted, stable parent. Ghostbox enforces that
+	 * the root is a real 0700 directory owned by the effective UID. Processes
+	 * sharing it must be cooperative; hostile same-UID mutation is out of scope.
+	 */
 	scopeRoot: string;
 	identity: AgentBrowserRunScopeIdentity;
 	socketPathLimit?: number;
@@ -148,15 +156,17 @@ export interface AgentBrowserRunScopeReservation {
 }
 
 interface AgentBrowserRunScopeState {
-	dev: number;
-	ino: number;
+	dev: bigint;
+	ino: bigint;
 }
 
 export class AgentBrowserRunScopeReservationError extends Error {
 	constructor(
 		readonly code:
 			| "agent-browser.run-scope.collision"
+			| "agent-browser.run-scope.cleanup-failed"
 			| "agent-browser.run-scope.invalid-identity"
+			| "agent-browser.run-scope.unsafe-root"
 			| "agent-browser.run-scope.socket-path-too-long"
 			| "agent-browser.run-scope.ownership-unknown",
 		message: string,
@@ -210,6 +220,12 @@ export async function reserveAgentBrowserRunScope(
 	input: AgentBrowserRunScopeReservationInput,
 ): Promise<AgentBrowserRunScopeReservation> {
 	assertRunScopeIdentity(input.identity);
+	if (!input.scopeRoot.trim()) {
+		throw unsafeRoot(
+			input.scopeRoot,
+			"The run-scope root must be a non-empty dedicated path.",
+		);
+	}
 	const scopeRoot = resolve(input.scopeRoot);
 	const paths = {
 		scope: join(scopeRoot, input.identity.run),
@@ -229,9 +245,9 @@ export async function reserveAgentBrowserRunScope(
 		);
 	}
 
-	await mkdir(scopeRoot, { recursive: true });
+	await ensurePrivateScopeRoot(scopeRoot);
 	try {
-		await mkdir(paths.scope);
+		await mkdir(paths.scope, { mode: PRIVATE_DIRECTORY_MODE });
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code === "EEXIST") {
 			throw new AgentBrowserRunScopeReservationError(
@@ -246,45 +262,83 @@ export async function reserveAgentBrowserRunScope(
 	const ownershipMarkerName = ".ghostbox-run-scope.json";
 	const ownershipMarker = join(paths.scope, ownershipMarkerName);
 	let ownedScopeState: AgentBrowserRunScopeState | undefined;
+	let markerCreated = false;
 	try {
+		ownedScopeState = await readOwnedDirectoryState(
+			paths.scope,
+			input.identity,
+		);
+		const privateScopeState = await readOwnedPrivateDirectoryState(
+			paths.scope,
+			input.identity,
+		);
+		if (!sameRunScopeState(privateScopeState, ownedScopeState)) {
+			throw ownershipUnknown(input.identity);
+		}
 		await writeFile(
 			ownershipMarker,
 			JSON.stringify({ identity: input.identity, ownershipToken }),
-			{ encoding: "utf8", flag: "wx" },
+			{ encoding: "utf8", flag: "wx", mode: PRIVATE_FILE_MODE },
 		);
-		ownedScopeState = await readOwnedRunScopeState(
+		markerCreated = true;
+		await readOwnedRunScopeState(
 			paths.scope,
 			ownershipMarker,
 			ownershipToken,
+			input.identity,
 		);
-		await Promise.all([mkdir(paths.profile), mkdir(paths.artifacts)]);
+		await mkdir(paths.profile, { mode: PRIVATE_DIRECTORY_MODE });
+		await readOwnedPrivateDirectoryState(paths.profile, input.identity);
+		await mkdir(paths.artifacts, { mode: PRIVATE_DIRECTORY_MODE });
+		await readOwnedPrivateDirectoryState(paths.artifacts, input.identity);
+		const finalScopeState = await readOwnedRunScopeState(
+			paths.scope,
+			ownershipMarker,
+			ownershipToken,
+			input.identity,
+		);
+		if (!sameRunScopeState(finalScopeState, ownedScopeState)) {
+			throw ownershipUnknown(input.identity);
+		}
 	} catch (error) {
-		if (ownedScopeState) {
-			await releaseOwnedRunScope({
+		if (!ownedScopeState) throw error;
+		try {
+			await removeOwnedRunScope({
 				scope: paths.scope,
 				markerName: ownershipMarkerName,
 				identity: input.identity,
 				ownershipToken,
 				ownedScopeState,
+				verifyMarker: markerCreated,
 			});
+		} catch (cleanupError) {
+			throw cleanupFailed(
+				input.identity,
+				paths.scope,
+				"Reservation setup failed and its owned scope could not be cleaned safely.",
+				cleanupError,
+			);
 		}
 		throw error;
 	}
-	if (!ownedScopeState) {
-		throw ownershipUnknown(input.identity);
-	}
+	if (!ownedScopeState) throw ownershipUnknown(input.identity);
+	const reservedScopeState = ownedScopeState;
 	let releasePromise: Promise<void> | undefined;
 
 	return {
 		identity: input.identity,
 		paths,
 		async release() {
-			releasePromise ??= releaseOwnedRunScope({
+			releasePromise ??= removeOwnedRunScope({
 				scope: paths.scope,
 				markerName: ownershipMarkerName,
 				identity: input.identity,
 				ownershipToken,
-				ownedScopeState,
+				ownedScopeState: reservedScopeState,
+				verifyMarker: true,
+			}).catch((error: unknown) => {
+				releasePromise = undefined;
+				throw error;
 			});
 			return releasePromise;
 		},
@@ -453,13 +507,20 @@ function diagnosticResult(
 }
 
 function assertRunScopeIdentity(identity: AgentBrowserRunScopeIdentity): void {
-	for (const [name, value] of Object.entries(identity)) {
-		if (!/^[a-z][a-z0-9-]*$/.test(value)) {
-			throw new AgentBrowserRunScopeReservationError(
-				"agent-browser.run-scope.invalid-identity",
-				`${name} must contain only lowercase letters, digits, and hyphens.`,
-			);
-		}
+	const runMatch = /^run-([a-f0-9]{24})$/.exec(identity?.run);
+	const sessionMatch = /^session-([a-f0-9]{24})$/.exec(identity?.session);
+	const namespaceMatch = /^namespace-([a-f0-9]{24})$/.exec(identity?.namespace);
+	if (
+		!runMatch ||
+		!sessionMatch ||
+		!namespaceMatch ||
+		runMatch[1] !== sessionMatch[1] ||
+		runMatch[1] !== namespaceMatch[1]
+	) {
+		throw new AgentBrowserRunScopeReservationError(
+			"agent-browser.run-scope.invalid-identity",
+			"Run, session, and namespace must use one shared 24-character lowercase hexadecimal fingerprint.",
+		);
 	}
 }
 
@@ -481,80 +542,247 @@ async function readOwnedRunScopeState(
 	scope: string,
 	marker: string,
 	ownershipToken: string,
+	identity: AgentBrowserRunScopeIdentity,
 ): Promise<AgentBrowserRunScopeState> {
 	try {
-		const scopeBefore = await lstat(scope);
-		const markerBefore = await lstat(marker);
+		const scopeBefore = await readOwnedPrivateDirectoryState(scope, identity);
+		const markerBefore = await lstat(marker, { bigint: true });
 		if (
-			!scopeBefore.isDirectory() ||
-			scopeBefore.isSymbolicLink() ||
 			!markerBefore.isFile() ||
-			markerBefore.isSymbolicLink()
+			markerBefore.isSymbolicLink() ||
+			markerBefore.uid !== effectiveUid() ||
+			permissionBits(markerBefore.mode) !== PRIVATE_FILE_MODE
 		) {
 			throw new Error("reservation state is not an owned directory and marker");
 		}
 		const markerContents = JSON.parse(await readFile(marker, "utf8")) as {
+			identity?: AgentBrowserRunScopeIdentity;
 			ownershipToken?: string;
 		};
-		const markerAfter = await lstat(marker);
-		const scopeAfter = await lstat(scope);
+		const markerAfter = await lstat(marker, { bigint: true });
+		const scopeAfter = await readOwnedPrivateDirectoryState(scope, identity);
 		if (
 			markerContents.ownershipToken !== ownershipToken ||
+			!sameRunScopeIdentity(markerContents.identity, identity) ||
 			!sameRunScopeState(scopeBefore, scopeAfter) ||
-			!sameRunScopeState(markerBefore, markerAfter)
+			markerBefore.dev !== markerAfter.dev ||
+			markerBefore.ino !== markerAfter.ino
 		) {
 			throw new Error("reservation state changed while reading its marker");
 		}
-		return toRunScopeState(scopeAfter);
+		return scopeAfter;
 	} catch {
-		throw new AgentBrowserRunScopeReservationError(
-			"agent-browser.run-scope.ownership-unknown",
-			"Run scope ownership could not be verified from its exact filesystem state.",
-		);
+		throw ownershipUnknown(identity);
 	}
 }
 
-async function releaseOwnedRunScope(input: {
+async function removeOwnedRunScope(input: {
 	scope: string;
 	markerName: string;
 	identity: AgentBrowserRunScopeIdentity;
 	ownershipToken: string;
 	ownedScopeState: AgentBrowserRunScopeState;
+	verifyMarker: boolean;
 }): Promise<void> {
+	await readPrivateScopeRootState(dirname(input.scope));
 	const releasingScope = join(
 		dirname(input.scope),
 		`.${input.identity.run}.${input.ownershipToken}.releasing`,
 	);
+	if (await pathExists(releasingScope, input.identity)) {
+		await removeIsolatedOwnedRunScope(input, releasingScope);
+		return;
+	}
+	let moved = false;
 	try {
-		const currentScopeState = await readOwnedRunScopeState(
-			input.scope,
-			join(input.scope, input.markerName),
-			input.ownershipToken,
-		);
+		const currentScopeState = input.verifyMarker
+			? await readOwnedRunScopeState(
+					input.scope,
+					join(input.scope, input.markerName),
+					input.ownershipToken,
+					input.identity,
+				)
+			: await readOwnedDirectoryState(input.scope, input.identity);
 		if (!sameRunScopeState(currentScopeState, input.ownedScopeState)) {
 			throw ownershipUnknown(input.identity);
 		}
 		await rename(input.scope, releasingScope);
-		const movedScopeState = await readOwnedRunScopeState(
-			releasingScope,
-			join(releasingScope, input.markerName),
-			input.ownershipToken,
-		);
-		if (!sameRunScopeState(movedScopeState, input.ownedScopeState)) {
-			throw ownershipUnknown(input.identity);
-		}
-		await rm(releasingScope, { recursive: true, force: false });
+		moved = true;
+		await removeIsolatedOwnedRunScope(input, releasingScope);
 	} catch (error) {
 		if (error instanceof AgentBrowserRunScopeReservationError) throw error;
-		throw ownershipUnknown(input.identity);
+		throw cleanupFailed(
+			input.identity,
+			moved ? releasingScope : input.scope,
+			moved
+				? "Owned cleanup failed after isolation; the releasing path was preserved for a scoped retry."
+				: "Owned cleanup failed before isolation; the reserved scope was preserved.",
+			error,
+		);
 	}
 }
 
-function toRunScopeState(state: {
-	dev: number;
-	ino: number;
-}): AgentBrowserRunScopeState {
-	return { dev: state.dev, ino: state.ino };
+async function removeIsolatedOwnedRunScope(
+	input: {
+		markerName: string;
+		identity: AgentBrowserRunScopeIdentity;
+		ownershipToken: string;
+		ownedScopeState: AgentBrowserRunScopeState;
+		verifyMarker: boolean;
+	},
+	releasingScope: string,
+): Promise<void> {
+	let movedScopeState: AgentBrowserRunScopeState;
+	try {
+		movedScopeState = input.verifyMarker
+			? await readOwnedRunScopeState(
+					releasingScope,
+					join(releasingScope, input.markerName),
+					input.ownershipToken,
+					input.identity,
+				)
+			: await readOwnedDirectoryState(releasingScope, input.identity);
+	} catch (error) {
+		throw cleanupFailed(
+			input.identity,
+			releasingScope,
+			"The existing releasing path does not match this reservation and was left unchanged.",
+			error,
+		);
+	}
+	if (!sameRunScopeState(movedScopeState, input.ownedScopeState)) {
+		throw cleanupFailed(
+			input.identity,
+			releasingScope,
+			"The existing releasing path has different filesystem identity and was left unchanged.",
+		);
+	}
+	try {
+		await rm(releasingScope, { recursive: true, force: false });
+	} catch (error) {
+		throw cleanupFailed(
+			input.identity,
+			releasingScope,
+			"Owned cleanup failed after isolation; the releasing path was preserved for a scoped retry.",
+			error,
+		);
+	}
+}
+
+async function ensurePrivateScopeRoot(scopeRoot: string): Promise<void> {
+	try {
+		await mkdir(scopeRoot, {
+			recursive: true,
+			mode: PRIVATE_DIRECTORY_MODE,
+		});
+	} catch (error) {
+		throw unsafeRoot(
+			scopeRoot,
+			"The run-scope root could not be created as a private directory.",
+			error,
+		);
+	}
+	await readPrivateScopeRootState(scopeRoot);
+}
+
+async function readPrivateScopeRootState(
+	scopeRoot: string,
+): Promise<AgentBrowserRunScopeState> {
+	try {
+		const state = await lstat(scopeRoot, { bigint: true });
+		if (
+			!state.isDirectory() ||
+			state.isSymbolicLink() ||
+			state.uid !== effectiveUid() ||
+			permissionBits(state.mode) !== PRIVATE_DIRECTORY_MODE
+		) {
+			throw new Error("root is not a private owned directory");
+		}
+		return { dev: state.dev, ino: state.ino };
+	} catch (error) {
+		if (
+			error instanceof AgentBrowserRunScopeReservationError &&
+			error.code === "agent-browser.run-scope.unsafe-root"
+		) {
+			throw error;
+		}
+		throw unsafeRoot(
+			scopeRoot,
+			"The run-scope root must be a real 0700 directory owned by the effective UID; Ghostbox will not repair an unsafe existing root.",
+			error,
+		);
+	}
+}
+
+async function readOwnedPrivateDirectoryState(
+	path: string,
+	identity: AgentBrowserRunScopeIdentity,
+): Promise<AgentBrowserRunScopeState> {
+	const state = await readOwnedDirectoryState(path, identity);
+	try {
+		const current = await lstat(path, { bigint: true });
+		if (
+			permissionBits(current.mode) !== PRIVATE_DIRECTORY_MODE ||
+			current.dev !== state.dev ||
+			current.ino !== state.ino
+		) {
+			throw new Error("path is not an owned private directory");
+		}
+		return state;
+	} catch {
+		throw ownershipUnknown(identity);
+	}
+}
+
+async function readOwnedDirectoryState(
+	path: string,
+	identity: AgentBrowserRunScopeIdentity,
+): Promise<AgentBrowserRunScopeState> {
+	try {
+		const state = await lstat(path, { bigint: true });
+		if (
+			!state.isDirectory() ||
+			state.isSymbolicLink() ||
+			state.uid !== effectiveUid()
+		) {
+			throw new Error("path is not an owned directory");
+		}
+		return { dev: state.dev, ino: state.ino };
+	} catch {
+		throw ownershipUnknown(identity);
+	}
+}
+
+async function pathExists(
+	path: string,
+	identity: AgentBrowserRunScopeIdentity,
+): Promise<boolean> {
+	try {
+		await lstat(path);
+		return true;
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+		throw cleanupFailed(
+			identity,
+			path,
+			"The releasing path could not be inspected safely.",
+			error,
+		);
+	}
+}
+
+function effectiveUid(): bigint {
+	if (typeof process.geteuid !== "function") {
+		throw unsafeRoot(
+			"<unsupported-platform>",
+			"Run-scope reservations require a POSIX effective UID so private-root ownership can be verified.",
+		);
+	}
+	return BigInt(process.geteuid());
+}
+
+function permissionBits(mode: bigint): number {
+	return Number(mode & 0o777n);
 }
 
 function sameRunScopeState(
@@ -570,6 +798,40 @@ function ownershipUnknown(
 	return new AgentBrowserRunScopeReservationError(
 		"agent-browser.run-scope.ownership-unknown",
 		`Run scope ${identity.run} no longer has this reservation's exact owned filesystem state.`,
+	);
+}
+
+function cleanupFailed(
+	identity: AgentBrowserRunScopeIdentity,
+	path: string,
+	message: string,
+	_cause?: unknown,
+): AgentBrowserRunScopeReservationError {
+	return new AgentBrowserRunScopeReservationError(
+		"agent-browser.run-scope.cleanup-failed",
+		`${message} Run ${identity.run}; path ${path}.`,
+	);
+}
+
+function unsafeRoot(
+	path: string,
+	message: string,
+	_cause?: unknown,
+): AgentBrowserRunScopeReservationError {
+	return new AgentBrowserRunScopeReservationError(
+		"agent-browser.run-scope.unsafe-root",
+		`${message} Root: ${path || "<empty>"}.`,
+	);
+}
+
+function sameRunScopeIdentity(
+	left: AgentBrowserRunScopeIdentity | undefined,
+	right: AgentBrowserRunScopeIdentity,
+): boolean {
+	return (
+		left?.run === right.run &&
+		left.session === right.session &&
+		left.namespace === right.namespace
 	);
 }
 

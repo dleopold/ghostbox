@@ -1,14 +1,17 @@
 import {
 	access,
+	chmod,
+	lstat,
 	mkdir,
 	mkdtemp,
+	readFile,
 	rm,
 	symlink,
 	writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	AGENT_BROWSER_PREFLIGHT_SCHEMA_VERSION,
 	AGENT_BROWSER_SOCKET_PATH_LIMIT,
@@ -18,6 +21,11 @@ import {
 	reserveAgentBrowserRunScope,
 	runAgentBrowserPreflightDiagnostics,
 } from "../src/commands/agent-browser-preflight.js";
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("node:fs/promises")>();
+	return { ...actual, rm: vi.fn(actual.rm) };
+});
 
 const compatibleHelp = `
   --session <name>
@@ -278,12 +286,147 @@ describe("agent-browser run scope reservations", () => {
 			scopeRoot: root,
 			identity,
 		});
-		expect(reservation.paths.socket.length).toBeLessThanOrEqual(
-			AGENT_BROWSER_SOCKET_PATH_LIMIT,
-		);
+		expect(
+			Buffer.byteLength(reservation.paths.socket, "utf8"),
+		).toBeLessThanOrEqual(AGENT_BROWSER_SOCKET_PATH_LIMIT);
 		await expect(access(reservation.paths.profile)).resolves.toBeUndefined();
 		await expect(access(reservation.paths.artifacts)).resolves.toBeUndefined();
 		await reservation.release();
+	});
+
+	it("creates a missing run-scope tree with private ownership and modes", async () => {
+		const parent = await mkdtemp(join(tmpdir(), "ghostbox-run-scope-parent-"));
+		temporaryDirectories.push(parent);
+		const root = join(parent, "private-root");
+		const identity = deriveAgentBrowserRunScopeIdentity({
+			repositoryPath: "/repo",
+			artifactPath: "/artifacts",
+			taskId: "TASK-62.3",
+			runLabel: "private-root",
+		});
+
+		const reservation = await reserveAgentBrowserRunScope({
+			scopeRoot: root,
+			identity,
+		});
+		const marker = join(reservation.paths.scope, ".ghostbox-run-scope.json");
+		const [rootState, scopeState, profileState, artifactState, markerState] =
+			await Promise.all([
+				lstat(root),
+				lstat(reservation.paths.scope),
+				lstat(reservation.paths.profile),
+				lstat(reservation.paths.artifacts),
+				lstat(marker),
+			]);
+		const currentUid = process.geteuid?.();
+		if (currentUid === undefined) {
+			throw new Error("Private run-scope tests require a POSIX effective UID.");
+		}
+
+		for (const state of [rootState, scopeState, profileState, artifactState]) {
+			expect(state.mode & 0o777).toBe(0o700);
+			expect(state.uid).toBe(currentUid);
+		}
+		expect(markerState.mode & 0o777).toBe(0o600);
+		expect(markerState.uid).toBe(currentUid);
+		await reservation.release();
+	});
+
+	it("rejects unsafe existing roots without repairing or mutating them", async () => {
+		const root = await mkdtemp(join(tmpdir(), "ghostbox-run-scope-"));
+		temporaryDirectories.push(root);
+		const preserved = join(root, "preserved.txt");
+		await writeFile(preserved, "preserved", "utf8");
+		await chmod(root, 0o750);
+		const identity = deriveAgentBrowserRunScopeIdentity({
+			repositoryPath: "/repo",
+			artifactPath: "/artifacts",
+			taskId: "TASK-62.3",
+			runLabel: "unsafe-root",
+		});
+
+		await expect(
+			reserveAgentBrowserRunScope({ scopeRoot: root, identity }),
+		).rejects.toMatchObject({ code: "agent-browser.run-scope.unsafe-root" });
+		expect((await lstat(root)).mode & 0o777).toBe(0o750);
+		await expect(access(preserved)).resolves.toBeUndefined();
+	});
+
+	it("rejects a symlinked run-scope root without touching its target", async () => {
+		const parent = await mkdtemp(join(tmpdir(), "ghostbox-run-scope-parent-"));
+		const target = await mkdtemp(join(tmpdir(), "ghostbox-run-scope-target-"));
+		temporaryDirectories.push(parent, target);
+		const root = join(parent, "linked-root");
+		const preserved = join(target, "preserved.txt");
+		await writeFile(preserved, "preserved", "utf8");
+		await symlink(target, root, "dir");
+		const identity = deriveAgentBrowserRunScopeIdentity({
+			repositoryPath: "/repo",
+			artifactPath: "/artifacts",
+			taskId: "TASK-62.3",
+			runLabel: "symlink-root",
+		});
+
+		await expect(
+			reserveAgentBrowserRunScope({ scopeRoot: root, identity }),
+		).rejects.toMatchObject({ code: "agent-browser.run-scope.unsafe-root" });
+		await expect(access(preserved)).resolves.toBeUndefined();
+	});
+
+	it("requires complete identities with one shared fingerprint", async () => {
+		const root = await mkdtemp(join(tmpdir(), "ghostbox-run-scope-"));
+		temporaryDirectories.push(root);
+		const identity = deriveAgentBrowserRunScopeIdentity({
+			repositoryPath: "/repo",
+			artifactPath: "/artifacts",
+			taskId: "TASK-62.3",
+			runLabel: "identity-validation",
+		});
+
+		await expect(
+			reserveAgentBrowserRunScope({
+				scopeRoot: root,
+				identity: {
+					...identity,
+					namespace: "namespace-000000000000000000000000",
+				},
+			}),
+		).rejects.toMatchObject({
+			code: "agent-browser.run-scope.invalid-identity",
+		});
+		await expect(
+			reserveAgentBrowserRunScope({
+				scopeRoot: root,
+				identity: {
+					...identity,
+					session: undefined,
+				} as unknown as typeof identity,
+			}),
+		).rejects.toMatchObject({
+			code: "agent-browser.run-scope.invalid-identity",
+		});
+	});
+
+	it("allows different identities to share one concurrently created private root", async () => {
+		const parent = await mkdtemp(join(tmpdir(), "ghostbox-run-scope-parent-"));
+		temporaryDirectories.push(parent);
+		const root = join(parent, "private-root");
+		const identities = ["first", "second"].map((runLabel) =>
+			deriveAgentBrowserRunScopeIdentity({
+				repositoryPath: "/repo",
+				artifactPath: "/artifacts",
+				taskId: "TASK-62.3",
+				runLabel,
+			}),
+		);
+
+		const reservations = await Promise.all(
+			identities.map((identity) =>
+				reserveAgentBrowserRunScope({ scopeRoot: root, identity }),
+			),
+		);
+		expect(new Set(reservations.map(({ paths }) => paths.scope)).size).toBe(2);
+		await Promise.all(reservations.map((reservation) => reservation.release()));
 	});
 
 	it("measures multibyte socket roots in UTF-8 filesystem bytes", async () => {
@@ -393,6 +536,35 @@ describe("agent-browser run scope reservations", () => {
 		await retry.release();
 	});
 
+	it("rolls back a newly created scope when private-mode verification fails", async () => {
+		const root = await mkdtemp(join(tmpdir(), "ghostbox-run-scope-"));
+		temporaryDirectories.push(root);
+		const identity = deriveAgentBrowserRunScopeIdentity({
+			repositoryPath: "/repo",
+			artifactPath: "/artifacts",
+			taskId: "TASK-62.3",
+			runLabel: "mode-rollback",
+		});
+		const scope = join(root, identity.run);
+		const previousUmask = process.umask(0o100);
+
+		try {
+			await expect(
+				reserveAgentBrowserRunScope({ scopeRoot: root, identity }),
+			).rejects.toMatchObject({
+				code: "agent-browser.run-scope.ownership-unknown",
+			});
+		} finally {
+			process.umask(previousUmask);
+		}
+		await expect(access(scope)).rejects.toMatchObject({ code: "ENOENT" });
+		const retry = await reserveAgentBrowserRunScope({
+			scopeRoot: root,
+			identity,
+		});
+		await retry.release();
+	});
+
 	it("serializes concurrent releases before a clean retry", async () => {
 		const root = await mkdtemp(join(tmpdir(), "ghostbox-run-scope-"));
 		temporaryDirectories.push(root);
@@ -416,6 +588,77 @@ describe("agent-browser run scope reservations", () => {
 		});
 		await expect(access(retry.paths.profile)).resolves.toBeUndefined();
 		await retry.release();
+	});
+
+	it("preserves the owned scope when its releasing path already exists", async () => {
+		const root = await mkdtemp(join(tmpdir(), "ghostbox-run-scope-"));
+		temporaryDirectories.push(root);
+		const identity = deriveAgentBrowserRunScopeIdentity({
+			repositoryPath: "/repo",
+			artifactPath: "/artifacts",
+			taskId: "TASK-62.3",
+			runLabel: "release-collision",
+		});
+		const reservation = await reserveAgentBrowserRunScope({
+			scopeRoot: root,
+			identity,
+		});
+		const marker = JSON.parse(
+			await readFile(
+				join(reservation.paths.scope, ".ghostbox-run-scope.json"),
+				"utf8",
+			),
+		) as { ownershipToken: string };
+		const releasing = join(
+			root,
+			`.${identity.run}.${marker.ownershipToken}.releasing`,
+		);
+		await mkdir(releasing, { mode: 0o700 });
+
+		await expect(reservation.release()).rejects.toMatchObject({
+			code: "agent-browser.run-scope.cleanup-failed",
+		});
+		await expect(access(reservation.paths.scope)).resolves.toBeUndefined();
+		await rm(releasing, { recursive: true });
+		await expect(reservation.release()).resolves.toBeUndefined();
+	});
+
+	it("retries cleanup from the exact owned releasing path after removal fails", async () => {
+		const root = await mkdtemp(join(tmpdir(), "ghostbox-run-scope-"));
+		temporaryDirectories.push(root);
+		const identity = deriveAgentBrowserRunScopeIdentity({
+			repositoryPath: "/repo",
+			artifactPath: "/artifacts",
+			taskId: "TASK-62.3",
+			runLabel: "post-rename-retry",
+		});
+		const reservation = await reserveAgentBrowserRunScope({
+			scopeRoot: root,
+			identity,
+		});
+		const marker = JSON.parse(
+			await readFile(
+				join(reservation.paths.scope, ".ghostbox-run-scope.json"),
+				"utf8",
+			),
+		) as { ownershipToken: string };
+		const releasing = join(
+			root,
+			`.${identity.run}.${marker.ownershipToken}.releasing`,
+		);
+		vi.mocked(rm).mockRejectedValueOnce(
+			Object.assign(new Error("fixture removal failure"), { code: "EIO" }),
+		);
+
+		await expect(reservation.release()).rejects.toMatchObject({
+			code: "agent-browser.run-scope.cleanup-failed",
+		});
+		await expect(access(reservation.paths.scope)).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		await expect(access(releasing)).resolves.toBeUndefined();
+		await expect(reservation.release()).resolves.toBeUndefined();
+		await expect(access(releasing)).rejects.toMatchObject({ code: "ENOENT" });
 	});
 
 	it("refuses replaced reservation state without removing it", async () => {
