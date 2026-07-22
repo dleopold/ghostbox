@@ -1,10 +1,11 @@
 ---
 id: TASK-65.1
 title: real-tool-lifecycle
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@gb-task-runner'
 created_date: '2026-07-22 23:32'
-updated_date: '2026-07-22 23:36'
+updated_date: '2026-07-22 23:39'
 labels: []
 dependencies:
   - TASK-64
