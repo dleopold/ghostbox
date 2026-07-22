@@ -1,7 +1,7 @@
 ---
 id: TASK-64.3
 title: runner-integration
-status: In Progress
+status: Done
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 21:42'
