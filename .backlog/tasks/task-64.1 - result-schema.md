@@ -4,7 +4,7 @@ title: result-schema
 status: In Progress
 assignee: []
 created_date: '2026-07-22 21:42'
-updated_date: '2026-07-22 21:44'
+updated_date: '2026-07-22 21:45'
 labels: []
 dependencies:
   - TASK-63
@@ -38,3 +38,9 @@ Verification expectations:
 - [ ] #2 Parent criterion #4
 - [ ] #3 Parent criterion #5
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Define a versioned direct UI-check result envelope and typed validation result that preserve task/run identities, claims, approvals, evidence, and cleanup state. 2. Implement fail-closed validation for required fields, containment-safe evidence paths, outcome contradictions, identity agreement, approval provenance, passed-evidence sufficiency, and successful-finalization cleanup. 3. Add focused contract tests for valid and invalid result envelopes, then run the focused suite and static checks.
+<!-- SECTION:PLAN:END -->
