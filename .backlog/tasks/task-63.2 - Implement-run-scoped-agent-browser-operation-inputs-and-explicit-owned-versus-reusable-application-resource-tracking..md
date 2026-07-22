@@ -64,5 +64,5 @@ Final repair validation passed: pnpm vitest run test/agent-browser-operation.tes
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Implemented run-scoped agent-browser operation inputs that carry only the reservation-derived session, namespace, socket, profile, and artifact locations. Added explicit owned-process versus reusable-unowned application resource records; reusable records expose no lifecycle capability. Verified with pnpm vitest run test/agent-browser-operation.test.ts (2/2), pnpm typecheck, pnpm check, and git diff --check. This child has no local acceptance or Definition of Done items; focused tests evidence mapped parent criteria #2 and #3. Direct UI validation was not requested or run.
+Repaired the run-scoped browser-operation contract: the only operation boundary now receives a reservation, injects session/namespace/socket/profile/artifact arguments, and rejects supplied scoped flags. Owned application records now retain immutable reservation scope and are cleanup-eligible only with exact WeakMap-backed reservation provenance; reusable records remain unowned. Verified with focused 3/3 tests, pnpm typecheck, pnpm check, git diff --check HEAD, and no-index whitespace checks for both untracked files. No direct UI validation was requested or run.
 <!-- SECTION:FINAL_SUMMARY:END -->
