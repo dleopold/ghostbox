@@ -48,7 +48,7 @@ Serial sibling dependency:
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Bind the browser-operation boundary to an exact reservation and derive adapter arguments only within that boundary, rejecting caller-supplied scoped identities. 2. Bind owned application records to the same exact reservation scope and verify provenance before cleanup eligibility, without reusable-app lifecycle changes. 3. Add focused bypass and cross-run provenance regressions; run focused tests, typecheck, check, and a whitespace check that includes untracked files.
+1. Preserve the reservation-derived operation boundary while rejecting invalid command tokens and caller-supplied scoped identities. 2. Bind each owned application process identity permanently to its first exact reservation; reject any conflicting reassociation without reusable-app lifecycle changes. 3. Add focused same-process/different-reservation and invalid-command regressions; run focused tests, typecheck, check, and whitespace checks including both untracked files.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
