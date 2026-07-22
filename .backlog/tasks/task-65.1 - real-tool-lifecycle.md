@@ -4,6 +4,7 @@ title: real-tool-lifecycle
 status: To Do
 assignee: []
 created_date: '2026-07-22 23:32'
+updated_date: '2026-07-22 23:36'
 labels: []
 dependencies:
   - TASK-64
@@ -20,15 +21,15 @@ Immediate parent task ID: TASK-65
 Inherited prerequisites: TASK-64
 
 Outcome:
-Exercise shipped UI-check CLI with approved hermetic fixture.
+Exercise the shipped direct UI-check CLI against the hermetic fixture and prove successful lifecycle, near-limit paths, safety isolation, evidence, structured results, and owned-resource cleanup.
 
 Mapped parent acceptance criteria: #1, #2, #4, #5
 
 Scope exclusions:
-- No guidance or backend changes.
+- Do not change managed guidance or add unrelated browser backends.
 
 Verification expectations:
-- Run real-tool lifecycle verification.
+- Run focused real-tool and fixture lifecycle checks.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
