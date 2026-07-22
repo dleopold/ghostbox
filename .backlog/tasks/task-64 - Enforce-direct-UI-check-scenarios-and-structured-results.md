@@ -36,7 +36,7 @@ Make direct agent-browser checks follow explicit scenario outcomes and produce v
 - [x] #1 Each run records the task-specific paths, expected outcomes, permitted interactions, and required approvals before browser interaction begins
 - [x] #2 The managed workflow requires a fresh snapshot before reference-based interaction, refreshes references after material page changes, evaluates explicit outcomes, and collects bounded diagnostics for failures or uncertainty
 - [x] #3 The result schema distinguishes machine-evaluated assertions from agent observations and represents passed, partial, failed, blocked, unsafe, and application-safety-stop outcomes without collapsing them into a generic browser failure
-- [ ] #4 Every claimed outcome links to the relevant path, assertion or observation, browser evidence, diagnostic evidence, approval record, and cleanup result
+- [x] #4 Every claimed outcome links to the relevant path, assertion or observation, browser evidence, diagnostic evidence, approval record, and cleanup result
 - [ ] #5 A validator rejects missing required fields, invalid evidence paths, mismatched task or run identities, contradictory statuses, unsupported approvals, passed outcomes without sufficient evidence, and successful finalization without verified owned-resource cleanup
 - [ ] #6 Normal Forbin and gb-task-runner consume validated results, and forbin-loop preserves its existing stop, resume, and dependency-skip behavior for every non-done terminal state
 - [ ] #7 Agent scratch output and raw browser transcripts remain bounded and are not substituted for the structured final result or streamed through loop handoffs
