@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 21:42'
-updated_date: '2026-07-22 22:32'
+updated_date: '2026-07-22 22:35'
 labels: []
 dependencies:
   - TASK-63
@@ -49,6 +49,8 @@ Verification expectations:
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented validated v1 direct UI-check result consumption for normal Forbin, the task runner, and the loop controller. Preserved partial, failed, blocked, unsafe, and application-safety-stop as explicit non-done terminal states with stop/skip propagation. Test disposition: update focused template assertions because the result-propagation contract expanded. Validation passed: pnpm vitest run test/init.test.ts (177/177), pnpm check, pnpm typecheck, and git diff --check. Direct UI check not requested; no configuration discovery or browser tooling ran.
+
+Correction: added the callable fail-closed gb ui-check validate-result --input <exact-result-json> bridge to TASK-64.1 result validation. Normal Forbin, loop, and task-runner templates now require successful invocation, exactly one parseable validation result with version:1/valid:true, and independent task/run identity comparison before reading outcome.status; invocation/output/result parsing/valid/identity failures become failed. Corrected application-safety-stopped to application-safety-stop. Test disposition: add, because the new CLI boundary needs direct success/failure regression coverage. Validation passed: pnpm vitest run test/agent-browser-result.test.ts test/init.test.ts (208/208), pnpm check, pnpm typecheck, and git diff --check. Direct UI: not-requested; no browser or configuration discovery ran.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
