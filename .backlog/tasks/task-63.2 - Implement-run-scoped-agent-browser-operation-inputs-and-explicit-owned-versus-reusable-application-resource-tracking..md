@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-07-22 19:34'
-updated_date: '2026-07-22 20:00'
+updated_date: '2026-07-22 20:01'
 labels: []
 dependencies:
   - TASK-62
@@ -49,3 +49,9 @@ Serial sibling dependency:
 <!-- SECTION:PLAN:BEGIN -->
 1. Inspect the reserved run-scope and owned-application contracts to define a bounded operation input that derives every agent-browser argument from the reservation. 2. Implement explicit application ownership records that distinguish reusable apps from tracked owned process groups without lifecycle actions. 3. Add focused scoped-operation and reusable-app ownership regressions, then run focused tests, typecheck, check, and diff whitespace.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented a pure scoped agent-browser operation input derived only from the reservation, carrying session, namespace, socket, profile, and artifact paths. Added explicit owned and reusable application resource records; reusable records have no process or lifecycle capability. Test disposition: add—two focused regressions defend derived scoped inputs and unowned reusable-app classification. Evidence: pnpm vitest run test/agent-browser-operation.test.ts (2/2), pnpm typecheck, pnpm check, and git diff --check passed.
+<!-- SECTION:NOTES:END -->
