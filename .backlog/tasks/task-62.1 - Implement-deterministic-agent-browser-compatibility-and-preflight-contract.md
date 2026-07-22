@@ -1,7 +1,7 @@
 ---
 id: TASK-62.1
 title: Implement deterministic agent-browser compatibility and preflight contract
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-07-22 16:18'
 updated_date: '2026-07-22 16:41'
