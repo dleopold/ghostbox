@@ -1,9 +1,11 @@
 ---
 id: TASK-64
 title: Enforce direct UI-check scenarios and structured results
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@gb-task-runner'
 created_date: '2026-07-22 16:08'
+updated_date: '2026-07-22 21:30'
 labels:
   - agent-browser
   - ui-check
