@@ -22,6 +22,11 @@ export interface OwnedApplicationProcess {
 	};
 }
 
+export interface OwnedApplicationShutdownInput {
+	/** Bounded wait after the scoped process-group termination signal. */
+	timeoutMs?: number;
+}
+
 export interface ApplicationReadinessProbeResult {
 	ready: boolean;
 	detail?: string;
@@ -96,6 +101,55 @@ export async function startOwnedApplication(
 		startedAt: new Date().toISOString(),
 		startupLogs,
 	};
+}
+
+/**
+ * Stops only the process group created for this owned application. It never
+ * discovers or signals ambient processes, and leaves escalation to an
+ * explicitly approved later lifecycle stage if graceful termination times out.
+ */
+export async function stopOwnedApplication(
+	application: OwnedApplicationProcess,
+	input: OwnedApplicationShutdownInput = {},
+): Promise<void> {
+	const timeoutMs = input.timeoutMs ?? 5_000;
+	if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+		throw new Error(
+			"Owned application shutdown timeout must be a positive finite number of milliseconds.",
+		);
+	}
+	if (
+		!Number.isSafeInteger(application.processGroupId) ||
+		application.processGroupId <= 0
+	) {
+		throw new Error(
+			"Owned application process group ID must be a positive integer.",
+		);
+	}
+	if (hasOwnedApplicationExited(application)) {
+		return;
+	}
+	try {
+		process.kill(-application.processGroupId, "SIGTERM");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ESRCH") return;
+		throw error;
+	}
+	await waitForOwnedProcessGroupExit(application, timeoutMs);
+}
+
+/**
+ * Checks the tracked child and its exact owned process group. A departed leader
+ * with surviving descendants is not an exited owned application.
+ */
+export function hasOwnedApplicationExited(
+	application: OwnedApplicationProcess,
+): boolean {
+	return (
+		(application.child.exitCode !== null ||
+			application.child.signalCode !== null) &&
+		isOwnedProcessGroupGone(application.processGroupId)
+	);
 }
 
 /**
@@ -221,6 +275,39 @@ function elapsedMs(startedAt: number): number {
 
 function delay(milliseconds: number): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+async function waitForOwnedProcessGroupExit(
+	application: OwnedApplicationProcess,
+	timeoutMs: number,
+): Promise<void> {
+	const deadline = performance.now() + timeoutMs;
+	while (true) {
+		if (hasOwnedApplicationExited(application)) {
+			return;
+		}
+		if (performance.now() >= deadline) {
+			throw new Error(
+				`Owned application process group ${application.processGroupId} did not exit within ${timeoutMs}ms.`,
+			);
+		}
+		await delay(Math.min(10, Math.max(0, deadline - performance.now())));
+	}
+}
+
+/**
+ * Probes only the process group created for this application. Signal zero does
+ * not terminate anything; it lets shutdown distinguish a departed group leader
+ * from surviving descendants in that same owned group.
+ */
+function isOwnedProcessGroupGone(processGroupId: number): boolean {
+	try {
+		process.kill(-processGroupId, 0);
+		return false;
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ESRCH") return true;
+		throw error;
+	}
 }
 
 function assertStartupInput(input: ApprovedOwnedApplicationStartup): void {

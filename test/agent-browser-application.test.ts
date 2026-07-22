@@ -5,7 +5,9 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
 	type OwnedApplicationProcess,
+	hasOwnedApplicationExited,
 	startOwnedApplication,
+	stopOwnedApplication,
 	waitForApplicationReadiness,
 } from "../src/commands/agent-browser-application.js";
 
@@ -15,7 +17,7 @@ const ownedApplications: OwnedApplicationProcess[] = [];
 afterEach(async () => {
 	await Promise.all(
 		ownedApplications.splice(0).map(async ({ child, processGroupId }) => {
-			if (child.exitCode === null) {
+			if (child.exitCode === null && child.signalCode === null) {
 				process.kill(-processGroupId, "SIGTERM");
 				await once(child, "exit");
 			}
@@ -73,6 +75,64 @@ describe("owned application startup and readiness", () => {
 				artifactDirectory: join(root, "artifacts"),
 			}),
 		).rejects.toThrow("Could not start approved application");
+	});
+
+	it("stops only the owned application process group and verifies its exit", async () => {
+		const root = await mkdtemp(join(tmpdir(), "ghostbox-owned-app-"));
+		temporaryDirectories.push(root);
+		const application = await startOwnedApplication({
+			command: process.execPath,
+			args: ["-e", "setInterval(() => {}, 1000);"],
+			cwd: root,
+			environment: process.env,
+			artifactDirectory: join(root, "artifacts"),
+		});
+		ownedApplications.push(application);
+
+		await expect(
+			stopOwnedApplication(application, { timeoutMs: 1_000 }),
+		).resolves.toBeUndefined();
+		expect(hasOwnedApplicationExited(application)).toBe(true);
+	});
+
+	it("rejects bounded shutdown while an owned process-group descendant survives", async () => {
+		const root = await mkdtemp(join(tmpdir(), "ghostbox-owned-app-"));
+		temporaryDirectories.push(root);
+		const application = await startOwnedApplication({
+			command: process.execPath,
+			args: [
+				"-e",
+				[
+					'const { spawn } = require("node:child_process");',
+					'const child = spawn(process.execPath, ["-e", "let signals = 0; process.on(\'SIGTERM\', () => { if (++signals > 1) process.exit(0); }); console.log(process.pid); setInterval(() => {}, 1000);"], { stdio: ["ignore", "pipe", "ignore"] });',
+					"child.stdout.on('data', (chunk) => process.stdout.write(chunk));",
+					"setInterval(() => {}, 1000);",
+				].join(" "),
+			],
+			cwd: root,
+			environment: process.env,
+			artifactDirectory: join(root, "artifacts"),
+		});
+		ownedApplications.push(application);
+
+		await expect(
+			waitForApplicationReadiness({
+				timeoutMs: 500,
+				intervalMs: 10,
+				probe: async () => ({
+					ready: /^\d+\s*$/m.test(
+						await readFile(application.startupLogs.stdout, "utf8"),
+					),
+				}),
+			}),
+		).resolves.toMatchObject({ status: "ready" });
+		await expect(
+			stopOwnedApplication(application, { timeoutMs: 100 }),
+		).rejects.toThrow("did not exit within 100ms");
+		expect(hasOwnedApplicationExited(application)).toBe(false);
+		await expect(
+			stopOwnedApplication(application, { timeoutMs: 1_000 }),
+		).resolves.toBeUndefined();
 	});
 
 	it("bounds a never-ready probe and aborts its final attempt", async () => {

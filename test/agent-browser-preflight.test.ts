@@ -6,6 +6,7 @@ import {
 	mkdir,
 	mkdtemp,
 	readFile,
+	rename,
 	rm,
 	symlink,
 	writeFile,
@@ -20,13 +21,14 @@ import {
 	collectAgentBrowserPreflightInput,
 	deriveAgentBrowserRunScopeIdentity,
 	evaluateAgentBrowserPreflight,
+	recoverStaleAgentBrowserRunScope,
 	reserveAgentBrowserRunScope,
 	runAgentBrowserPreflightDiagnostics,
 } from "../src/commands/agent-browser-preflight.js";
 
 vi.mock("node:fs/promises", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("node:fs/promises")>();
-	return { ...actual, rm: vi.fn(actual.rm) };
+	return { ...actual, rename: vi.fn(actual.rename), rm: vi.fn(actual.rm) };
 });
 
 const compatibleHelp = `
@@ -476,6 +478,7 @@ describe("agent-browser run scope reservations", () => {
 			run: expect.stringMatching(/^run-[a-f0-9]{24}$/),
 			session: expect.stringMatching(/^session-[a-f0-9]{24}$/),
 			namespace: expect.stringMatching(/^namespace-[a-f0-9]{24}$/),
+			taskId: "TASK-62.3",
 		});
 
 		const reservation = await reserveAgentBrowserRunScope({
@@ -548,6 +551,30 @@ describe("agent-browser run scope reservations", () => {
 		expect(markerState.mode & 0o777).toBe(0o600);
 		expect(markerState.uid).toBe(currentUid);
 		await reservation.release();
+	});
+
+	it("retains durable artifacts while releasing all temporary reservation state", async () => {
+		const root = await mkdtemp(join(tmpdir(), "ghostbox-run-scope-"));
+		temporaryDirectories.push(root);
+		const reservation = await reserveAgentBrowserRunScope({
+			scopeRoot: root,
+			identity: deriveAgentBrowserRunScopeIdentity({
+				repositoryPath: "/repo",
+				artifactPath: "/artifacts",
+				taskId: "TASK-63.3",
+				runLabel: "artifact-retention",
+			}),
+		});
+		const artifact = join(reservation.paths.artifacts, "evidence.txt");
+		await writeFile(artifact, "durable evidence", "utf8");
+
+		await reservation.release();
+
+		await expect(access(artifact)).resolves.toBeUndefined();
+		await expect(access(reservation.paths.scope)).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		await expect(reservation.verifyReleased()).resolves.toBe(true);
 	});
 
 	it("rejects unsafe existing roots without repairing or mutating them", async () => {
@@ -754,6 +781,196 @@ describe("agent-browser run scope reservations", () => {
 		await retry.release();
 	});
 
+	it("recovers only a proven stale exact scope while preserving concurrent scopes and artifacts", async () => {
+		const root = await mkdtemp(join(tmpdir(), "ghostbox-run-scope-"));
+		temporaryDirectories.push(root);
+		const staleIdentity = deriveAgentBrowserRunScopeIdentity({
+			repositoryPath: "/repo",
+			artifactPath: "/artifacts",
+			taskId: "TASK-63.4",
+			runLabel: "stale-recovery",
+		});
+		const concurrentIdentity = deriveAgentBrowserRunScopeIdentity({
+			repositoryPath: "/repo",
+			artifactPath: "/other-artifacts",
+			taskId: "TASK-63.4",
+			runLabel: "concurrent-scope",
+		});
+		const stale = await reserveAgentBrowserRunScope({
+			scopeRoot: root,
+			identity: staleIdentity,
+		});
+		const concurrent = await reserveAgentBrowserRunScope({
+			scopeRoot: root,
+			identity: concurrentIdentity,
+		});
+		const staleArtifact = join(stale.paths.artifacts, "stale-evidence.txt");
+		const concurrentArtifact = join(
+			concurrent.paths.artifacts,
+			"concurrent-evidence.txt",
+		);
+		await Promise.all([
+			writeFile(staleArtifact, "preserve stale evidence", "utf8"),
+			writeFile(concurrentArtifact, "preserve concurrent evidence", "utf8"),
+		]);
+		const inspectedScopes: string[] = [];
+		const cleanedScopes: string[] = [];
+
+		await expect(
+			recoverStaleAgentBrowserRunScope({
+				scopeRoot: root,
+				identity: staleIdentity,
+				async inspect(recorded) {
+					inspectedScopes.push(recorded.scope);
+					return "stale-owned";
+				},
+				async cleanup(recorded) {
+					cleanedScopes.push(recorded.scope);
+					await rm(recorded.scope, { recursive: true, force: false });
+				},
+			}),
+		).resolves.toEqual({ status: "recovered" });
+
+		expect(inspectedScopes).toEqual([stale.paths.scope]);
+		expect(cleanedScopes).toHaveLength(1);
+		expect(cleanedScopes[0]).toMatch(
+			new RegExp(`^${root}/\\.${staleIdentity.run}\\.[0-9a-f-]+\\.releasing$`),
+		);
+		await expect(access(stale.paths.scope)).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		await expect(access(staleArtifact)).resolves.toBeUndefined();
+		await expect(access(concurrent.paths.scope)).resolves.toBeUndefined();
+		await expect(access(concurrentArtifact)).resolves.toBeUndefined();
+		await concurrent.release();
+	});
+
+	it("rejects a same-scope replacement attempt immediately before stale isolation", async () => {
+		const root = await mkdtemp(join(tmpdir(), "ghostbox-run-scope-"));
+		temporaryDirectories.push(root);
+		const identity = deriveAgentBrowserRunScopeIdentity({
+			repositoryPath: "/repo",
+			artifactPath: "/artifacts",
+			taskId: "TASK-63.4",
+			runLabel: "isolation-boundary-replacement",
+		});
+		const stale = await reserveAgentBrowserRunScope({
+			scopeRoot: root,
+			identity,
+		});
+		const originalRename = vi.mocked(rename).getMockImplementation();
+		if (!originalRename)
+			throw new Error("Expected the rename fixture delegate.");
+		vi.mocked(rename).mockImplementationOnce(async (...args) => {
+			await originalRename(...args);
+			await expect(access(args[0])).rejects.toMatchObject({ code: "ENOENT" });
+			await expect(
+				reserveAgentBrowserRunScope({ scopeRoot: root, identity }),
+			).rejects.toMatchObject({ code: "agent-browser.run-scope.collision" });
+			await originalRename(args[1], args[0]);
+			await expect(access(args[0])).resolves.toBeUndefined();
+			return await originalRename(...args);
+		});
+		let cleanupCalled = false;
+
+		await expect(
+			recoverStaleAgentBrowserRunScope({
+				scopeRoot: root,
+				identity,
+				async inspect() {
+					return "stale-owned";
+				},
+				async cleanup(recorded) {
+					cleanupCalled = true;
+					await rm(recorded.scope, { recursive: true, force: false });
+				},
+			}),
+		).resolves.toEqual({ status: "recovered" });
+
+		expect(cleanupCalled).toBe(true);
+		await expect(access(stale.paths.scope)).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		const replacement = await reserveAgentBrowserRunScope({
+			scopeRoot: root,
+			identity,
+		});
+		await replacement.release();
+	});
+
+	it("preserves a recorded scope when stale-state inspection is uncertain", async () => {
+		const root = await mkdtemp(join(tmpdir(), "ghostbox-run-scope-"));
+		temporaryDirectories.push(root);
+		const identity = deriveAgentBrowserRunScopeIdentity({
+			repositoryPath: "/repo",
+			artifactPath: "/artifacts",
+			taskId: "TASK-63.4",
+			runLabel: "uncertain-recovery",
+		});
+		const reservation = await reserveAgentBrowserRunScope({
+			scopeRoot: root,
+			identity,
+		});
+		let cleanupCalled = false;
+
+		await expect(
+			recoverStaleAgentBrowserRunScope({
+				scopeRoot: root,
+				identity,
+				async inspect() {
+					return "active-or-unknown";
+				},
+				async cleanup() {
+					cleanupCalled = true;
+				},
+			}),
+		).resolves.toEqual({ status: "active-or-unknown" });
+
+		expect(cleanupCalled).toBe(false);
+		await expect(access(reservation.paths.scope)).resolves.toBeUndefined();
+		await reservation.release();
+	});
+
+	it("preserves a replacement made while stale-state inspection is in progress", async () => {
+		const root = await mkdtemp(join(tmpdir(), "ghostbox-run-scope-"));
+		temporaryDirectories.push(root);
+		const identity = deriveAgentBrowserRunScopeIdentity({
+			repositoryPath: "/repo",
+			artifactPath: "/artifacts",
+			taskId: "TASK-63.4",
+			runLabel: "inspection-replacement",
+		});
+		const reservation = await reserveAgentBrowserRunScope({
+			scopeRoot: root,
+			identity,
+		});
+		const replacement = join(reservation.paths.scope, "replacement.txt");
+		let cleanupCalled = false;
+
+		await expect(
+			recoverStaleAgentBrowserRunScope({
+				scopeRoot: root,
+				identity,
+				async inspect() {
+					await rm(reservation.paths.scope, { recursive: true, force: true });
+					await mkdir(reservation.paths.scope, { mode: 0o700 });
+					await writeFile(replacement, "foreign replacement", "utf8");
+					return "stale-owned";
+				},
+				async cleanup() {
+					cleanupCalled = true;
+				},
+			}),
+		).rejects.toMatchObject({
+			code: "agent-browser.run-scope.ownership-unknown",
+		});
+
+		expect(cleanupCalled).toBe(false);
+		await expect(readFile(replacement, "utf8")).resolves.toBe(
+			"foreign replacement",
+		);
+	});
+
 	it("rolls back a newly created scope when private-mode verification fails", async () => {
 		const root = await mkdtemp(join(tmpdir(), "ghostbox-run-scope-"));
 		temporaryDirectories.push(root);
@@ -875,8 +1092,10 @@ describe("agent-browser run scope reservations", () => {
 			code: "ENOENT",
 		});
 		await expect(access(releasing)).resolves.toBeUndefined();
+		await expect(reservation.verifyReleased()).resolves.toBe(false);
 		await expect(reservation.release()).resolves.toBeUndefined();
 		await expect(access(releasing)).rejects.toMatchObject({ code: "ENOENT" });
+		await expect(reservation.verifyReleased()).resolves.toBe(true);
 	});
 
 	it("refuses replaced reservation state without removing it", async () => {
