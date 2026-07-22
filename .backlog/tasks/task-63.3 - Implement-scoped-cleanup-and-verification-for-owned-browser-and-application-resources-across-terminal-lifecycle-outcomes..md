@@ -65,5 +65,5 @@ Final repair: removed the unconditional five-second signal-cleanup race. SIGINT/
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Completed the scoped lifecycle repair. SIGINT/SIGTERM handlers remain installed and idempotent through pending cleanup before re-signaling; browser cleanup now requires its exact reservation-bound adapter to independently report daemon termination, covered by a live scoped Unix-socket fixture; application exit means leader plus exact process-group absence; and the durable-artifact comment is correct. Verified with pnpm vitest run test/agent-browser-application.test.ts test/agent-browser-operation.test.ts test/agent-browser-preflight.test.ts (54/54), pnpm typecheck, pnpm check, and tracked/untracked whitespace checks.
+Closed the signal-cleanup abandonment race: SIGINT/SIGTERM handlers now stay installed until shared scoped cleanup reaches a terminal result, then are removed and the first signal is re-delivered. Added deterministic fake-timer coverage for cleanup beyond the former 5,000 ms outer bound. Verified with pnpm vitest run test/agent-browser-application.test.ts test/agent-browser-operation.test.ts test/agent-browser-preflight.test.ts (55/55), pnpm typecheck, pnpm check, and tracked/untracked whitespace checks.
 <!-- SECTION:FINAL_SUMMARY:END -->
