@@ -65,5 +65,5 @@ Reviewer race repair: reservation and stale recovery now acquire the same privat
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Repaired both reviewer safety gaps. Scoped browser adapter dispatch now requires explicit-current approval bound to reservation task/run and approved boundary/workaround; absent, persisted/default, prior-run, out-of-boundary, and unapproved-workaround requests never invoke the adapter. Stale recovery now retains marker token and inode identity across inspection, revalidates, atomically isolates to a token-bound releasing path, and cleans only that path; replacement during inspection survives. Verified: focused 56/56 tests, pnpm typecheck, pnpm check, and tracked/untracked whitespace checks.
+Closed the stale-isolation race with an atomic private per-run mutation gate shared by reservation and recovery. Exact marker/inode validation and token-bound isolation remain in place; a deterministic rename-boundary regression proves a competing same-scope reservation is rejected before it can replace or be displaced. Verified 57 focused tests, typecheck, Biome check, and tracked/untracked whitespace checks.
 <!-- SECTION:FINAL_SUMMARY:END -->
