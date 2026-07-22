@@ -4,7 +4,7 @@ title: synchronization
 status: In Progress
 assignee: []
 created_date: '2026-07-22 21:43'
-updated_date: '2026-07-22 22:43'
+updated_date: '2026-07-22 22:44'
 labels: []
 dependencies:
   - TASK-63
@@ -37,3 +37,9 @@ Verification expectations:
 <!-- AC:BEGIN -->
 - [ ] #1 Parent criterion #9
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Compare TASK-64 direct-UI contract source templates with managed .opencode artifacts and focused assertions. 2. Run the conservative idempotent forbin installer only if parity inspection identifies affected managed artifacts, then re-check parity. 3. Run focused and required project verification, record criterion evidence, and finalize only if every check passes.
+<!-- SECTION:PLAN:END -->
