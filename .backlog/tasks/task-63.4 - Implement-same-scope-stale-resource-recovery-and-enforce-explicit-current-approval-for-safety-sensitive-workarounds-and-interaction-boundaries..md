@@ -3,9 +3,10 @@ id: TASK-63.4
 title: >-
   Implement same-scope stale resource recovery and enforce explicit current
   approval for safety-sensitive workarounds and interaction boundaries.
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-07-22 19:34'
+updated_date: '2026-07-22 20:56'
 labels: []
 dependencies:
   - TASK-62
