@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-07-22 19:34'
-updated_date: '2026-07-22 19:59'
+updated_date: '2026-07-22 20:00'
 labels: []
 dependencies:
   - TASK-62
@@ -43,3 +43,9 @@ Inherited prerequisite:
 Serial sibling dependency:
 - TASK-63.1
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Inspect the reserved run-scope and owned-application contracts to define a bounded operation input that derives every agent-browser argument from the reservation. 2. Implement explicit application ownership records that distinguish reusable apps from tracked owned process groups without lifecycle actions. 3. Add focused scoped-operation and reusable-app ownership regressions, then run focused tests, typecheck, check, and diff whitespace.
+<!-- SECTION:PLAN:END -->
