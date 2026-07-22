@@ -43,6 +43,8 @@ Verification expectations:
 
 <!-- SECTION:PLAN:BEGIN -->
 1. Correct containment validation to reject POSIX and Windows absolute or drive-qualified evidence paths after normalization. 2. Bind passed outcome path and evidence to the referenced assertion or observation claims, rejecting inconsistent dual references. 3. Require internally consistent cleanup-kind evidence for successful finalization, including an explicit verified ownedResources:none policy. 4. Add focused contract tests and rerun the focused suite, check, typecheck, and whitespace validation.
+
+5. Normalize malformed nested claim and cleanup evidence arrays before reference traversal, then add no-throw regressions and rerun focused validation.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
