@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 21:42'
-updated_date: '2026-07-22 22:25'
+updated_date: '2026-07-22 22:28'
 labels: []
 dependencies:
   - TASK-63
@@ -44,3 +44,9 @@ Verification expectations:
 <!-- SECTION:PLAN:BEGIN -->
 1. Inspect the current normal Forbin and loop templates plus their focused regression assertions. 2. Add only validated direct UI-check result consumption and preserve the full structured terminal-result propagation matrix. 3. Run focused template/propagation tests and static checks; record objective evidence before finalization.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented validated v1 direct UI-check result consumption for normal Forbin, the task runner, and the loop controller. Preserved partial, failed, blocked, unsafe, and application-safety-stop as explicit non-done terminal states with stop/skip propagation. Test disposition: update focused template assertions because the result-propagation contract expanded. Validation passed: pnpm vitest run test/init.test.ts (177/177), pnpm check, pnpm typecheck, and git diff --check. Direct UI check not requested; no configuration discovery or browser tooling ran.
+<!-- SECTION:NOTES:END -->
