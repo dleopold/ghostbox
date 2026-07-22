@@ -3,7 +3,7 @@ id: TASK-63.5
 title: >-
   Add the cross-cutting lifecycle regression matrix and run required focused and
   project verification.
-status: In Progress
+status: Done
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 19:34'
