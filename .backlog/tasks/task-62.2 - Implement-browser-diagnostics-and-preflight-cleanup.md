@@ -35,3 +35,9 @@ Root task: TASK-62. Immediate parent task: TASK-62. Outcome: Implement pre-targe
 <!-- SECTION:NOTES:BEGIN -->
 Implemented deterministic pre-target sandbox diagnostics over the TASK-62.1 compatibility result. Clean and stale-owned sandbox states classify compatible/incompatible/blocked deterministically; foreign, unknown, or uninspectable state is safety-sensitive and never cleaned. Cleanup is attempted only through the explicitly owned scoped callback. Test disposition: update existing preflight coverage because it now covers diagnostic classifications, stale-state cleanup, cleanup failure, and safe no-touch behavior. Verification passed: pnpm vitest run test/agent-browser-preflight.test.ts (8 tests); pnpm typecheck; pnpm check; git diff --check. No target application, browser UI tooling, identity derivation, or reservation path was started or changed.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented pre-target agent-browser sandbox diagnostics with compatible, incompatible, blocked, and safety-sensitive classifications plus mapped approval results. Stale state is cleaned only through the explicitly owned scoped callback; foreign, unknown, and inspection-failure state is left untouched and requires safety approval. Verified with pnpm vitest run test/agent-browser-preflight.test.ts (8 tests), pnpm typecheck, pnpm check, and git diff --check. No target application or UI tooling was launched; identity derivation and reservation paths were unchanged.
+<!-- SECTION:FINAL_SUMMARY:END -->
