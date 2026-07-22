@@ -1,10 +1,10 @@
 ---
 id: TASK-64.1
 title: result-schema
-status: Done
+status: In Progress
 assignee: []
 created_date: '2026-07-22 21:42'
-updated_date: '2026-07-22 21:59'
+updated_date: '2026-07-22 22:02'
 labels: []
 dependencies:
   - TASK-63
