@@ -41,5 +41,5 @@ Repair validation: release now captures directory device/inode state, rejects re
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Implemented concise deterministic SHA-256-derived run/session/namespace identities and atomic scoped socket, profile, and artifact reservations that preserve existing scopes and permit ownership-checked clean retries. Added long-path, distinct-identity, collision-preservation, concurrent atomic-reservation, and clean-retry coverage. Verified with pnpm vitest run test/agent-browser-preflight.test.ts (12 tests), pnpm typecheck, pnpm check, and git diff --check; no browser diagnostics or target application was launched.
+Repaired reservation cleanup: release verifies the original directory inode and owned marker, rejects replacement or symlink state as ownership-unknown, atomically moves verified state to a token-specific releasing path before recursive removal, and shares concurrent release work. Socket limits now use UTF-8 byte length. Added multibyte-root, concurrent release/retry, replacement, and symlink-preservation regression coverage. Verified with pnpm vitest run test/agent-browser-preflight.test.ts (16 tests), pnpm typecheck, pnpm check, and git diff --check; no browser diagnostics or target application was launched.
 <!-- SECTION:FINAL_SUMMARY:END -->
