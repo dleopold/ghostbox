@@ -52,3 +52,9 @@ Implemented a standalone v1 result-envelope schema and fail-closed validator wit
 
 Validation passed: pnpm vitest run test/agent-browser-result.test.ts (15/15), pnpm check, pnpm typecheck, and git diff --check. The focused suite demonstrates all six distinct terminal outcomes plus malformed envelopes, identity and approval mismatch, contradictory passed states, unsafe evidence paths, missing evidence, and unverified cleanup rejection.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added a versioned direct UI-check result-envelope schema and fail-closed validator for distinct terminal outcomes, claims, evidence, identity-bound approvals, and verified cleanup. Verified with the 15-case focused contract suite, pnpm check, pnpm typecheck, and git diff --check.
+<!-- SECTION:FINAL_SUMMARY:END -->
