@@ -50,3 +50,9 @@ Verification expectations:
 <!-- SECTION:NOTES:BEGIN -->
 Implemented validated v1 direct UI-check result consumption for normal Forbin, the task runner, and the loop controller. Preserved partial, failed, blocked, unsafe, and application-safety-stop as explicit non-done terminal states with stop/skip propagation. Test disposition: update focused template assertions because the result-propagation contract expanded. Validation passed: pnpm vitest run test/init.test.ts (177/177), pnpm check, pnpm typecheck, and git diff --check. Direct UI check not requested; no configuration discovery or browser tooling ran.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Updated normal Forbin, gb-task-runner, and loop templates to require task/run-identity-validated direct UI result envelopes; only passed results may finalize done, while every other structured UI outcome stops and propagates dependency skips. Added focused propagation coverage for partial, failed, blocked, unsafe, and application-safety-stop. Verified with test/init.test.ts (177/177), pnpm check, pnpm typecheck, and git diff --check; no direct UI check ran.
+<!-- SECTION:FINAL_SUMMARY:END -->
