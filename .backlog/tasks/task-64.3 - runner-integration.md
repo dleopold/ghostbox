@@ -1,11 +1,11 @@
 ---
 id: TASK-64.3
 title: runner-integration
-status: Done
+status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 21:42'
-updated_date: '2026-07-22 22:28'
+updated_date: '2026-07-22 22:32'
 labels: []
 dependencies:
   - TASK-63
@@ -42,7 +42,7 @@ Verification expectations:
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Inspect the current normal Forbin and loop templates plus their focused regression assertions. 2. Add only validated direct UI-check result consumption and preserve the full structured terminal-result propagation matrix. 3. Run focused template/propagation tests and static checks; record objective evidence before finalization.
+1. Inspect TASK-64.1's result-validator CLI contract and the existing Forbin/task-runner templates. 2. Replace prose-only validation claims with an executable, fail-closed validator invocation contract for the exact result JSON before reading status. 3. Add focused template regression coverage for invocation, parsing, valid, identity, and failure handling; verify and finalize against criterion #6.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
