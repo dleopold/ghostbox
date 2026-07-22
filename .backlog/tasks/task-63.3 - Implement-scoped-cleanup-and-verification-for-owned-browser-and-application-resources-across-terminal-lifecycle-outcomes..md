@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-07-22 19:34'
-updated_date: '2026-07-22 20:32'
+updated_date: '2026-07-22 20:38'
 labels: []
 dependencies:
   - TASK-62
@@ -54,6 +54,8 @@ Serial sibling dependency:
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented exact-reservation browser, port, application, and scope-state cleanup with per-resource verification, continuing through partial failures. Owned applications now receive only their tracked process-group SIGTERM with a bounded exit wait; reusable applications are not stopped or inspected. Test disposition: update existing focused application/operation suites because they directly defend lifecycle behavior. Evidence: pnpm vitest run test/agent-browser-application.test.ts test/agent-browser-operation.test.ts (18/18), pnpm typecheck, pnpm check, and tracked/untracked whitespace checks passed. Direct UI check remained not requested; no browser/configuration tooling ran. Review trigger evidence: this changes lifecycle cleanup and scoped process termination; controller owns any auto-review invocation.
+
+Repair evidence: scoped SIGTERM now waits for both the tracked leader and its exact owned process group to disappear, with a descendant-survival regression. Reservation release retains artifacts outside temporary scope and exposes verifyReleased so post-rename isolation failures report incomplete state. Browser cleanup owns only a reservation-bound close adapter, checks close-result session state and the exact scoped socket separately, and leaves an unrelated reservation untouched. Lifecycle installs idempotent bounded SIGINT/SIGTERM cleanup before run and re-signals the host; a real signaled child confirms cleanup before SIGTERM exit. Test disposition: update the focused application, operation, and preflight suites because they directly defend criteria 4-5. Evidence: 54 focused tests, pnpm typecheck, pnpm check, and tracked whitespace checks passed. Direct UI check remains not requested; no browser tooling was launched.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
