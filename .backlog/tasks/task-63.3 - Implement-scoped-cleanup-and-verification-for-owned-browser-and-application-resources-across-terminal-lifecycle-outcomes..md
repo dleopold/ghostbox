@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-07-22 19:34'
-updated_date: '2026-07-22 20:49'
+updated_date: '2026-07-22 20:53'
 labels: []
 dependencies:
   - TASK-62
@@ -58,6 +58,8 @@ Implemented exact-reservation browser, port, application, and scope-state cleanu
 Repair evidence: scoped SIGTERM now waits for both the tracked leader and its exact owned process group to disappear, with a descendant-survival regression. Reservation release retains artifacts outside temporary scope and exposes verifyReleased so post-rename isolation failures report incomplete state. Browser cleanup owns only a reservation-bound close adapter, checks close-result session state and the exact scoped socket separately, and leaves an unrelated reservation untouched. Lifecycle installs idempotent bounded SIGINT/SIGTERM cleanup before run and re-signals the host; a real signaled child confirms cleanup before SIGTERM exit. Test disposition: update the focused application, operation, and preflight suites because they directly defend criteria 4-5. Evidence: 54 focused tests, pnpm typecheck, pnpm check, and tracked whitespace checks passed. Direct UI check remains not requested; no browser tooling was launched.
 
 Repair pass: signal handlers now remain installed and idempotent through pending cleanup, including a second-SIGTERM regression; browser cleanup requires the exact reservation-bound adapter to report daemon termination and is covered by a live scoped Unix-socket fixture; owned application exit now means leader plus exact process-group absence, with descendant-survival coverage; and the artifact-location comment now matches scopeRoot/artifacts/<run>. Test disposition: update focused application, operation, and preflight suites because they directly defend mapped criteria 4-5. Evidence: 54 focused tests, pnpm typecheck, pnpm check, and tracked/untracked whitespace checks passed. Direct UI check remains not requested; no browser configuration/tooling was run. Controller owns review; no reviewer was invoked.
+
+Final repair: removed the unconditional five-second signal-cleanup race. SIGINT/SIGTERM handlers now remain installed until the shared scoped cleanup promise reaches a terminal result, then are removed and the first signal is re-delivered. Added deterministic fake-timer coverage that advances past 5,000 ms while cleanup remains pending, then verifies cleanup completion, handler removal, and re-signal. Test disposition: update the focused operation suite because it directly guards mapped criteria 4-5; application/preflight suites retained as focused lifecycle coverage. Evidence: pnpm vitest run test/agent-browser-application.test.ts test/agent-browser-operation.test.ts test/agent-browser-preflight.test.ts (55/55), pnpm typecheck, pnpm check, and tracked/untracked whitespace checks passed. Direct UI check remains not requested; no browser/configuration tooling was run. Controller owns review; no reviewer was invoked.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
