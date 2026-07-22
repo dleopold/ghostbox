@@ -1,9 +1,10 @@
 ---
 id: TASK-65
 title: Prove and document the hardened agent-browser workflow
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-07-22 16:09'
+updated_date: '2026-07-22 22:52'
 labels:
   - agent-browser
   - ui-check
