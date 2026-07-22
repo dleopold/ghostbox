@@ -32,15 +32,15 @@ Move direct UI-check application startup, bounded readiness, agent-browser scopi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An approved run can start the target application in a uniquely tracked process group and reach a configured readiness probe within a bounded timeout before browser interaction begins
-- [ ] #2 Every agent-browser operation uses the run-reserved session, namespace, socket, profile, and artifact locations without relying on global or ambient browser state
-- [ ] #3 Reusable applications are explicitly identified as unowned while the browser session, profile, evidence capture, and other resources created by the check remain owned and subject to cleanup
-- [ ] #4 Success, browser failure, application failure, readiness timeout, command timeout, interruption, and cancellation all trigger scoped cleanup of every owned browser and application resource
-- [ ] #5 Cleanup verifies owned browser sessions and daemons are closed, owned processes have exited, owned ports are closed, and temporary ownership state is removed without invoking global close-all or kill-all behavior
-- [ ] #6 A later run can detect and safely recover only stale resources attributable to the same recorded scope while preserving unrelated sessions, processes, profiles, and artifacts
-- [ ] #7 Safety-sensitive workarounds and application interaction boundaries require explicit current approval and cannot be inferred from persisted defaults or prior runs
-- [ ] #8 Automated coverage exercises owned and reused apps, readiness failure, browser failure, interruption, stale recovery, partial cleanup failure, concurrent scopes, and preservation of unrelated resources
-- [ ] #9 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass for the changed lifecycle and CLI surfaces
+- [x] #1 An approved run can start the target application in a uniquely tracked process group and reach a configured readiness probe within a bounded timeout before browser interaction begins
+- [x] #2 Every agent-browser operation uses the run-reserved session, namespace, socket, profile, and artifact locations without relying on global or ambient browser state
+- [x] #3 Reusable applications are explicitly identified as unowned while the browser session, profile, evidence capture, and other resources created by the check remain owned and subject to cleanup
+- [x] #4 Success, browser failure, application failure, readiness timeout, command timeout, interruption, and cancellation all trigger scoped cleanup of every owned browser and application resource
+- [x] #5 Cleanup verifies owned browser sessions and daemons are closed, owned processes have exited, owned ports are closed, and temporary ownership state is removed without invoking global close-all or kill-all behavior
+- [x] #6 A later run can detect and safely recover only stale resources attributable to the same recorded scope while preserving unrelated sessions, processes, profiles, and artifacts
+- [x] #7 Safety-sensitive workarounds and application interaction boundaries require explicit current approval and cannot be inferred from persisted defaults or prior runs
+- [x] #8 Automated coverage exercises owned and reused apps, readiness failure, browser failure, interruption, stale recovery, partial cleanup failure, concurrent scopes, and preservation of unrelated resources
+- [x] #9 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass for the changed lifecycle and CLI surfaces
 <!-- AC:END -->
 
 ## Implementation Plan
