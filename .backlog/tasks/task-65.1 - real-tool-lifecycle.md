@@ -40,3 +40,9 @@ Verification expectations:
 - [ ] #3 Parent criterion #4
 - [ ] #4 Parent criterion #5
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Inspect the shipped direct UI-check workflow and hermetic lifecycle fixture. 2. Exercise the approved loopback fixture with the supported isolated agent-browser CLI, including outcome evidence and owned cleanup. 3. Run focused lifecycle verification and finalize only with evidence.
+<!-- SECTION:PLAN:END -->
