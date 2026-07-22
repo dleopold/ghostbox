@@ -39,7 +39,7 @@ Make direct agent-browser checks follow explicit scenario outcomes and produce v
 - [x] #4 Every claimed outcome links to the relevant path, assertion or observation, browser evidence, diagnostic evidence, approval record, and cleanup result
 - [x] #5 A validator rejects missing required fields, invalid evidence paths, mismatched task or run identities, contradictory statuses, unsupported approvals, passed outcomes without sufficient evidence, and successful finalization without verified owned-resource cleanup
 - [x] #6 Normal Forbin and gb-task-runner consume validated results, and forbin-loop preserves its existing stop, resume, and dependency-skip behavior for every non-done terminal state
-- [ ] #7 Agent scratch output and raw browser transcripts remain bounded and are not substituted for the structured final result or streamed through loop handoffs
+- [x] #7 Agent scratch output and raw browser transcripts remain bounded and are not substituted for the structured final result or streamed through loop handoffs
 - [ ] #8 Automated coverage includes successful machine assertions, observation-only partial results, assertion failure, browser diagnostics, application safety stops, malformed envelopes, identity mismatch, missing cleanup evidence, and loop propagation
 - [ ] #9 Managed templates, generated artifacts, focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check remain synchronized and pass
 <!-- AC:END -->
