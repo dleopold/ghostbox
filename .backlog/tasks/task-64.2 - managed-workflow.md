@@ -1,7 +1,7 @@
 ---
 id: TASK-64.2
 title: managed-workflow
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-07-22 21:42'
 updated_date: '2026-07-22 22:22'
