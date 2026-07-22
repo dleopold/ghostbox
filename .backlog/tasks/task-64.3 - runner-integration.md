@@ -1,9 +1,11 @@
 ---
 id: TASK-64.3
 title: runner-integration
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@gb-task-runner'
 created_date: '2026-07-22 21:42'
+updated_date: '2026-07-22 22:25'
 labels: []
 dependencies:
   - TASK-63
