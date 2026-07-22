@@ -4,7 +4,7 @@ title: result-schema
 status: In Progress
 assignee: []
 created_date: '2026-07-22 21:42'
-updated_date: '2026-07-22 21:45'
+updated_date: '2026-07-22 21:49'
 labels: []
 dependencies:
   - TASK-63
@@ -44,3 +44,9 @@ Verification expectations:
 <!-- SECTION:PLAN:BEGIN -->
 1. Define a versioned direct UI-check result envelope and typed validation result that preserve task/run identities, claims, approvals, evidence, and cleanup state. 2. Implement fail-closed validation for required fields, containment-safe evidence paths, outcome contradictions, identity agreement, approval provenance, passed-evidence sufficiency, and successful-finalization cleanup. 3. Add focused contract tests for valid and invalid result envelopes, then run the focused suite and static checks.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented a standalone v1 result-envelope schema and fail-closed validator with focused contract coverage. Test disposition: add, because this new public validation contract needs direct regressions for malformed input, identity/approval mismatch, contradictory outcomes, evidence paths, evidence sufficiency, and verified cleanup.
+<!-- SECTION:NOTES:END -->
