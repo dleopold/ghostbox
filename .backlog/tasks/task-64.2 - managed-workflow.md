@@ -4,7 +4,7 @@ title: managed-workflow
 status: In Progress
 assignee: []
 created_date: '2026-07-22 21:42'
-updated_date: '2026-07-22 22:07'
+updated_date: '2026-07-22 22:19'
 labels: []
 dependencies:
   - TASK-63
@@ -43,5 +43,5 @@ Verification expectations:
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Extend the managed gb-ui-check template with a pre-launch task scenario, snapshot-reference freshness/refresh rules, bounded diagnostic capture, and v1 structured-result handoff requirements. 2. Synchronize the installed managed skill from its source template without touching accepted result-schema files. 3. Add focused template assertions for the child contract and run managed-template/artifact tests plus static checks.
+1. Audit the committed managed UI-check template/artifact and focused assertions against the mapped criteria. 2. Complete only missing scenario, reference-freshness, bounded-diagnostic, and structured-handoff guidance. 3. Run focused managed-template/generated-artifact tests and static checks; record evidence and finalize only if all mapped criteria pass.
 <!-- SECTION:PLAN:END -->
