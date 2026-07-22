@@ -27,7 +27,7 @@ Root task: TASK-62. Immediate parent task: TASK-62. Outcome: Implement concise c
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Add deterministic, concise run/session/namespace derivation from scoped repository inputs with collision-resistant suffixes that keep Unix socket paths within the configured bound. 2. Add an atomic filesystem reservation that creates unique socket, profile, and artifact scopes beneath caller-approved roots without overwriting existing state. 3. Add focused long-path, collision, atomic-reservation, and clean-retry tests; run the focused test file, typecheck, check, and diff validation.
+1. Reopen the reviewed reservation implementation and make cleanup conditional on the exact owned directory state, refusing symlink or replacement state and normalizing marker/read/remove races to ownership-unknown. 2. Serialize release idempotently so concurrent release and clean retry cannot delete a newer reservation. 3. Measure socket paths as UTF-8 bytes and add focused concurrent-release/retry, replacement, and multibyte-root regressions; run requested validation.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
