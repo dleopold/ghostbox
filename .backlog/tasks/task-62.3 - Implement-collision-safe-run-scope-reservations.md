@@ -4,7 +4,7 @@ title: Implement collision-safe run-scope reservations
 status: In Progress
 assignee: []
 created_date: '2026-07-22 16:19'
-updated_date: '2026-07-22 18:02'
+updated_date: '2026-07-22 18:07'
 labels: []
 dependencies:
   - TASK-62.1
@@ -38,4 +38,6 @@ Implemented fixed-width SHA-256-derived run/session/namespace identities and an 
 Repair validation: release now captures directory device/inode state, rejects replaced or symlinked reservation paths, verifies marker state before and after an atomic move to a token-specific releasing pathname, and recursively removes only that moved state. Concurrent release calls share one promise. Socket limits use Buffer.byteLength(..., utf8). Test disposition: update the focused reservation suite for multibyte roots, concurrent release/retry, replacement, and symlink preservation. Verification passed: pnpm vitest run test/agent-browser-preflight.test.ts (16 tests); pnpm typecheck; pnpm check; git diff --check. No browser diagnostics or target application was launched.
 
 Third-pass safety reassessment blocked before implementation. The current verify/rename/reverify/rm release and rollback sequence remains vulnerable to replacement at every pathname mutation; mkdir/writeFile during initialization has equivalent rebinding windows. Node v22 fs/promises supplies pathname-based rename/rm and no descriptor-relative no-follow mutation or no-replace directory rename, so dev/ino checks (including bigint values) only detect state before/after an unprotected mutation. A safe contract would require an approved primitive outside scope (for example platform-specific *at syscalls with no-follow semantics and renameat2(RENAME_NOREPLACE), or a native/addon layer). Test disposition: none—deterministic tests could demonstrate the race but cannot make this implementation fail-closed. Baseline verification passed: focused Vitest 16/16, pnpm typecheck, pnpm check, git diff --check. No browser tooling or application was launched.
+
+User approved the private-root threat model: the reservation root is dedicated, owned by the effective UID, mode 0700, beneath a trusted stable parent, and shared only by cooperative Ghostbox processes; hostile same-UID pathname replacement is explicitly out of scope. Implemented executable enforcement for non-empty real UID-owned 0700 roots, 0700 scope/profile/artifact directories, 0600 ownership markers, shared-fingerprint identities, sequential setup validation, retryable cleanup failures, and release-path collision preservation. Test disposition: update/add because this safety contract requires direct private-root, identity, concurrency, collision, UTF-8 path, replacement-detection, and clean-retry defenses. Focused validation passed: 22 tests, pnpm typecheck, pnpm check, and git diff --check.
 <!-- SECTION:NOTES:END -->
