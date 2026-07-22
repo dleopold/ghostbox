@@ -4,7 +4,7 @@ title: Implement collision-safe run-scope reservations
 status: In Progress
 assignee: []
 created_date: '2026-07-22 16:19'
-updated_date: '2026-07-22 17:28'
+updated_date: '2026-07-22 17:33'
 labels: []
 dependencies:
   - TASK-62.1
@@ -29,3 +29,9 @@ Root task: TASK-62. Immediate parent task: TASK-62. Outcome: Implement concise c
 <!-- SECTION:PLAN:BEGIN -->
 1. Add deterministic, concise run/session/namespace derivation from scoped repository inputs with collision-resistant suffixes that keep Unix socket paths within the configured bound. 2. Add an atomic filesystem reservation that creates unique socket, profile, and artifact scopes beneath caller-approved roots without overwriting existing state. 3. Add focused long-path, collision, atomic-reservation, and clean-retry tests; run the focused test file, typecheck, check, and diff validation.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented fixed-width SHA-256-derived run/session/namespace identities and an atomic scope-directory reservation with bounded socket path, isolated profile/artifact directories, collision preservation, ownership-checked release, and clean retry. Test disposition: add focused regression coverage because this new filesystem contract needs direct long-path, collision, atomic-reservation, preservation, and clean-retry defenses. Verification passed: pnpm vitest run test/agent-browser-preflight.test.ts (12 tests); pnpm typecheck; pnpm check; git diff --check. No browser diagnostics or target application was launched.
+<!-- SECTION:NOTES:END -->
