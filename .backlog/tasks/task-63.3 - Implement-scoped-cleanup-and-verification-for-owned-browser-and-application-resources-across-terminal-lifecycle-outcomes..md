@@ -47,7 +47,7 @@ Serial sibling dependency:
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Preserve the exact reservation ownership boundary while separating temporary reservation state from durable artifacts. 2. Strengthen scoped application shutdown to verify the owned process group has no surviving members after SIGTERM, without escalation or ambient discovery. 3. Bind browser daemon/session cleanup to the reservation-derived operation adapter and independently verify both closures. 4. Install bounded idempotent host signal cleanup around lifecycle execution while preserving signal semantics. 5. Add real child-process and failure-path regressions, then run focused tests, typecheck, check, and whitespace validation.
+1. Keep idempotent SIGINT/SIGTERM handlers installed until cleanup terminal processing completes, then restore default delivery and re-signal the first received signal. 2. Make browser closure depend on the exact reservation-bound close adapter's independently reported daemon state, and add a live scoped Unix-socket fixture that remains active until adapter cleanup. 3. Define owned application exit as tracked-leader exit plus absence of its exact owned process group; cover descendant survival. 4. Correct the reservation artifact-location comment. 5. Run focused suites, typecheck, check, and whitespace validation for all changed tracked and untracked files.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
