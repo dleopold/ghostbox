@@ -48,7 +48,7 @@ Serial sibling dependency:
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Inspect the reserved run-scope and owned-application contracts to define a bounded operation input that derives every agent-browser argument from the reservation. 2. Implement explicit application ownership records that distinguish reusable apps from tracked owned process groups without lifecycle actions. 3. Add focused scoped-operation and reusable-app ownership regressions, then run focused tests, typecheck, check, and diff whitespace.
+1. Bind the browser-operation boundary to an exact reservation and derive adapter arguments only within that boundary, rejecting caller-supplied scoped identities. 2. Bind owned application records to the same exact reservation scope and verify provenance before cleanup eligibility, without reusable-app lifecycle changes. 3. Add focused bypass and cross-run provenance regressions; run focused tests, typecheck, check, and a whitespace check that includes untracked files.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
