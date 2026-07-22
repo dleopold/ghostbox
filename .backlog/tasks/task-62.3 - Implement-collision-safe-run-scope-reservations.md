@@ -23,3 +23,9 @@ Root task: TASK-62. Immediate parent task: TASK-62. Outcome: Implement concise c
 - [ ] #1 Mapped parent criteria #3 and #4: implement concise deterministic collision-safe identities and testable atomic scoped socket, profile, and artifact reservations.
 - [ ] #2 Verification expectation: Run focused long-path, collision, atomic-reservation, and clean-retry tests.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Add deterministic, concise run/session/namespace derivation from scoped repository inputs with collision-resistant suffixes that keep Unix socket paths within the configured bound. 2. Add an atomic filesystem reservation that creates unique socket, profile, and artifact scopes beneath caller-approved roots without overwriting existing state. 3. Add focused long-path, collision, atomic-reservation, and clean-retry tests; run the focused test file, typecheck, check, and diff validation.
+<!-- SECTION:PLAN:END -->
