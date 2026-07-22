@@ -56,3 +56,9 @@ Serial sibling dependency:
 <!-- SECTION:NOTES:BEGIN -->
 Test disposition: retain the existing focused application, preflight, and operation suites because together they directly cover owned/reused applications, readiness failure, browser failure, all seven terminal outcomes, partial cleanup, concurrent scopes, stale recovery, unrelated-resource preservation, and explicit-current approval boundaries for mapped parent criterion #8. Validation passed: pnpm vitest run test/agent-browser-application.test.ts test/agent-browser-preflight.test.ts test/agent-browser-operation.test.ts --reporter=verbose (63/63); pnpm check; pnpm typecheck; pnpm test (277/277); pnpm build; git diff --check; git diff --no-index --check /dev/null src/commands/agent-browser-operation.ts; and git diff --no-index --check /dev/null test/agent-browser-operation.test.ts. Direct UI check was not requested by the queue-selection assignment or TASK-63.5, so no configuration discovery or browser tooling ran. Controller owns auto review; no reviewer was invoked. No durable documentation change required; consider /map-repo after the TASK-63 milestone if lifecycle documentation is curated.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Verified the retained cross-cutting lifecycle regression matrix for parent criteria #8–9: focused lifecycle tests passed 63/63; pnpm check, pnpm typecheck, pnpm test (277/277), pnpm build, and tracked/untracked whitespace checks passed. No direct UI check was requested or run.
+<!-- SECTION:FINAL_SUMMARY:END -->
