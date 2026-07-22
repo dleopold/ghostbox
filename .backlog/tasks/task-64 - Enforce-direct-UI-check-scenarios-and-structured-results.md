@@ -1,7 +1,7 @@
 ---
 id: TASK-64
 title: Enforce direct UI-check scenarios and structured results
-status: In Progress
+status: Done
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 16:08'
