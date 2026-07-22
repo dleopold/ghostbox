@@ -63,5 +63,5 @@ Reviewer repair: runScopedAgentBrowserOperation now fail-closes before adapter d
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Implemented exact-identity stale run-scope recovery that validates private ownership markers, preserves uncertain/active and concurrent scopes, and removes only the proven stale scope. Added explicit-current user approval enforcement bound to task/run, interaction boundary, and individually named safety-sensitive workaround, with no default or prior-run fallback. Verified by focused preflight/operation tests (54/54), pnpm typecheck, pnpm check, git diff --check, and no-index whitespace checks for untracked files.
+Repaired both reviewer safety gaps. Scoped browser adapter dispatch now requires explicit-current approval bound to reservation task/run and approved boundary/workaround; absent, persisted/default, prior-run, out-of-boundary, and unapproved-workaround requests never invoke the adapter. Stale recovery now retains marker token and inode identity across inspection, revalidates, atomically isolates to a token-bound releasing path, and cleans only that path; replacement during inspection survives. Verified: focused 56/56 tests, pnpm typecheck, pnpm check, and tracked/untracked whitespace checks.
 <!-- SECTION:FINAL_SUMMARY:END -->
