@@ -66,5 +66,5 @@ Second repair pass: process identity now has exact WeakMap-backed reservation pr
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Repaired the run-scoped browser-operation contract: the only operation boundary now receives a reservation, injects session/namespace/socket/profile/artifact arguments, and rejects supplied scoped flags. Owned application records now retain immutable reservation scope and are cleanup-eligible only with exact WeakMap-backed reservation provenance; reusable records remain unowned. Verified with focused 3/3 tests, pnpm typecheck, pnpm check, git diff --check HEAD, and no-index whitespace checks for both untracked files. No direct UI validation was requested or run.
+Second repair pass completed: each OwnedApplicationProcess identity is permanently bound to its first exact reservation, and conflicting reassociation throws before another cleanup-eligible resource can exist. Browser operation commands now require a lowercase hyphenated subcommand token, rejecting -- and --session=ambient. Verified with pnpm vitest run test/agent-browser-operation.test.ts (4/4), pnpm typecheck, pnpm check, git diff --check, and no-index whitespace checks for both untracked files. Direct UI validation was not requested or run.
 <!-- SECTION:FINAL_SUMMARY:END -->
