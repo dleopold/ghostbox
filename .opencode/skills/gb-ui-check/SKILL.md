@@ -28,6 +28,7 @@ Configuration discovery and approval:
 
 Required inputs:
 
+- Before launch, record one task-scoped scenario: task/run IDs, approved target, each path and expected outcome, permitted interactions and explicit stop boundary, plus the approval record for browser interaction and each safety-sensitive action. Missing, changed, or ambiguous scenario fields are `blocked` or `unsafe` before browser interaction; never infer a path, outcome, interaction, or approval.
 - A target URL or explicitly running local-app endpoint, the route or paths to exercise, expected behavior, and the least-privilege interaction boundary.
 - A task ID, unique run ID, and repository-relative artifact root. Resolve the worktree to its canonical path before deriving scope. If any are absent, return `blocked` with the missing inputs; do not infer an app command or start an app.
 - Safety-sensitive actions—real accounts, credentials, production systems, destructive submissions, payments, external messages, migrations, or shared persisted data—need explicit approval. An absent or ambiguous safety-sensitive direct-UI approval returns `unsafe`; an unavailable generic non-safety approval returns `blocked`. Do not proceed.
@@ -55,17 +56,16 @@ Run conventions:
 
 Workflow:
 
-- After preflight and successful readiness, use agent-browser with the scoped run namespace and session to open the approved target, inspect snapshots, and exercise only approved paths.
-- Compare explicit expected outcomes with observed page state and exercised paths. Capture the minimum outcome-linked page assertion or snapshot plus concise console errors and relevant network failures; record a screenshot, HAR, or trace only when needed to support the outcome.
+- After preflight and successful readiness, use agent-browser with the scoped run namespace and session to open the approved target, capture a fresh snapshot before any reference-based interaction, and exercise only approved paths.
+- Record each reference with its fresh snapshot and scoped path. After navigation, submission, reload, or a material page change, discard prior references, capture a refreshed snapshot, and reacquire references; never interact through a stale reference.
+- Compare each explicit expected outcome with observed page state and exercised paths. Capture the minimum outcome-linked machine assertion or scoped observation and linked browser evidence.
+- On failure or uncertainty, collect only a bounded diagnostic bundle: the outcome snapshot/assertion, relevant console error or warning entries, relevant failed network entries, and one corroborating screenshot, HAR, or trace only when needed. Do not collect raw browser transcripts, unbounded logs, or unrelated diagnostics.
 - A screenshot is corroborating visual evidence, never proof by itself. Pair it with an observed page assertion, snapshot, console, network, HAR, or trace finding.
 - When the approved browser check ends, close only the run's own session and stop only its optional trace and HAR captures; then explicitly transition into owned-app cleanup. Run a declared cleanup procedure only when it is ownership-scoped, or terminate and reap the owned process group including descendants. Never close shared sessions or alter reused or otherwise unowned application processes.
 
 Result envelope:
 
-- Status: `passed`, `failed`, `blocked`, or `unsafe`.
-- Status semantics: `passed` means the declared expected behavior was observed; `failed` means it was not observed after a completed safe check. Use `blocked` for a missing prerequisite or unavailable generic non-safety approval, and `unsafe` for an absent or ambiguous safety-sensitive direct-UI approval.
-- Target and inputs: approved URL, exercised paths, expected behavior, run ID, task ID, worktree scope, namespace, session, artifact root, and declared or explicit launch source.
-- Lifecycle: reused or owned app, command, PID/process group, port, readiness probe/bound/result, isolated profile and test-data namespace, startup/readiness diagnostics, and cleanup result.
-- Summary and diagnostics: concise observed result, preflight/version or compatibility output, and any blocker or safety gate, including approval classification: `approved`, `blocked-generic`, or `unsafe-safety-sensitive`.
-- Evidence: outcome-linked page assertion or snapshot plus relevant console, network, screenshot, HAR, or trace artifact locations. State explicitly when evidence is unavailable.
-- Next action: smallest safe fix, requested approval, or prerequisite; include uncertainty without claiming a screenshot alone proves the result.
+- Emit the validated v1 structured envelope, not a free-form browser summary. It binds identity (task/run), machine assertions, agent observations, browser/diagnostic/cleanup evidence, approvals, cleanup, and one outcome claim.
+- Status: `passed`, `partial`, `failed`, `blocked`, `unsafe`, or `application-safety-stop`; only a fully evidenced `passed` outcome with verified cleanup is finalizable as `done`.
+- The outcome must link its path, assertion or observation, browser and diagnostic evidence, approval, and cleanup. Keep assertions distinct from agent observations; state unavailable evidence and uncertainty without claiming a screenshot alone proves the result.
+- Handoff only the structured result and concise artifact locations plus the smallest safe next action. Never substitute agent scratch output or raw browser transcripts for the result, or stream them through task or loop handoffs.

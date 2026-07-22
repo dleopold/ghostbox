@@ -3795,6 +3795,28 @@ describe("forbin templates", () => {
 		expectLineBudget(skill, 120);
 	});
 
+	it("requires task-scoped scenarios, fresh references, bounded diagnostics, and structured handoffs", () => {
+		const skill = gbUiCheckSkillTemplate();
+
+		for (const requirement of [
+			"Before launch, record one task-scoped scenario",
+			"each path and expected outcome",
+			"permitted interactions and explicit stop boundary",
+			"approval record for browser interaction",
+			"capture a fresh snapshot before any reference-based interaction",
+			"After navigation, submission, reload, or a material page change",
+			"capture a refreshed snapshot, and reacquire references",
+			"never interact through a stale reference",
+			"bounded diagnostic bundle",
+			"Do not collect raw browser transcripts, unbounded logs, or unrelated diagnostics",
+			"validated v1 structured envelope, not a free-form browser summary",
+			"machine assertions, agent observations, browser/diagnostic/cleanup evidence",
+			"Never substitute agent scratch output or raw browser transcripts",
+		]) {
+			expect(skill).toContain(requirement);
+		}
+	});
+
 	it("keeps gb-parallel-waves lazy and complete", () => {
 		const skill = gbParallelWavesSkillTemplate();
 
