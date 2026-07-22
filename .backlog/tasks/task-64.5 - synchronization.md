@@ -1,7 +1,7 @@
 ---
 id: TASK-64.5
 title: synchronization
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-07-22 21:43'
 updated_date: '2026-07-22 22:45'
