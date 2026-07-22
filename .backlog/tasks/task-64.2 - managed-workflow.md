@@ -51,3 +51,9 @@ Verification expectations:
 <!-- SECTION:NOTES:BEGIN -->
 Audited the committed managed UI-check template and installed artifact. Updated the stale canonical-template assertions from the superseded free-form result summary to the validated v1 envelope and expanded terminal outcomes; scenario, fresh/refresh reference, bounded-diagnostic, and scratch-free handoff coverage remains focused. Test disposition: update, because existing regression assertions had to track the new structured handoff contract. Validation passed: pnpm vitest run test/init.test.ts (176/176), pnpm check, pnpm typecheck, and tracked/untracked whitespace checks. Review trigger evidence: generated managed workflow template/artifact surface (hard trigger); no direct UI check was requested or run.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Updated stale canonical UI-check template regressions to assert the validated v1 structured envelope and expanded terminal outcomes, preserving the committed task-scoped scenario, fresh-reference, bounded-diagnostic, and scratch-free handoff guidance. Verified with test/init.test.ts (176/176), pnpm check, pnpm typecheck, and whitespace checks; no direct UI check ran because this task requested template/artifact validation only.
+<!-- SECTION:FINAL_SUMMARY:END -->
