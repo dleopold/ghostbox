@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 21:42'
-updated_date: '2026-07-22 22:40'
+updated_date: '2026-07-22 22:41'
 labels: []
 dependencies:
   - TASK-63
@@ -44,3 +44,9 @@ Verification expectations:
 <!-- SECTION:PLAN:BEGIN -->
 1. Inspect the result-schema and managed Forbin/loop regression coverage against parent criterion #8. 2. Add only missing focused cases for the required outcome, safety, malformed/identity, cleanup, and propagation matrix. 3. Run the required focused suites and static checks; record objective evidence and finalize only if criterion #8 is satisfied.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Updated the result-schema regression matrix (test disposition: update) to assert fail-closed diagnostic-kind, malformed-input, identity-mismatch, missing-cleanup-evidence, and application-safety-stop outcomes alongside existing successful assertion, observation-only partial, assertion failure, and loop-propagation cases. Focused verification passed: pnpm vitest run test/agent-browser-result.test.ts test/init.test.ts (209/209) and git diff --check.
+<!-- SECTION:NOTES:END -->
