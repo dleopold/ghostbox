@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-07-22 19:34'
-updated_date: '2026-07-22 20:59'
+updated_date: '2026-07-22 21:00'
 labels: []
 dependencies:
   - TASK-62
@@ -54,4 +54,6 @@ Serial sibling dependency:
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented an exact-identity stale run-scope recovery contract that validates the private ownership marker, preserves uncertain/active scopes and siblings, and verifies removal only of the recovered scope. Added task/run-bound explicit-current approval evaluation for interaction boundaries and named safety-sensitive workarounds; no persisted-default or prior-run fallback exists. Test disposition: update focused preflight and operation suites because they directly defend mapped parent criteria #6 and #7. Focused evidence: pnpm vitest run test/agent-browser-preflight.test.ts test/agent-browser-operation.test.ts (54/54).
+
+Validation passed after formatting: pnpm vitest run test/agent-browser-preflight.test.ts test/agent-browser-operation.test.ts (54/54); pnpm typecheck; pnpm check; git diff --check; and no-index whitespace validation for the untracked operation source/test. No build was run because this focused library/test slice does not change the CLI entrypoint, build config, or emitted package shape. Direct UI check was not requested by the queue-selection request or TASK-63.4, so no configuration discovery or browser tooling ran. Controller owns auto review; no reviewer was invoked.
 <!-- SECTION:NOTES:END -->
