@@ -43,3 +43,9 @@ Make direct agent-browser checks follow explicit scenario outcomes and produce v
 - [x] #8 Automated coverage includes successful machine assertions, observation-only partial results, assertion failure, browser diagnostics, application safety stops, malformed envelopes, identity mismatch, missing cleanup evidence, and loop propagation
 - [x] #9 Managed templates, generated artifacts, focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check remain synchronized and pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Parent reconciliation: re-read TASK-63 and TASK-64.1-.5; TASK-63 and all serial children are Done. Integrated diff confirms validated-result CLI, fail-closed template consumption, structured non-done propagation, and focused matrix. Parent verification passed: pnpm vitest run test/agent-browser-result.test.ts test/init.test.ts (209/209); pnpm check; pnpm typecheck; pnpm test (311/311); pnpm build; git diff --check. Test disposition: retain; no reconciliation edits. Direct UI check not requested, so no configuration discovery or browser tooling ran. Controller-provided reviews for TASK-64.2, corrected .3, and .5 passed; .4 was test-only.
+<!-- SECTION:NOTES:END -->
