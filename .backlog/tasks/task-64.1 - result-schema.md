@@ -4,7 +4,7 @@ title: result-schema
 status: In Progress
 assignee: []
 created_date: '2026-07-22 21:42'
-updated_date: '2026-07-22 21:56'
+updated_date: '2026-07-22 21:58'
 labels: []
 dependencies:
   - TASK-63
@@ -34,7 +34,7 @@ Verification expectations:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [x] #1 Parent criterion #3
+- [ ] #1 Parent criterion #3
 - [x] #2 Parent criterion #4
 - [x] #3 Parent criterion #5
 <!-- AC:END -->
