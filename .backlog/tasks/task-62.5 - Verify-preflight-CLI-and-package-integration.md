@@ -2,9 +2,10 @@
 id: TASK-62.5
 title: Verify preflight CLI and package integration
 status: Done
-assignee: []
+assignee:
+  - '@mockingbird'
 created_date: '2026-07-22 16:19'
-updated_date: '2026-07-22 19:05'
+updated_date: '2026-07-22 19:24'
 labels: []
 dependencies:
   - TASK-62.1
@@ -30,7 +31,7 @@ Root task: TASK-62. Immediate parent task: TASK-62. Outcome: Wire the completed 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Inspect the completed preflight module and current public CLI/package wiring. 2. Add only the CLI adapter required to expose the completed deterministic preflight contract, with command-level regression coverage and no browser/app launch behavior. 3. Run focused and required project checks, then finalize the child criteria with evidence.
+1. Inspect the current ui-check preflight command and existing focused suites to identify stdout/stderr and process-exit gaps. 2. Repair only deterministic command output/error handling and add command-level JSON stdout, stderr, and exit-status regression coverage without changing preflight capabilities or workflow behavior. 3. Run the focused suite and required project checks, then re-check criteria with exact evidence.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -39,10 +40,14 @@ Root task: TASK-62. Immediate parent task: TASK-62. Outcome: Wire the completed 
 Added the non-launching gb ui-check preflight adapter, which captures only agent-browser availability, --version, and --help before emitting the completed deterministic compatibility JSON. It does not launch a browser/app or reserve a run scope. Updated focused preflight and CLI wiring coverage; pnpm vitest run test/agent-browser-preflight.test.ts test/init.test.ts passed (205 tests).
 
 Final validation passed: pnpm vitest run test/agent-browser-preflight.test.ts test/init.test.ts (205/205); pnpm check; pnpm typecheck; pnpm test (244/244); pnpm build; and git diff --check. Test disposition: update existing focused preflight and CLI suites because they own the adapter and command-registration coverage. Direct UI check was not requested or run.
+
+Repair: captureCommand now uses agent-browser stdout only and drains stderr, preventing diagnostics from changing the deterministic preflight JSON. Updated test/agent-browser-preflight.test.ts with subprocess command-level coverage for JSON-only stdout, empty stderr, compatibility input isolation, and exit codes 0/1. Focused verification passed: pnpm vitest run test/agent-browser-preflight.test.ts test/init.test.ts (207/207). Test disposition: update the existing focused preflight suite because it owns this adapter and contract.
+
+Repair final validation passed: pnpm vitest run test/agent-browser-preflight.test.ts test/init.test.ts (207/207); pnpm check; pnpm typecheck; pnpm test (246/246); pnpm build; and git diff --check. The command-level cases prove compatible JSON stdout with empty stderr and exit 0, plus stderr-only capability text is excluded from JSON input and produces empty stderr with exit 1. Direct UI check was not requested or run.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Exposed the completed deterministic compatibility contract as gb ui-check preflight. The command captures only availability, --version, and --help and emits JSON; it does not launch a browser/app or reserve a scope. Updated focused adapter and CLI registration coverage. Verified: focused Vitest 205/205, pnpm check, pnpm typecheck, full pnpm test 244/244, pnpm build, and git diff --check. Direct UI check was not requested or run.
+Repaired deterministic gb ui-check preflight stream handling: only agent-browser stdout contributes to the JSON contract while stderr is drained. Added subprocess command-level regression tests for JSON-only stdout, empty stderr, compatibility input isolation, and exits 0/1; no preflight capability or workflow behavior changed. Verified: focused Vitest 207/207, pnpm check, pnpm typecheck, full pnpm test 246/246, pnpm build, and git diff --check. Direct UI check was not requested or run.
 <!-- SECTION:FINAL_SUMMARY:END -->

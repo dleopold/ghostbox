@@ -1,9 +1,11 @@
 ---
 id: TASK-63
 title: Automate owned direct UI-check resource lifecycle
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@gb-task-runner'
 created_date: '2026-07-22 16:08'
+updated_date: '2026-07-22 19:31'
 labels:
   - agent-browser
   - ui-check

@@ -56,9 +56,9 @@ export async function captureCommand(
 		child.stdout.on("data", (chunk) => {
 			output += chunk;
 		});
-		child.stderr.on("data", (chunk) => {
-			output += chunk;
-		});
+		// Compatibility commands consume their declared stdout contract only.
+		// Drain stderr so diagnostics cannot alter that result or block the child.
+		child.stderr.resume();
 		child.on("error", reject);
 		child.on("close", (code) => {
 			if (code === 0) {

@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import {
 	access,
 	chmod,
@@ -10,7 +11,7 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	AGENT_BROWSER_PREFLIGHT_SCHEMA_VERSION,
@@ -39,6 +40,64 @@ const compatibleHelp = `
   close
 `;
 
+async function runPreflightCommand(
+	binaryDirectory: string,
+	mode: "compatible" | "stderr-only-capability",
+): Promise<{ exitCode: number | null; stdout: string; stderr: string }> {
+	return new Promise((resolve, reject) => {
+		const child = spawn(
+			process.execPath,
+			[
+				join(process.cwd(), "node_modules", "tsx", "dist", "cli.mjs"),
+				"src/main.ts",
+				"ui-check",
+				"preflight",
+			],
+			{
+				cwd: process.cwd(),
+				env: {
+					...process.env,
+					PATH: `${binaryDirectory}${delimiter}${process.env.PATH ?? ""}`,
+					AGENT_BROWSER_FIXTURE_MODE: mode,
+				},
+			},
+		);
+		let stdout = "";
+		let stderr = "";
+		child.stdout.on("data", (chunk) => {
+			stdout += chunk;
+		});
+		child.stderr.on("data", (chunk) => {
+			stderr += chunk;
+		});
+		child.once("error", reject);
+		child.once("close", (exitCode) => {
+			resolve({ exitCode, stdout, stderr });
+		});
+	});
+}
+
+async function writeAgentBrowserFixture(directory: string): Promise<void> {
+	const fixture = join(directory, "agent-browser");
+	await writeFile(
+		fixture,
+		String.raw`#!/usr/bin/env node
+const mode = process.env.AGENT_BROWSER_FIXTURE_MODE;
+const command = process.argv[2];
+const help = "--session --namespace snapshot console network screenshot trace close";
+if (command === "--version") {
+	process.stdout.write("agent-browser 0.1.4\n");
+	process.stderr.write("fixture version diagnostic\n");
+} else if (command === "--help") {
+	process.stdout.write(mode === "compatible" ? help + "\n" : help.replace(" trace", "") + "\n");
+	process.stderr.write(mode === "compatible" ? "fixture help diagnostic\n" : "trace\n");
+}
+`,
+		"utf8",
+	);
+	await chmod(fixture, 0o755);
+}
+
 const temporaryDirectories: string[] = [];
 
 afterEach(async () => {
@@ -50,6 +109,49 @@ afterEach(async () => {
 });
 
 describe("agent-browser compatibility preflight", () => {
+	it("emits only compatible JSON on stdout with a successful command exit", async () => {
+		const binaryDirectory = await mkdtemp(
+			join(tmpdir(), "ghostbox-browser-bin-"),
+		);
+		temporaryDirectories.push(binaryDirectory);
+		await writeAgentBrowserFixture(binaryDirectory);
+
+		const result = await runPreflightCommand(binaryDirectory, "compatible");
+
+		expect(result.exitCode).toBe(0);
+		expect(result.stderr).toBe("");
+		expect(JSON.parse(result.stdout)).toMatchObject({
+			compatible: true,
+			failures: [],
+		});
+	});
+
+	it("keeps agent-browser stderr out of JSON compatibility input and fails deterministically", async () => {
+		const binaryDirectory = await mkdtemp(
+			join(tmpdir(), "ghostbox-browser-bin-"),
+		);
+		temporaryDirectories.push(binaryDirectory);
+		await writeAgentBrowserFixture(binaryDirectory);
+
+		const result = await runPreflightCommand(
+			binaryDirectory,
+			"stderr-only-capability",
+		);
+
+		expect(result.exitCode).toBe(1);
+		expect(result.stderr).toBe("");
+		expect(JSON.parse(result.stdout)).toMatchObject({
+			compatible: false,
+			capabilities: { trace: { required: true, supported: false } },
+			failures: [
+				{
+					code: "agent-browser.capability.missing",
+					capabilities: ["trace"],
+				},
+			],
+		});
+	});
+
 	it("collects only non-interactive compatibility inputs for the CLI adapter", async () => {
 		const captureCommand = vi.fn(async (_command: string, args: string[]) =>
 			args[0] === "--version" ? "agent-browser 0.1.4" : compatibleHelp,
