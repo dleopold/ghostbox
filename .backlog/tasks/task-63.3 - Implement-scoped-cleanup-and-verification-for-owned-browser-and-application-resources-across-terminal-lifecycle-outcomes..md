@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-07-22 19:34'
-updated_date: '2026-07-22 20:38'
+updated_date: '2026-07-22 20:39'
 labels: []
 dependencies:
   - TASK-62
@@ -61,5 +61,5 @@ Repair evidence: scoped SIGTERM now waits for both the tracked leader and its ex
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Implemented scoped owned-resource cleanup: exact-reservation browser closure, owned application process-group termination and exit verification, port verification, and reservation-state removal; reusable applications stay untouched. Focused lifecycle tests cover success, browser/application failures, readiness and command timeouts, interruption, cancellation, and partial cleanup failure. Verified by 18 focused tests plus pnpm typecheck, pnpm check, and whitespace checks.
+Repaired TASK-63.3 scoped lifecycle cleanup. SIGTERM shutdown now verifies the exact owned process group has no surviving descendants; reservation release separates retained durable artifacts from temporary scope state and detects post-rename incomplete release; browser cleanup is bound to the exact reservation-scoped adapter and independently verifies session closure plus scoped daemon socket removal; and SIGINT/SIGTERM install idempotent bounded cleanup before re-signaling the host. Verified by pnpm vitest run test/agent-browser-application.test.ts test/agent-browser-operation.test.ts test/agent-browser-preflight.test.ts (54/54), pnpm typecheck, pnpm check, and tracked/untracked whitespace checks.
 <!-- SECTION:FINAL_SUMMARY:END -->
