@@ -35,7 +35,7 @@ Verification expectations:
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Parent criterion #3
-- [ ] #2 Parent criterion #4
+- [x] #2 Parent criterion #4
 - [ ] #3 Parent criterion #5
 <!-- AC:END -->
 
