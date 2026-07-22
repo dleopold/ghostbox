@@ -3,7 +3,7 @@ id: TASK-63.3
 title: >-
   Implement scoped cleanup and verification for owned browser and application
   resources across terminal lifecycle outcomes.
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-07-22 19:34'
 updated_date: '2026-07-22 20:45'
