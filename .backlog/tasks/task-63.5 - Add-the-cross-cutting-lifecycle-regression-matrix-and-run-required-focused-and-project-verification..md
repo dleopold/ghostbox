@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 19:34'
-updated_date: '2026-07-22 21:25'
+updated_date: '2026-07-22 21:26'
 labels: []
 dependencies:
   - TASK-62
@@ -50,3 +50,9 @@ Serial sibling dependency:
 <!-- SECTION:PLAN:BEGIN -->
 1. Inspect the integrated owned-application, run-scope, scoped-operation, cleanup, stale-recovery, and approval test contracts against parent criteria #8 and #9. 2. Add only a focused cross-cutting automated lifecycle regression where the existing unit coverage leaves a matrix gap; retain existing focused coverage otherwise. 3. Run the required focused lifecycle suite and project checks (pnpm check, typecheck, test, build, and tracked/untracked whitespace validation), record objective evidence, then finalize this child only.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Test disposition: retain the existing focused application, preflight, and operation suites because together they directly cover owned/reused applications, readiness failure, browser failure, all seven terminal outcomes, partial cleanup, concurrent scopes, stale recovery, unrelated-resource preservation, and explicit-current approval boundaries for mapped parent criterion #8. Validation passed: pnpm vitest run test/agent-browser-application.test.ts test/agent-browser-preflight.test.ts test/agent-browser-operation.test.ts --reporter=verbose (63/63); pnpm check; pnpm typecheck; pnpm test (277/277); pnpm build; git diff --check; git diff --no-index --check /dev/null src/commands/agent-browser-operation.ts; and git diff --no-index --check /dev/null test/agent-browser-operation.test.ts. Direct UI check was not requested by the queue-selection assignment or TASK-63.5, so no configuration discovery or browser tooling ran. Controller owns auto review; no reviewer was invoked. No durable documentation change required; consider /map-repo after the TASK-63 milestone if lifecycle documentation is curated.
+<!-- SECTION:NOTES:END -->
