@@ -1,7 +1,7 @@
 ---
 id: TASK-64.1
 title: result-schema
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-07-22 21:42'
 updated_date: '2026-07-22 21:50'
