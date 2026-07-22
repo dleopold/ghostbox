@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 23:32'
-updated_date: '2026-07-22 23:39'
+updated_date: '2026-07-22 23:41'
 labels: []
 dependencies:
   - TASK-64
@@ -46,3 +46,9 @@ Verification expectations:
 <!-- SECTION:PLAN:BEGIN -->
 1. Inspect the shipped direct UI-check workflow and hermetic lifecycle fixture. 2. Exercise the approved loopback fixture with the supported isolated agent-browser CLI, including outcome evidence and owned cleanup. 3. Run focused lifecycle verification and finalize only with evidence.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Blocked before implementation or browser launch: the approved Direct UI Check Configuration is complete, but this task provides no unique run ID, exact fixture route/assertion, or existing configured fixture at test/fixtures/agent-browser-app/server.mjs. gb-ui-check requires those task-scoped inputs before launch and forbids inference. Preflight only confirmed agent-browser 0.32.3 exposes required capabilities; no app, browser session, artifact, or cleanup resource was created.
+<!-- SECTION:NOTES:END -->
