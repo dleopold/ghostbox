@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-23 17:38'
-updated_date: '2026-07-23 22:50'
+updated_date: '2026-07-23 23:03'
 labels:
   - forbin
   - loop
@@ -42,7 +42,7 @@ Allow /forbin-loop to recover from mechanically invalid split proposals without 
 - [ ] #5 Revision uses a documented finite per-parent attempt budget and stops on exhaustion, repeated equivalent failures, no corrective progress, non-retryable validation errors, changed or stale task state, worktree uncertainty, scope expansion, or owner-decision requirements.
 - [ ] #6 Visible structured progress reports include the validator errors, revision attempt and limit, fresh-worker transition, replacement validation result, generated-task usage, and final queue or dependency implications without exposing scratch reasoning.
 - [ ] #7 Accepted cumulative worktree attribution, Backlog semantic rereads, split depth and child-count limits, invocation usage accounting, approval boundaries, parent reconciliation, direct UI authorization, serial one-active-worker execution, and commit or push restrictions remain unchanged.
-- [ ] #8 Tests cover automatic correction of multiply mapped criteria, successful continuation, malformed and repeated replacements, no-progress and retry exhaustion, stale queue or task state, non-eligible failures, zero implementation and Backlog writes before authorization, and downstream stop or continuation behavior.
+- [ ] #8 Tests cover automatic correction of mechanically unambiguous manifest defects, conservative termination of cross-child multiply-mapped criteria and execution-order defects without a canonical ordering rule, successful continuation, malformed and repeated replacements, no-progress and retry exhaustion, stale queue or task state, non-eligible failures, zero implementation and Backlog writes before authorization, and downstream stop or continuation behavior.
 - [ ] #9 Canonical policy sources, controller and worker templates, generated artifacts, CLI and README guidance, compact AGENTS guidance, and relevant durable workflow or risk documentation remain synchronized; focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
 <!-- AC:END -->
 
