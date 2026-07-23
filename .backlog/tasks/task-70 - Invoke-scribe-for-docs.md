@@ -1,7 +1,7 @@
 ---
 id: TASK-70
 title: Route durable documentation drift through Scribe
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-23 14:12'
