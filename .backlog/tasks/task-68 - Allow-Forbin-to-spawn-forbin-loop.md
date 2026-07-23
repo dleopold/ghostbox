@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-22 23:41'
-updated_date: '2026-07-23 21:58'
+updated_date: '2026-07-23 21:59'
 labels:
   - forbin
   - loop
@@ -48,7 +48,7 @@ Let a user explicitly request that Forbin correct one interrupted-loop blocker a
 - [x] #5 Unsafe, blocked, failed, unresolved-review, scope-expanding, exhausted-remediation, declined-documentation, and otherwise non-eligible results do not gain an implicit retry path; they retain existing stop and downstream-skip behavior and require a new explicit user workflow.
 - [x] #6 Structured reports show authorization evidence, original and repaired task or queue identity, fresh-controller handoff, revalidation outcome, and any pause or downstream implications without exposing scratch context.
 - [x] #7 Controller and worker templates, permission boundaries, compact AGENTS guidance, README, durable workflow and risk documentation, generated artifacts, and tests remain synchronized; commit and push restrictions and serial one-active-worker execution remain unchanged.
-- [ ] #8 Focused tests cover absent authorization, authorized same-conversation handoff, wrong or stale identity, corrective task not Done, dependency and worktree changes, every rejected terminal class, successful fresh-controller resume, and downstream skips; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
+- [x] #8 Focused tests cover absent authorization, authorized same-conversation handoff, wrong or stale identity, corrective task not Done, dependency and worktree changes, every rejected terminal class, successful fresh-controller resume, and downstream skips; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
 <!-- AC:END -->
 
 ## Definition of Done
