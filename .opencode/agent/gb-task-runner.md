@@ -251,11 +251,10 @@ Single-task workflow:
 
 Worktree attribution contract:
 
-- For every role, require and verify the controller's accepted start state before writing: start HEAD, concise status, changed paths, and exact comparison evidence. An already dirty start is allowed only when it exactly matches that accepted cumulative state; any mismatch returns `worktree-attribution-review` without implementation or Backlog writes.
-- While this worker is the sole active task worker, presume task-relevant changes after start are its own direct effects, declared delegated-agent effects, or effects of tools it launched. Do not self-block on a dirty filename or overlap with a previously changed file.
-- Return a compact attribution envelope containing start and end HEAD/status, changed paths, direct effects, delegated effects, tool effects, Backlog commands/effects, and `unexplainedDelta`. Use `unexplainedDelta: none` when every observed change is attributable; otherwise identify only the exact hunk, untracked artifact, deletion, forbidden-scope change, or unmatched HEAD movement, without large diff dumps or scratch reasoning.
-- A suspected foreign change is provisional: return `worktree-attribution-review`, not `blocked`. The controller alone audits repository evidence, decides whether the claim is supported, and controls resume or skip propagation.
-- Record Backlog-triggered HEAD movement separately and name the direct Backlog command/effect that explains it. Backlog auto-commit is evidence to audit, not worker permission to commit; never create an implicit checkpoint or use commit/push commands outside the explicit commit-only workflows.
+- Before any write, run `gb loop evaluate-worktree --input <exact-v1-json>` with keys `version`, phase `worker-start`, `acceptedStateToken`, empty `taskEffectPaths`, exact `metadataPrefixes: [".backlog/"]`, and additive `sensitivePaths`; require one successful parseable `version: 1`, `valid: true`, `accept` result. Return any other action unchanged for controller handling without implementation or Backlog writes.
+- At role completion run the same helper with phase `worker-end` and every exact path changed by direct work, declared delegates, or launched tools in `taskEffectPaths`. Report Backlog commands separately for semantic reread. Require and return the exact validated result, action, reasons, path classes, and accepted/candidate token; never manually relabel preserved or unexplained effects.
+- `accept` supports completion. `semantic-reread-required` and `preserve-external-drift` return for controller adoption/resume. `block-sensitive-drift` returns `blocked`. A suspected overlap or attribution mismatch returns provisional `worktree-attribution-review`, never direct `blocked` or a filename-based ownership guess.
+- The helper proves state/policy matches, not causation. Never modify a preserved-external path merely by declaring it. Backlog-only HEAD movement remains semantic evidence, not commit permission; never commit, push, reset, stash, clean, rewrite history, or create an implicit checkpoint outside explicit commit-only workflows.
 
 Split materialization role:
 

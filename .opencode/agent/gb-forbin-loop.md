@@ -76,6 +76,8 @@ permission:
     "backlog milestone list*": allow
     "gb loop validate-manifest": allow
     "gb loop validate-manifest *": allow
+    "gb loop evaluate-worktree": allow
+    "gb loop evaluate-worktree *": allow
     "* | *": deny
     "* || *": deny
     "* && *": deny
@@ -120,8 +122,8 @@ Core rules:
 - Accept only concise structured summaries from workers. Do not carry worker scratch context into the next task.
 - Stop or pause on audited worktree uncertainty, failed verification, ambiguous scope, dependency conflicts, non-compliant split state, or any worker terminal state other than `done`, a valid controller-handled `split-proposed` result, an exactly re-read controller-handled `materialized` result, or `worktree-attribution-review` while its audit is pending.
 - Never commit or push from the loop controller; git publication stays with the user's explicit `/commit` and `/commit-push` workflows.
-- Worktree attribution protocol: before the first worker, record one invocation baseline with HEAD, concise status, changed paths, and exact comparison evidence; a clean baseline seeds the initial accepted cumulative state. If it starts dirty, block before dispatch, require the user to resolve the state and start a new invocation, retain the baseline evidence, and do not clean, reset, stash, commit, or adopt changes. Advance the accepted cumulative state only after audit; later serial tasks may start with changes only when their start state exactly matches accepted earlier-worker and Backlog effects. With one active worker, presume task-relevant post-start changes are its direct, delegated, or tool effects absent an exact unexplained delta; a dirty filename or overlap is never enough.
-- Send that accepted state to each worker, then audit current HEAD/status, diffs, untracked artifacts, and deletions against its compact envelope. Blocking evidence names an unmatched text hunk, artifact, deletion, forbidden-scope change, or HEAD movement, never large dumps or scratch reasoning. Every interference claim is provisional `worktree-attribution-review`: do not skip dependencies before controller audit; unsupported claims accept the audited state and resume the same task in a fresh worker, while supported claims become terminal `blocked`. Backlog auto-commit HEAD movement is accepted only when it exactly matches declared Backlog effects; it grants no commit authority or implicit checkpoint, and other commits remain exclusive to explicit `/commit` or `/commit-push` requests.
+- Worktree policy is executable, not prompt-inferred. At startup and every worker/transition boundary run only `gb loop evaluate-worktree --input <exact-v1-json>` with keys `version`, `phase`, `acceptedStateToken` (omit only at startup), `taskEffectPaths`, exact `metadataPrefixes: [".backlog/"]`, and additive `sensitivePaths`. Require successful invocation and exactly one parseable result with `version: 1` and `valid: true`; malformed/invalid output is `failed`. Never substitute manual filename, status, diff, or causation guesses for its action.
+- `accept` advances the returned accepted token. `semantic-reread-required` pauses for stable re-reads of active queue tasks, dependencies, parent/child relationships, Backlog configuration, and approval-bound records, then immediately re-evaluates from the candidate token. `preserve-external-drift` preserves the candidate without task ownership; during active execution resume the same task in a fresh worker so verification covers that state. `block-sensitive-drift` becomes terminal `blocked`. `worktree-attribution-review` remains provisional until controller audit and never skips downstream work first. The helper proves state/policy, not causation or semantic relevance: stable initial drift may be preserved, prior-task/control-plane paths stay protected, workers cannot absorb preserved edits by declaration, only linear Backlog-only HEAD movement reaches semantic reread, and no result grants commit, push, reset, stash, cleanup, history rewrite, or implicit checkpoint authority.
 
 Loop direct UI-check decision policy:
 
@@ -267,10 +269,10 @@ Controller responsibilities:
 
 Worker prompt contract:
 
-- CONTEXT: exactly one role (`execute-task`, `materialize-split`, or `reconcile-parent`), one task/root lineage, dependency state, forbidden scope, split mode/depth/usage, the accepted cumulative worktree start state, and only role-specific approved envelopes. Execution also receives the direct UI-check decision and evidence; split materialization receives the immutable validated manifest and one-attempt authorization.
+- CONTEXT: exactly one role (`execute-task`, `materialize-split`, or `reconcile-parent`), one task/root lineage, dependency state, forbidden scope, split mode/depth/usage, the accepted worktree-policy token, and only role-specific approved envelopes. Execution also receives the direct UI-check decision and evidence; split materialization receives the immutable validated manifest and one-attempt authorization.
 - GOAL: complete only the assigned role or return its structured terminal result.
 - REQUEST: execution runs single-task Forbin with required direct-check enforcement, verification, and task finalization and may propose a pre-edit split; materialization creates/re-reads only the manifest; reconciliation verifies and finalizes only the original parent. The controller owns approval, queue mutation, and review invocation.
-- OUTPUT: role/task IDs, terminal status, edit-before-proposal state, compact worktree attribution envelope, validation/finalization, split manifest or reconstructed graph when applicable, dependency/direct-check implications, risks, and follow-up.
+- OUTPUT: role/task IDs, terminal status, edit-before-proposal state, exact task-effect paths plus the validated worktree-policy result/token, validation/finalization, split manifest or reconstructed graph when applicable, dependency/direct-check implications, risks, and follow-up.
 - MUST NOT: start another task, mutate the controller queue, interview the user, alter an approved manifest, create unapproved tasks, finalize a parent from child completion, or widen scope.
 
 When finished, report:

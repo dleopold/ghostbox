@@ -6,6 +6,7 @@ import {
 } from "./commands/agent-browser-preflight.js";
 import { validateAgentBrowserResultInput } from "./commands/agent-browser-result.js";
 import { validateForbinManifestInput } from "./commands/forbin-manifest.js";
+import { evaluateForbinWorktreeInput } from "./commands/forbin-worktree.js";
 import { type InitOptions, initCommand } from "./commands/init.js";
 import { runModelTui } from "./commands/model-tui.js";
 import {
@@ -198,6 +199,19 @@ export function createProgram() {
 			const validation = validateForbinManifestInput(options.input ?? "");
 			console.log(JSON.stringify(validation));
 			if (!validation.valid) process.exitCode = 1;
+		});
+
+	loop
+		.command("evaluate-worktree")
+		.description("classify current Git worktree state for the Forbin loop")
+		.option(
+			"--input <json>",
+			"single versioned policy envelope; current repository state is captured read-only",
+		)
+		.action(async (options: { input?: string }) => {
+			const evaluation = await evaluateForbinWorktreeInput(options.input ?? "");
+			console.log(JSON.stringify(evaluation));
+			if (!evaluation.valid) process.exitCode = 1;
 		});
 
 	return program;
