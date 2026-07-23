@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-23 18:59'
+updated_date: '2026-07-23 19:04'
 tags:
   - ghostbox
   - glossary
@@ -34,11 +34,11 @@ tags:
 - Tela: primary product design and frontend craft agent. It follows approved project direction and keeps browser tooling opt-in.
 - Project UI Style Guide: exact-title user-owned Backlog guide created lazily when durable design guidance is needed.
 - forbin: single-task-by-default Backlog execution orchestrator.
-- review-ready: /forbin-loop worker result that keeps the active task In Progress as the serial barrier while independent review, eligible remediation, and fresh finalization complete; it does not advance downstream work.
+- review-ready: /forbin-loop worker result that keeps the active task In Progress as the serial barrier while required independent review occurs, or a legitimate review bypass is established, before eligible remediation or finalization; it does not advance downstream work.
 - Remediation mode: repair=bounded (default), repair=ask (owner approval), or repair=off (no remediation). Bounded mode is an eligibility policy, not authority to broaden scope.
 - Remediation evaluator: exact read-only gb loop evaluate-remediation v1 command. It validates one strict envelope and decides all-or-nothing batch eligibility; manual eligibility, stale envelopes, and forged bypasses are invalid.
 - remediate-task: fresh remediation-worker lifecycle step after an eligible evaluator result. It is followed by independent re-review rather than self-certification.
-- finalize-task: controller-authorized final lifecycle step after successful fresh re-review. It is not a worker shortcut from review-ready or remediation.
+- finalize-task: controller-authorized final lifecycle step after either a passed fresh review or a valid legitimate review bypass. It is not a worker shortcut from review-ready or remediation.
 - Legitimate review bypass: an explicitly contract-established bypass; it is never inferred from implementation, reviewer absence, or a fabricated envelope.
 - Worktree policy envelope: exact v1 JSON input to gb loop evaluate-worktree. It contains phase, an accepted-state token when one exists, declared task effect paths, exact .backlog metadata prefix, and additive sensitive paths.
 - Accepted-state token: bounded self-contained v1 token binding repository and worktree identity, Git snapshot, fingerprints, and per-path provenance. It is evaluated, not persisted as a state file.
@@ -86,7 +86,7 @@ Mitigation: document and retain the limits. The helper classifies observed Git s
 
 An automatic repair could treat review-ready as completion, combine findings opportunistically, expand scope, cross an owner-decision boundary, or let a worker certify its own repair.
 
-Mitigation: review-ready retains the In Progress serial barrier. Only gb loop evaluate-remediation v1 can make one strict-envelope, all-or-nothing batch eligible. repair=bounded is default, while repair=ask requires approval and repair=off prohibits remediation. Owner-gated or uncertain findings stop. A fresh remediate-task worker, independent re-review, and controller-authorized finalize-task preserve reviewer independence.
+Mitigation: review-ready retains the In Progress serial barrier. Only gb loop evaluate-remediation v1 can make one strict-envelope, all-or-nothing batch eligible. repair=bounded is default, while repair=ask requires approval and repair=off prohibits remediation. Owner-gated or uncertain findings stop. Where an eligible remediation batch runs, a fresh remediate-task worker is followed by independent re-review; controller-authorized finalize-task then preserves reviewer independence.
 
 ### Remediation Progress, Budget, And Envelope Exhaustion
 
