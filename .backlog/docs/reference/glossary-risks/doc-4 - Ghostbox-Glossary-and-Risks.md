@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-23 20:41'
+updated_date: '2026-07-23 21:23'
 tags:
   - ghostbox
   - glossary
@@ -34,6 +34,12 @@ tags:
 - Tela: primary product design and frontend craft agent. It follows approved project direction and keeps browser tooling opt-in.
 - Project UI Style Guide: exact-title user-owned Backlog guide created lazily when durable design guidance is needed.
 - forbin: single-task-by-default Backlog execution orchestrator.
+- Correction-plus-resume: exact same-conversation current-user authorization for normal Forbin to complete one named corrective task and then dispatch one fresh /forbin-loop controller. It is neither ordinary multi-task execution nor a generic restart permission.
+- Resume envelope: v1 record with proposal.correction (taskId and requiredResult: done), proposal.originalQueue (ordered requestedTaskIds and explicit reviewMode, splitMode, repairMode), and authorization (exact currentUserInstruction and approvedAt). It has no run ID and does not persist consumption.
+- Queue identity: originalQueue.requestedTaskIds in the exact user-supplied order before dependency expansion, generated-child insertion, filtering, skips, or runnable ordering, plus effective reviewMode, splitMode, and repairMode.
+- Fresh-controller handoff: after normal correction finalization, one separate gb-forbin-loop entry that structurally revalidates the unchanged envelope, independently verifies same-conversation authorization, rereads current queue and approval state, re-evaluates worktree policy, and reconstructs runnable/skipped work before continuing.
+- Consumed one-attempt authorization: the first fresh controller invocation consumes a correction-plus-resume authorization regardless of its outcome. It allows no implicit retry and is prompt-enforced rather than a persisted replay lock.
+- Resume validator: gb loop validate-resume --input <exact-envelope-json>, a strict, stateless, read-free/write-free structural validator. It checks envelope shape/version, allowed fields, IDs/order uniqueness, modes, done requirement, and authorization field syntax; it cannot prove authorization provenance or equality, same conversation, current status, queue existence/freshness, worktree state, serial worker state, consumption, or replay safety.
 - Documentation-impact classification: one of source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, or no-durable-drift. Only the three durable classifications can request a bounded Scribe handoff.
 - source-generated-sync: source templates, generated artifacts, README, and test synchronization owned by the implementation task; it never goes to Scribe.
 - durable-doc-drift: stale durable Backlog documentation requiring a named bounded output and exact current-user authorization for fresh Scribe.
@@ -67,6 +73,18 @@ tags:
 - CodeGraph: optional repository index and exploration tool.
 
 ## Risk Register
+
+### Correction-Plus-Resume Replay Or Permission Overclaim
+
+A normal single-task Forbin could be mistaken for a loop controller, a repair request could become broad future restart authority, or an invalid/old envelope could be used to restart an altered queue. A report of structural validity could also be misrepresented as authorization provenance, a live Done status, or replay protection. Retrying after an unsafe or terminal controller outcome would launder a one-attempt handoff into implicit automation.
+
+Mitigation: require an exact current-user instruction in the same conversation; bind it to one corrective task and the exact ordered original roots plus explicit effective options; complete normal finalization and reread Done evidence before one fresh controller dispatch. The first invocation consumes authorization regardless of outcome, reports consumption, and never self-orchestrates or retries. The fresh controller independently rereads queue roots, closure, statuses, parent/child state, approvals, semantics, and deterministic worktree policy. Stale, changed, unsupported, missing, non-Done, unresolved-review/remediation/documentation, unsafe, blocked, or uncertain evidence blocks and preserves existing downstream skips. No run ID, persisted consumption, or replay-prevention guarantee exists.
+
+### Resume Validator Authority Limits
+
+A strict JSON validator can appear authoritative because it rejects malformed envelopes, yet its design intentionally reads no repository or Backlog state and writes no state. Treating valid output as evidence of current authorization, queue freshness, task completion, worktree safety, serial-worker exclusivity, consumption, or replay safety would bypass the fresh-controller contract.
+
+Mitigation: use gb loop validate-resume only as a structural gate before the normal handoff and again at fresh controller entry. Require its version-1 valid result plus independent same-conversation authorization comparison, Done/finalization reread, current queue/dependency/status/approval reconstruction, required semantic rereads, and deterministic worktree evaluation. The validator creates no run ID, persists no consumption, and authorizes nothing.
 
 ### Loop Worktree Attribution Drift
 
@@ -146,12 +164,13 @@ Workers must not redefine task scope or acceptance criteria. Orchestrators own B
 
 ## Suggested Search Terms And Freshness
 
-Search for Direct UI Check Configuration, configuration-required, requested, explicitly-skipped, documentation impact, source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, no-durable-drift, documentation-required, pre-authorization documentation proposal, authorized documentation handoff envelope, normal authorization refusal, Scribe handoff, authorization staleness, worktree attribution, evaluate-worktree, accepted-state token, preserved-external, semantic-reread-required, block-sensitive-drift, worktree-attribution-review, review-ready, evaluate-remediation, repair=bounded, repair=ask, repair=off, remediate-task, finalize-task, legitimate review bypass, strict envelope, reviewer independence, Backlog auto-commit, curate-tests, map-repo, gb-ui-check, outcome-linked evidence, managed ownership, Project UI Style Guide, and worker scope.
+Search for correction-plus-resume, resume envelope, queue identity, originalQueue.requestedTaskIds, validate-resume, consumed authorization, replay limit, fresh controller, normal single-task, Direct UI Check Configuration, configuration-required, requested, explicitly-skipped, documentation impact, source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, no-durable-drift, documentation-required, pre-authorization documentation proposal, authorized documentation handoff envelope, normal authorization refusal, Scribe handoff, authorization staleness, worktree attribution, evaluate-worktree, accepted-state token, preserved-external, semantic-reread-required, block-sensitive-drift, worktree-attribution-review, review-ready, evaluate-remediation, repair=bounded, repair=ask, repair=off, remediate-task, finalize-task, legitimate review bypass, strict envelope, reviewer independence, Backlog auto-commit, curate-tests, map-repo, gb-ui-check, outcome-linked evidence, managed ownership, Project UI Style Guide, and worker scope.
 
-TASK-70 added the documentation-impact taxonomy, bounded Scribe authorization, documentation-required pause, and staleness controls. TASK-61 added early worktree-attribution vocabulary and controller audit. TASK-69 superseded its clean-baseline assumption with deterministic worktree policy, durable provenance, semantic Backlog rereads, and fail-closed handling. TASK-66 added review-ready serial barriers, bounded remediation policy and evaluator, lifecycle authority, owner gates, and reviewer independence. TASK-66.4 synchronized the generated workflow and durable documentation surfaces. TASK-49 added configuration authority and visible interview safeguards. TASK-50 retired /init-gb in favor of /map-repo. TASK-51 added approval-gated suite curation. TASK-48 established the renamed direct-check lifecycle. TASK-65 synchronized executable agent-browser compatibility, lifecycle, result, and cleanup guidance.
+TASK-68 added correction-plus-resume vocabulary, identity-bound same-conversation authorization, structural validator limitations, consumed first-dispatch semantics, and the associated permission/replay risk controls. TASK-70 added the documentation-impact taxonomy, bounded Scribe authorization, documentation-required pause, and staleness controls. TASK-61 added early worktree-attribution vocabulary and controller audit. TASK-69 superseded its clean-baseline assumption with deterministic worktree policy, durable provenance, semantic Backlog rereads, and fail-closed handling. TASK-66 added review-ready serial barriers, bounded remediation policy and evaluator, lifecycle authority, owner gates, and reviewer independence. TASK-66.4 synchronized the generated workflow and durable documentation surfaces. TASK-49 added configuration authority and visible interview safeguards. TASK-50 retired /init-gb in favor of /map-repo. TASK-51 added approval-gated suite curation. TASK-48 established the renamed direct-check lifecycle. TASK-65 synchronized executable agent-browser compatibility, lifecycle, result, and cleanup guidance.
 
 ## Evidence
 
+- TASK-68; src/commands/forbin-resume.ts, src/features/forbin.ts, src/features/permissions.ts, src/features/agents.ts, README.md, test/forbin-resume.test.ts, and test/init.test.ts.
 - TASK-70; src/features/forbin-policy.ts (forbinDocumentationRequiredProposalGuidance, forbinDocumentationHandoffEnvelopeGuidance, and forbinNormalDocumentationHandoffGuidance), src/features/forbin.ts, src/features/scribe.ts, and README.md.
 - TASK-66 and TASK-66.4; src/features/forbin-policy.ts, src/features/forbin.ts, src/features/permissions.ts, src/program.ts, test/init.test.ts, generated .opencode Forbin agents and skills, README.md, and AGENTS.md.
 - TASK-69; src/commands/forbin-worktree.ts, src/program.ts, src/features/forbin.ts, src/features/permissions.ts, test/forbin-worktree.test.ts, test/init.test.ts, README.md, and AGENTS.md.
