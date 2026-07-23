@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 23:32'
-updated_date: '2026-07-23 15:20'
+updated_date: '2026-07-23 15:21'
 labels: []
 dependencies:
   - TASK-64
@@ -46,3 +46,9 @@ Verification expectations:
 <!-- SECTION:PLAN:BEGIN -->
 1. Run the focused direct UI-check workflow and initializer parity suites. 2. Run project verification (check, typecheck, test, build, and diff validation). 3. Assess the completed milestone's documentation surfaces against TASK-65.3/TASK-65.4 evidence, record whether /map-repo remains recommended, and finalize only criteria supported by passing evidence.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Verification passed: pnpm vitest run test/agent-browser-workflow.test.ts test/agent-browser-preflight.test.ts (46 tests); pnpm vitest run test/init.test.ts (177 tests); pnpm check; pnpm typecheck; pnpm test (319 tests); pnpm build; and git diff --check. Documentation drift: none found across source/generated workflow guidance, README, AGENTS.md, doc-3, and doc-4; /map-repo was not run because Scribe is out of scope and remains recommended after TASK-65. Test disposition: none — no implementation changed, and focused plus project suites provide the required regression evidence. Direct UI check: not requested by task or user, so no configuration discovery or browser tooling ran.
+<!-- SECTION:NOTES:END -->
