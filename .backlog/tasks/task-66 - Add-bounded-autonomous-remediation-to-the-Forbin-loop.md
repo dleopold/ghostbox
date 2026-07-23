@@ -31,7 +31,7 @@ Extend /forbin-loop so concrete, in-scope review blockers can be repaired autono
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Before any implementation file edit, the worker presents the complete proposed remediation contract and affected surfaces for interactive review; implementation proceeds only after explicit current-user approval of that exact proposal, and changed proposals require renewed approval.
+- [x] #1 Before any implementation file edit, the worker presents the complete proposed remediation contract and affected surfaces for interactive review; implementation proceeds only after explicit current-user approval of that exact proposal, and changed proposals require renewed approval.
 - [ ] #2 The loop provides an explicit bounded remediation policy with documented default, ask, and disabled behavior, a finite per-task attempt budget, and no unbounded mode.
 - [ ] #3 Concrete reviewer must-fix findings that map to existing acceptance criteria or established repository policy, stay within owned task scope, require no owner decision, and have a bounded correction plus known verification path can dispatch a fresh remediation worker instead of immediately stopping the queue.
 - [ ] #4 Ambiguous product or project direction, changed public-contract choices not already settled, security or permission policy, authentication or secrets, destructive or irreversible operations, migrations, production or shared data, external effects, dependency changes, scope expansion, acceptance-criteria changes, material verification uncertainty, and exhausted remediation budgets pause or stop for owner input rather than being repaired autonomously.
