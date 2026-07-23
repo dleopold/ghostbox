@@ -4,7 +4,7 @@ title: Add bounded autonomous remediation to the Forbin loop
 status: In Progress
 assignee: []
 created_date: '2026-07-22 17:16'
-updated_date: '2026-07-23 17:40'
+updated_date: '2026-07-23 19:28'
 labels:
   - forbin
   - loop
@@ -80,6 +80,8 @@ Approved contract and implementation plan:
 Pre-implementation approval evidence (2026-07-22): the current user interactively reviewed the proposed controller state machine, `repair=bounded|ask|off` policy, deterministic evaluator, eligibility and owner gates, task-status lifecycle, fresh worker roles, affected surfaces, lazy-context design, and verification plan. The user selected bounded as the default, a finite ceiling of five remediation passes per task, and immediate stop after a pass with no objective progress. The user then explicitly selected “Approve revised contract.” Multiple passes may address the same finding only while fresh review evidence shows it is resolved or objectively narrowed; unchanged or regressed findings stop immediately. No implementation file edits occurred before this approval. Any material change to this recorded contract requires a new exact proposal and renewed current-user approval before implementation.
 
 Renewed pre-implementation approval evidence (2026-07-22): after reviewing whether the original five-pass hard cap was too conservative, the current user approved updating TASK-66 to allow substantially more autonomous convergence. The approved amendment makes pass five a visible warning without pausing, sets twelve remediation passes as the hard per-task maximum, limits one stable finding to four unresolved passes, and stops immediately on true no-progress or regression. New eligible findings may continue through the ordinary bounded workflow; new findings in three consecutive re-reviews produce a warning only, not a stop. Equivalent evidence under a new key is unchanged rather than novel. This amendment supersedes the earlier five-pass hard-limit decision. No TASK-66 implementation edits occurred before this renewed approval; any further material contract change still requires a new exact proposal and current-user approval.
+
+Parent reconciliation completed after all five generated children reached Done. Two bounded parent remediation passes resolved missing progress/re-key semantics and deterministic repair-mode selection. Final integrated verification passed: 244 focused remediation/init/worktree tests, 386/386 full tests, pnpm check, pnpm typecheck, pnpm build, git diff --check. Fresh parent gb-reviewer verdict: pass; AC #1-#11 and DoD #1-#2 all met with no unapproved material contract change.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
