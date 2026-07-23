@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 23:32'
-updated_date: '2026-07-23 13:53'
+updated_date: '2026-07-23 13:58'
 labels: []
 dependencies:
   - TASK-64
@@ -44,3 +44,9 @@ Verification expectations:
 <!-- SECTION:PLAN:BEGIN -->
 1. Synchronize managed gb-ui-check and Forbin guidance with the executable preflight, scoped lifecycle, result, and cleanup contracts. 2. Update compact AGENTS and README guidance with the same opt-in, compatibility, evidence, and safety boundaries. 3. Update doc-3 and doc-4 through Backlog CLI with lifecycle troubleshooting and risk controls; verify generated-template synchronization and documentation consistency.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Synchronized normal Forbin, loop-controller, task-runner, and gb-ui-check template guidance with the executable >=0.1.0 <1.0.0 capability gate, scoped lifecycle, structured outcomes, and cleanup rules; updated AGENTS, README, doc-3, and doc-4 through Backlog CLI. Validation passed: pnpm vitest run test/init.test.ts (177/177), pnpm check, pnpm typecheck, and git diff --check. Test disposition: none; existing init/template coverage verifies managed-template installation and focused synchronization inspection covered the documentation surfaces. Direct UI check not requested, so no configuration discovery or browser tooling ran.
+<!-- SECTION:NOTES:END -->
