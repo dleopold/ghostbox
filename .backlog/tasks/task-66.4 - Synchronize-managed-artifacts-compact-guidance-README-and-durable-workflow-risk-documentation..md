@@ -45,3 +45,9 @@ Verification expectation: Run managed-template installation, synchronization, an
 <!-- SECTION:NOTES:BEGIN -->
 Synchronized canonical source, generated Forbin controller/task-runner/reviewer/remediation skill, compact AGENTS guidance, README, and durable doc-3/doc-4 through managed init and Scribe/Backlog CLI. One bounded remediation corrected review-bypass wording across all surfaces. Final verification passed: 369/369 tests, pnpm check, pnpm typecheck, pnpm build, git diff --check; final gb-reviewer verdict pass.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Synchronized the complete bounded-remediation workflow across canonical policy/source, exact permissions and CLI, managed controller/worker/reviewer/skill artifacts, compact AGENTS guidance, README, and durable doc-3/doc-4. Preserved managed-file safety and approved line budgets, and corrected bypass wording so required review, remediation re-review, and legitimate bypass finalization are distinct. Verified with 369 passing tests, check, typecheck, build, diff hygiene, and final independent review. Documentation drift: none identified for TASK-66.
+<!-- SECTION:FINAL_SUMMARY:END -->
