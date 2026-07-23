@@ -22,6 +22,18 @@ references:
   - src/commands/forbin-manifest.ts
   - test/forbin-manifest.test.ts
   - test/init.test.ts
+modified_files:
+  - src/commands/forbin-manifest.ts
+  - src/features/forbin-policy.ts
+  - src/features/forbin.ts
+  - src/features/model-policy.ts
+  - test/forbin-manifest.test.ts
+  - test/init.test.ts
+  - README.md
+  - AGENTS.md
+  - .opencode/agent/gb-forbin-loop.md
+  - .opencode/agent/gb-split-reviser.md
+  - .opencode/opencode.json
 priority: high
 type: feature
 ordinal: 80000
