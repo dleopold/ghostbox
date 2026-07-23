@@ -1,7 +1,7 @@
 ---
 id: TASK-68
 title: Resume an interrupted Forbin loop by explicit user handoff
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-22 23:41'
