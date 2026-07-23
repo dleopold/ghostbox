@@ -4,7 +4,7 @@ title: failure-simulations
 status: In Progress
 assignee: []
 created_date: '2026-07-22 23:32'
-updated_date: '2026-07-23 13:46'
+updated_date: '2026-07-23 13:47'
 labels: []
 dependencies:
   - TASK-64
@@ -37,3 +37,9 @@ Verification expectations:
 <!-- AC:BEGIN -->
 - [ ] #1 Parent criterion #3
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Add a deterministic failure-simulation matrix that exercises incompatible-tool, owned-app startup, readiness, failed assertion, interruption, application-safety-stop, and cleanup-failure outcomes without changing the successful lifecycle. 2. Assert scoped evidence and cleanup behavior for each simulated failure path. 3. Run focused failure-simulation verification and finalize the mapped parent criterion from that evidence.
+<!-- SECTION:PLAN:END -->
