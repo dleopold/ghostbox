@@ -44,7 +44,7 @@ Ensure Forbin and /forbin-loop use Scribe when execution discovers that durable 
 - [x] #4 After an authorized Scribe handoff, the loop performs the existing Backlog semantic reread and worktree-policy re-evaluation before resuming the same task or advancing the queue; declined, blocked, or ambiguous authorization does not silently continue.
 - [x] #5 README, generated agents and commands, source templates, compact AGENTS guidance, and durable workflow and risk documentation remain synchronized, while Scribe retains documentation-only scope and never implements product code.
 - [x] #6 Ordinary source and generated documentation changes remain part of the owning implementation task; a one-line documentation-drift note and milestone /map-repo recommendation remain the no-durable-drift default.
-- [ ] #7 Focused template, permission, worker-result, pause and resume, worktree, and Scribe-contract tests cover no drift, authorized durable drift, declined authorization, stale state, and source-only documentation; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
+- [x] #7 Focused template, permission, worker-result, pause and resume, worktree, and Scribe-contract tests cover no drift, authorized durable drift, declined authorization, stale state, and source-only documentation; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
 <!-- AC:END -->
 
 ## Definition of Done
