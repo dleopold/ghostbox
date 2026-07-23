@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-23 17:43'
-updated_date: '2026-07-23 17:50'
+updated_date: '2026-07-23 18:01'
 labels: []
 dependencies: []
 parent_task_id: TASK-66
@@ -42,4 +42,6 @@ Verification expectation: Run focused evaluator and CLI tests.
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented canonical repair=bounded|ask|off policy and versioned pure evaluate-remediation CLI evaluator with finite 12-pass and four-pass-per-finding limits, pass-five and novelty warnings, owner gates, and deterministic terminal actions. Added focused evaluator/CLI coverage (add: new public policy contract). Validation passed: pnpm vitest run test/forbin-manifest.test.ts test/forbin-remediation.test.ts (47 tests); pnpm check; pnpm typecheck; pnpm build; git diff --check. Public CLI/policy safety change requires controller-owned auto review; child remains In Progress pending review/finalize lifecycle.
+
+Correction pass resolved reviewer findings REM-NULL-MODE and REM-PROGRESS-BYPASS. Explicit null mode is invalid; resolved keys now require immediately-prior provenance and cannot overlap current findings. Controller verification passed: focused remediation tests 13/13, pnpm check, pnpm typecheck, pnpm build, and git diff --check. Fresh gb-reviewer verdict: pass with no must-fix or should-fix findings.
 <!-- SECTION:NOTES:END -->
