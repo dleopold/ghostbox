@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-23 17:38'
-updated_date: '2026-07-23 22:43'
+updated_date: '2026-07-23 22:50'
 labels:
   - forbin
   - loop
@@ -63,4 +63,6 @@ Task-size preflight: ready (non-light). The work spans a bounded split-validatio
 Implemented the first focused slice. Added deterministic not-needed, eligible, or terminal revision classification to the v1 manifest result, with a narrow allowlist and policy/threshold blockers; set a two-attempt per-parent budget; added a dedicated tool-free/read-only gb-split-reviser agent and controller transition carrying rejected envelope, validator evidence, lineage/queue/depth/usage/worktree/attempt state; added no-progress, equivalent-error, exhaustion, stale-state, semantic/unsafe/owner and unchanged authorization/materialization safeguards. Updated README, compact generated guidance, model policy, managed artifacts, and manifest/template tests. Test disposition: update existing regression suites because validator and generated workflow contracts changed. Verification: manifest tests 39/39, focused Forbin template tests 54/54, pnpm typecheck, and git diff --check passed. Regeneration required pnpm run dev init forbin; two earlier argument-forwarding forms failed without repository writes before an oracle diagnosed the forwarded separator behavior.
 
 Authorized durable documentation handoff completed: current user approved exact updates to doc-3 and doc-4; fresh Scribe updated only those documents, and Forbin re-read both outputs. Backlog autoCommit created documentation commits under the repository's existing configuration. Final verification passed: focused manifest tests 40/40, focused Forbin template tests 54/54, full suite 423/423, pnpm check, pnpm typecheck, pnpm build, and git diff --check. Documentation drift assessment: none identified after synchronized source/generated artifacts, README, AGENTS guidance, doc-3, and doc-4.
+
+User-approved final gb-reviewer returned must-fix. Finding TASK71-ELIG-MULTIMAP: blanket multiply-mapped eligibility cannot choose criterion ownership without semantic authority, so AC 1 and AC 8 need a deterministic pre-existing ownership signal or conservative terminalization. Finding TASK71-REVISER-TOOL-CONTAINMENT: partial named denials do not enforce the tool-free claim. Official OpenCode v1.1.1 documentation confirms agent frontmatter permission wildcard deny is the bounded deny-all form; tests can assert the exact permission map, with runtime custom-tool containment remaining version-dependent. Finalization is paused pending owner direction for multiply-mapped correction semantics and remediation of both blockers.
 <!-- SECTION:NOTES:END -->
