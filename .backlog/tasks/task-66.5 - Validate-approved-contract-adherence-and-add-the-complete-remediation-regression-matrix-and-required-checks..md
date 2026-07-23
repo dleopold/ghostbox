@@ -33,7 +33,7 @@ Verification expectation: Run focused tests, pnpm check, pnpm typecheck, pnpm te
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Satisfy parent acceptance criteria #1 and #11.
+- [x] #1 Satisfy parent acceptance criteria #1 and #11.
 <!-- AC:END -->
 
 ## Implementation Plan
