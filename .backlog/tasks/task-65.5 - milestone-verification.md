@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 23:32'
-updated_date: '2026-07-23 15:21'
+updated_date: '2026-07-23 15:22'
 labels: []
 dependencies:
   - TASK-64
@@ -52,3 +52,9 @@ Verification expectations:
 <!-- SECTION:NOTES:BEGIN -->
 Verification passed: pnpm vitest run test/agent-browser-workflow.test.ts test/agent-browser-preflight.test.ts (46 tests); pnpm vitest run test/init.test.ts (177 tests); pnpm check; pnpm typecheck; pnpm test (319 tests); pnpm build; and git diff --check. Documentation drift: none found across source/generated workflow guidance, README, AGENTS.md, doc-3, and doc-4; /map-repo was not run because Scribe is out of scope and remains recommended after TASK-65. Test disposition: none — no implementation changed, and focused plus project suites provide the required regression evidence. Direct UI check: not requested by task or user, so no configuration discovery or browser tooling ran.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Verified TASK-65 milestone criterion #8 with focused direct UI-check/preflight (46) and init/parity (177) suites plus pnpm check, typecheck, full test (319), build, and git diff --check. Documentation drift: none found; /map-repo was not run and remains recommended after the TASK-65 milestone.
+<!-- SECTION:FINAL_SUMMARY:END -->
