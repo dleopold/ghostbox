@@ -1,11 +1,13 @@
 ---
 id: TASK-69
-title: Allow Backlog-only worktree changes during Forbin loop execution
+title: >-
+  Deterministically preserve unrelated worktree changes during Forbin loop
+  execution
 status: To Do
 assignee:
   - '@forbin'
 created_date: '2026-07-22 23:58'
-updated_date: '2026-07-23 16:01'
+updated_date: '2026-07-23 16:12'
 labels:
   - forbin
   - loop
@@ -13,8 +15,11 @@ labels:
   - safety
 dependencies: []
 references:
+  - src/commands/forbin-worktree.ts
+  - src/program.ts
+  - src/features/permissions.ts
   - src/features/forbin.ts
-  - src/features/forbin-policy.ts
+  - test/forbin-worktree.test.ts
   - test/init.test.ts
   - README.md
   - AGENTS.md
@@ -26,36 +31,49 @@ ordinal: 78000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Update /forbin-loop worktree attribution so unrelated Backlog metadata changes do not block startup or later task transitions. Preserve fail-closed protection for implementation files and semantically relevant task, dependency, queue, configuration, and approval drift. Do not add a broad .gbignore: classify the repository Backlog root as a separately audited metadata channel, and retain existing attribution review for mixed or unexplained repository changes.
+Replace agent-interpreted clean-worktree checks with a deterministic read-only worktree policy command. The loop should preserve exact pre-existing and concurrent unrelated changes without claiming them as task-owned, keep Backlog metadata semantically audited, and fail closed on overlap, unstable evidence, unsupported Git state, or unowned execution-control changes. Keep the controller and worker prompts compact by moving Git collection, fingerprinting, provenance, and action selection into versioned TypeScript policy rather than adding a broad .gbignore or more manual Git instructions.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An initially dirty invocation may dispatch when every staged, unstaged, untracked, renamed, or deleted path is confined to the stable and readable Backlog metadata root; any initial non-Backlog dirtiness or conflict still blocks before dispatch.
-- [ ] #2 Unrelated Backlog task changes during loop execution do not alter the accepted implementation state or stop a transition when the non-Backlog state still exactly matches the accepted cumulative state.
-- [ ] #3 HEAD movement is admissible only on the same branch through a linear fast-forward whose every intervening non-empty, non-merge commit changes only Backlog paths; mixed commits, merges, rewinds, divergence, branch switches, unexplained empty commits, conflicts, or in-progress Git operations fail closed.
-- [ ] #4 The controller re-reads a bounded watched Backlog authority set, including active queue tasks, dependency closure, parent or generated-child relationships, Backlog configuration, and approval-bound records, and accepts a transition only when repository and semantic snapshots remain stable; relevant drift recomputes queue state, invalidates stale approval, or blocks rather than being ignored.
-- [ ] #5 Backlog metadata remains visible in a separate audited snapshot and worker attribution envelope; no broad .gbignore, commit-message heuristic, implicit commit authority, cleanup, reset, stash, or automatic repair is introduced.
-- [ ] #6 Mixed or unexplained non-Backlog changes retain the existing worktree-attribution-review path and supported-drift downstream skip behavior.
-- [ ] #7 Source Forbin controller and task-runner templates, generated managed agents, compact AGENTS guidance, README behavior, and focused template assertions remain synchronized without duplicating the full protocol outside the controller and worker contracts.
-- [ ] #8 Regression tests cover clean startup, Backlog-only dirty startup, mixed dirty startup, unrelated task edits with and without Backlog-only HEAD movement, relevant task or dependency drift, unstable snapshots, mixed commits, history topology changes, conflicts and cross-boundary renames, and preservation of existing cumulative attribution behavior; focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
+- [ ] #1 A single public gb loop evaluate-worktree command captures current repository state internally, accepts one versioned JSON policy envelope, emits exactly one stable versioned JSON result, performs no repository or state-file writes, and exits non-zero for malformed input or collection failure.
+- [ ] #2 The command uses read-only Git plumbing without a shell and creates a canonical bounded snapshot covering repository and worktree identity, Git object format, HEAD and symbolic ref state, in-progress operations, staged and unstaged entries, untracked paths, deletions, renames, modes, symlinks, conflicts, and submodule state, with content fingerprints and deterministic ordering.
+- [ ] #3 Stable non-conflicted changes present at invocation start may seed a preserved-external baseline rather than blocking or becoming task-owned. Preserved paths must remain byte and mode exact unless later classified through the policy, and overlap with task effects cannot be silently adopted.
+- [ ] #4 The versioned evaluator returns deterministic actions for exact acceptance, Backlog semantic reread, preservation of disjoint external drift, sensitive drift blocking, and worktree attribution review. It captures twice internally and fails closed on unstable snapshots, unsupported paths or file types, oversized tokens, malformed tokens, or repository identity mismatch.
+- [ ] #5 Backlog metadata remains a separate channel. Backlog-only worktree or admissible linear HEAD changes require semantic rereads of active queue tasks, dependency closure, parent and generated-child relationships, configuration, and approval-bound records before a candidate state token may be adopted.
+- [ ] #6 Task effects and preserved external effects carry distinct provenance. Declared task paths must match observed before and after fingerprints, cannot absorb preserved edits by path declaration alone, and any overlap, stale fingerprint, undeclared task effect, or unexplained delta enters worktree-attribution-review.
+- [ ] #7 Root .opencode paths and AGENTS.md are built-in execution-sensitive paths for post-start drift, prior task-owned paths become sensitive to later external changes, and request-specific sensitive paths may only add to built-ins. Stable sensitive changes already present in the invocation baseline may be preserved, while later unowned changes block or require a fresh invocation. Exact task-owned sensitive changes remain visible and retain required review behavior.
+- [ ] #8 Non-Backlog HEAD movement, branch switches, rewinds, divergence, merges, conflicts, dirty submodules, in-progress Git operations, cross-provenance renames, and mixed Backlog commits fail closed under existing attribution review or blocked semantics. The helper never authorizes commit, reset, stash, cleanup, history rewriting, or destructive repair.
+- [ ] #9 The helper is documented as deterministic state and policy classification, not proof of human or process causation, semantic task relevance, complete sensitive-path coverage, or race-free locking. No .gbignore or path-only unrelatedness claim is introduced.
+- [ ] #10 The Forbin controller and task-runner contracts invoke the helper, validate its single JSON result, obey its action, perform only required semantic rereads, and pass compact tokens and effect declarations. Manual Git comparison prose is removed rather than duplicated. Exact controller permission is added without allowing broad gb loop commands.
+- [ ] #11 Source templates, generated gb-forbin-loop and gb-task-runner artifacts, compact AGENTS guidance, README behavior, and focused tests stay synchronized. Tests cover canonical snapshots, dirty startup, preserved drift, task overlap, Backlog rereads and HEAD changes, sensitive paths, topology and operation failures, conflicts, submodules, races, token integrity and limits, path encoding, stable CLI output, permissions, and preservation of TASK-61 cumulative attribution. Focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [ ] #1 A blocker-focused final review confirms that Backlog tolerance does not weaken non-Backlog worktree attribution, semantic stale-state checks, or commit and destructive-operation restrictions.
+- [ ] #2 A blocker-focused final review confirms that the deterministic classifier does not overclaim attribution, weaken task scope or worktree safety, permit unowned control-plane drift, or grant commit and destructive-operation authority.
 <!-- DOD:END -->
 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Preflight: ready — this is a bounded generated-workflow safety change. It is not light because it changes controller and worker contracts plus managed templates. Planning decision: do not add .gbignore and do not remove worktree safety. Replace the blanket clean-worktree predicate with a clean non-Backlog implementation-state predicate and a separately audited Backlog metadata channel. No implementation edits have begun. Because this changes workflow safety, present this exact contract for approval before implementation if the approach materially changes.
+Preflight: ready — this remains one bounded task but is no longer a prompt-only change. It adds a deterministic read-only CLI support command, generated workflow integration, and permission changes. No implementation edits have begun. The exact machine-policy contract below requires current-user approval before implementation, and any material schema, action, provenance, or safety-boundary change requires renewed approval.
 
-1. Update the /forbin-loop controller contract in src/features/forbin.ts to capture two coordinated startup and transition snapshots: accepted implementation state excluding the Backlog root, and complete Backlog metadata evidence. Allow a stable Backlog-only dirty startup while preserving pre-dispatch blocking for any non-Backlog or conflicted state.
-2. Define fail-closed transition evidence. Permit same-branch linear fast-forward HEAD movement only after inspecting every intervening commit and proving it is non-empty, non-merge, and Backlog-only; compare residual staged, unstaged, untracked, deleted, renamed, and conflicted state, treating cross-boundary renames and mixed commits as foreign drift. Do not rely on commit author, message, timestamp, or an external auto-commit guarantee.
-3. Separate path attribution from semantic authority. Re-read active queue tasks, dependency closure, parent or generated-child relationships, Backlog configuration, and any approval-bound task or document inputs between matching repository snapshots. Recompute queue state or invalidate approval when supported; block on ambiguity, unreadable state, or changes during validation. Unrelated task records outside this watched set may proceed.
-4. Update the task-runner contract and compact attribution envelope so workers receive and verify both accepted channels, tolerate unrelated Backlog metadata churn, report Backlog path and HEAD effects separately, and continue to return worktree-attribution-review for mixed or unexplained non-Backlog deltas. Preserve explicit commit-only and no-cleanup restrictions.
-5. Synchronize generated gb-forbin-loop and gb-task-runner artifacts, compact AGENTS guidance, and README. Do not add a user-configurable ignore file or a new public helper command unless implementation proves the prompt contract cannot classify the required evidence reliably; that would be a material plan change requiring renewed approval.
-6. Update focused template regression coverage for the acceptance scenarios and retain prior TASK-61 cumulative-attribution cases. Test disposition: update, because the changed safety boundary requires explicit positive and fail-closed assertions.
-7. Run focused Forbin template tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check, then request the task-required blocker-focused review and remediate must-fix findings before finalization. Documentation drift: durable workflow and risk docs will need a later /map-repo refresh after the milestone.
+1. Add a dedicated TypeScript worktree-policy module and one public command, gb loop evaluate-worktree. Follow the existing validate-manifest pattern for versioned input and output, stable reason codes and exit behavior, pure evaluator tests, and Commander wiring. Keep snapshot collection internal so one command observes and evaluates current state without a caller-supplied current snapshot or separate snapshot-to-evaluation race.
+2. Implement a read-only canonical Git collector using execFile or spawn argument arrays and no shell or new dependency. Use Git no-optional-locks porcelain v2 NUL-delimited status with all untracked files and no ignored submodules, plus read-only plumbing for repository identity, object format, refs, operation state, commit topology, index entries, and path changes. Hash worktree and untracked bytes, modes, and symlink targets with stat-before and stat-after stability checks. Reject conflicts, dirty submodules, unsupported path encoding or file types, and unstable double captures.
+3. Define the v1 accepted-state token and evaluator. Bind a bounded self-contained canonical token to repository and worktree identity, HEAD and ref state, operation state, path fingerprints, and provenance classes task-owned and preserved-external. Validate token version, checksum, identity, path and effect counts, path lengths, and encoded size. Never persist token state or write under .git.
+4. Encode action precedence in TypeScript rather than prompts. Return accept for an exact accepted state plus exact declared task effects, semantic-reread-required for Backlog metadata candidates, preserve-external-drift for stable disjoint nonsensitive changes, block-sensitive-drift for unowned execution-control or prior-task-owned changes, and worktree-attribution-review for overlap, declaration mismatch, unsupported topology, or uncertain evidence. Return candidate tokens separately and adopt them only after any required semantic reread and immediate re-evaluation.
+5. Preserve broad dirty startup safely. On initialization, stable non-conflicted changes become preserved-external provenance, including already-present .opencode or AGENTS.md changes, without being attributed to a task. After startup, .opencode paths and root AGENTS.md are immutable built-in sensitive paths unless the active task reports exact task effects, and request-specific sensitive paths can only extend that set. A task cannot modify a preserved dirty path by declaration alone. Concurrent nonsensitive external drift is preserved, and when it occurs during active task execution the controller resumes that same task in a fresh worker so verification runs against the newly accepted state rather than terminating the queue.
+6. Keep Backlog specialized. Backlog-only worktree drift and same-branch linear Backlog-only commit ranges produce semantic-reread-required, never automatic semantic acceptance. The controller re-reads watched task, dependency, parent-child, configuration, and approval state between stable evaluations. Mixed commits, non-Backlog HEAD movement, merges, rewinds, divergence, branch changes, conflicts, dirty submodules, and Git operation state fail closed.
+7. Wire src/program.ts and exact FORBIN_LOOP_CONTROLLER_BASH_PERMISSIONS support for only gb loop evaluate-worktree. Update controller and task-runner templates to invoke the helper, require one parseable version 1 result, obey the action, and carry only compact accepted tokens plus declared effects. Remove contradictory blanket clean-start and manual diff-classification prose. Retain explicit commit-only, no-cleanup, semantic Backlog, dependency, verification, and review rules.
+8. Synchronize generated Forbin agents, README, and compact AGENTS guidance. Keep detailed schemas and policy in TypeScript and focused tests, not standing agent context. Do not add .gbignore, a state file, a dependency, or a broad public worktree configuration surface in this task.
+9. Add focused test/forbin-worktree.test.ts coverage for collector, token, evaluator, CLI, race, limits, paths, topology, provenance, sensitive paths, and no-write behavior. Update test/init.test.ts for exact permissions, compact helper invocation, generated synchronization, line budgets, and removal of contradictory instructions. Test disposition: add focused machine-policy tests and update template contract tests because deterministic behavior now lives in executable code.
+10. Run focused worktree-policy and Forbin template tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check. Run the required blocker-focused review and remediate must-fix findings before finalization. Documentation drift: durable workflow and risk docs will need a later /map-repo refresh after the milestone.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Planning update 2026-07-23: the user explicitly approved broadening TASK-69 from Backlog-only tolerance to preserved unrelated worktree changes generally, and asked for deterministic enforcement rather than additional agent instructions. No implementation files have been edited. The revised helper contract still requires exact plan approval before implementation because it changes generated workflow safety and controller permissions.
+<!-- SECTION:NOTES:END -->
