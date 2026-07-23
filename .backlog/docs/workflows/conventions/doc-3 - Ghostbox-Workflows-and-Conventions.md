@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-23 23:12'
+updated_date: '2026-07-23 23:24'
 tags:
   - ghostbox
   - workflows
@@ -45,21 +45,20 @@ At most two revision attempts are allowed per parent. Reread task, queue, approv
 
 Correction-plus-resume is a narrow same-conversation current-user authorization for one named corrective task and one fresh loop-controller dispatch. It binds an exact ordered original queue and effective review, split, and repair modes. The first controller invocation consumes authorization regardless of outcome and creates no generic retry or restart authority. Resume requires a final accepted worktree token, fresh task and dependency rereads, exact structural validation, semantic validation, and worktree reevaluation.
 
-Documentation impact is source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, or no-durable-drift. Source/generated work stays task-owned. Durable outputs require named bounded evidence and exact current-user authorization. A hidden loop worker returns an authorization-free documentation-required proposal; only the visible controller may bind unchanged proposal data to authorization after fresh rereads. Fresh Scribe is documentation-only, changes only named outputs, and supplies reread evidence.
+Documentation impact is source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, or no-durable-drift. Source/generated work stays task-owned. After implementation and verification establish exact durable drift, normal Forbin or the loop controller automatically dispatches one bounded fresh Scribe during finalization without another permission prompt. A hidden loop worker returns the immutable final-phase documentation-required proposal; the controller dispatches it unchanged only after fresh task, dependency, approval-record, and worktree rereads. Scribe changes only named outputs, records only established facts or decisions, and cannot resolve owner decisions. Completion requires durable-output rereads and loop semantic/worktree reevaluation before finalization or same-task resume.
 
 ## Other Workflow Constraints
 
-Direct UI checks are explicit opt-in only. After approved configuration and task-specific inputs, run non-mutating agent-browser compatibility diagnostics; unsupported tooling blocks without repair. Passed results require validated outcome-linked evidence and verified cleanup. /curate-tests is explicit approval-gated whole-suite curation. /map-repo is the sole durable-context refresh; repo maps and architecture docs are explicit-request-only. Model defaults live in .opencode/opencode.json and active-session overrides are in-memory only.
+Scribe curates durable docs for compact, high-density, non-derivable value: consolidate or prune before adding, cite rather than duplicate code-owned facts, and exclude task narration, generic advice, and exhaustive inventories. Direct UI checks are explicit opt-in only. After approved configuration and task-specific inputs, run non-mutating agent-browser compatibility diagnostics; unsupported tooling blocks without repair. Passed results require validated outcome-linked evidence and verified cleanup. /curate-tests is explicit approval-gated whole-suite curation. /map-repo is the sole durable-context refresh; repo maps and architecture docs are explicit-request-only. Model defaults live in .opencode/opencode.json and active-session overrides are in-memory only.
 
 ## Suggested Search Terms And Freshness
 
-Search for split-manifest revision, revisionClassification, revisionEligible, revisionBlockers, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, canonical execution order, split reviser, reviser wildcard deny, rejected manifest, replacement validation, maxRevisionAttemptsPerParent, splitMode=ask approval-only, worktree attribution, correction-plus-resume, documentation impact, durable-doc-drift, documentation-required, Direct UI Check Configuration, and map-repo.
+Search for split-manifest revision, revisionClassification, revisionEligible, revisionBlockers, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, canonical execution order, split reviser, reviser wildcard deny, rejected manifest, replacement validation, maxRevisionAttemptsPerParent, splitMode=ask approval-only, worktree attribution, correction-plus-resume, documentation impact, durable-doc-drift, documentation-required, final-phase Scribe handoff, information density, Direct UI Check Configuration, and map-repo.
 
 TASK-71 defines exclusive delegated child-criterion ownership and allows only same-child duplicate-ID deduplication. Cross-child multiply mappings and ordering defects without explicit ownership or canonical-order rules are terminal. It retains the two-attempt lifecycle, replacement revalidation, stale and no-progress stops, ask-mode approval-only handling, and the exact deny-all reviser contract.
 
 ## Evidence
 
-- TASK-71; src/features/forbin-policy.ts (FORBIN_SPLIT_POLICY), src/commands/forbin-manifest.ts (ManifestValidationResult and validateForbinManifest), src/features/forbin.ts, src/features/agents.ts, src/features/permissions.ts, test/forbin-manifest.test.ts, and test/init.test.ts. Freshness: the implementation correction and this bounded durable-document correction were verified 2026-07-23.
-- TASK-68; src/commands/forbin-resume.ts, src/features/forbin.ts, src/features/permissions.ts, src/features/agents.ts, test/forbin-resume.test.ts, test/forbin-worktree.test.ts, and test/init.test.ts.
-- TASK-70; src/features/forbin-policy.ts, src/features/forbin.ts, src/features/scribe.ts, and README.md.
-- TASK-66, TASK-66.4, TASK-69, TASK-61, and TASK-65; relevant source templates, generated workflows, tests, README.md, and AGENTS.md.
+- TASK-71; src/features/forbin-policy.ts, src/commands/forbin-manifest.ts, src/features/forbin.ts, src/features/agents.ts, src/features/permissions.ts, test/forbin-manifest.test.ts, and test/init.test.ts.
+- TASK-68 and TASK-70; resume and documentation-handoff source templates, generated workflows, focused tests, README.md, and AGENTS.md.
+- TASK-66, TASK-66.4, TASK-69, TASK-61, and TASK-65; relevant workflow contracts and regression tests.
