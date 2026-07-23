@@ -1,7 +1,7 @@
 ---
 id: TASK-65.2
 title: failure-simulations
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-07-22 23:32'
 updated_date: '2026-07-23 13:50'
