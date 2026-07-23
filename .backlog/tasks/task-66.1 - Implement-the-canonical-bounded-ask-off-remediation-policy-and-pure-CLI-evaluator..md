@@ -31,3 +31,9 @@ Verification expectation: Run focused evaluator and CLI tests.
 <!-- AC:BEGIN -->
 - [ ] #1 Satisfy parent acceptance criterion #2.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Define the bounded/ask/off remediation policy, versioned evaluator envelope, deterministic action and warning rules in the canonical policy source. 2. Add the loop evaluator command and program registration without changing controller/template behavior. 3. Add focused unit and CLI coverage, then run focused verification.
+<!-- SECTION:PLAN:END -->
