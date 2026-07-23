@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-22 23:58'
-updated_date: '2026-07-23 17:05'
+updated_date: '2026-07-23 17:06'
 labels:
   - forbin
   - loop
@@ -88,3 +88,9 @@ Reviewer follow-up found two remaining bounded issues. Fixed preserved startup r
 
 Final validation: focused deterministic worktree and Forbin template suite passed 80 tests, full pnpm test passed 350 of 350, pnpm check passed, pnpm typecheck passed, pnpm build passed, and git diff --check passed. Required gb-reviewer final follow-up verdict: pass with no must-fix, should-fix, or nit findings. Reviewer explicitly assessed acceptance criteria 1 through 11 and the Definition of Done as met after confirming rename endpoint provenance and encoder-decoder limit coherence.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented deterministic /forbin-loop worktree policy through the new read-only gb loop evaluate-worktree command. The versioned classifier double-captures and fingerprints Git state, preserves stable initial and unrelated drift without task ownership, tracks exact task and rename provenance, requires semantic rereads for canonical .backlog changes, protects control-plane and prior-task paths, and fails closed on overlap, malformed or oversized tokens, unstable state, conflicts, submodules, and unsupported topology without granting commit or cleanup authority. Replaced manual controller/worker Git reasoning with compact executable action handling, added exact permissions, regenerated managed agents, and synchronized README and AGENTS guidance. Verification passed: focused policy/template suite 80 tests, full suite 350 tests, pnpm check, pnpm typecheck, pnpm build, git diff --check, and required gb-reviewer final pass after all findings were remediated. Documentation drift: durable doc-3 and doc-4 still describe the retired clean-baseline protocol; run /map-repo after this milestone.
+<!-- SECTION:FINAL_SUMMARY:END -->
