@@ -51,8 +51,7 @@ Replace agent-interpreted clean-worktree checks with a deterministic read-only w
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 A blocker-focused final review confirms that Backlog tolerance does not weaken non-Backlog worktree attribution, semantic stale-state checks, or commit and destructive-operation restrictions.
-- [ ] #2 A blocker-focused final review confirms that the deterministic classifier does not overclaim attribution, weaken task scope or worktree safety, permit unowned control-plane drift, or grant commit and destructive-operation authority.
+- [ ] #1 A blocker-focused final review confirms that the deterministic classifier does not overclaim attribution, weaken task scope or worktree safety, permit unowned control-plane drift, or grant commit and destructive-operation authority.
 <!-- DOD:END -->
 
 ## Implementation Plan
