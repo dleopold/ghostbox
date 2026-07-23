@@ -4,7 +4,7 @@ title: Select OpenCode model variants as effort
 status: In Progress
 assignee: []
 created_date: '2026-07-22 19:49'
-updated_date: '2026-07-23 19:45'
+updated_date: '2026-07-23 20:06'
 labels:
   - model
   - opencode
@@ -62,4 +62,6 @@ Execution blocker (2026-07-23): current official OpenCode contracts support pers
 Owner decision (2026-07-23): persistent gb model CLI/TUI behavior is the goal; restarting OpenCode is acceptable, and active-session variant override is not required. This explicitly replaces the former active-session variant acceptance criterion and unblocks implementation against the current OpenCode plugin contract.
 
 Implementation slice complete: added persistent set-variant and clear-variant commands, exact-model opaque variant validation with explicit unverified fallback, TUI variant selection and variant-only clearing, verbose metadata parsing with basic model-list fallback, and synchronized README/compact repo guidance. Existing model-router active-session behavior was retained unchanged. Coverage decision: update, because new persistence, discovery fallback, validation, restart messaging, and TUI state transitions are externally visible. Verification: focused model tests 51 passed; pnpm check passed; pnpm typecheck passed; pnpm test passed (392/392); pnpm build passed; git diff --check passed. Compatibility remains limited to parseable OpenCode metadata; unavailable metadata permits opaque persistence only with explicit unverified messaging.
+
+Review/remediation complete: independent reviewer initially found inherited-model clearing, draft display, TUI restart output, and opaque-name validation gaps; remediation fixed them. Re-review then found exact model pairing for non-null inherited variant selection and lower-precedence display gaps; EffectiveModelTableRow now tracks inherited model/variant/source, non-null selections persist exact model+variant, and clear operations project inherited assignments. Final reviewer verdict: pass, no must-fix findings. Final verification: focused model tests 54 passed; pnpm check passed; pnpm typecheck passed; pnpm test passed (395/395 on final rerun); pnpm build passed; git diff --check passed. A TASK-66 token-corruption test failed once, then passed isolated and in the final full rerun; retained as an unrelated flaky-test residual risk.
 <!-- SECTION:NOTES:END -->
