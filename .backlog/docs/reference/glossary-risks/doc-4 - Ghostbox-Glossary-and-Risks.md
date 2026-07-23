@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-23 23:33'
+updated_date: '2026-07-23 23:37'
 tags:
   - ghostbox
   - glossary
@@ -34,6 +34,7 @@ tags:
 - review-ready: serial barrier that keeps the task In Progress through review and remediation; it carries current documentation evidence, refreshed after remediation, for the later finalization gate.
 - Documentation-impact classification: source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, or no-durable-drift. Exact durable drift triggers one bounded fresh Scribe handoff during finalization without another permission prompt.
 - documentation-required: controller transition entered only after passed review or a legitimate bypass and before finalize-task. It pauses the same task while fresh Scribe handles the unchanged bounded proposal; implementation workers never return this status.
+- Post-Scribe finalization envelope: exact reviewed or bypassed finalization envelope whose version, task, review or authorization, and audit fields remain byte-for-byte unchanged while only worktree is replaced with the fresh accepted post-Scribe token.
 - Durable documentation density: preserve non-derivable context that materially helps a future agent decide or act; consolidate or prune stale, redundant, task-history, inventory, and code-owned prose before adding content.
 - Correction-plus-resume: exact same-conversation authorization for one corrective task and one fresh controller dispatch, with ordered original roots, effective modes, and a final accepted handoff worktree baseline. It grants no generic restart or retry authority.
 - Direct UI check: task- or user-requested explicit opt-in lifecycle. Configuration evidence never authorizes browser launch; passed requires outcome-linked evidence and verified owned-resource cleanup.
@@ -54,9 +55,9 @@ Mitigation: use deterministic read-only worktree evaluation at startup and trans
 
 ### Remediation, Resume, And Documentation Authority
 
-Review remediation can broaden scope or self-certify. A correction request can be misread as generic loop restart authority. Automatic Scribe delegation can be misread as authority to make unresolved decisions, broaden outputs, document pre-review state, or accumulate derivable and low-value prose.
+Review remediation can broaden scope or self-certify. A correction request can be misread as generic loop restart authority. Automatic Scribe delegation can be misread as authority to make unresolved decisions, broaden outputs, document pre-review state, or accumulate derivable and low-value prose. Reusing the pre-Scribe worktree token would make finalization stale, while rebuilding the whole envelope could weaken review evidence.
 
-Mitigation: review-ready remains a serial barrier; bounded remediation has fixed budgets, owner gates, fresh workers, and independent re-review. Correction-plus-resume binds one corrective task, exact ordered roots and modes, fresh rereads, a handoff worktree token, and a first-dispatch consumption rule. Workers carry and refresh documentation evidence but never invoke Scribe or return documentation-required. Only a passed review or legitimate bypass opens the bounded permission-free handoff before finalize-task. Scribe changes only named outputs, records only decisions already established outside Scribe, blocks unresolved owner choices, curates for compact non-derivable value, and returns reread evidence. Finalization still requires semantic rereads and deterministic worktree reevaluation; documentation never resumes implementation.
+Mitigation: review-ready remains a serial barrier; bounded remediation has fixed budgets, owner gates, fresh workers, and independent re-review. Correction-plus-resume binds one corrective task, exact ordered roots and modes, fresh rereads, a handoff worktree token, and a first-dispatch consumption rule. Workers carry and refresh documentation evidence but never invoke Scribe or return documentation-required. Only a passed review or legitimate bypass opens the bounded permission-free handoff before finalize-task. Scribe changes only named outputs, records only decisions already established outside Scribe, blocks unresolved owner choices, curates for compact non-derivable value, and returns reread evidence. After semantic rereads and worktree reevaluation, preserve every non-worktree finalization-envelope field byte-for-byte and replace only worktree with the fresh accepted token. Documentation never resumes implementation.
 
 ### Direct UI And Generated-Workflow Drift
 
@@ -66,7 +67,7 @@ Mitigation: direct UI checks remain explicit opt-in and blocked on incomplete ap
 
 ## Suggested Search Terms And Freshness
 
-Search for split-manifest revision, revisionClassification, revisionEligible, revisionBlockers, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, canonical execution order, split reviser, reviser wildcard deny, rejected manifest, replacement validation, maxRevisionAttemptsPerParent, splitMode=ask approval-only, worktree attribution, review-ready documentation evidence, correction-plus-resume, documentation impact, durable-doc-drift, documentation-required, final-phase Scribe handoff, durable documentation density, Direct UI Check Configuration, and worker scope.
+Search for split-manifest revision, revisionClassification, revisionEligible, revisionBlockers, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, canonical execution order, split reviser, reviser wildcard deny, rejected manifest, replacement validation, maxRevisionAttemptsPerParent, splitMode=ask approval-only, worktree attribution, review-ready documentation evidence, correction-plus-resume, documentation impact, durable-doc-drift, documentation-required, post-Scribe finalization envelope, final-phase Scribe handoff, durable documentation density, Direct UI Check Configuration, and worker scope.
 
 TASK-71 establishes exclusive delegated child-criterion ownership; contributions belong in outcomes, dependencies, verification, and parent reconciliation. Only same-child duplicate-ID deduplication is eligible. Cross-child multiply mapping and ordering defects without explicit owner or canonical-order rules are terminal. The two-attempt, replacement-revalidation, stale, no-progress, and invariant rules remain, and the language-only reviser uses exact "*": deny permission wildcard without exceptions.
 
