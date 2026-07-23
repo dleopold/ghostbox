@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 23:32'
-updated_date: '2026-07-23 13:52'
+updated_date: '2026-07-23 13:53'
 labels: []
 dependencies:
   - TASK-64
@@ -38,3 +38,9 @@ Verification expectations:
 <!-- AC:BEGIN -->
 - [ ] #1 Parent criterion #6
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Synchronize managed gb-ui-check and Forbin guidance with the executable preflight, scoped lifecycle, result, and cleanup contracts. 2. Update compact AGENTS and README guidance with the same opt-in, compatibility, evidence, and safety boundaries. 3. Update doc-3 and doc-4 through Backlog CLI with lifecycle troubleshooting and risk controls; verify generated-template synchronization and documentation consistency.
+<!-- SECTION:PLAN:END -->
