@@ -30,7 +30,7 @@ Verification expectation: Run focused template and role-contract tests.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Satisfy parent acceptance criteria #5 and #9.
+- [x] #1 Satisfy parent acceptance criteria #5 and #9.
 <!-- AC:END -->
 
 ## Implementation Plan
