@@ -3,11 +3,11 @@ id: TASK-69
 title: >-
   Deterministically preserve unrelated worktree changes during Forbin loop
   execution
-status: To Do
+status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-22 23:58'
-updated_date: '2026-07-23 16:12'
+updated_date: '2026-07-23 16:14'
 labels:
   - forbin
   - loop
@@ -75,4 +75,6 @@ Preflight: ready — this remains one bounded task but is no longer a prompt-onl
 
 <!-- SECTION:NOTES:BEGIN -->
 Planning update 2026-07-23: the user explicitly approved broadening TASK-69 from Backlog-only tolerance to preserved unrelated worktree changes generally, and asked for deterministic enforcement rather than additional agent instructions. No implementation files have been edited. The revised helper contract still requires exact plan approval before implementation because it changes generated workflow safety and controller permissions.
+
+Implementation approval 2026-07-23: after reviewing the exact deterministic machine-policy contract recorded in the task, the current user explicitly requested execution. This approves the v1 evaluate-worktree command, provenance and action model, preserved dirty startup, Backlog semantic rereads, built-in execution-sensitive path handling, compact prompt integration, and verification plan as written. Any material contract change still requires renewed approval.
 <!-- SECTION:NOTES:END -->
