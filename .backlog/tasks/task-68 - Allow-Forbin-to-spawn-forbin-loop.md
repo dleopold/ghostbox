@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-22 23:41'
-updated_date: '2026-07-23 21:45'
+updated_date: '2026-07-23 21:58'
 labels:
   - forbin
   - loop
@@ -41,7 +41,7 @@ Let a user explicitly request that Forbin correct one interrupted-loop blocker a
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Normal Forbin remains single-task by default and never impersonates the loop controller, starts an additional task, or restarts a queue without an explicit current-user request.
+- [x] #1 Normal Forbin remains single-task by default and never impersonates the loop controller, starts an additional task, or restarts a queue without an explicit current-user request.
 - [ ] #2 A user can explicitly authorize a correction-plus-resume handoff in the same conversation, and the authorization binds the repaired task plus the exact original queue or run identity rather than granting a generic future restart permission.
 - [ ] #3 The handoff is eligible only after the named corrective task reaches Done with its normal finalization evidence; it dispatches a fresh loop controller that re-reads the requested queue, dependency closure, task statuses, and approval-bound state.
 - [ ] #4 Before continuation, the fresh controller runs the existing deterministic worktree policy and required Backlog semantic rereads; stale, changed, ambiguous, or unsupported queue, dependency, approval, or worktree state blocks continuation rather than being adopted.
