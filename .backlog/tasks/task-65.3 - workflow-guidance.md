@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 23:32'
-updated_date: '2026-07-23 14:08'
+updated_date: '2026-07-23 14:09'
 labels: []
 dependencies:
   - TASK-64
@@ -56,5 +56,5 @@ Corrective resume resolved all controller findings: compatibility diagnostics no
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Synchronized gb-ui-check and Forbin controller/worker guidance, AGENTS.md, README.md, and durable workflow/risk guides with the supported agent-browser compatibility gate, isolated lifecycle, structured result meanings, safety boundaries, and cleanup rules. Verified with pnpm vitest run test/init.test.ts (177/177), pnpm check, pnpm typecheck, and git diff --check. Documentation drift: none identified in this scoped surface; /map-repo remains recommended after the TASK-65 milestone.
+Corrective review resume resolved the direct-UI lifecycle phase contradiction across Forbin templates, AGENTS.md, README.md, and doc-3/doc-4: configuration discovery is preflight-free, while compatibility diagnostics begin only in approved execution/resume. Restored unrelated canonical durable guidance and the quoted focused-test pattern. Added regression assertions for the phase boundary. Verified with focused init/template coverage (81 passed), pnpm check, pnpm typecheck, targeted consistency inspection, and git diff --check. Documentation drift: none identified after restoring the durable sections; /map-repo remains recommended after the TASK-65 milestone.
 <!-- SECTION:FINAL_SUMMARY:END -->
