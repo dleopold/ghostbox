@@ -1,9 +1,10 @@
 ---
 id: TASK-65.2
 title: failure-simulations
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-07-22 23:32'
+updated_date: '2026-07-23 13:46'
 labels: []
 dependencies:
   - TASK-64
