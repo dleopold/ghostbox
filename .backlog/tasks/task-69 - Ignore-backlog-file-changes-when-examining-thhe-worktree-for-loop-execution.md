@@ -3,7 +3,7 @@ id: TASK-69
 title: >-
   Deterministically preserve unrelated worktree changes during Forbin loop
   execution
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-22 23:58'
