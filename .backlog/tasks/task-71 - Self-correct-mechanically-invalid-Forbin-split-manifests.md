@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-23 17:38'
-updated_date: '2026-07-23 23:06'
+updated_date: '2026-07-23 23:16'
 labels:
   - forbin
   - loop
@@ -67,4 +67,6 @@ Authorized durable documentation handoff completed: current user approved exact 
 User-approved final gb-reviewer returned must-fix. Finding TASK71-ELIG-MULTIMAP: blanket multiply-mapped eligibility cannot choose criterion ownership without semantic authority, so AC 1 and AC 8 need a deterministic pre-existing ownership signal or conservative terminalization. Finding TASK71-REVISER-TOOL-CONTAINMENT: partial named denials do not enforce the tool-free claim. Official OpenCode v1.1.1 documentation confirms agent frontmatter permission wildcard deny is the bounded deny-all form; tests can assert the exact permission map, with runtime custom-tool containment remaining version-dependent. Finalization is paused pending owner direction for multiply-mapped correction semantics and remediation of both blockers.
 
 Implemented the user-approved review correction. Clarified v1 children criteria as exclusive delegated ownership; narrowed automatic revision eligibility to meaning-preserving duplicate criterion IDs within one child; made cross-child multiply mapping and execution-order defects terminal without explicit ownership or canonical-order signals; preserved ask-mode approval after valid correction. Enforced gb-split-reviser as language-only with exact OpenCode permission wildcard deny and no exceptions, based on official v1.1.1 permission documentation. Updated source, generated artifacts, README, compact AGENTS guidance, and regression assertions. Verification passed: focused manifest 41/41, focused Forbin templates 54/54, full suite 424/424, pnpm check, pnpm typecheck, pnpm build, and git diff --check. Durable doc-3 and doc-4 now require a bounded correction to remove their earlier multiply-map eligibility claims.
+
+Second user-authorized Scribe correction updated and reread doc-3 and doc-4 to the exclusive-ownership, same-child-only eligibility, terminal cross-child/order, and wildcard-deny contract; Backlog autoCommit created the documentation commits under existing repository configuration. Fresh independent gb-reviewer re-review passed with no must-fix or should-fix findings and confirmed AC 1-9 finalizable. Residual non-blocking risks: orchestration remains prompt-contract enforced; wildcard deny is declared policy rather than sandbox containment and depends on compatible OpenCode behavior; restart OpenCode before relying on newly generated agent permissions. Documentation drift: none identified.
 <!-- SECTION:NOTES:END -->
