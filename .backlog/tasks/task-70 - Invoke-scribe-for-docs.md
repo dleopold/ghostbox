@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-23 14:12'
-updated_date: '2026-07-23 20:43'
+updated_date: '2026-07-23 20:44'
 labels:
   - scribe
   - forbin
@@ -39,7 +39,7 @@ Ensure Forbin and /forbin-loop use Scribe when execution discovers that durable 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 The workflow defines and reports a documentation-impact taxonomy that distinguishes source or generated documentation synchronization from durable Backlog documentation, decision, and managed AGENTS drift.
-- [ ] #2 A normal Forbin worker returns concise structured documentation-impact evidence and, when durable drift is required, asks for explicit current-user authorization before delegating the bounded documentation work to Scribe.
+- [x] #2 A normal Forbin worker returns concise structured documentation-impact evidence and, when durable drift is required, asks for explicit current-user authorization before delegating the bounded documentation work to Scribe.
 - [ ] #3 A loop worker that identifies required durable documentation returns a dedicated documentation-required pause with the affected durable surface and evidence; the controller preserves the active task and dependency state, obtains explicit user authorization, and uses a fresh Scribe handoff rather than letting the task worker write durable documentation.
 - [ ] #4 After an authorized Scribe handoff, the loop performs the existing Backlog semantic reread and worktree-policy re-evaluation before resuming the same task or advancing the queue; declined, blocked, or ambiguous authorization does not silently continue.
 - [ ] #5 README, generated agents and commands, source templates, compact AGENTS guidance, and durable workflow and risk documentation remain synchronized, while Scribe retains documentation-only scope and never implements product code.
