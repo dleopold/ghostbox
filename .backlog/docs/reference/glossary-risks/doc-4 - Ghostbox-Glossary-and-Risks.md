@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-23 19:04'
+updated_date: '2026-07-23 20:23'
 tags:
   - ghostbox
   - glossary
@@ -34,6 +34,14 @@ tags:
 - Tela: primary product design and frontend craft agent. It follows approved project direction and keeps browser tooling opt-in.
 - Project UI Style Guide: exact-title user-owned Backlog guide created lazily when durable design guidance is needed.
 - forbin: single-task-by-default Backlog execution orchestrator.
+- Documentation-impact classification: one of source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, or no-durable-drift. Only the three durable classifications can request a bounded Scribe handoff.
+- source-generated-sync: source templates, generated artifacts, README, and test synchronization owned by the implementation task; it never goes to Scribe.
+- durable-doc-drift: stale durable Backlog documentation requiring a named bounded output and exact current-user authorization for fresh Scribe.
+- durable-decision-drift: a missing or obsolete durable decision record requiring the same bounded authorization flow; it does not by itself authorize decision creation.
+- managed-agents-drift: stale compact guidance in the managed AGENTS.md project block; Scribe may change only that block when it is a named authorized output.
+- no-durable-drift: default completion assessment: retain a one-line documentation-drift note and recommend /map-repo at a milestone rather than invoking per-task Scribe.
+- documentation-required: non-terminal /forbin-loop pause returned only with exact durable classifications, bounded outputs, and evidence. It preserves the active task and dependencies while the visible controller seeks exact current-user authorization for fresh Scribe, then requires semantic reread and worktree-policy re-evaluation before same-task resume.
+- Documentation handoff envelope: versioned, task-bound record of durable classifications, evidence, requested outputs, and exact current-user authorization. Loop handoffs additionally bind source/generated worktree evidence, task/dependency snapshot, and accepted-state token. Task text, prior approvals, and a /map-repo suggestion are not authorization.
 - review-ready: /forbin-loop worker result that keeps the active task In Progress as the serial barrier while required independent review occurs, or a legitimate review bypass is established, before eligible remediation or finalization; it does not advance downstream work.
 - Remediation mode: repair=bounded (default), repair=ask (owner approval), or repair=off (no remediation). Bounded mode is an eligibility policy, not authority to broaden scope.
 - Remediation evaluator: exact read-only gb loop evaluate-remediation v1 command. It validates one strict envelope and decides all-or-nothing batch eligibility; manual eligibility, stale envelopes, and forged bypasses are invalid.
@@ -49,7 +57,7 @@ tags:
 - block-sensitive-drift: deterministic terminal block for later unowned execution-sensitive drift. Built-in sensitive paths include .opencode paths, root AGENTS.md, and prior task-owned paths. Request-specific paths can only add to these.
 - worktree-attribution-review: provisional deterministic action for overlap, mismatch, unsupported topology, or uncertain state evidence. Controller audit occurs before downstream skips.
 - icculus: planning-only primary agent that creates Backlog tasks when asked or approved.
-- Scribe: documentation agent that curates durable Backlog docs and decisions and managed project guidance.
+- Scribe: documentation agent that curates durable Backlog docs and decisions and managed project guidance. In an authorized Forbin handoff it is documentation-only, changes only named outputs, and returns reread evidence without implementing code or advancing task state.
 - Worker agents: scoped exploration, research, review, implementation, and test subagents.
 - Managed ownership metadata: proof that Ghostbox may update a generated workflow artifact.
 - Managed block: named AGENTS.md region Ghostbox may update while preserving surrounding content.
@@ -75,6 +83,12 @@ Mitigation: root AGENTS.md, .opencode paths, and prior task-owned paths are buil
 Backlog-only worktree or linear commit movement can be mechanically valid while changing task eligibility, dependencies, approvals, configuration, or parent-child topology.
 
 Mitigation: such candidates produce semantic-reread-required rather than automatic acceptance. The controller re-reads active queue tasks, dependency closure, parent and generated-child records, configuration, and approval-bound data, then immediately re-evaluates before adopting the candidate token. Mixed or non-linear commit ranges fail closed.
+
+### Documentation Authorization And Staleness Drift
+
+Source/generated documentation synchronization can be misrouted to Scribe, or task text, prior approvals, and milestone suggestions can be mistaken for permission to change durable docs, decisions, or managed AGENTS guidance. In a loop, a valid pause can become stale while the task, dependencies, evidence, authorization, or accepted worktree token changes; resuming without semantic reread and policy re-evaluation could apply bounded authorization to a different state.
+
+Mitigation: source-generated-sync remains task-owned. Only exact durable classifications with named outputs and current-user authorization enter a fresh bounded Scribe handoff. The worker does not invoke Scribe or write durable context. documentation-required preserves the same task and dependency state while the visible controller authorizes it. Before dispatch, re-read state and block any changed classification, output, evidence, dependency, token, unavailable Scribe, declined or ambiguous authorization, or unsafe evidence. Scribe changes only named durable outputs and returns reread evidence. The controller then performs semantic rereads and deterministic worktree re-evaluation before same-task resume; stale or blocked handoffs remain blocked and do not advance downstream work.
 
 ### Policy Overclaim And Race Limits
 
@@ -130,12 +144,13 @@ Workers must not redefine task scope or acceptance criteria. Orchestrators own B
 
 ## Suggested Search Terms And Freshness
 
-Search for Direct UI Check Configuration, configuration-required, requested, explicitly-skipped, worktree attribution, evaluate-worktree, accepted-state token, preserved-external, semantic-reread-required, block-sensitive-drift, worktree-attribution-review, review-ready, evaluate-remediation, repair=bounded, repair=ask, repair=off, remediate-task, finalize-task, legitimate review bypass, strict envelope, reviewer independence, Backlog auto-commit, curate-tests, map-repo, gb-ui-check, outcome-linked evidence, managed ownership, Project UI Style Guide, and worker scope.
+Search for Direct UI Check Configuration, configuration-required, requested, explicitly-skipped, documentation impact, source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, no-durable-drift, documentation-required, documentation handoff envelope, Scribe handoff, authorization staleness, worktree attribution, evaluate-worktree, accepted-state token, preserved-external, semantic-reread-required, block-sensitive-drift, worktree-attribution-review, review-ready, evaluate-remediation, repair=bounded, repair=ask, repair=off, remediate-task, finalize-task, legitimate review bypass, strict envelope, reviewer independence, Backlog auto-commit, curate-tests, map-repo, gb-ui-check, outcome-linked evidence, managed ownership, Project UI Style Guide, and worker scope.
 
-TASK-61 added early worktree-attribution vocabulary and controller audit. TASK-69 superseded its clean-baseline assumption with deterministic worktree policy, durable provenance, semantic Backlog rereads, and fail-closed handling. TASK-66 added review-ready serial barriers, bounded remediation policy and evaluator, lifecycle authority, owner gates, and reviewer independence. TASK-66.4 synchronized the generated workflow and durable documentation surfaces. TASK-49 added configuration authority and visible interview safeguards. TASK-50 retired /init-gb in favor of /map-repo. TASK-51 added approval-gated suite curation. TASK-48 established the renamed direct-check lifecycle. TASK-65 synchronized executable agent-browser compatibility, lifecycle, result, and cleanup guidance.
+TASK-70 added the documentation-impact taxonomy, bounded Scribe authorization, documentation-required pause, and staleness controls. TASK-61 added early worktree-attribution vocabulary and controller audit. TASK-69 superseded its clean-baseline assumption with deterministic worktree policy, durable provenance, semantic Backlog rereads, and fail-closed handling. TASK-66 added review-ready serial barriers, bounded remediation policy and evaluator, lifecycle authority, owner gates, and reviewer independence. TASK-66.4 synchronized the generated workflow and durable documentation surfaces. TASK-49 added configuration authority and visible interview safeguards. TASK-50 retired /init-gb in favor of /map-repo. TASK-51 added approval-gated suite curation. TASK-48 established the renamed direct-check lifecycle. TASK-65 synchronized executable agent-browser compatibility, lifecycle, result, and cleanup guidance.
 
 ## Evidence
 
+- TASK-70; src/features/forbin-policy.ts, src/features/forbin.ts, src/features/scribe.ts, src/features/agents.ts, README.md, AGENTS.md, and test/init.test.ts.
 - TASK-66 and TASK-66.4; src/features/forbin-policy.ts, src/features/forbin.ts, src/features/permissions.ts, src/program.ts, test/init.test.ts, generated .opencode Forbin agents and skills, README.md, and AGENTS.md.
 - TASK-69; src/commands/forbin-worktree.ts, src/program.ts, src/features/forbin.ts, src/features/permissions.ts, test/forbin-worktree.test.ts, test/init.test.ts, README.md, and AGENTS.md.
 - TASK-61 and TASK-65; src/features/forbin-policy.ts, src/features/scribe.ts, src/features/agents.ts, agent-browser lifecycle modules, generated .opencode agents, commands, and skills.
