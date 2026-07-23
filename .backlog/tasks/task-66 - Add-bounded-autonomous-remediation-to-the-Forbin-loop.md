@@ -41,7 +41,7 @@ Extend /forbin-loop so concrete, in-scope review blockers can be repaired autono
 - [x] #8 Worktree attribution, Backlog auto-commit auditing, direct UI-check authorization, split and parent-reconciliation semantics, commit and push restrictions, and one-active-worker serial execution remain unchanged during remediation cycles.
 - [x] #9 Reviewer and worker structured summaries expose enough evidence to classify findings conservatively, including criterion references, exact evidence, correction clarity, scope impact, owner-decision domains, verification requirements, and remediation result.
 - [x] #10 Canonical policy sources, managed Forbin controller and worker templates, generated artifacts, compact AGENTS guidance, README, relevant durable workflow and risk documentation, and focused tests remain synchronized.
-- [ ] #11 Tests cover successful bounded repair and queue continuation, review pass finalization, ask and disabled policies, owner-decision gates, security and direction gates, premature-Done reopening, retry exhaustion, repeated findings, remediation failure, worktree attribution, Backlog status lifecycle, and downstream skips; focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
+- [x] #11 Tests cover successful bounded repair and queue continuation, review pass finalization, ask and disabled policies, owner-decision gates, security and direction gates, premature-Done reopening, retry exhaustion, repeated findings, remediation failure, worktree attribution, Backlog status lifecycle, and downstream skips; focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
 <!-- AC:END -->
 
 ## Definition of Done
