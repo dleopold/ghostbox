@@ -65,3 +65,9 @@ Implementation slice complete: added persistent set-variant and clear-variant co
 
 Review/remediation complete: independent reviewer initially found inherited-model clearing, draft display, TUI restart output, and opaque-name validation gaps; remediation fixed them. Re-review then found exact model pairing for non-null inherited variant selection and lower-precedence display gaps; EffectiveModelTableRow now tracks inherited model/variant/source, non-null selections persist exact model+variant, and clear operations project inherited assignments. Final reviewer verdict: pass, no must-fix findings. Final verification: focused model tests 54 passed; pnpm check passed; pnpm typecheck passed; pnpm test passed (395/395 on final rerun); pnpm build passed; git diff --check passed. A TASK-66 token-corruption test failed once, then passed isolated and in the final full rerun; retained as an unrelated flaky-test residual risk.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented persistent OpenCode agent variant selection as opaque exact provider/model metadata: gb model now supports set-variant and clear-variant, the TUI selects and clears variants while preserving precedence and projecting inherited assignments, and all activation messaging requires an OpenCode restart without extending session overrides. Compatibility is validated only when parseable exact-model OpenCode metadata is available; changed or unavailable metadata degrades conservatively and opaque CLI persistence is explicitly marked unverified. Verified by independent review, 54 focused model tests, pnpm check, pnpm typecheck, pnpm test (395/395 final rerun), pnpm build, and git diff --check. Documentation drift: README, command help, and compact repository guidance were synchronized; no known durable documentation drift remains.
+<!-- SECTION:FINAL_SUMMARY:END -->
