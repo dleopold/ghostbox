@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-22 23:58'
-updated_date: '2026-07-23 16:43'
+updated_date: '2026-07-23 16:58'
 labels:
   - forbin
   - loop
@@ -81,4 +81,6 @@ Implementation approval 2026-07-23: after reviewing the exact deterministic mach
 Implemented the deterministic worktree policy core and CLI wiring. Added read-only Git porcelain v2 collection, bounded double capture, canonical changed-path fingerprints, self-contained accepted-state tokens, task-owned versus preserved-external provenance, Backlog metadata classification, built-in sensitive paths, linear Backlog-only HEAD checks, stable action and reason codes, and fail-closed handling for conflicts, operations, dirty submodules, unsupported paths, topology, token mismatch, and races. Added 21 focused tests covering clean and dirty startup, task and external effects, Backlog worktree and commit behavior, sensitive paths, prior task ownership, conflicts, submodules, cross-provenance rename, unstable capture, repository and token limits, staged and unstaged channels, symlink and path handling, CLI output, and no-write behavior. Verification passed: focused worktree tests 21 of 21, pnpm typecheck, and pnpm check. Test disposition: add focused executable policy tests because deterministic behavior now lives in TypeScript.
 
 Integrated the executable policy into Forbin. Added exact controller permission for gb loop evaluate-worktree without allowing broad loop commands, replaced manual Git comparison prose in controller and worker templates with compact v1 invocation and action handling, regenerated managed gb-forbin-loop and gb-task-runner artifacts, updated README and both compact AGENTS guidance surfaces, and revised focused template assertions. Stable initial and external drift, Backlog semantic reread, fresh same-task resume, sensitive blocking, attribution review, and commit/destructive-operation restrictions are now synchronized. Verification passed: combined focused worktree and Forbin template suite 70 passed, pnpm check, pnpm typecheck, and git diff --check.
+
+Required gb-reviewer returned changes-requested with five must-fix findings and one portability should-fix. Remediated all findings without changing the approved contract: v1 now rejects any metadata prefix other than exact .backlog, task-owned provenance survives a clean path state, both rename endpoints are explicit effects and retained provenance, detached HEAD movement fails closed, decoded tokens and policy arrays receive bounded deep canonical validation, and canonical ordering uses locale-independent UTF-8 byte comparison. Added regressions for custom metadata worktree and commit attempts, clean-state ownership retention, ordinary task rename plus later source recreation and destination edits, detached movement, branch switches, mixed commits, and recomputed-checksum malformed tokens. Regenerated managed agents. Focused policy/template verification now passes 77 tests, plus pnpm check, pnpm typecheck, and git diff --check.
 <!-- SECTION:NOTES:END -->
