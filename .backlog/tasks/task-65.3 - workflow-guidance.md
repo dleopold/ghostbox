@@ -1,11 +1,11 @@
 ---
 id: TASK-65.3
 title: workflow-guidance
-status: Done
+status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 23:32'
-updated_date: '2026-07-23 13:58'
+updated_date: '2026-07-23 14:03'
 labels: []
 dependencies:
   - TASK-64
