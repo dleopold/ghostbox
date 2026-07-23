@@ -32,3 +32,9 @@ Verification expectation: Run focused controller transition tests.
 <!-- AC:BEGIN -->
 - [ ] #1 Satisfy parent acceptance criteria #3, #4, #6, #7, and #8.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Inspect the current controller template, result taxonomy, permissions, and evaluator contract inherited from TASK-66.1. 2. Add only controller-side review-ready, deterministic remediation-evaluation, fresh repair/re-review/finalization transitions, owner gates, bounded attempt reporting, and existing downstream outcomes while preserving serial execution, worktree, split, UI-check, and commit restrictions. 3. Add focused controller/template transition coverage without changing worker/reviewer role procedures or durable documentation. 4. Run focused tests, pnpm check, pnpm typecheck, pnpm build, and git diff --check; leave finalization pending independent review.
+<!-- SECTION:PLAN:END -->
