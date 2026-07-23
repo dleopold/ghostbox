@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-23 14:07'
+updated_date: '2026-07-23 17:14'
 tags:
   - ghostbox
   - glossary
@@ -19,101 +19,92 @@ tags:
 
 - gb: shipped binary built from src/main.ts into dist/main.js.
 - gb init: initializes selected targets in the current Git-root repository.
-- Init target: selectable bootstrap unit; defaults are codegraph, backlog, tools, frontend, icculus, forbin, and scribe.
-- gb-ui-check: canonical lazy, explicit-opt-in, task-scoped agent-browser contract for direct UI verification, evidence, and debugging. A check runs only when the current user request or assigned Backlog task explicitly requires browser/UI validation; its presence is not permission to launch a browser or guess app setup.
-- Direct UI Check Configuration: exact-title, user-approved Backlog guide containing stable repository lifecycle defaults for direct checks. It is consulted only after a check is explicitly requested and never authorizes a check. It excludes secrets, credentials, task-specific outcomes, and safety-sensitive approval.
-- Configuration proposal: safe repository evidence, source citations, confidence, precedence outcome, and unresolved values offered for owner decisions. Evidence is never authority and is never silently adopted.
-- configuration-required: narrow non-terminal /forbin-loop pause in which a hidden discovery worker returns a proposal, the visible controller interviews, and a fresh worker persists approved values and resumes the same task.
-- Direct-check decision: /forbin-loop record of requested, not-requested, or explicitly-skipped. requested requires an explicit current-user request or assigned Backlog task requirement; explicitly-skipped is a current-user instruction that disables an otherwise task-requested check.
-- Agent-browser compatibility gate: the non-mutating command lookup, version, and help diagnostics that start only an approved execution/resume lifecycle. It requires agent-browser >=0.1.0 <1.0.0 plus --session, --namespace, snapshot, console, network, screenshot, trace, and close capabilities.
-- Agent-browser scope: deterministic task/worktree/run identity for owned resources, isolated browser state, and safe cleanup.
-- Outcome-linked evidence: observed page assertion or snapshot tied to the expected result with concise relevant diagnostics; screenshots alone are corroboration, not proof.
+- Init target: selectable bootstrap unit. Defaults are codegraph, backlog, tools, frontend, icculus, forbin, and scribe.
+- gb-ui-check: canonical lazy, explicit-opt-in, task-scoped agent-browser contract for direct UI verification, evidence, and debugging. Its presence never authorizes a browser launch or guessed app setup.
+- Direct UI Check Configuration: exact-title user-approved Backlog guide with stable direct-check lifecycle defaults. It is consulted only after a check is explicitly requested and excludes secrets, credentials, task-specific outcomes, and safety-sensitive approval.
+- configuration-required: narrow non-terminal /forbin-loop pause. A hidden discovery worker returns a proposal, the visible controller interviews, and a fresh worker persists approved values and resumes the same task.
+- Direct-check decision: requested, not-requested, or explicitly-skipped. Requested requires an explicit current-user request or assigned Backlog task requirement.
+- Agent-browser compatibility gate: non-mutating command lookup, version, and help diagnostics that begin only an approved execution or resume lifecycle. It requires agent-browser >=0.1.0 <1.0.0 and session, namespace, snapshot, console, network, screenshot, trace, and close capabilities.
+- Agent-browser scope: deterministic task, worktree, and run identity for owned resources, isolated browser state, and safe cleanup.
+- Outcome-linked evidence: observed page assertion or snapshot tied to expected result with concise relevant diagnostics. Screenshots alone are corroboration, not proof.
 - Structured direct-check result: validated v1 envelope binding identity, assertions, observations, evidence, approvals, cleanup, and one outcome. Passed is finalizable only with verified cleanup.
 - Owned app: app launched and recorded by one scoped direct check. Reused apps are unowned and must never be stopped.
-- /curate-tests: explicit user-visible whole-suite curation mode of the existing gb-tester; tactical Forbin delegation remains separate.
-- Curation disposition: retain, repair, consolidate, remove, add, or uncertain, based on distinct regression defense rather than coverage volume.
-- /map-repo: single Scribe-owned repository context refresh for durable non-derivable Backlog docs and evidence-gated compact managed AGENTS.md project guidance. Repo maps remain explicit-request-only.
-- Tela: primary product design and frontend craft agent; it follows approved project direction and keeps browser tooling opt-in.
-- Project UI Style Guide: exact-title user-owned Backlog guide created lazily by Scribe when durable design guidance is needed.
+- /curate-tests: explicit user-visible whole-suite curation mode of gb-tester. Tactical Forbin delegation remains separate.
+- /map-repo: single repository context refresh for durable non-derivable Backlog docs and evidence-gated compact managed AGENTS.md guidance. Repo maps remain explicit-request-only.
+- Tela: primary product design and frontend craft agent. It follows approved project direction and keeps browser tooling opt-in.
+- Project UI Style Guide: exact-title user-owned Backlog guide created lazily when durable design guidance is needed.
 - forbin: single-task-by-default Backlog execution orchestrator.
-- Accepted cumulative worktree state: the controller-audited baseline plus exact effects attributed to completed or resumed workers and declared Backlog operations in one serial /forbin-loop invocation. It is the only dirty state a later worker may inherit.
-- Worktree attribution envelope: compact worker return containing start/end HEAD and status, changed paths, direct/delegated/tool/Backlog effects, and an exact unexplained delta or none.
-- worktree-attribution-review: narrow non-terminal worker result for a provisional foreign-drift claim. The read-only controller audits the envelope and repository state before either same-task resume without downstream skips or conversion to blocked.
+- Worktree policy envelope: exact v1 JSON input to gb loop evaluate-worktree. It contains phase, an accepted-state token when one exists, declared task effect paths, exact .backlog metadata prefix, and additive sensitive paths.
+- Accepted-state token: bounded self-contained v1 token binding repository and worktree identity, Git snapshot, fingerprints, and per-path provenance. It is evaluated, not persisted as a state file.
+- task-owned provenance: exact observed effect that policy accepts as active or prior task output.
+- preserved-external provenance: stable initial or disjoint external effect retained without task ownership. A declaration alone cannot absorb it.
+- semantic-reread-required: deterministic action for Backlog-only worktree drift or admissible linear Backlog-only HEAD movement. It requires semantic rereads before candidate token adoption.
+- preserve-external-drift: deterministic action preserving stable disjoint nonsensitive external drift. Active execution resumes the same task in a fresh worker so verification includes the accepted state.
+- block-sensitive-drift: deterministic terminal block for later unowned execution-sensitive drift. Built-in sensitive paths include .opencode paths, root AGENTS.md, and prior task-owned paths. Request-specific paths can only add to these.
+- worktree-attribution-review: provisional deterministic action for overlap, mismatch, unsupported topology, or uncertain state evidence. Controller audit occurs before downstream skips.
 - icculus: planning-only primary agent that creates Backlog tasks when asked or approved.
-- Scribe: documentation agent that curates durable Backlog docs/decisions and the managed project guidance block.
+- Scribe: documentation agent that curates durable Backlog docs and decisions and managed project guidance.
 - Worker agents: scoped exploration, research, review, implementation, and test subagents.
-- Managed ownership metadata: ghostbox.managed proof that Ghostbox may update a generated workflow artifact.
+- Managed ownership metadata: proof that Ghostbox may update a generated workflow artifact.
 - Managed block: named AGENTS.md region Ghostbox may update while preserving surrounding content.
-- Backlog.md / Backlog: CLI-backed task, document, and decision system.
+- Backlog.md or Backlog: CLI-backed task, document, and decision system.
 - CodeGraph: optional repository index and exploration tool.
 
 ## Risk Register
 
-### Direct-Check Authorization Drift
-
-Material visible web changes, apparent verification value, or the presence of Direct UI Check Configuration could be mistaken for permission to run a direct check. Guessed launch details, broad document matches, stale approval, or repository evidence treated as authority can also launch the wrong app or environment. Persisted defaults can also be mistaken for approval to use credentials, production, real accounts, destructive effects, payments, external messages, or shared data.
-
-Mitigation: run a direct check only when the current user request or assigned Backlog task explicitly requires browser/UI validation; /forbin-loop records requested, not-requested, or explicitly-skipped and never infers requested from those signals. Consult one exact-title canonical document only after a check is requested. Require a complete approved schema, per-field evidence/confidence, one-decision-at-a-time interview for unresolved values, final approval for the exact CLI write, and deterministic precedence: current user approval, task values, approved defaults, then evidence as proposal only. Block multiple matches, unavailable Backlog, unsafe evidence, declined/ambiguous approval, and unresolved values without writing or launching.
-
-### Loop Interview And Resume Drift
-
-A hidden worker could interview the owner, stream scratch context, persist unapproved values, or resume from stale inputs. A special pause could accidentally bypass attribution, dependency, terminal-state, verification, or cleanup rules.
-
-Mitigation: the hidden discovery worker returns only configuration-required; the visible controller asks decisions and final approval; a fresh worker receives the compact approval envelope, persists/re-reads the canonical record, validates task/run/artifact inputs, and resumes the same task. The pause never counts as done and preserves every ordinary stop/skip/check rule.
-
 ### Loop Worktree Attribution Drift
 
-A loop can self-block by treating its own cumulative edits as foreign dirtiness, or can adopt pre-existing/foreign changes without evidence. Filename overlap, a changed path, or unexplained HEAD movement can be mistaken for sufficient attribution; a provisional claim can also trigger downstream skips before controller audit.
+A loop could self-block by treating accepted task output as foreign dirtiness, or silently absorb initial or concurrent external work. Filename overlap, a changed path, or unexplained HEAD movement are not sufficient attribution. Manual Git comparison is especially prone to false causal claims.
 
-Mitigation: require one clean invocation baseline and an audited accepted cumulative state. Initially dirty worktrees block before dispatch and require user resolution plus a new invocation; neither worker nor controller cleans, resets, stashes, commits, or adopts the state. Compare end state with the baseline, accepted state, and compact worker envelope. Only an unmatched hunk, artifact, deletion, forbidden-scope change, or HEAD movement supports foreign-drift escalation. The controller audits every provisional worktree-attribution-review before skips: unsupported claims resume the same task with the accepted state, while supported claims become blocked. Backlog auto-commit is accepted only when declared effects exactly match repository evidence, and it never grants commit authority or creates a checkpoint.
+Mitigation: all startup, worker, and transition boundaries use the read-only deterministic gb loop evaluate-worktree command. It double-captures and fingerprints Git state, validates a bounded token and policy envelope, and returns exactly one v1 result. Stable clean or non-conflicted initial state may seed preserved-external provenance. Task-owned and preserved-external provenance remain distinct, including both rename endpoints. Declared task paths must match exact observed effects. The controller obeys the deterministic action and audits worktree-attribution-review before downstream skips.
+
+### Sensitive Control-Plane Or Prior-Task Drift
+
+Unowned later changes to workflow control surfaces or prior task output could be adopted, hidden by startup dirtiness, or mistaken for current work.
+
+Mitigation: root AGENTS.md, .opencode paths, and prior task-owned paths are built-in sensitive after startup. Stable pre-existing sensitive drift can be preserved, but later unowned drift blocks. Request-specific sensitive paths are additive only. The policy fails closed on overlap, stale or undeclared effects, malformed or oversized tokens, unstable snapshots, conflicts, dirty submodules, in-progress operations, unsupported paths or file types, cross-provenance renames, non-Backlog commits, branch changes, rewinds, divergence, merges, and detached HEAD movement.
+
+### Backlog Metadata Semantic Drift
+
+Backlog-only worktree or linear commit movement can be mechanically valid while changing task eligibility, dependencies, approvals, configuration, or parent-child topology.
+
+Mitigation: such candidates produce semantic-reread-required rather than automatic acceptance. The controller re-reads active queue tasks, dependency closure, parent and generated-child records, configuration, and approval-bound data, then immediately re-evaluates before adopting the candidate token. Mixed or non-linear commit ranges fail closed.
+
+### Policy Overclaim And Race Limits
+
+A deterministic classifier might be mistaken for proof of authorship, semantic relevance, complete sensitive coverage, or a repository lock.
+
+Mitigation: document and retain the limits. The helper classifies observed Git state against policy only. Double capture detects state changes during evaluation but cannot prevent changes after it returns. It grants no authority to commit, push, reset, stash, cleanup, history rewrite, destructive repair, or an implicit checkpoint.
+
+### Direct-Check Authorization Drift
+
+Visible web changes, apparent verification value, or the presence of Direct UI Check Configuration can be mistaken for permission to run a direct check. Guessed launch details, stale approval, or repository evidence treated as authority can launch the wrong app or environment.
+
+Mitigation: run a direct check only when the current user request or assigned Backlog task explicitly requires it. Consult one exact-title canonical document only after a check is requested. Require complete approved configuration, explicit precedence, and final approval for the exact write. Block ambiguity without writing or launching. Persisted defaults never approve production, real accounts, credentials, destructive effects, payments, external messages, or shared data.
 
 ### Configuration Setup Side Effects
 
-Discovery could accidentally install or preflight agent-browser, launch an app/browser, touch state, or expose secrets while merely proposing defaults.
+Discovery could install or preflight agent-browser, launch an app or browser, touch state, or expose secrets while merely proposing defaults.
 
-Mitigation: configuration setup performs no browser/app launch, agent-browser install/upgrade/doctor/preflight, package installation, cleanup, or stateful interaction. Safe evidence sources exclude secret values and real credentials. The existing gb-ui-check lifecycle begins only after an explicitly requested check, approved configuration, and task-specific inputs exist.
-
-### Agent-Browser Compatibility Drift
-
-A missing binary, changed command surface, unreadable version, unsupported major version, or missing scoped capability could be treated as a recoverable setup problem and lead to uncontrolled repair or launch.
-
-Mitigation: only after approved configuration and task-specific inputs, run command lookup, version, and help diagnostics before application or browser activity. Accept only agent-browser >=0.1.0 <1.0.0 with --session, --namespace, snapshot, console, network, screenshot, trace, and close. Missing or incompatible tooling is blocked with diagnostics; do not install, upgrade, run doctor, repair, or guess an alternative backend.
+Mitigation: setup performs no browser or app launch, agent-browser install, upgrade, doctor, preflight, package installation, cleanup, or stateful interaction. Only after approved configuration and task inputs, run compatibility diagnostics. Missing or incompatible tooling is blocked without repair.
 
 ### Agent-Browser Lifecycle Drift
 
 A direct check can collide with another run, mistake shared resources for owned resources, leave processes behind, expose sensitive data, or overstate an outcome.
 
-Mitigation: derive and atomically reserve scope from task, canonical worktree, and run ID; reject mismatched caller identities and shared profiles. Run only the declared app command, port, and readiness probe. Reused apps are unowned. Close only the scoped session and cleanup only the exact matching ownership marker or owned process group including descendants. Preserve evidence inside the approved artifact root and verify cleanup before finalization.
-
-### Result And Finalization Drift
-
-Free-form browser summaries, screenshots, missing cleanup, or stale identities can overstate a successful outcome or bypass loop stop semantics.
-
-Mitigation: emit and validate the structured v1 result before reading its outcome. Require identity, outcome-linked browser and diagnostic evidence, approval, and verified cleanup for passed. Keep partial, failed, blocked, unsafe, and application-safety-stop distinct. Missing cleanup or materially uncertain evidence is failed and stops serial processing.
+Mitigation: derive and reserve scope from task, canonical worktree, and run ID. Reject shared profiles and mismatched identities. Reused apps are unowned. Close only scoped browser state and clean only exact owned markers or process groups. Preserve evidence under the approved root and verify cleanup before finalization.
 
 ### Test Curation Deletion Drift
 
-Coverage volume, age, similarity, slowness, snapshots, brittleness, or flakiness can be mistaken for evidence that a test is expendable. Broad approval can hide uncertain deletions or widen into production/config changes.
+Coverage volume, age, similarity, slowness, snapshots, brittleness, or flakiness can be mistaken for evidence that a test is expendable.
 
-Mitigation: require a trustworthy baseline, coverage inventory, exact disposition batch, visible approval before any edit, and reapproval for changes. Removal/consolidation requires current contract evidence, a named surviving/replacement defense, and equal or stronger protection; missing proof is uncertain. Scope defaults to tests and directly necessary fixtures, with separate approval for production/dependency/framework/CI/coverage/snapshot work. Focused and completion-suite failures stop destructive work and remain visible in the final report.
+Mitigation: require trustworthy baseline, exact approved batch, current contract evidence, a named surviving or replacement defense, and equal or stronger regression protection. Uncertain findings are never included by blanket approval. Production, dependency, framework, CI, coverage, and broad snapshot changes require separate approval.
 
-### Scribe Context-Refresh Drift
+### Template And Documentation Freshness
 
-Two overlapping refresh commands can diverge, stale guidance can remain, or cleanup can delete user-owned commands and opencode vanilla /init.
+README, AGENTS.md, Backlog docs, source templates, generated artifacts, and tests can diverge. Installed .opencode files are artifacts while source templates live under src/features.
 
-Mitigation: /map-repo is the sole refresh. Normal runs reconcile durable docs and update only the managed project block when needed; dry runs write nothing; repo maps are explicit-only. Init removes legacy /init-gb only with managed ownership proof and preserves unmanaged files and vanilla /init.
-
-### Writes Into User Repositories
-
-gb init writes workflow/config surfaces. Safety depends on Git-root guards, ownership metadata, structured JSON conflict checks, explicit opt-ins, idempotence, and managed-only stale-file removal. Tests cover these boundaries.
-
-### Template Source-Of-Truth Drift
-
-Installed .opencode files are artifacts; source templates live under src/features. Update templates, generated artifacts, focused tests, README, compact guidance, and durable docs together. Ghostbox must refuse unmanaged overwrite.
-
-### Documentation Freshness
-
-README, AGENTS.md, Backlog docs, source templates, generated artifacts, and tests can diverge. Treat code as current when docs conflict, then refresh durable context deliberately through /map-repo.
+Mitigation: treat code as current when docs conflict, then refresh durable context deliberately through /map-repo. Synchronize template source, generated artifacts, tests, README, compact guidance, and durable docs when a workflow contract changes. Ghostbox must refuse unmanaged overwrite.
 
 ### Worker Scope Laundering
 
@@ -121,12 +112,11 @@ Workers must not redefine task scope or acceptance criteria. Orchestrators own B
 
 ## Suggested Search Terms And Freshness
 
-Search for Direct UI Check Configuration, configuration-required, requested, explicitly-skipped, worktree attribution, accepted cumulative state, worktree-attribution-review, Backlog auto-commit, curate-tests, map-repo, gb-ui-check, outcome-linked evidence, managed ownership, Project UI Style Guide, and worker scope.
+Search for Direct UI Check Configuration, configuration-required, requested, explicitly-skipped, worktree attribution, evaluate-worktree, accepted-state token, preserved-external, semantic-reread-required, block-sensitive-drift, worktree-attribution-review, Backlog auto-commit, curate-tests, map-repo, gb-ui-check, outcome-linked evidence, managed ownership, Project UI Style Guide, and worker scope.
 
-TASK-61 added the worktree-attribution vocabulary and risk controls. TASK-49 added configuration authority and visible interview safeguards. TASK-50 retired /init-gb in favor of /map-repo. TASK-51 added approval-gated suite curation. TASK-48 remains the source of the canonical renamed direct-check lifecycle. TASK-65 synchronized executable agent-browser compatibility, lifecycle, result, and cleanup guidance.
+TASK-61 added early worktree-attribution vocabulary and controller audit. TASK-69 superseded its clean-baseline assumption with deterministic worktree policy, durable provenance, semantic Backlog rereads, and fail-closed handling. TASK-49 added configuration authority and visible interview safeguards. TASK-50 retired /init-gb in favor of /map-repo. TASK-51 added approval-gated suite curation. TASK-48 established the renamed direct-check lifecycle. TASK-65 synchronized executable agent-browser compatibility, lifecycle, result, and cleanup guidance.
 
 ## Evidence
 
-- TASK-61 and TASK-65; src/features/forbin.ts, src/features/forbin-policy.ts, src/features/scribe.ts, src/features/agents.ts, README.md, AGENTS.md, and agent-browser lifecycle modules.
-- Generated .opencode agents, commands, and skills.
-- test/init.test.ts and test/agent-browser-workflow.test.ts.
+- TASK-69; src/commands/forbin-worktree.ts, src/program.ts, src/features/forbin.ts, src/features/permissions.ts, test/forbin-worktree.test.ts, test/init.test.ts, README.md, and AGENTS.md.
+- TASK-61 and TASK-65; src/features/forbin-policy.ts, src/features/scribe.ts, src/features/agents.ts, agent-browser lifecycle modules, generated .opencode agents, commands, and skills.
