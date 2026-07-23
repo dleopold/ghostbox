@@ -30,7 +30,7 @@ Verification expectation: Run focused controller transition tests.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Satisfy parent acceptance criteria #3, #4, #6, #7, and #8.
+- [x] #1 Satisfy parent acceptance criteria #3, #4, #6, #7, and #8.
 <!-- AC:END -->
 
 ## Implementation Plan
