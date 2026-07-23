@@ -42,7 +42,7 @@ Verification expectations:
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Synchronize managed gb-ui-check and Forbin guidance with the executable preflight, scoped lifecycle, result, and cleanup contracts. 2. Update compact AGENTS and README guidance with the same opt-in, compatibility, evidence, and safety boundaries. 3. Update doc-3 and doc-4 through Backlog CLI with lifecycle troubleshooting and risk controls; verify generated-template synchronization and documentation consistency.
+1. Correct lifecycle phase wording so compatibility diagnostics begin only after approved configuration and task inputs; preserve configuration discovery as preflight-free. 2. Restore unrelated canonical doc-3/doc-4 sections and repair the shell-runnable focused test command through Backlog CLI. 3. Run focused template, formatting, type, diff, and targeted consistency verification; record evidence and finalize only if all review findings pass.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
