@@ -4,7 +4,7 @@ title: Add bounded autonomous remediation to the Forbin loop
 status: To Do
 assignee: []
 created_date: '2026-07-22 17:16'
-updated_date: '2026-07-22 18:07'
+updated_date: '2026-07-23 17:22'
 labels:
   - forbin
   - loop
@@ -81,3 +81,13 @@ Pre-implementation approval evidence (2026-07-22): the current user interactivel
 
 Renewed pre-implementation approval evidence (2026-07-22): after reviewing whether the original five-pass hard cap was too conservative, the current user approved updating TASK-66 to allow substantially more autonomous convergence. The approved amendment makes pass five a visible warning without pausing, sets twelve remediation passes as the hard per-task maximum, limits one stable finding to four unresolved passes, and stops immediately on true no-progress or regression. New eligible findings may continue through the ordinary bounded workflow; new findings in three consecutive re-reviews produce a warning only, not a stop. Equivalent evidence under a new key is unchanged rather than novel. This amendment supersedes the earlier five-pass hard-limit decision. No TASK-66 implementation edits occurred before this renewed approval; any further material contract change still requires a new exact proposal and current-user approval.
 <!-- SECTION:NOTES:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: @icculus
+created: 2026-07-23 17:22
+---
+Formalization review: the recorded approved remediation contract, owner gates, role boundaries, state transitions, affected surfaces, and verification matrix are already executable. No material plan or acceptance-criteria change was made, preserving the existing approval evidence. TASK-70 and TASK-68 now depend on this task so later loop documentation and resume work consume its finalized taxonomy.
+---
+<!-- COMMENTS:END -->
