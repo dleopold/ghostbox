@@ -49,7 +49,7 @@ Ensure Forbin and /forbin-loop use Scribe when execution discovers that durable 
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Final summary states the documentation-impact classification, Scribe authorization outcome, and one-line documentation-drift assessment.
+- [x] #1 Final summary states the documentation-impact classification, Scribe authorization outcome, and one-line documentation-drift assessment.
 <!-- DOD:END -->
 
 ## Implementation Plan
