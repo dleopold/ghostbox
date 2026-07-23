@@ -1,10 +1,10 @@
 ---
 id: TASK-67
 title: Select OpenCode model variants as effort
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-07-22 19:49'
-updated_date: '2026-07-23 17:20'
+updated_date: '2026-07-23 17:24'
 labels:
   - model
   - opencode
