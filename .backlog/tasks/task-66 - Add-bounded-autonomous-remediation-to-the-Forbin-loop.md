@@ -47,7 +47,7 @@ Extend /forbin-loop so concrete, in-scope review blockers can be repaired autono
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [x] #1 Record the explicit interactive approval evidence for the exact pre-implementation remediation contract before any implementation file edit.
-- [ ] #2 Final review confirms the implemented behavior matches the interactively approved contract or records renewed approval for every material contract change.
+- [x] #2 Final review confirms the implemented behavior matches the interactively approved contract or records renewed approval for every material contract change.
 <!-- DOD:END -->
 
 ## Implementation Plan
