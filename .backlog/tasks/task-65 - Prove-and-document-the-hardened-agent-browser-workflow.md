@@ -1,7 +1,7 @@
 ---
 id: TASK-65
 title: Prove and document the hardened agent-browser workflow
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-22 16:09'
