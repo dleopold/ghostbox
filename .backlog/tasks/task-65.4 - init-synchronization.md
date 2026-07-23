@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 23:32'
-updated_date: '2026-07-23 14:18'
+updated_date: '2026-07-23 14:19'
 labels: []
 dependencies:
   - TASK-64
@@ -44,3 +44,9 @@ Verification expectations:
 <!-- SECTION:PLAN:BEGIN -->
 1. Map every managed Forbin initializer output to its source template and add exact checked-in artifact parity assertions while preserving the existing double-install idempotence check. 2. Run the focused initialization suite plus static checks and diff validation; record evidence before finalization.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Added exact parity coverage for all 17 managed Forbin artifacts in both a double-initialized temporary target and this repository's checked-in artifacts; regenerated four stale managed artifacts. Validation passed: pnpm vitest run test/init.test.ts (177/177), pnpm check, pnpm typecheck, and git diff --check. Test disposition: update — the expanded initializer test now detects missing or stale generated artifacts while retaining idempotence coverage. Direct UI check not requested; no configuration discovery or browser tooling ran.
+<!-- SECTION:NOTES:END -->
