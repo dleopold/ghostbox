@@ -1,7 +1,7 @@
 ---
 id: TASK-71
 title: Self-correct mechanically invalid Forbin split manifests
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-23 17:38'
