@@ -3064,6 +3064,7 @@ describe("forbin templates", () => {
 	it("defines guarded direct UI configuration and loop resumption", () => {
 		const forbin = forbinAgentTemplate();
 		const loop = gbForbinLoopTemplate();
+		const runner = gbTaskRunnerTemplate();
 
 		expect(forbin).toContain(
 			"exact-title `Direct UI Check Configuration` Backlog document",
@@ -3079,8 +3080,14 @@ describe("forbin templates", () => {
 			"explicit current user approval, task instructions, then approved repository defaults",
 		);
 		expect(forbin).toContain("Configuration setup is no-launch and no-install");
+		expect(forbin).toContain(
+			"After approved configuration and task-specific inputs are available, the requested execution/resume lifecycle begins",
+		);
 		expect(loop).toContain(
 			"`configuration-required` with a complete safe evidence proposal",
+		);
+		expect(loop).toContain(
+			"the first worker performs no write, launch, or agent-browser preflight",
 		);
 		expect(loop).toContain(
 			"Declined or ambiguous approval is `blocked` with no document write",
@@ -3088,6 +3095,9 @@ describe("forbin templates", () => {
 		expect(loop).toContain("dispatch a fresh worker for the same task");
 		expect(loop).toContain(
 			"re-reads it, and only then may begin the skill lifecycle",
+		);
+		expect(runner).toContain(
+			"Configuration discovery never runs this preflight",
 		);
 	});
 

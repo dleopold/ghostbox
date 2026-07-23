@@ -4,6 +4,24 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import {
+	startOwnedApplication,
+	waitForApplicationReadiness,
+} from "../src/commands/agent-browser-application.js";
+import {
+	cleanupOwnedResources,
+	ownedBrowserResource,
+	runOwnedResourceLifecycle,
+} from "../src/commands/agent-browser-operation.js";
+import {
+	deriveAgentBrowserRunScopeIdentity,
+	reserveAgentBrowserRunScope,
+	runAgentBrowserPreflightDiagnostics,
+} from "../src/commands/agent-browser-preflight.js";
+import {
+	type AgentBrowserResultEnvelope,
+	validateAgentBrowserResult,
+} from "../src/commands/agent-browser-result.js";
 
 const tempDirs: string[] = [];
 
@@ -131,6 +149,84 @@ async function stopOwnedApp(child: ChildProcess): Promise<void> {
 	}
 }
 
+const compatibleHelp =
+	"--session --namespace snapshot console network screenshot trace close";
+
+function failedAssertionResult(): AgentBrowserResultEnvelope {
+	return {
+		version: 1,
+		identity: { taskId: "TASK-65.2", runId: "failure-simulation" },
+		assertions: [
+			{
+				id: "assertion-expected-outcome",
+				path: "/expected",
+				expected: "expected outcome",
+				actual: "missing outcome",
+				status: "failed",
+				evidenceIds: ["browser-snapshot", "diagnostic-log"],
+			},
+		],
+		observations: [],
+		evidence: [
+			{ id: "browser-snapshot", kind: "browser", path: "snapshot.json" },
+			{ id: "diagnostic-log", kind: "diagnostic", path: "console.json" },
+			{ id: "cleanup-report", kind: "cleanup", path: "cleanup.json" },
+		],
+		approvals: [
+			{
+				id: "approval-current",
+				decision: "approved",
+				source: "explicit-current-user",
+				taskId: "TASK-65.2",
+				runId: "failure-simulation",
+			},
+		],
+		cleanup: {
+			id: "cleanup-owned-resources",
+			ownedResources: "released",
+			verified: true,
+			evidenceIds: ["cleanup-report"],
+		},
+		outcome: {
+			status: "failed",
+			finalization: "not-eligible",
+			path: "/expected",
+			assertionId: "assertion-expected-outcome",
+			browserEvidenceIds: ["browser-snapshot"],
+			diagnosticEvidenceIds: ["diagnostic-log"],
+			approvalId: "approval-current",
+			cleanupId: "cleanup-owned-resources",
+		},
+	};
+}
+
+async function reserveFailureScope(root: string, runLabel: string) {
+	return await reserveAgentBrowserRunScope({
+		scopeRoot: join(root, "scopes"),
+		identity: deriveAgentBrowserRunScopeIdentity({
+			repositoryPath: root,
+			artifactPath: join(root, "evidence"),
+			taskId: "TASK-65.2",
+			runLabel,
+		}),
+	});
+}
+
+function closeApproval(
+	reservation: Awaited<ReturnType<typeof reserveFailureScope>>,
+) {
+	return {
+		interactionBoundary: "close browser session",
+		approval: {
+			source: "explicit-current-user" as const,
+			taskId: reservation.identity.taskId,
+			runId: reservation.identity.run,
+			interactionBoundaries: ["close browser session"],
+			safetySensitiveWorkarounds: [],
+		},
+	};
+}
+
 describe("agent-browser direct-check fixture", () => {
 	it("proves the scoped successful lifecycle with explicit evidence and cleanup", async () => {
 		const root = await mkdtemp(join(tmpdir(), "ghostbox-agent-browser-"));
@@ -241,5 +337,158 @@ describe("agent-browser direct-check fixture", () => {
 		await expect(readFile(marker, "utf8")).rejects.toMatchObject({
 			code: "ENOENT",
 		});
+	});
+});
+
+describe("agent-browser deterministic failure simulations", () => {
+	it("blocks an incompatible tool without attempting cleanup", async () => {
+		let cleanupAttempted = false;
+		const result = await runAgentBrowserPreflightDiagnostics(
+			{
+				binaryFound: true,
+				versionOutput: "agent-browser 1.0.0",
+				helpOutput: compatibleHelp,
+			},
+			{
+				inspectSandbox: async () => ({ state: "clean" }),
+				cleanupStaleOwnedSandbox: async () => {
+					cleanupAttempted = true;
+				},
+			},
+		);
+
+		expect(result).toMatchObject({
+			classification: "incompatible",
+			approval: "blocked-generic",
+			preflight: {
+				failures: [{ code: "agent-browser.version.incompatible" }],
+			},
+		});
+		expect(cleanupAttempted).toBe(false);
+	});
+
+	it("records an owned application startup failure in scoped artifacts", async () => {
+		const root = await mkdtemp(join(tmpdir(), "ghostbox-agent-browser-"));
+		tempDirs.push(root);
+
+		await expect(
+			startOwnedApplication({
+				command: join(root, "missing-approved-application"),
+				args: [],
+				cwd: root,
+				environment: process.env,
+				artifactDirectory: join(root, "artifacts"),
+			}),
+		).rejects.toThrow("Could not start approved application");
+		await expect(
+			readFile(join(root, "artifacts", "startup.stderr.log"), "utf8"),
+		).resolves.toBeDefined();
+	});
+
+	it("bounds a readiness failure without browser interaction", async () => {
+		const result = await waitForApplicationReadiness({
+			timeoutMs: 30,
+			intervalMs: 0,
+			probe: async () => ({
+				ready: false,
+				detail: "fixture did not become ready",
+			}),
+		});
+
+		expect(result).toMatchObject({
+			status: "timed-out",
+			detail: "fixture did not become ready",
+		});
+	});
+
+	it("keeps a failed assertion non-finalizable with linked evidence", () => {
+		expect(validateAgentBrowserResult(failedAssertionResult())).toEqual({
+			version: 1,
+			valid: true,
+			errors: [],
+		});
+	});
+
+	it("reports an application safety stop without touching unknown state", async () => {
+		let cleanupAttempted = false;
+		const result = await runAgentBrowserPreflightDiagnostics(
+			{
+				binaryFound: true,
+				versionOutput: "agent-browser 0.1.4",
+				helpOutput: compatibleHelp,
+			},
+			{
+				inspectSandbox: async () => ({ state: "foreign-or-unknown" }),
+				cleanupStaleOwnedSandbox: async () => {
+					cleanupAttempted = true;
+				},
+			},
+		);
+
+		expect(result).toMatchObject({
+			classification: "safety-sensitive",
+			approval: "unsafe-safety-sensitive",
+			failures: [{ code: "agent-browser.sandbox.foreign-or-unknown" }],
+		});
+		expect(cleanupAttempted).toBe(false);
+		const outcome = failedAssertionResult();
+		outcome.outcome = {
+			...outcome.outcome,
+			status: "application-safety-stop",
+			finalization: "not-eligible",
+		};
+		expect(validateAgentBrowserResult(outcome).valid).toBe(true);
+	});
+
+	it("cleans the exact reservation after an interruption", async () => {
+		const root = await mkdtemp(join(tmpdir(), "ghostbox-agent-browser-"));
+		tempDirs.push(root);
+		const reservation = await reserveFailureScope(root, "interruption");
+		let closeCalls = 0;
+
+		await expect(
+			runOwnedResourceLifecycle({
+				terminalOutcome: "interruption",
+				cleanup: {
+					reservation,
+					browserOperationApproval: closeApproval(reservation),
+					browser: ownedBrowserResource(reservation, {
+						async run() {
+							closeCalls += 1;
+							return { sessionClosed: true, daemonClosed: true };
+						},
+					}),
+				},
+				run: async () => {
+					throw new Error("simulated interruption");
+				},
+			}),
+		).rejects.toThrow("simulated interruption");
+		expect(closeCalls).toBe(1);
+		await expect(reservation.verifyReleased()).resolves.toBe(true);
+	});
+
+	it("reports a cleanup failure while releasing the remaining owned scope", async () => {
+		const root = await mkdtemp(join(tmpdir(), "ghostbox-agent-browser-"));
+		tempDirs.push(root);
+		const reservation = await reserveFailureScope(root, "cleanup-failure");
+		const report = await cleanupOwnedResources({
+			reservation,
+			browserOperationApproval: closeApproval(reservation),
+			browser: ownedBrowserResource(reservation, {
+				async run() {
+					throw new Error("simulated browser close failure");
+				},
+			}),
+		});
+
+		expect(report.browserClosed).toBe(false);
+		expect(report.ownershipStateRemoved).toBe(true);
+		expect(report.failures).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ operation: "close-session" }),
+			]),
+		);
+		await expect(reservation.verifyReleased()).resolves.toBe(true);
 	});
 });

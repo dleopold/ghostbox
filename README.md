@@ -79,6 +79,12 @@ Pass `--backlog-auto-commit` to explicitly opt in to Backlog.md auto-commit beha
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` worker agents for exploration, external documentation research, plan critique, implementation, and tests.
 - `gb-ui-check`, the opt-in direct UI-check and debugging skill for agent-browser.
 - `gb-parallel-waves`, a lazy skill holding the parallel implementation wave rules forbin loads only when a plan defines a parallel-safe execution wave.
+
+### Direct UI Checks
+
+`gb-ui-check` is a task-scoped, opt-in lifecycle: only an explicit current-user request or assigned task requirement may run it. Configuration discovery performs no `agent-browser` preflight. After approved configuration and task-specific inputs are present, the execution/resume lifecycle first performs non-mutating compatibility diagnostics. Supported tools satisfy `>=0.1.0 <1.0.0` and expose `--session`, `--namespace`, `snapshot`, `console`, `network`, `screenshot`, `trace`, and `close`; missing, unreadable, or incompatible tooling is `blocked` without installation, upgrade, repair, app launch, or browser launch.
+
+After approved task inputs are present, the lifecycle derives and reserves an isolated run scope from the task, canonical worktree, and run ID; keeps browser state, app ownership, evidence, and cleanup inside that scope; and never stops a reused or otherwise unowned app. It records a validated structured result with outcome-linked browser, diagnostic, approval, and cleanup evidence. Only `passed` with verified cleanup is finalizable as `done`; `partial`, `failed`, `blocked`, `unsafe`, and `application-safety-stop` remain distinct non-done outcomes. Use the exact-title `Direct UI Check Configuration` Backlog guide only after opt-in for stable defaults—it never authorizes a check.
 - `/curate-tests`, a user-visible approval-gated mode of the existing `gb-tester` for whole-suite curation without implicit task creation, commits, or pushes.
 - Scribe plus `/map-repo` for Backlog-native repository documentation and compact managed `AGENTS.md` project-guidance refreshes.
 
