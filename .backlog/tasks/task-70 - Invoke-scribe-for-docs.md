@@ -43,7 +43,7 @@ Ensure Forbin and /forbin-loop use Scribe when execution discovers that durable 
 - [x] #3 A loop worker that identifies required durable documentation returns a dedicated documentation-required pause with the affected durable surface and evidence; the controller preserves the active task and dependency state, obtains explicit user authorization, and uses a fresh Scribe handoff rather than letting the task worker write durable documentation.
 - [x] #4 After an authorized Scribe handoff, the loop performs the existing Backlog semantic reread and worktree-policy re-evaluation before resuming the same task or advancing the queue; declined, blocked, or ambiguous authorization does not silently continue.
 - [x] #5 README, generated agents and commands, source templates, compact AGENTS guidance, and durable workflow and risk documentation remain synchronized, while Scribe retains documentation-only scope and never implements product code.
-- [ ] #6 Ordinary source and generated documentation changes remain part of the owning implementation task; a one-line documentation-drift note and milestone /map-repo recommendation remain the no-durable-drift default.
+- [x] #6 Ordinary source and generated documentation changes remain part of the owning implementation task; a one-line documentation-drift note and milestone /map-repo recommendation remain the no-durable-drift default.
 - [ ] #7 Focused template, permission, worker-result, pause and resume, worktree, and Scribe-contract tests cover no drift, authorized durable drift, declined authorization, stale state, and source-only documentation; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
 <!-- AC:END -->
 
