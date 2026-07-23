@@ -3,11 +3,11 @@ id: TASK-66.2
 title: >-
   Implement controller remediation transitions, gates, serial preservation,
   reporting, and queue outcomes.
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-23 17:43'
-updated_date: '2026-07-23 18:26'
+updated_date: '2026-07-23 18:27'
 labels: []
 dependencies:
   - TASK-66.1
