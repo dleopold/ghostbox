@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-22 16:09'
-updated_date: '2026-07-23 15:51'
+updated_date: '2026-07-23 15:52'
 labels:
   - agent-browser
   - ui-check
@@ -36,7 +36,7 @@ Close the hardened direct UI-check milestone by exercising the shipped executabl
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A hermetic local fixture is exercised through the shipped direct UI-check CLI with a real supported agent-browser version and verifies app launch, readiness, browser interaction, explicit outcome evaluation, evidence capture, structured results, and cleanup
+- [x] #1 A hermetic local fixture is exercised through the shipped direct UI-check CLI with a real supported agent-browser version and verifies app launch, readiness, browser interaction, explicit outcome evaluation, evidence capture, structured results, and cleanup
 - [ ] #2 Real-tool coverage exercises a repository and artifact layout near relevant Unix path limits and confirms the reserved socket, session, namespace, profile, and evidence paths remain valid
 - [ ] #3 Integration coverage includes successful execution plus representative incompatible-tool, browser-startup, readiness-timeout, assertion-failure, interruption, application-safety-stop, and cleanup-failure paths, using deterministic simulation where a host condition cannot be safely reproduced
 - [ ] #4 The workflow uses no production service, real credential, shared persisted browser state, destructive external effect, or globally scoped browser cleanup
