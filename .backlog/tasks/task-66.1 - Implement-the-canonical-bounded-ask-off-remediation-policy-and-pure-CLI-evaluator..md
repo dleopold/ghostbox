@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-23 17:43'
-updated_date: '2026-07-23 17:45'
+updated_date: '2026-07-23 17:50'
 labels: []
 dependencies: []
 parent_task_id: TASK-66
@@ -37,3 +37,9 @@ Verification expectation: Run focused evaluator and CLI tests.
 <!-- SECTION:PLAN:BEGIN -->
 1. Define the bounded/ask/off remediation policy, versioned evaluator envelope, deterministic action and warning rules in the canonical policy source. 2. Add the loop evaluator command and program registration without changing controller/template behavior. 3. Add focused unit and CLI coverage, then run focused verification.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented canonical repair=bounded|ask|off policy and versioned pure evaluate-remediation CLI evaluator with finite 12-pass and four-pass-per-finding limits, pass-five and novelty warnings, owner gates, and deterministic terminal actions. Added focused evaluator/CLI coverage (add: new public policy contract). Validation passed: pnpm vitest run test/forbin-manifest.test.ts test/forbin-remediation.test.ts (47 tests); pnpm check; pnpm typecheck; pnpm build; git diff --check. Public CLI/policy safety change requires controller-owned auto review; child remains In Progress pending review/finalize lifecycle.
+<!-- SECTION:NOTES:END -->
