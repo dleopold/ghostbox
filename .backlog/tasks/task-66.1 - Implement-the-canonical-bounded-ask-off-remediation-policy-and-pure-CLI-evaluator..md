@@ -3,9 +3,11 @@ id: TASK-66.1
 title: >-
   Implement the canonical bounded/ask/off remediation policy and pure CLI
   evaluator.
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@gb-task-runner'
 created_date: '2026-07-23 17:43'
+updated_date: '2026-07-23 17:45'
 labels: []
 dependencies: []
 parent_task_id: TASK-66
