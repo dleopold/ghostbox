@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-23 14:12'
-updated_date: '2026-07-23 20:26'
+updated_date: '2026-07-23 20:37'
 labels:
   - scribe
   - forbin
@@ -64,4 +64,6 @@ Ensure Forbin and /forbin-loop use Scribe when execution discovers that durable 
 Current-user authorization granted for one fresh bounded Scribe handoff after implementation evidence exists. Authorized durable scope: update doc-3 and doc-4, and update only the managed AGENTS project block if verified evidence warrants it. No Backlog decision creation, unrelated docs, tasks, code implementation, or broader AGENTS edits are authorized. Resume requires semantic rereads and deterministic worktree re-evaluation.
 
 Implementation and authorized documentation slices complete. Added source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, and no-durable-drift taxonomy; normal and loop-specific authorization envelopes; documentation-required pause; controller-to-fresh-Scribe permission and stale/declined/blocked handling; semantic reread/worktree re-evaluation; and documentation-only Scribe result boundaries. Regenerated managed Forbin/Scribe artifacts and compact AGENTS guidance; synchronized README. Authorized fresh Scribe updated doc-3/doc-4 and retained the managed project block because operational Forbin guidance already carried the compact contract. Independent rereads confirmed TASK-70/TASK-66 and both docs; two deterministic worktree evaluations returned the same digest with valid=true/action=accept. Coverage disposition: update, because the new result, permission, multi-surface envelope, authorization refusal, source-only, and resume contracts extend existing template/policy defenses. Focused tests, pnpm check, pnpm typecheck, and git diff --check passed before full verification.
+
+Review remediation authorization (2026-07-23): current user approved one additional bounded Scribe handoff to doc-3 and doc-4 only for two lifecycle corrections—required durable drift with declined/ambiguous/unavailable/blocked normal authorization remains blocked and unfinished; loop documentation-required now separates the hidden worker's immutable pre-authorization proposal from the controller-created exact authorized envelope. No AGENTS, decisions, tasks, code, or unrelated doc changes are authorized.
 <!-- SECTION:NOTES:END -->
