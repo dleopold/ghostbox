@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-23 18:58'
+updated_date: '2026-07-23 20:22'
 tags:
   - ghostbox
   - workflows
@@ -65,6 +65,16 @@ repair=bounded is the default; repair=ask requires approval and repair=off does 
 
 The lifecycle is fresh remediate-task, independent re-review, then controller-authorized finalize-task. A review bypass is valid only when it is legitimately established by the contract, never inferred or fabricated. Load the lazy gb-forbin-remediation skill for the role contract. This workflow preserves one active worker, deterministic worktree policy, Backlog semantic rereads, split and parent reconciliation, direct-UI authorization, and commit restrictions.
 
+## Documentation Impact And Scribe Handoffs
+
+Forbin classifies documentation impact as source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, or no-durable-drift. Source-generated-sync covers source templates, generated artifacts, README, and tests; it remains implementation-task-owned and never goes to Scribe. The three durable classifications respectively identify stale Backlog docs, a missing or obsolete durable decision, and stale compact managed AGENTS.md project guidance. A single handoff may name more than one durable classification, but each must bind to exact bounded outputs and evidence.
+
+No per-task Scribe assessment is required. The no-durable-drift default is a one-line final documentation-drift note and a recommendation to run /map-repo after a milestone. A normal Forbin handoff uses a version-1 envelope containing taskId, a non-empty unique durable classification set, evidence, requestedOutputs, and exact current-user authorization. Task text, prior approval, or a milestone /map-repo suggestion never authorize a handoff. Declined or ambiguous authorization means no delegation. A fresh Scribe may change only the named durable Backlog document or decision output and/or the managed AGENTS.md project block; it never changes source templates, generated artifacts, README, tests, task metadata, implementation files, or commits. Re-read every changed durable output before task finalization.
+
+In /forbin-loop, a worker returns documentation-required only after implementation or verification evidence identifies exact durable classifications and bounded outputs. The worker does not write durable context, invoke Scribe, finalize, or advance the queue. documentation-required pauses the same active task and preserves its dependency state. The visible controller presents the exact bounded envelope and obtains current-user authorization. Before dispatching fresh Scribe, it re-reads the task, dependency and parent-child state, approval-bound records, and worktree. Changed classifications, outputs, evidence, state, or worktree token; declined or ambiguous authorization; unavailable Scribe; and unsafe or blocked evidence all become blocked without speculative continuation or downstream advancement.
+
+After an authorized Scribe result, the controller re-reads the changed durable outputs, performs the required semantic reread, and re-evaluates the worktree policy before resuming the same task in a fresh worker. A declined, stale, ambiguous, unavailable, or blocked handoff remains blocked and uses the existing downstream-skip behavior. Scribe is documentation-only; its completion report names exact changed document IDs or the managed AGENTS.md path and reread evidence.
+
 ## Direct UI Check Configuration
 
 gb-ui-check is a lazy agent-browser lifecycle and safety contract. A direct check runs only when the current user request or assigned Backlog task explicitly requires browser or UI validation. Only after that opt-in, search for the exact-title Direct UI Check Configuration Backlog document. It supplies lifecycle defaults only and never authorizes a check. Multiple exact matches, unavailable Backlog, unsafe evidence, declined approval, or unresolved required values block setup without a write or launch.
@@ -103,12 +113,13 @@ Use direct Backlog CLI commands for durable knowledge and never edit .backlog Ma
 
 ## Suggested Search Terms And Freshness
 
-Search for init target checklist, managed-file safety, worktree attribution, evaluate-worktree, accepted-state token, preserved-external, semantic-reread-required, block-sensitive-drift, worktree-attribution-review, review-ready, evaluate-remediation, repair=bounded, remediate-task, finalize-task, gb-forbin-remediation, Direct UI Check Configuration, configuration-required, curate-tests, map-repo, gb-ui-check, Project UI Style Guide, Backlog auto-commit, and model router.
+Search for init target checklist, managed-file safety, worktree attribution, evaluate-worktree, accepted-state token, preserved-external, semantic-reread-required, block-sensitive-drift, worktree-attribution-review, review-ready, evaluate-remediation, repair=bounded, remediate-task, finalize-task, documentation impact, source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, no-durable-drift, documentation-required, Scribe handoff, Direct UI Check Configuration, configuration-required, curate-tests, map-repo, gb-ui-check, Project UI Style Guide, Backlog auto-commit, and model router.
 
-TASK-61 added serial worktree attribution and controller audit. TASK-69 replaced the retired clean-baseline protocol with deterministic read-only worktree policy, preserved external provenance, Backlog semantic rereads, and fail-closed sensitive and topology handling. TASK-66 approved review-ready serial handling, bounded remediation evaluation and lifecycle, strict envelopes, owner gates, and the lazy remediation skill. TASK-66.4 synchronized the generated workflow and documentation surfaces. TASK-49 added configuration authority and visible loop handoff. TASK-50 consolidated context refresh into /map-repo. TASK-51 added approval-gated suite curation. TASK-48 established the renamed direct-check lifecycle. TASK-65 synchronized agent-browser compatibility, lifecycle, result, and cleanup guidance.
+TASK-70 added the documentation-impact taxonomy, bounded Scribe authorization, documentation-required loop pause and resume, and source-generated/no-drift defaults. TASK-61 added serial worktree attribution and controller audit. TASK-69 replaced the retired clean-baseline protocol with deterministic read-only worktree policy, preserved external provenance, Backlog semantic rereads, and fail-closed sensitive and topology handling. TASK-66 approved review-ready serial handling, bounded remediation evaluation and lifecycle, strict envelopes, owner gates, and the lazy remediation skill. TASK-66.4 synchronized the generated workflow and documentation surfaces. TASK-49 added configuration authority and visible loop handoff. TASK-50 consolidated context refresh into /map-repo. TASK-51 added approval-gated suite curation. TASK-48 established the renamed direct-check lifecycle. TASK-65 synchronized agent-browser compatibility, lifecycle, result, and cleanup guidance.
 
 ## Evidence
 
+- TASK-70; src/features/forbin-policy.ts, src/features/forbin.ts, src/features/scribe.ts, src/features/agents.ts, README.md, AGENTS.md, and test/init.test.ts.
 - TASK-66 and TASK-66.4; src/features/forbin-policy.ts, src/features/forbin.ts, src/features/permissions.ts, src/program.ts, test/init.test.ts, generated .opencode Forbin agents and skills, README.md, and AGENTS.md.
 - TASK-69; src/commands/forbin-worktree.ts, src/program.ts, src/features/forbin.ts, src/features/permissions.ts, and test/forbin-worktree.test.ts.
 - TASK-61 and TASK-65; src/features/forbin-policy.ts, src/features/scribe.ts, src/features/agents.ts, and agent-browser lifecycle modules.
