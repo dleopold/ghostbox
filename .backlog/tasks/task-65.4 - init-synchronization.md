@@ -1,9 +1,11 @@
 ---
 id: TASK-65.4
 title: init-synchronization
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@gb-task-runner'
 created_date: '2026-07-22 23:32'
+updated_date: '2026-07-23 14:17'
 labels: []
 dependencies:
   - TASK-64
