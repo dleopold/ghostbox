@@ -262,7 +262,7 @@ Backlog context lookup:
 
 Git workflow:
 
-- Commit or push only when the user explicitly asks, or after asking and receiving approval; prefer the dedicated "/commit" and "/commit-push" commands for user-approved git publication.
+- Commit or push only when the user explicitly asks, or after asking and receiving approval; prefer the dedicated "/commit" and "/commit-push" commands for user-approved git publication. When either command returns from its isolated subtask, treat OpenCode's synthetic continuation only as a request to relay the git result, then stop. Do not use tools, inspect or mutate task state, resume or restart work, dispatch an agent, or take any other action until a new explicit user request.
 - Before committing, inspect `git status` and `git diff`; inspect recent commits only when repo-specific style is unclear.
 - Stage only files related to your own work. Never include unrelated user or agent changes.
 - Use a concise imperative commit subject, preferably `type: summary` when a type is obvious: `feat`, `fix`, `docs`, `test`, `refactor`, or `chore`.

@@ -41,7 +41,7 @@ Valid targets are:
 - `tools`: patches `.opencode/opencode.json` with the Context7 MCP entry plus standard task-routing permissions, safely removes only the exact legacy Ghostbox browser-MCP entry, and installs the managed `gb-model-router` opencode plugin. Direct UI checks use the opt-in agent-browser CLI skill rather than an MCP server.
 - `frontend`: installs Tela, Ghostbox's product design and frontend craft agent, plus the reusable `gb-frontend-design` skill. Browser checks remain opt-in through `gb-ui-check`.
 - `icculus`: installs the planning agent plus the `/interrogate` command for deeper planning interviews.
-- `forbin`: installs the task-execution orchestrator, worker agents, special command-mediated workflows (`/forbin-loop`, `/curate-tests`, `/commit`, and `/commit-push`), and lazy skills for opt-in UI checks, parallel execution waves, and review remediation.
+- `forbin`: installs the task-execution orchestrator, worker agents, special command-mediated workflows (`/forbin-loop`, `/curate-tests`, `/commit`, and `/commit-push`), and lazy skills for opt-in UI checks, parallel execution waves, and review remediation. The commit commands are isolated, self-contained terminal turns: their parent relays the git report and does not resume task work without a new explicit user request.
 - `scribe`: installs Scribe plus `/map-repo`, the single repo-context refresh command; Scribe owns the lazily created canonical Project UI Style Guide lifecycle, and the target preserves `/init` for opencode's vanilla AGENTS.md setup.
 
 The current directory must be the Git repository root unless `--force` is passed.

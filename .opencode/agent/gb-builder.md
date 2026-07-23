@@ -3,7 +3,7 @@ description: Focused implementation agent for small, well-scoped code changes af
 mode: subagent
 hidden: true
 textVerbosity: low
-steps: 16
+steps: 64
 ghostbox:
   managed: forbin
 permission:

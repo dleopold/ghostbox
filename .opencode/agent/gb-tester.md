@@ -3,7 +3,7 @@ description: Focused test agent for assessing, adding, repairing, or strengtheni
 mode: subagent
 hidden: true
 textVerbosity: low
-steps: 16
+steps: 32
 ghostbox:
   managed: forbin
 permission:

@@ -69,7 +69,7 @@ ${backlogWritePermissions()}`;
 
 const GIT_REQUEST_GUIDANCE = `Git workflow:
 
-- Commit or push only when the user explicitly asks, or after asking and receiving approval; prefer the dedicated "/commit" and "/commit-push" commands for user-approved git publication.
+- Commit or push only when the user explicitly asks, or after asking and receiving approval; prefer the dedicated "/commit" and "/commit-push" commands for user-approved git publication. When either command returns from its isolated subtask, treat OpenCode's synthetic continuation only as a request to relay the git result, then stop. Do not use tools, inspect or mutate task state, resume or restart work, dispatch an agent, or take any other action until a new explicit user request.
 - Before committing, inspect \`git status\` and \`git diff\`; inspect recent commits only when repo-specific style is unclear.
 - Stage only files related to your own work. Never include unrelated user or agent changes.
 - Use a concise imperative commit subject, preferably \`type: summary\` when a type is obvious: \`feat\`, \`fix\`, \`docs\`, \`test\`, \`refactor\`, or \`chore\`.
@@ -87,7 +87,8 @@ const COMMIT_AGENT_GUIDANCE = `Git workflow:
 - For Backlog-only documentation changes, prefer \`docs: update backlog context\` or \`docs: record <topic> decision\`.
 - Do not run tests, builds, linters, formatters, or other verification commands unless the user explicitly asks, a commit hook fails, or you need a read-only command to understand what should be staged.
 - If you skip verification, report that no tests were run because this command is commit-only.
-- Do not amend, reset, clean, rebase, or rewrite history unless the user explicitly requests it.`;
+- Do not amend, reset, clean, rebase, or rewrite history unless the user explicitly requests it.
+- This is a self-contained terminal command. Return only the requested git report and state that the invoking parent must relay it and stop; do not suggest, start, resume, or dispatch task work.`;
 
 const REVIEW_TRIGGER_GUIDANCE = `Review trigger model:
 
@@ -921,7 +922,7 @@ description: Focused implementation agent for small, well-scoped code changes af
 mode: subagent
 hidden: true
 textVerbosity: low
-steps: 16
+steps: 64
 ${MANAGED_FRONTMATTER}
 permission:
   edit: allow
@@ -969,7 +970,7 @@ description: Focused test agent for assessing, adding, repairing, or strengtheni
 mode: subagent
 hidden: true
 textVerbosity: low
-steps: 16
+steps: 32
 ${MANAGED_FRONTMATTER}
 permission:
   edit: allow

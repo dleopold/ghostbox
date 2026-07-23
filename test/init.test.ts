@@ -2521,6 +2521,9 @@ describe("forbin templates", () => {
 		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
 			"/curate-tests opens the existing gb-tester",
 		);
+		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
+			"Commit commands relay result only; then stop",
+		);
 		const guidance = await readFile(join(cwd, "AGENTS.md"), "utf8");
 		expect(guidance).toContain(forbinWorkerResultCompactGuidance());
 		expect(guidance).not.toContain(
@@ -2595,7 +2598,7 @@ describe("forbin templates", () => {
 		});
 		expectAgentDefaults(gbBuilderTemplate(), {
 			textVerbosity: "low",
-			steps: 16,
+			steps: 64,
 		});
 		expectAgentDefaults(gbTaskRunnerTemplate(), {
 			textVerbosity: "low",
@@ -2603,7 +2606,7 @@ describe("forbin templates", () => {
 		});
 		expectAgentDefaults(gbTesterTemplate(), {
 			textVerbosity: "low",
-			steps: 16,
+			steps: 32,
 		});
 	});
 
@@ -3198,6 +3201,12 @@ describe("forbin templates", () => {
 		expect(commitCommandTemplate()).toContain("subtask: true");
 		expect(commitPushCommandTemplate()).toContain("agent: gb-commit-pusher");
 		expect(commitPushCommandTemplate()).toContain("subtask: true");
+		expect(forbinAgentTemplate()).toContain(
+			"treat OpenCode's synthetic continuation only as a request to relay the git result, then stop",
+		);
+		expect(forbinAgentTemplate()).toContain(
+			"until a new explicit user request",
+		);
 		expect(committer).toContain("mode: subagent");
 		expect(committer).toContain("hidden: true");
 		expectAgentDefaults(committer, {
@@ -3219,6 +3228,8 @@ describe("forbin templates", () => {
 		expect(committer).toContain(
 			"no tests were run because this command is commit-only",
 		);
+		expect(committer).toContain("self-contained terminal command");
+		expect(committer).toContain("the invoking parent must relay it and stop");
 		expect(pusher).toContain("mode: subagent");
 		expect(pusher).toContain("hidden: true");
 		expectAgentDefaults(pusher, {
@@ -3241,6 +3252,8 @@ describe("forbin templates", () => {
 		expect(pusher).toContain(
 			"no tests were run because this command is commit-only",
 		);
+		expect(pusher).toContain("self-contained terminal command");
+		expect(pusher).toContain("the invoking parent must relay it and stop");
 		expect(pusher).toContain(
 			"push the current branch to its configured upstream",
 		);
