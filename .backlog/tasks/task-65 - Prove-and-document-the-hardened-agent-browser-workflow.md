@@ -52,3 +52,9 @@ Close the hardened direct UI-check milestone by exercising the shipped executabl
 <!-- SECTION:NOTES:BEGIN -->
 Parent reconciliation classified light: no implementation edits were required. Re-read dependency TASK-64 and children TASK-65.1-.5; all are Done and map evidence to parent criteria #1-#9. Preserved TASK-65.1 run task-65-1-20260723-1834 remains under .artifacts/ui-check with validator version 1 valid:true, passed outcome, 104-byte socket path, matching TASK-65.1/run identity, and verified owned-resource cleanup. Parent verification passed: focused agent-browser workflow/preflight 46/46; init synchronization 177/177; pnpm check; pnpm typecheck; full pnpm test 319/319; pnpm build; git diff --check. Test disposition: none — reconciliation changed no implementation and existing focused/full coverage defends the milestone. Documentation drift: none found; /map-repo was not run and remains recommended after this milestone.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Reconciled TASK-65 across completed dependency TASK-64 and children TASK-65.1-.5. The preserved real-tool run task-65-1-20260723-1834 has valid structured evidence and verified scoped cleanup; deterministic failure coverage and synchronized workflow guidance satisfy the remaining milestone criteria. Parent verification passed with focused agent-browser tests (46/46), init tests (177/177), pnpm check, pnpm typecheck, full pnpm test (319/319), pnpm build, and git diff --check. Documentation drift: none found; /map-repo was not run and remains recommended after this milestone.
+<!-- SECTION:FINAL_SUMMARY:END -->
