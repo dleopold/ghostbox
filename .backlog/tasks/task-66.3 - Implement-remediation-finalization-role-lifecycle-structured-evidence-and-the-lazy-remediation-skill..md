@@ -44,3 +44,9 @@ Verification expectation: Run focused template and role-contract tests.
 <!-- SECTION:NOTES:BEGIN -->
 Implemented lazy gb-forbin-remediation skill, strict v1 evidence envelope, independent review/remediation/finalization roles, finalizer-only Done authority, non-forged review-bypass finalization, and approved line budgets. Four bounded remediation cycles resolved lifecycle authority, envelope exactness, bypass routing, and controller compactness. Verification passed: 20 focused tests, pnpm check, pnpm typecheck, pnpm build, git diff --check; final gb-reviewer verdict pass. Generated artifact synchronization remains visibly deferred to TASK-66.4.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added the managed lazy remediation skill and exact role/evidence contracts for review-ready, remediate-task, and finalize-task. Enforced strict v1 envelopes, finalizer-only criteria/summary/Done authority, conservative metadata limits, independent re-review, legitimate review-bypass finalization, and approved controller/worker/reviewer/skill line budgets. Verified with 20 focused tests, check, typecheck, build, diff hygiene, and final independent review. Generated synchronization remains assigned to TASK-66.4.
+<!-- SECTION:FINAL_SUMMARY:END -->
