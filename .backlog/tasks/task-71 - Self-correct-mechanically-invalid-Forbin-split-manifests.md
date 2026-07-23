@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-23 17:38'
-updated_date: '2026-07-23 22:22'
+updated_date: '2026-07-23 22:25'
 labels:
   - forbin
   - loop
@@ -50,3 +50,9 @@ Allow /forbin-loop to recover from mechanically invalid split proposals without 
 <!-- DOD:BEGIN -->
 - [ ] #1 Final summary records retry eligibility, attempt limits, terminal safeguards, verification evidence, and a one-line documentation-drift assessment.
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Task-size preflight: ready (non-light). The work spans a bounded split-validation workflow contract and generated surfaces but stays within one focused execution context; no runtime materialization subsystem is being introduced.\n\n1. Extend the canonical split policy and manifest validator with a narrow revision-eligible error classification and a finite per-parent revision budget. Keep malformed envelopes, policy/threshold failures, semantic or owner-gated uncertainty, stale state, scope expansion, and unsafe ambiguity terminal.\n2. Add a fresh read-only split-revision agent contract and controller transition. Pass the exact rejected manifest, validator result, parent/root lineage, queue snapshot, depth, usage, attempt state, and accepted worktree evidence; forbid implementation/Backlog writes, materialization, queue mutation, interviews, commits, and pushes.\n3. Require each replacement to be a new immutable v1 envelope, re-read task/queue/worktree state before dispatch and after return, reject exact or equivalent no-progress/repeated failures, re-run deterministic manifest validation, and resume the existing authorization/materialization path only for a valid fresh replacement.\n4. Update generated Forbin templates, controller permissions/model policy only where required, compact AGENTS/README guidance, and generated .opencode artifacts. Preserve worktree attribution, semantic rereads, split limits/usage, approval boundaries, parent reconciliation, direct UI rules, one-worker serial execution, and Git restrictions.\n5. Update regression coverage (disposition: update existing manifest/template tests and add dedicated assertions for the new revision agent/transition) for eligible multiply mapped criteria, successful continuation, malformed/repeated/no-progress/exhausted/stale/non-eligible outcomes, zero writes before authorization, and downstream stop/continuation semantics.\n6. Run focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check. Resolve required durable documentation synchronization through the repository's authorized Scribe workflow before finalization, then follow task-finalization guidance.
+<!-- SECTION:PLAN:END -->
