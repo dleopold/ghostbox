@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-22 23:41'
-updated_date: '2026-07-23 21:34'
+updated_date: '2026-07-23 21:45'
 labels:
   - forbin
   - loop
@@ -70,4 +70,6 @@ Implementation slices complete before durable documentation handoff. Added stric
 Current-user authorization granted for one fresh bounded Scribe handoff. Authorized durable scope: update doc-3 and doc-4 for TASK-68's correction-plus-resume identity, authorization, validator limits, consumption, and safety-revalidation contract; update only the managed AGENTS project block if verified evidence warrants it. No decisions, tasks, code, README/tests/generated artifacts, unrelated docs, or broader AGENTS edits are authorized.
 
 Independent review returned five must-fix findings (worktree baseline, secondary-entry contradiction, resume report contract, AC #8 matrix, README envelope labeling). Remediated in owned scope: established authorization-time worktree token plus final accepted handoffWorktreeBaseline token and token-required fresh entry; defined the sole validated secondary controller dispatch while normal Forbin remains visible parent; added resume-specific structured report fields; expanded missing-authorization/malformed-identity and explicit contract branch coverage; relabeled the README split-manifest envelope. Coverage disposition remains add/update: focused structural tests plus generated-contract assertions and existing executable worktree evaluator tests. Regenerated Forbin artifacts. Focused verification after remediation: 245/245 across resume, init, and worktree suites; pnpm check passed.
+
+Fresh independent review passed after fixing tab-indented controller YAML permission entries and adding a no-tab frontmatter regression. Final verification: pnpm check, pnpm typecheck, pnpm build, and git diff --check passed; full pnpm test passed 420/420 before the final whitespace-only permission correction, then a later full rerun passed 419 tests with one unrelated SIGTERM cleanup timeout; the exact timed-out test passed on the single user-approved rerun in 352ms. Current durable-doc-drift: doc-3 and doc-4 need the reviewed mandatory authorization-time/final handoff worktree baseline, sole secondary controller entry, and structured resume-report safeguards before finalization.
 <!-- SECTION:NOTES:END -->
