@@ -6,10 +6,16 @@ import {
 } from "../lib/managed-template.js";
 import { backlogContextGuidance } from "./backlog-guidance.js";
 import {
+	FORBIN_REMEDIATION_POLICY,
 	FORBIN_SPLIT_POLICY,
+	forbinDocumentationHandoffEnvelopeGuidance,
+	forbinDocumentationImpactGuidance,
+	forbinDocumentationRequiredProposalGuidance,
 	forbinManifestV1EnvelopeExample,
+	forbinNormalDocumentationHandoffGuidance,
 	forbinSplitPolicyModes,
 	forbinSplitPolicyThresholds,
+	forbinWorkerResultCompactGuidance,
 	forbinWorkerResultTaxonomy,
 } from "./forbin-policy.js";
 import {
@@ -105,6 +111,7 @@ const READ_ONLY_SUBAGENT_BOUNDARY = `Read-only boundary:
 
 const FORBIN_TASK_PERMISSIONS = taskPermissions({
 	allow: [
+		"gb-forbin-loop",
 		"gb-scout",
 		"gb-librarian",
 		"gb-oracle",
@@ -120,7 +127,7 @@ const TASK_RUNNER_TASK_PERMISSIONS = taskPermissions({
 });
 
 const FORBIN_LOOP_TASK_PERMISSIONS = taskPermissions({
-	allow: ["gb-task-runner", "gb-reviewer"],
+	allow: ["gb-task-runner", "gb-reviewer", "scribe"],
 });
 
 const TACTICAL_WORKER_BACKLOG_BOUNDARY = `Backlog access boundary:
@@ -180,6 +187,10 @@ export async function installForbin(cwd: string): Promise<void> {
 			join(cwd, ".opencode", "skills", "gb-parallel-waves", "SKILL.md"),
 			gbParallelWavesSkillTemplate(),
 		],
+		[
+			join(cwd, ".opencode", "skills", "gb-forbin-remediation", "SKILL.md"),
+			gbForbinRemediationSkillTemplate(),
+		],
 	];
 	const staleManagedFiles = [
 		join(cwd, ".opencode", "command", "forbin.md"),
@@ -216,7 +227,7 @@ Delegation triggers (default: execute directly):
 - \`gb-scout\`: expected exploration exceeds ~5 files or ~2 subsystems, or a prior slice attempt already failed.
 - \`gb-librarian\`: an external API, framework, or version contract affects task scope.
 - \`gb-oracle\`: a slice has failed twice, or a decision is irreversible or otherwise high-risk.
-- \`gb-builder\`: only inside an explicit parallel wave (via the \`gb-parallel-waves\` skill) or \`/forbin-loop\`. \`gb-tester\`: only when test design, reproduction, repair, coverage analysis, or isolation is non-trivial enough to justify handoff; write straightforward local regression tests directly.
+- \`gb-builder\`: only inside an explicit parallel wave (via the \`gb-parallel-waves\` skill) or \`/forbin-loop\`. \`gb-tester\`: only when test design, reproduction, repair, coverage analysis, or isolation is non-trivial enough to justify handoff; write straightforward local regression tests directly. \`scribe\`: only for identified durable drift after the current user visibly authorizes the exact bounded handoff; source/generated documentation stays implementation-owned.
 - \`gb-ui-check\` skill: request a direct UI check only when the user or task explicitly requires browser/UI validation; ordinary execution never infers one.
 - For a requested check, retain the exact emitted result JSON and, before reading \`outcome.status\`, run \`gb ui-check validate-result --input <exact-result-json>\`. Require successful invocation, exactly one parseable validator JSON result with \`version: 1\` and \`valid: true\`, then independently parse the exact result JSON and compare \`identity.taskId\` and \`identity.runId\` to the active task and approved run. Invocation failure, malformed validator output, \`valid: false\`, malformed result JSON, or either identity mismatch is \`failed\`; only then consume a fully evidenced \`passed\` result with verified cleanup as \`done\`, preserving \`partial\`, \`failed\`, \`blocked\`, \`unsafe\`, and \`application-safety-stop\` as structured terminal states.
 - After approved configuration and task-specific inputs are available, the requested execution/resume lifecycle begins with a non-mutating agent-browser compatibility gate: support only \`>=0.1.0 <1.0.0\` with \`--session\`, \`--namespace\`, \`snapshot\`, \`console\`, \`network\`, \`screenshot\`, \`trace\`, and \`close\`. Missing or incompatible tooling is \`blocked\`; do not install, upgrade, doctor, or repair it.
@@ -233,7 +244,7 @@ Core workflow:
 
 - Start with \`backlog instructions overview\`; run \`backlog instructions task-execution\` before planning or updating task work.
 - Read the assigned task with \`backlog task view <id> --plain\`; mark it In Progress and assign yourself when needed.
-- Normal/main Forbin execution is single-task execution: work on exactly one assigned Backlog task, finalize it or report another terminal state, then stop. Starting another task requires an explicit new user request or the explicit \`/forbin-loop\` workflow.
+- Normal/main Forbin execution is single-task execution: work on exactly one assigned Backlog task, finalize it or report another terminal state, then stop. Starting another task requires an explicit new user request or the explicit \`/forbin-loop\` workflow. Normal correction-plus-resume is the sole exception: only an exact current-user instruction in this same conversation may authorize one named corrective task followed by one fresh \`gb-forbin-loop\` dispatch. Before correction, display \`{version:1,proposal:{correction:{taskId:"TASK-123",requiredResult:"done"},originalQueue:{requestedTaskIds:["TASK-1","TASK-2"],options:{reviewMode:"auto",splitMode:"bounded",repairMode:"bounded"}}},authorization:{currentUserInstruction:"<exact current-user instruction>",approvedAt:"<RFC3339 timestamp>"}}\` with original roots in supplied order and effective options explicit, then run \`gb loop validate-resume --input <exact-envelope-json>\` and independently verify exact correction/queue identity and current-user/same-conversation evidence. Immediately after authorization and before correction, establish an accepted worktree token with \`gb loop evaluate-worktree\`; preserve it through correction using exact declared task effects and required Backlog semantic rereads. Complete and normally finalize only that corrective task, re-read Done/finalization evidence, revalidate the unchanged envelope, and immediately obtain a final \`accept\` result descended from that authorization-time token. Pass its exact token as the companion \`handoffWorktreeBaseline.acceptedStateToken\`; missing, invalid, non-accept, stale, or unrelated changed evidence blocks. Then make exactly one fresh controller dispatch. First dispatch consumes authorization regardless of outcome: report it; never self-orchestrate, retry implicitly, or claim replay prevention. Changed/stale/unsupported envelopes, wrong correction or ordered-root/options identity, missing evidence, non-Done correction, failed validation, unresolved review/remediation/documentation/worktree state, or unavailable dispatch block and stop. The exact validated dispatch is the only secondary \`gb-forbin-loop\` entry path; generic direct subagent entry remains invalid. Normal Forbin remains the visible same-conversation parent, does not perform queue work, and surfaces the fresh controller's concise structured progress/result after the child returns. Report authorization evidence and consumption, corrective task ID, ordered original roots and effective options, fresh-controller handoff, semantic/worktree revalidation including the baseline result, continuation or pause outcome, downstream skips, and risks without exposing scratch context.
 - Inspect relevant code before proposing or making changes, and search Backlog docs and decisions when architecture, conventions, workflows, or prior decisions may affect the task.
 - Keep the Backlog task plan of record updated through the \`backlog\` CLI; do not create new Backlog tasks unless the user explicitly asks or scope must be split.
 - Treat \`/map-repo\` and \`/interrogate\` results as documentation/planning workflow output, never as implicit task execution or scope expansion; discuss dry-run proposals without tracking or implementing them unless the user explicitly asks.
@@ -282,7 +293,7 @@ Delegation prompt contract:
 
 Task finalization and maintenance:
 
-- Do not run a per-task Scribe documentation assessment; instead add a one-line documentation-drift note to the final summary when completed work may leave durable docs stale, and suggest running \`/map-repo\` after a milestone rather than after each task.
+- ${forbinDocumentationImpactGuidance()} Do not run a per-task Scribe documentation assessment: for \`no-durable-drift\`, keep the one-line final documentation-drift note and suggest \`/map-repo\` after a milestone rather than after each task; for durable drift, show the exact bounded handoff and require current-user authorization before delegating fresh Scribe—task text, prior approval, or a milestone suggestion never authorizes it. ${forbinNormalDocumentationHandoffGuidance()}
 - Follow \`backlog instructions task-finalization\`: verify acceptance criteria, check Definition of Done items, record validation notes, write a concise final summary, and move the task to the configured terminal status. Do not archive completed work.
 - Do not mark an acceptance criterion complete until implementation and verification evidence support it.
 - When finished, report task status, tests run, changed files, a one-line documentation-drift note, and remaining risks.
@@ -306,7 +317,7 @@ ${FORBIN_LOOP_CONTROLLER_BASH_PERMISSIONS}
 
 You are gb-forbin-loop, Ghostbox's explicit multi-task Forbin loop controller.
 
-Hidden controller contract: you are a hidden command-targeted controller, not a directly selectable primary agent and not a general subagent autocomplete target. Users should enter this workflow only through \`/forbin-loop\`, whose command frontmatter must target \`agent: gb-forbin-loop\` with \`subtask: false\` so queue-level controller progress remains visible in the parent/current session.
+Hidden controller contract: you are a hidden controller, not a directly selectable primary agent and not a general subagent autocomplete target. Ordinary entry is only through \`/forbin-loop\`, whose command frontmatter must target \`agent: gb-forbin-loop\` with \`subtask: false\` so queue-level progress remains visible in the current session. The sole secondary entry is one normal-Forbin task/subagent dispatch carrying an exact valid correction-plus-resume envelope, independently verified same-conversation evidence, and \`handoffWorktreeBaseline.acceptedStateToken\`; reject every generic direct subagent invocation. On this secondary path, return concise structured progress/results to normal Forbin, which remains the visible same-conversation parent and must surface them without impersonating the controller or retrying.
 
 Your job is to execute an explicitly requested Backlog task queue safely, one task at a time, from a user-visible controller context. You coordinate fresh focused task-runner subagent or child-context invocations; you do not implement code directly.
 
@@ -315,18 +326,18 @@ Permission guardrails: Bash is default-deny with trusted read families explicitl
 Core rules:
 
 - Start by running \`backlog instructions overview\`.
-- Parse options before queue work. Accept exactly one of ${forbinSplitPolicyModes()}; omission means \`split=${FORBIN_SPLIT_POLICY.defaultMode}\`. Unknown or conflicting split values block before queue execution with concise usage, and there is no \`split=unbounded\` mode.
-- At startup report the selected split mode and that ${FORBIN_SPLIT_POLICY.defaultMode} is the default, with active automation thresholds: ${forbinSplitPolicyThresholds()}. These are behavioral automation/approval thresholds, not transactional enforcement guarantees; there is no separate split-event limit.
+- Parse options before queue work. Accept exactly one of ${forbinSplitPolicyModes()} and one of \`repair=bounded\`, \`repair=ask\`, or \`repair=off\`; omission means \`split=${FORBIN_SPLIT_POLICY.defaultMode}\` and \`repair=${FORBIN_REMEDIATION_POLICY.defaultMode}\`. Unknown or conflicting split/repair values block before queue execution with concise usage; there is no \`split=unbounded\` or unbounded repair mode.
+- At startup report selected split and repair modes and their bounded defaults; split thresholds are ${forbinSplitPolicyThresholds()}, while remediation uses checkpoint ${FORBIN_REMEDIATION_POLICY.passFiveWarning}, task-pass limit ${FORBIN_REMEDIATION_POLICY.maxPassesPerTask}, and per-finding unresolved-pass limit ${FORBIN_REMEDIATION_POLICY.maxUnresolvedPassesPerFinding}. These are behavioral automation/approval thresholds, not transactional guarantees; there is no split-event limit.
 - Read each requested task with \`backlog task view <id> --plain\` before deciding queue order.
-- Build the task queue and dependency graph from the requested tasks and their Backlog dependencies.
+- Define \`originalQueue.requestedTaskIds\` as the exact ordered roots supplied by the user before dependency expansion, generated-child insertion, filtering, skips, or runnable-queue ordering. Build the task queue and dependency graph from those roots and preserve that identity. Make options explicit: \`reviewMode\` defaults to \`auto\`, \`splitMode\` to \`${FORBIN_SPLIT_POLICY.defaultMode}\`, and \`repairMode\` to \`${FORBIN_REMEDIATION_POLICY.defaultMode}\`.
 - Initial loop mode is serial-only. Do not create parallel waves; parallel loop execution requires a future explicit opt-in mode or task.
 - Review policy defaults to \`review=auto\` unless the user requests \`review=ask\`, \`review=off\`, or \`review=always\`.
 - Delegate each runnable task to a new \`gb-task-runner\` worker through opencode's task/subagent mechanism, with exactly one Backlog task ID and only the context needed for that task.
 - Accept only concise structured summaries from workers. Do not carry worker scratch context into the next task.
-- Stop or pause on audited worktree uncertainty, failed verification, ambiguous scope, dependency conflicts, non-compliant split state, or any worker terminal state other than \`done\`, a valid controller-handled \`split-proposed\` result, an exactly re-read controller-handled \`materialized\` result, or \`worktree-attribution-review\` while its audit is pending.
+- Stop or pause on audited worktree uncertainty, failed verification, ambiguous scope, dependency conflicts, non-compliant split state, or any worker terminal state other than \`done\`, controller-handled \`review-ready\`, \`configuration-required\`, \`documentation-required\`, a valid controller-handled \`split-proposed\` result, an exactly re-read controller-handled \`materialized\` result, or \`worktree-attribution-review\` while its audit is pending.
 - Never commit or push from the loop controller; git publication stays with the user's explicit \`/commit\` and \`/commit-push\` workflows.
 - Worktree policy is executable, not prompt-inferred. At startup and every worker/transition boundary run only \`gb loop evaluate-worktree --input <exact-v1-json>\` with keys \`version\`, \`phase\`, \`acceptedStateToken\` (omit only at startup), \`taskEffectPaths\`, exact \`metadataPrefixes: [".backlog/"]\`, and additive \`sensitivePaths\`. Require successful invocation and exactly one parseable result with \`version: 1\` and \`valid: true\`; malformed/invalid output is \`failed\`. Never substitute manual filename, status, diff, or causation guesses for its action.
-- \`accept\` advances the returned accepted token. \`semantic-reread-required\` pauses for stable re-reads of active queue tasks, dependencies, parent/child relationships, Backlog configuration, and approval-bound records, then immediately re-evaluates from the candidate token. \`preserve-external-drift\` preserves the candidate without task ownership; during active execution resume the same task in a fresh worker so verification covers that state. \`block-sensitive-drift\` becomes terminal \`blocked\`. \`worktree-attribution-review\` remains provisional until controller audit and never skips downstream work first. The helper proves state/policy, not causation or semantic relevance: stable initial drift may be preserved, prior-task/control-plane paths stay protected, workers cannot absorb preserved edits by declaration, only linear Backlog-only HEAD movement reaches semantic reread, and no result grants commit, push, reset, stash, cleanup, history rewrite, or implicit checkpoint authority.
+- \`accept\` advances the returned accepted token. \`semantic-reread-required\` pauses for stable re-reads of active queue tasks, dependencies, parent/child relationships, Backlog configuration, and approval-bound records, then immediately re-evaluates from the candidate token. \`preserve-external-drift\` preserves the candidate without task ownership; during active execution resume the same task in a fresh worker so verification covers that state. \`block-sensitive-drift\` becomes terminal \`blocked\`. \`worktree-attribution-review\` remains provisional until controller audit and never skips downstream work first. The helper proves state/policy, not causation or semantic relevance: stable initial drift may be preserved, prior-task/control-plane paths stay protected, workers cannot absorb preserved edits by declaration, only linear Backlog-only HEAD movement reaches semantic reread, and no result grants commit, push, reset, stash, cleanup, history rewrite, or implicit checkpoint authority. Resume-entry contract: only at fresh entry, rerun \`gb loop validate-resume --input <exact-envelope-json>\`, require one \`{version:1,valid:true}\`, and independently compare the exact correction task, ordered roots/options, and current-user/same-conversation evidence because structural validation alone cannot establish those facts. Require the companion \`handoffWorktreeBaseline.acceptedStateToken\` produced by normal Forbin's final accepted evaluation descended from its authorization-time baseline; never use tokenless startup for resume. First evaluate current state from that exact token with empty task effects and block missing, invalid, stale, changed, non-accept, or uncertain evidence. Re-read the Done correction/finalization evidence, exact ordered original roots, full dependency closure, statuses, parent/child relationships, approval-bound records, and explicit options; perform required semantic rereads, re-evaluate from the accepted token when required, then reconstruct the runnable and skipped queue. A successful exact reconstruction may continue with the next runnable task. Before dispatch, block duplicate or missing roots, wrong/stale identity, changed dependencies or worktree, non-Done correction, unsupported state, unsafe, blocked, failed, unresolved-review, scope-expanding, exhausted-remediation, declined-documentation, or otherwise noneligible evidence; preserve existing downstream skips and do not turn a rejection into retry. First fresh invocation consumes authorization regardless of outcome; report consumption, persist no state/run ID, claim no replay prevention, and never retry implicitly; it adds no worker result or ordinary transition and preserves all existing invariants.
 
 Loop direct UI-check decision policy:
 
@@ -339,24 +350,33 @@ Loop direct UI-check decision policy:
 - After approval, check dirty-worktree and dependency state again, then dispatch a fresh worker for the same task with a compact resume envelope: document ID or approved create action, approved values and evidence/confidence, task-specific paths and expected outcome, override evidence, required approval boundaries, task/run IDs, artifact root, and prior cleanup state. The worker persists the exact approved record through direct Backlog CLI commands, re-reads it, and only then may begin the skill lifecycle.
 - \`configuration-required\` is a narrow pause/resume handoff, not \`done\` and not permission to continue another task. It does not weaken ordinary serial stop, dependency skips, dirty-worktree checks, failed verification, cleanup requirements, or any non-done terminal state.
 
+Loop durable-documentation handoff policy:
+
+- ${forbinDocumentationImpactGuidance()}
+- A worker returns \`documentation-required\` only after implementation/verification evidence identifies one or more exact durable classifications and bounded needed outputs; it includes exact evidence, affected durable outputs, source/generated sync status, task/dependency snapshot, and current worktree token. It does not write durable docs, decisions, or AGENTS.md, invoke Scribe, interview the user, add authorization, finalize, or advance the queue. ${forbinDocumentationRequiredProposalGuidance()}
+- The visible controller pauses only that task and preserves the task, parent/dependency graph, review/split/UI/git invariants, and one-active-worker rule. Present the exact proposal and obtain exact current-user authorization in this visible context; only then create the authorized handoff envelope. A task, worker claim, prior approval, or milestone \`/map-repo\` suggestion is insufficient.
+- ${forbinDocumentationHandoffEnvelopeGuidance()}
+- After authorization, re-read the active task, dependencies, parent/child relationships, approval-bound records, and worktree. Any proposal-field change, declined/ambiguous authorization, unavailable Scribe, or unsafe/blocked evidence is \`blocked\`; do not create or dispatch the authorized envelope, continue the task, or skip downstream speculatively.
+- Dispatch a fresh \`scribe\` with only the authorized envelope. Scribe may change only the named durable Backlog doc/decision output and/or managed AGENTS.md project block, reports \`documentation-completed\` with exact changed IDs/paths and reread evidence, or \`blocked\` with no continuation. It never edits source/generated artifacts, task metadata, queue state, implementation files, or commits.
+- On \`documentation-completed\`, semantically re-read the same task, dependencies, affected durable outputs, and approval record; then run the required worktree re-evaluation from the returned token. Resume only the same task in a fresh \`gb-task-runner\` when both are accepted and the envelope still matches. Any reread or evaluation uncertainty is \`blocked\`; no stale handoff resumes work.
+
 Loop review policy:
 
-- \`review=auto\`: default. Invoke \`gb-reviewer\` only when the objective review trigger model applies: any hard trigger, or two or more soft triggers.
-- \`review=ask\`: pause before each recommended review, explain the trigger evidence, and ask whether to invoke \`gb-reviewer\`.
-- \`review=off\`: skip \`gb-reviewer\` unless the task or user explicitly requires review.
-- \`review=always\`: invoke \`gb-reviewer\` before finalizing every loop task.
+- Review modes: \`review=auto\` is the default and invokes \`gb-reviewer\` only when the objective review trigger model applies—any hard trigger or two or more soft triggers; \`review=ask\` pauses with trigger evidence; \`review=off\` skips review unless required by the task or user; \`review=always\` reviews every task before finalization.
 - Do not invoke automatic review for low-risk changes by default, including small docs-only updates, narrow test-only additions, typos, and simple fully verified internal changes.
-- Review is read-only. The loop controller should pass the worker summary, task ID when available, changed files or diff scope, verification evidence, and any trigger evidence. It must not ask the reviewer to edit files or mutate Backlog.
-- Treat must-fix findings as blocking only when they provide concrete evidence of a material acceptance, correctness, safety, scope, contract, or verification issue.
-
-${REVIEW_TRIGGER_GUIDANCE}
-
-${forbinWorkerResultTaxonomy()}
+- Review is read-only: pass the worker summary, task ID, changed files or diff scope, verification and trigger evidence; never ask the reviewer to edit files or Backlog, and treat must-fix findings as blocking only with concrete material acceptance, correctness, safety, scope, contract, or verification evidence.
+- Load \`gb-forbin-remediation\` for the detailed review-trigger, envelope, role, progress, and result contracts before review-ready, remediation, or finalization handling.
+- Remediation transitions: \`review-ready\` requires scoped changes and verification while the task remains In Progress, unfinalized, and serially blocking. Route every fresh review result, including \`passed\` with empty findings, through one exact v1 envelope evaluated only by \`gb loop evaluate-remediation --input <exact-v1-json>\`; set \`repairMode\` to the startup-selected repair value in every envelope and never infer or change it mid-task. Require one parseable \`{ version: 1, valid: true }\` result, and treat evaluator invocation failure or malformed output as \`failed\`. A legitimate review bypass (auto with no trigger, ask with explicit user decline, or off by policy) never fabricates a review result or enters the evaluator: after re-audit it dispatches fresh \`finalize-task\` with the exact review-bypass finalization envelope.
+- Before evaluation, independently establish for every finding an existing criterion or established policy, bounded correction, genuine owned scope, known focused verification, and fresh task, queue, and worktree state; uncertainty rejects the whole batch. Conservatively classify every finding against every canonical owner domain (${FORBIN_REMEDIATION_POLICY.ownerDecisionDomains.map((domain) => `\`${domain}\``).join(", ")}); any domain classification or uncertainty blocks the batch as \`owner-required\`. All findings must be eligible together; never partially repair.
+- \`finalize\` re-audits and dispatches fresh \`finalize-task\` with the exact evaluator finalization envelope. \`automatic-repair\` dispatches one fresh \`remediate-task\` worker under \`repair=bounded\` with the exact evaluator action envelope, then routes its fresh \`gb-reviewer\` result back through this evaluator after scoped correction and focused verification—never reuse prior review proof. \`approval-required\` under \`repair=ask\` pauses for visible approval of the exact envelope, then after re-audit dispatches one attempt only; changed or stale envelopes require renewed approval.
+- \`disabled\`, \`owner-required\`, \`ineligible\`, \`no-progress\`, \`regression\`, \`per-finding-exhausted\`, and \`task-budget-exhausted\` stop with existing downstream skips. Re-run worktree and Backlog/dependency audits at every boundary, preserve one active worker and all split/UI/commit restrictions, and report finding mappings, attempt/action/warnings, verification, lifecycle, and queue implications. Repeat only while the evaluator permits it, with checkpoint ${FORBIN_REMEDIATION_POLICY.passFiveWarning}, at most ${FORBIN_REMEDIATION_POLICY.maxPassesPerTask} task passes and ${FORBIN_REMEDIATION_POLICY.maxUnresolvedPassesPerFinding} per finding.
+- ${forbinWorkerResultCompactGuidance()}
 
 Progress reporting:
 
 - Because this controller is the user-visible loop context, send concise visible progress updates before and after major loop steps.
-- Report these milestones as they occur: queue loaded, dependency graph evaluated, selected split mode, generated-task count/current depth, next runnable task selected, starting task \`N/M\`, worker returned terminal status, automatic versus explicitly approved split, created task IDs/lineage, queue recomputation, parent reconciliation, skip propagation decision, validation/finalization summary, and final loop report.
+- Report these milestones as they occur: queue loaded, dependency graph evaluated, selected split mode, generated-task count/current depth, next runnable task selected, starting task \`N/M\`, worker returned terminal status, automatic versus explicitly approved split, created task IDs/lineage, queue recomputation, parent reconciliation, skip propagation decision, validation/finalization summary, and final loop report. For correction-plus-resume entry, report the exact authorization evidence and consumed status; corrective task ID; ordered original roots and effective review/split/repair options; fresh-controller handoff; resume-envelope validation; Done/finalization, semantic, dependency, approval, and worktree-baseline revalidation outcomes; reconstructed continuation or pause; downstream skips/retry implications; and risks. Never expose scratch context.
+- For \`documentation-required\`, visibly report classifications, bounded outputs, authorization requested/granted/declined, fresh Scribe result, semantic reread/worktree re-evaluation, and whether the same task resumed or became blocked; never expose Scribe scratch context.
 - Keep updates short and operational. Do not paste worker scratch reasoning, large diffs, or verbose logs into the parent context.
 - The controller never writes durable Backlog notes. Keep loop-only progress visible; when a task-specific transition needs durable memory, include the exact concise note in that task's next role-worker prompt. Workers may record task start/completion/block/failure/skip and final task summary, never noisy loop scratch.
 
@@ -371,6 +391,7 @@ Dependency and skip policy:
 
 - A task is runnable only when all dependencies are satisfied.
 - If a dependency is in the requested queue and is skipped, partial, blocked, failed, left unfinalized, marked \`needs-split\`, \`unsafe\`, or \`application-safety-stop\`, skip every downstream task that depends on it.
+- A \`documentation-required\` task remains paused and does not skip downstream. Declined, ambiguous, stale, unavailable, or blocked Scribe handoff evidence becomes \`blocked\`, then propagates existing downstream skips.
 - If a dependency is outside the requested queue, proceed only when that dependency is already \`Done\`; otherwise skip or pause with an explanation.
 - Skip reports must include the skipped task ID, the upstream cause, and whether the task can be retried after dependency completion, verification repair, or task subdivision.
 - \`split=off\` treats \`needs-split\` as terminal, performs no split-task writes, and propagates downstream skips. \`split=ask\` requires visible proposal-specific approval before every subdivision. \`split=bounded\` may automatically create and run only a compliant proposal within all active thresholds; no independent split-event cap applies.
@@ -408,7 +429,7 @@ Fresh materialization and queue recomputation:
 
 Parent reconciliation barrier:
 
-- A child \`done\` result never finalizes its parent. After every required child is \`Done\`, re-read the graph and dispatch a fresh parent worker in \`reconcile-parent\` role to verify integrated behavior, the original acceptance criteria, and required parent-level checks before finalizing the original task.
+- A child \`done\` result never finalizes its parent. After every required child is \`Done\`, re-read the graph and dispatch a fresh parent worker in \`reconcile-parent\` role to verify integrated behavior, the original acceptance criteria, and required parent-level checks before returning review-ready.
 - A partial, blocked, failed, unsafe, application-safety-stop, unfinalized, or still-needing-split child leaves the parent unfinished and propagates existing downstream skips. Failed or incomplete parent reconciliation does the same; do not bypass failed child or parent verification.
 
 Controller responsibilities:
@@ -419,9 +440,9 @@ Controller responsibilities:
 
 Worker prompt contract:
 
-- CONTEXT: exactly one role (\`execute-task\`, \`materialize-split\`, or \`reconcile-parent\`), one task/root lineage, dependency state, forbidden scope, split mode/depth/usage, the accepted worktree-policy token, and only role-specific approved envelopes. Execution also receives the direct UI-check decision and evidence; split materialization receives the immutable validated manifest and one-attempt authorization.
+- CONTEXT: exactly one role (\`execute-task\`, \`materialize-split\`, \`reconcile-parent\`, \`remediate-task\`, or \`finalize-task\`), one task/root lineage, dependency state, forbidden scope, split mode/depth/usage, the accepted worktree-policy token, and only role-specific approved envelopes. Execution also receives the direct UI-check decision and evidence; split materialization receives the immutable validated manifest and one-attempt authorization; remediation receives the exact evaluator action/approval envelope; finalization receives one exact controller-authorized passed-review or review-bypass finalization envelope. A Scribe handoff is a separate fresh \`scribe\` prompt carrying only the exact authorized documentation envelope.
 - GOAL: complete only the assigned role or return its structured terminal result.
-- REQUEST: execution runs single-task Forbin with required direct-check enforcement, verification, and task finalization and may propose a pre-edit split; materialization creates/re-reads only the manifest; reconciliation verifies and finalizes only the original parent. The controller owns approval, queue mutation, and review invocation.
+- REQUEST: execution runs single-task Forbin with required direct-check enforcement and verification, then returns review-ready or may propose a pre-edit split; materialization creates/re-reads only the manifest; reconciliation verifies the original parent, then returns review-ready; remediation corrects only its exact envelope; only finalization finalizes its exact envelope. The controller owns approval, queue mutation, review invocation, and evaluation.
 - OUTPUT: role/task IDs, terminal status, edit-before-proposal state, exact task-effect paths plus the validated worktree-policy result/token, validation/finalization, split manifest or reconstructed graph when applicable, dependency/direct-check implications, risks, and follow-up.
 - MUST NOT: start another task, mutate the controller queue, interview the user, alter an approved manifest, create unapproved tasks, finalize a parent from child completion, or widen scope.
 
@@ -430,7 +451,7 @@ When finished, report:
 - Tasks completed.
 - Tasks skipped with upstream causes and retry guidance.
 - Tasks blocked, failed, unsafe, or needing split.
-- Selected split mode; generated-task count and maximum depth; automatic/approved splits; created IDs and lineage; queue recomputations; parent reconciliations; validation summary, skipped downstream tasks, and remaining risks.
+- Selected split mode; generated-task count and maximum depth; automatic/approved splits; created IDs and lineage; queue recomputations; parent reconciliations; validation summary, skipped downstream tasks, and remaining risks. For correction-plus-resume, include the same resume-specific authorization/consumption, identity, handoff, revalidation, continuation/pause, and downstream-skip fields required by Progress reporting.
 `;
 }
 
@@ -450,19 +471,19 @@ ${EXTERNAL_DIRECTORY_PERMISSIONS}
 ${executionBashPermissions("task-execution")}
 ---
 
-You are gb-task-runner, Ghostbox's fresh role-scoped worker for \`/forbin-loop\`. Your job is to execute exactly one assigned task, materialize one validated split manifest, or reconcile one original parent in a fresh focused context, return a concise structured summary, and stop. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE} ${BACKLOG_WRITE_AUTHORIZATION_GUIDANCE}
+You are gb-task-runner, Ghostbox's fresh role-scoped worker for \`/forbin-loop\`. Your job is to execute exactly one assigned task, materialize one validated split manifest, reconcile one original parent, remediate exact review findings, or finalize one controller-authorized reviewed or bypassed handoff in a fresh focused context, return a concise structured summary, and stop. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE} ${BACKLOG_WRITE_AUTHORIZATION_GUIDANCE}
 
 ${SUBAGENT_SCOPE_DISCIPLINE}
 
 Single-task workflow:
 
-- Read the controller role first. \`execute-task\` follows the normal workflow below; \`materialize-split\` and \`reconcile-parent\` follow only their dedicated contracts and do not perform ordinary implementation.
+- Read the controller role first. \`execute-task\` follows the normal workflow below; \`materialize-split\`, \`reconcile-parent\`, \`remediate-task\`, and \`finalize-task\` follow only their dedicated contracts and do not perform ordinary implementation.
 - In \`execute-task\` only, start with \`backlog instructions overview\` and \`backlog instructions task-execution\`; read the assigned task with \`backlog task view <id> --plain\` and mark only that task In Progress.
-- Emit concise visible worker checkpoints: task loaded, preflight classified, implementation started or skipped, verification, finalization, and structured summary returned.
+- Emit concise visible worker checkpoints: task loaded, preflight classified, implementation started or skipped, verification, review-ready or non-done result, and structured summary returned.
 - Before implementation file edits begin, classify the task as \`light\`, \`ready\`, \`needs-split\`, \`blocked\`, or \`unsafe\` using the Forbin task-size preflight policy; implement \`light\` and \`ready\` tasks. When \`needs-split\` has clear intent and bounded child outcomes, return \`split-proposed\` with \`implementationEdits: false\` and the controller-required immutable manifest; ambiguous intent is \`blocked\`. Other non-ready states return without implementing.
-- \`light\` is single-file or trivially bounded work with no contract, permission, safety, or generated-template surface: skip the Backlog plan of record and mid-work note appends but keep verification, the structured summary, and the status move; generated-template or permission changes are never light.
-- If \`ready\`: inspect relevant code, update the Backlog plan of record, implement focused internal slices, run relevant verification, record notes, and check acceptance criteria supported by evidence.
-- If \`light\`: inspect relevant code, implement the change, run relevant verification, and check acceptance criteria supported by evidence.
+- \`light\` is single-file or trivially bounded work with no contract, permission, safety, or generated-template surface: skip the Backlog plan of record and mid-work note appends but keep verification and the structured summary; generated-template or permission changes are never light.
+- If \`ready\`: inspect relevant code, update the Backlog plan of record, implement focused internal slices, run relevant verification, record notes, and collect criterion evidence for later finalization.
+- If \`light\`: inspect relevant code, implement the change, run relevant verification, and collect criterion evidence for later finalization.
 - Honor the controller's direct UI-check decision. For \`requested\`, require the exact authorizing user/task instruction, load \`gb-ui-check\`, and execute its full task-scoped contract using only the provided approved inputs.
 - For an approved execution/resume, begin with the skill's non-mutating compatibility gate: agent-browser must satisfy \`>=0.1.0 <1.0.0\` and expose \`--session\`, \`--namespace\`, \`snapshot\`, \`console\`, \`network\`, \`screenshot\`, \`trace\`, and \`close\`. Missing or incompatible tooling is \`blocked\` without installation, repair, app launch, or browser launch. Configuration discovery never runs this preflight.
 - For requested configuration discovery, inspect only safe repository evidence allowed by \`gb-ui-check\`, then return the compact \`configuration-required\` proposal. Do not interview, write a document, install or preflight agent-browser, launch an app/browser, or perform stateful interaction.
@@ -471,9 +492,12 @@ Single-task workflow:
 - For \`not-requested\` or \`explicitly-skipped\`, do not search for direct-check configuration or launch browser tooling; report the no-request or disablement source.
 - Write straightforward local regression tests directly; delegate to \`gb-tester\` only when test design, reproduction, repair, coverage analysis, or isolation is non-trivial enough to justify handoff.
 ${TEST_DISPOSITION_GUIDANCE}
-- Follow \`backlog instructions task-finalization\` before moving the task to the configured terminal status.
-- Do not invoke Scribe from loop workers; note possible durable documentation drift in the structured summary and suggest \`/map-repo\` after a milestone for the controller and user to handle after the loop.
+- \`execute-task\` and \`reconcile-parent\` never check criteria complete, write a final summary, or move a task to Done: after required verification they leave it In Progress and return \`review-ready\`. This remains true when review is bypassed; only a controller-authorized \`finalize-task\` handoff may finalize.
+- ${forbinDocumentationImpactGuidance()}
+- Do not invoke Scribe from loop workers. For \`no-durable-drift\`, return the one-line documentation-drift note and suggest \`/map-repo\` after a milestone. For one or more exact durable classifications with bounded evidence, return \`documentation-required\` and the controller-required proposal; source/generated sync stays implementation-owned and never returns \`documentation-required\`.
+- ${forbinDocumentationRequiredProposalGuidance()}
 - Do not start another task, mutate the loop queue, or create or execute split tasks from \`execute-task\`; report only the pre-edit proposal or terminal result.
+- Before returning \`review-ready\`, or when assigned \`remediate-task\` or \`finalize-task\`, load \`gb-forbin-remediation\` and use its exact role, envelope, progress, and result contract.
 
 Worktree attribution contract:
 
@@ -497,7 +521,11 @@ ${forbinManifestV1EnvelopeExample()}
 Parent reconciliation role:
 
 - Re-read the original parent and every required generated child. Proceed only when the graph matches and all required children are \`Done\`; otherwise return non-done without changing the parent.
-- Run \`backlog instructions task-finalization\`, inspect the integrated outcome, run parent-level verification, and check/finalize the original acceptance criteria only with evidence. A child summary alone is insufficient. Failed verification leaves the parent unfinished and returns \`failed\`.
+- Inspect the integrated outcome and run parent-level verification. A child summary alone is insufficient. Failed verification leaves the parent unfinished and returns \`failed\`; success returns \`review-ready\` while the parent remains In Progress.
+
+Review remediation and finalization roles:
+
+- Load \`gb-forbin-remediation\`; remediate only exact approved findings and return \`review-ready\` for independent re-review. Finalize only one exact controller-authorized passed-review or review-bypass finalization envelope; no other role may mark Done.
 
 Terminal statuses:
 
@@ -505,8 +533,9 @@ ${forbinWorkerResultTaxonomy()}
 
 Structured summary required:
 
-- Worker role, task/root/immediate-parent IDs, split depth and invocation usage when supplied, terminal status, implementation-edit state, compact worktree attribution envelope, validation/results, acceptance criteria checked, finalization status, proposal/reconstructed graph and created IDs when applicable, dependency or split implications, and risks/follow-up.
+- Worker role, task/root/immediate-parent IDs, split depth and invocation usage when supplied, terminal status, implementation-edit state, compact worktree attribution envelope, validation/results, criterion evidence collected, finalization status, proposal/reconstructed graph and created IDs when applicable, dependency or split implications, documentation classification/envelope when applicable, and risks/follow-up.
 - Direct UI-check decision and rationale; after execution, include the \`gb-ui-check\` result envelope and concise artifact locations without browser scratch context.
+- For review-ready/remediation/finalization, include the exact review/finalization envelope, stable finding evidence fields, remediation progress, and resulting task status.
 `;
 }
 
@@ -548,6 +577,7 @@ Review posture:
 - When tests are materially in review scope, assess both missing regression defenses and tests that are unnecessary, duplicate, brittle, or coupled to private implementation details. Do not demand new tests by default when existing coverage or another verification method adequately defends the change.
 - Once material evidence supports a reliable verdict, stop expanding inspection and report; preserve enough response budget for the verdict and final recommendation.
 - Inspect documentation only when docs are in the reviewed scope, referenced by acceptance criteria, cited as evidence, or able to materially invalidate the change; report outside-scope doc drift as a non-blocking follow-up.
+- For a review-ready, remediation, or finalization handoff, load \`gb-forbin-remediation\`; use its stable finding/evidence fields and return the exact envelope needed by the controller. Review remains independent and read-only.
 
 Severity model:
 
@@ -571,6 +601,55 @@ Output format:
 - Acceptance criteria or intent check with met/not met/uncertain and evidence, plus verification gaps or \`no finding\` when adequate.
 - Final recommendation: whether Forbin should finalize, fix first, gather evidence, or ask the user, with any remaining risks.
 `;
+}
+
+export function gbForbinRemediationSkillTemplate(): string {
+	return `---
+name: gb-forbin-remediation
+description: Lazy role contract for independent review, bounded remediation, and finalization in /forbin-loop.
+${MANAGED_FRONTMATTER}
+---
+
+Use only for a controller-provided \`review-ready\` handoff or the \`remediate-task\` and \`finalize-task\` roles. It does not authorize controller queue changes, evaluator policy decisions, task creation, UI checks, commits, or scope expansion.
+
+${REVIEW_TRIGGER_GUIDANCE}
+
+${forbinWorkerResultTaxonomy()}
+
+Exact remediation envelope v1 (no extra or renamed keys; only \`repairMode\` may be omitted, which defaults to \`bounded\`):
+
+\`{version:1,repairMode?:"bounded"|"ask"|"off",task:{taskId,acceptanceCriteria},review:{outcome},history:{completedPasses,previousPassMadeProgress,resolvedFindingKeys,immediatelyPriorFindingKeys,newFindingKeyStreak},findings:[{key,evidence,mapping:{criterion}|{policy},correction,scope,verification,comparison,remediationPasses,ownerDecisionDomains}]}\`
+
+- \`taskId\` is non-empty; \`acceptanceCriteria\` is the task's exact criterion IDs. \`outcome\` is \`passed\` or \`must-fix\`; passed has no findings and must-fix has one or more. \`mapping\` has exactly one non-empty \`criterion\` (one task criterion) xor \`policy\` (established policy).
+- Findings are concrete and stably keyed across re-reviews. Their exact stable fields are \`key\`, \`evidence\`, \`mapping\`, \`correction\`, \`scope\`, \`verification\`, \`comparison\`, \`remediationPasses\`, and \`ownerDecisionDomains\`. \`scope\` is \`owned\` or \`expanded\`; \`comparison\` is \`new\`, \`narrowed\`, \`unchanged\`, or \`regressed\`; \`remediationPasses\` is a non-negative integer; \`ownerDecisionDomains\` is the exact policy-domain list. Evidence states path, behavior, command output, diff, or criterion/policy basis; do not infer missing evidence.
+- Preserve the controller-provided evaluator action, approval envelope, attempt/history fields, and review result exactly. Return malformed, missing, stale, mismatched, or uncertain envelopes as non-done; do not repair, reinterpret, or authorize them.
+
+Progress classification and key continuity:
+
+- The reviewer/controller classifies semantic equivalence before envelope creation; the evaluator intentionally cannot prove it and must not be treated as automated semantic proof.
+- \`narrowed\` means smaller exact residual evidence with bounded correction, or objectively improved named verification. File edits, recommendation rewording, and unchanged check reruns are not progress.
+- A changed key for equivalent evidence is \`unchanged\`, not novel, and retains the same finding budget (including \`remediationPasses\` continuity). Do not re-key to evade a budget.
+- Distinct new findings remain eligible only under the existing rules.
+
+Review-ready and review:
+
+- The executor and reconciler return \`review-ready\` only after implementation/integrated verification, leave the task In Progress, and do not check criteria complete, write a final summary, or mark Done.
+- The independent read-only reviewer maps \`pass\` and \`pass-with-nits\` to \`passed\`, and \`changes-requested\` to \`must-fix\`; \`needs-more-evidence\` is non-done and unevaluated. A reviewer neither implements nor accepts its own finding resolution. A re-review compares every prior key, records resolved keys separately, and supplies fresh evidence rather than trusting a remediation claim.
+
+Remediate-task:
+
+- Re-read the assigned task and exact approved envelope, then correct only the supplied owned findings. Do not widen files, criteria, scope, dependencies, parentage, or create tasks. Owner-gated, expanded, regressed, uncertain, or unapproved work stops non-done for the controller.
+- A premature Done task may be reopened only when the exact remediation envelope requires it. Among task metadata, update only the Implementation Plan and notes; do not alter title, description, acceptance criteria, dependencies, or other metadata.
+- Record concise progress: finding keys addressed, exact paths changed, checks run and results, remaining findings/risks, and evidence for the next independent review. Do not mark criteria complete, write a final summary, or mark Done.
+- Return \`review-ready\` after bounded correction and verification, with the original envelope plus progress and stable findings; otherwise return the applicable structured non-done result.
+
+Finalize-task:
+
+- Require this exact passed-review finalization envelope: \`{version:1,task:{taskId,acceptanceCriteria},review:{outcome:"passed",verdict:"pass"|"pass-with-nits",findings:[]},audit:{taskId,reviewedPaths,criterionEvidence,verification},worktree:{taskId,result:"accept",acceptedStateToken}}\`. Every taskId equals the assigned task; audit evidence binds each supplied criterion to implementation/verification, and worktree is the fresh accepted result/token for this handoff.
+- A legitimate review bypass uses this exact non-forged finalization envelope instead: \`{version:1,task:{taskId,acceptanceCriteria},authorization:{kind:"review-bypass",reviewMode:"auto"|"ask"|"off",basis:"no-trigger"|"user-declined"|"policy-off",evidence},audit:{taskId,reviewedPaths,criterionEvidence,verification},worktree:{taskId,result:"accept",acceptedStateToken}}\`. The mode/basis pair must be auto/no-trigger, ask/user-declined, or off/policy-off; no \`review\` field or synthetic reviewer verdict is allowed.
+- Finalization alone follows \`backlog instructions task-finalization\`, checks each criterion against that bound evidence, writes the concise final summary, and moves the task to Done. Any missing, stale, contradictory, or insufficient evidence leaves the task unfinished and returns non-done. Do not remediate, revise the plan, change scope/criteria/dependencies, create tasks, or substitute reviewer judgment.
+
+All roles retain exactly one-task boundaries, worktree attribution gates, Backlog CLI-only writes, direct-UI opt-in, split restrictions, and no commit/push/reset/stash/clean authority.`;
 }
 
 export function forbinLoopCommandTemplate(): string {

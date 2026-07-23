@@ -3,6 +3,7 @@ import { discoverOpencodeModelOptions } from "./model-discovery.js";
 import type {
 	EffectiveModelTableRow,
 	ModelChange,
+	ModelCommandResult,
 	ModelTableRow,
 } from "./model.js";
 import {
@@ -15,6 +16,7 @@ export type ModelTuiMode =
 	| "table"
 	| "provider-picker"
 	| "model-picker"
+	| "variant-picker"
 	| "custom"
 	| "done";
 
@@ -26,10 +28,14 @@ export interface ModelTuiState {
 	providerFilter: string;
 	modelFilter: string;
 	customInput: string;
+	pendingModel: string | null;
 	message: string;
 	rows: Array<ModelTableRow | EffectiveModelTableRow>;
 	draftModels: Record<string, string | null>;
 	initialModels: Record<string, string | null>;
+	draftVariants: Record<string, string | null>;
+	initialVariants: Record<string, string | null>;
+	variantsByModel: Record<string, string[]> | null;
 	options: string[];
 	saved: boolean;
 }
@@ -43,7 +49,12 @@ interface Keypress {
 export async function runModelTui(cwd: string): Promise<void> {
 	const rows = await listModelTableRows(cwd);
 	const discovered = await discoverOpencodeModelOptions();
-	let state = createModelTuiState(rows, discovered.models, discovered.message);
+	let state = createModelTuiState(
+		rows,
+		discovered.models,
+		discovered.message,
+		discovered.variantsByModel,
+	);
 	const stdin = process.stdin;
 	const stdout = process.stdout;
 	emitKeypressEvents(stdin);
@@ -57,6 +68,7 @@ export async function runModelTui(cwd: string): Promise<void> {
 		stdout.write(renderModelTui(state, stdout.columns ?? 100));
 	};
 
+	let completionMessage: string | null = null;
 	try {
 		render();
 		await new Promise<void>((resolve, reject) => {
@@ -64,8 +76,12 @@ export async function runModelTui(cwd: string): Promise<void> {
 				try {
 					state = updateModelTuiState(state, input, key);
 					if (state.saved) {
-						await applyModelChanges(cwd, modelChangesFromState(state));
-						state = { ...state, mode: "done", message: "Saved model changes." };
+						const result = await applyModelChanges(
+							cwd,
+							modelChangesFromState(state),
+						);
+						completionMessage = modelTuiCompletionMessage(result);
+						state = { ...state, mode: "done", message: completionMessage };
 					}
 					render();
 					if (state.mode === "done") {
@@ -83,16 +99,28 @@ export async function runModelTui(cwd: string): Promise<void> {
 		}
 		stdin.pause();
 		stdout.write("\x1b[?1049l");
+		if (completionMessage) stdout.write(`${completionMessage}\n`);
 	}
+}
+
+export function modelTuiCompletionMessage(result: ModelCommandResult): string {
+	return result.message;
 }
 
 export function createModelTuiState(
 	rows: Array<ModelTableRow | EffectiveModelTableRow>,
 	discoveredOptions: string[] = [],
 	discoveryMessage?: string,
+	variantsByModel: Record<string, string[]> | null = null,
 ): ModelTuiState {
 	const initialModels = Object.fromEntries(
-		rows.map((row) => [rowKey(row), row.model]),
+		rows.map((row) => [
+			rowKey(row),
+			"overrideModel" in row ? row.overrideModel : row.model,
+		]),
+	);
+	const initialVariants = Object.fromEntries(
+		rows.map((row) => [rowKey(row), "variant" in row ? row.variant : null]),
 	);
 	return {
 		mode: "table",
@@ -102,12 +130,16 @@ export function createModelTuiState(
 		providerFilter: "",
 		modelFilter: "",
 		customInput: "",
+		pendingModel: null,
 		message:
 			discoveryMessage ??
 			"Use ↑/↓ to move, Enter to edit, u to clear, s to save, r to reset, q to quit.",
 		rows,
 		draftModels: { ...initialModels },
 		initialModels,
+		draftVariants: { ...initialVariants },
+		initialVariants,
+		variantsByModel,
 		options: mergeModelOptions(modelOptionsForRows(rows), discoveredOptions),
 		saved: false,
 	};
@@ -137,6 +169,9 @@ export function updateModelTuiState(
 	if (state.mode === "model-picker") {
 		return updateModelPickerState(state, input, key);
 	}
+	if (state.mode === "variant-picker") {
+		return updateVariantPickerState(state, input, key);
+	}
 	if (state.mode === "custom") {
 		return updateCustomState(state, input, key);
 	}
@@ -147,10 +182,25 @@ export function modelChangesFromState(state: ModelTuiState): ModelChange[] {
 	return state.rows.flatMap((row) => {
 		const key = rowKey(row);
 		const model = state.draftModels[key];
-		if (model === state.initialModels[key]) {
+		const variant = state.draftVariants[key];
+		if (
+			model === state.initialModels[key] &&
+			variant === state.initialVariants[key]
+		) {
 			return [];
 		}
-		return [{ name: row.name, kind: row.kind, model }];
+		return [
+			{
+				name: row.name,
+				kind: row.kind,
+				...(model !== state.initialModels[key] ? { model } : {}),
+				...(row.kind === "agent" &&
+				(model !== null || model === state.initialModels[key]) &&
+				variant !== state.initialVariants[key]
+					? { variant }
+					: {}),
+			},
+		];
 	});
 }
 
@@ -165,23 +215,19 @@ export function renderModelTui(state: ModelTuiState, width: number): string {
 	state.rows.forEach((row, index) => {
 		const selected = state.mode === "table" && index === state.selectedRow;
 		const marker = selected ? "›" : " ";
-		const model = state.draftModels[rowKey(row)] ?? "(unset)";
-		const effective =
-			"effectiveModel" in row && typeof row.effectiveModel === "string"
-				? row.effectiveModel
-				: row.model;
-		const source =
-			"effectiveSource" in row && typeof row.effectiveSource === "string"
-				? row.effectiveSource
-				: row.source;
-		const variant =
-			"effectiveVariant" in row && typeof row.effectiveVariant === "string"
-				? row.effectiveVariant
-				: null;
+		const draftModel = displayedDraftModel(state, row);
+		const source = displayedDraftSource(state, row);
+		const draftVariant = displayedDraftVariant(state, row);
+		const compatibility = variantCompatibilityLabel(
+			state,
+			row,
+			draftModel,
+			draftVariant,
+		);
 		lines.push(
 			compact
-				? `${marker} ${row.name} [${row.mode}] ${effective ?? "(unset)"}`
-				: `${marker} ${pad(row.name, 18)} ${pad(row.mode, 10)} ${pad(source, 10)} ${pad(effective ?? "(unset)", 28)} ${pad(variant ?? "(unset)", 10)} ${model}`,
+				? `${marker} ${row.name} [${row.mode}] ${draftModel ?? "(unset)"} (${draftVariant ?? "no variant"}; ${compatibility})`
+				: `${marker} ${pad(row.name, 18)} ${pad(row.mode, 10)} ${pad(source, 10)} ${pad(draftModel ?? "(unset)", 28)} ${pad(draftVariant ?? "(unset)", 10)} ${compatibility}`,
 		);
 	});
 	lines.push("", state.message);
@@ -229,6 +275,17 @@ export function renderModelTui(state: ModelTuiState, width: number): string {
 			);
 		}
 	}
+	if (state.mode === "variant-picker") {
+		const variants = variantsForPendingModel(state);
+		lines.push(
+			"",
+			`Select variant for ${state.pendingModel ?? "model"}`,
+			"Enter select   u no variant   Esc back   q cancel",
+		);
+		for (const [index, variant] of variants.entries()) {
+			lines.push(`${index === state.selectedOption ? "›" : " "} ${variant}`);
+		}
+	}
 	if (state.mode === "custom") {
 		lines.push("", "Enter provider/model:", `› ${state.customInput}`);
 	}
@@ -257,6 +314,7 @@ function updateTableState(
 			selectedProvider: null,
 			providerFilter: "",
 			modelFilter: "",
+			pendingModel: null,
 			message: `Editing ${state.rows[state.selectedRow].name}.`,
 		};
 	}
@@ -270,6 +328,7 @@ function updateTableState(
 		return {
 			...state,
 			draftModels: { ...state.initialModels },
+			draftVariants: { ...state.initialVariants },
 			message: "Reset unsaved model changes.",
 		};
 	}
@@ -278,6 +337,7 @@ function updateTableState(
 		return {
 			...state,
 			draftModels: { ...state.draftModels, [rowKey(row)]: null },
+			draftVariants: { ...state.draftVariants, [rowKey(row)]: null },
 			message: `Clear ${row.name} repository override. Press s to save.`,
 		};
 	}
@@ -388,7 +448,7 @@ function updateModelPickerState(
 		return { ...state, mode: "table", message: "Edit cancelled." };
 	}
 	if (key.name === "return" && models.length > 0) {
-		return setSelectedRowModel(state, models[state.selectedOption]);
+		return selectModel(state, models[state.selectedOption]);
 	}
 	if (isTextInput(input)) {
 		return {
@@ -423,7 +483,7 @@ function updateCustomState(
 		) {
 			return { ...state, message: "Invalid model. Expected provider/model." };
 		}
-		return setSelectedRowModel(state, state.customInput);
+		return selectModel(state, state.customInput);
 	}
 	if (input && input >= " " && input !== "\u007f") {
 		return { ...state, customInput: `${state.customInput}${input}` };
@@ -431,11 +491,91 @@ function updateCustomState(
 	return state;
 }
 
+function selectModel(state: ModelTuiState, model: string): ModelTuiState {
+	const row = state.rows[state.selectedRow];
+	if (row.kind !== "agent") return setSelectedRowModel(state, model, null);
+	if (state.variantsByModel !== null) {
+		const variants = state.variantsByModel[model];
+		if (variants === undefined) {
+			return {
+				...state,
+				message: `Unknown model ${model}; OpenCode metadata cannot verify a variant.`,
+			};
+		}
+		if (variants.length > 0) {
+			return {
+				...state,
+				mode: "variant-picker",
+				pendingModel: model,
+				selectedOption: 0,
+				message: `Select a variant supported by ${model}.`,
+			};
+		}
+		return {
+			...setSelectedRowModel(state, model, null),
+			message: `Set ${row.name} to ${model}; OpenCode metadata reports no supported variants. Press s to save or q to quit without saving.`,
+		};
+	}
+	return {
+		...setSelectedRowModel(state, model, null),
+		message: `Set ${row.name} to ${model} without a variant; OpenCode metadata is unavailable, so variant compatibility is unverified. Press s to save or q to quit without saving.`,
+	};
+}
+
+function updateVariantPickerState(
+	state: ModelTuiState,
+	input: string,
+	key: Keypress,
+): ModelTuiState {
+	const variants = variantsForPendingModel(state);
+	if (key.name === "up") {
+		return { ...state, selectedOption: Math.max(0, state.selectedOption - 1) };
+	}
+	if (key.name === "down") {
+		return {
+			...state,
+			selectedOption: Math.min(variants.length - 1, state.selectedOption + 1),
+		};
+	}
+	if (key.name === "escape")
+		return { ...state, mode: "model-picker", pendingModel: null };
+	if (input === "q")
+		return {
+			...state,
+			mode: "table",
+			pendingModel: null,
+			message: "Edit cancelled.",
+		};
+	if (input === "u" && state.pendingModel) {
+		return {
+			...setSelectedRowModel(state, state.pendingModel, null),
+			message: `Set ${state.rows[state.selectedRow].name} to ${state.pendingModel} with no variant. Press s to save or q to quit without saving.`,
+		};
+	}
+	if (key.name === "return" && state.pendingModel && variants.length > 0) {
+		return setSelectedRowModel(
+			state,
+			state.pendingModel,
+			variants[state.selectedOption],
+		);
+	}
+	return state;
+}
+
 function setSelectedRowModel(
 	state: ModelTuiState,
 	model: string,
+	variant: string | null,
 ): ModelTuiState {
 	const row = state.rows[state.selectedRow];
+	const key = rowKey(row);
+	const modelOverride =
+		row.kind === "agent" &&
+		variant === null &&
+		state.initialModels[key] === null &&
+		model === effectiveModelForRow(row)
+			? null
+			: model;
 	return {
 		...state,
 		mode: "table",
@@ -443,10 +583,17 @@ function setSelectedRowModel(
 		providerFilter: "",
 		modelFilter: "",
 		customInput: "",
-		draftModels: { ...state.draftModels, [rowKey(row)]: model },
+		pendingModel: null,
+		draftModels: { ...state.draftModels, [key]: modelOverride },
+		draftVariants: { ...state.draftVariants, [key]: variant },
 		options: [...new Set([...state.options, model])].sort(),
-		message: `Set ${row.name} to ${model}. Press s to save or q to quit without saving.`,
+		message: `Set ${row.name} to ${model}${variant ? ` (${variant})` : ""}. Press s to save or q to quit without saving.`,
 	};
+}
+
+function variantsForPendingModel(state: ModelTuiState): string[] {
+	if (!state.pendingModel || !state.variantsByModel) return [];
+	return state.variantsByModel[state.pendingModel] ?? [];
 }
 
 export function groupModelsByProvider(
@@ -524,11 +671,88 @@ function rowKey(row: Pick<ModelTableRow, "kind" | "name">): string {
 }
 
 function tableHeader(): string {
-	return `  ${pad("Agent", 18)} ${pad("Mode", 10)} ${pad("Source", 10)} ${pad("Effective model", 28)} ${pad("Variant", 10)} Repository override`;
+	return `  ${pad("Agent", 18)} ${pad("Mode", 10)} ${pad("Source", 10)} ${pad("Draft model", 28)} ${pad("Variant", 10)} Compatibility`;
 }
 
 function tableRule(): string {
 	return `  ${"─".repeat(18)} ${"─".repeat(10)} ${"─".repeat(10)} ${"─".repeat(28)} ${"─".repeat(10)} ${"─".repeat(20)}`;
+}
+
+function effectiveModelForRow(
+	row: ModelTableRow | EffectiveModelTableRow,
+): string | null {
+	return "effectiveModel" in row ? row.effectiveModel : row.model;
+}
+
+function displayedDraftModel(
+	state: ModelTuiState,
+	row: ModelTableRow | EffectiveModelTableRow,
+): string | null {
+	const key = rowKey(row);
+	const override = state.draftModels[key];
+	if (override !== null) return override;
+	if ("effectiveModel" in row) {
+		if ("inheritedModel" in row) {
+			if (typeof row.inheritedModel === "string") return row.inheritedModel;
+			if (row.inheritedModel === null) return null;
+		}
+		return state.initialModels[key] === null &&
+			typeof row.effectiveModel === "string"
+			? row.effectiveModel
+			: null;
+	}
+	return state.initialModels[key] === null ? effectiveModelForRow(row) : null;
+}
+
+function displayedDraftVariant(
+	state: ModelTuiState,
+	row: ModelTableRow | EffectiveModelTableRow,
+): string | null {
+	const override = state.draftVariants[rowKey(row)];
+	if (override !== null) return override;
+	if ("effectiveModel" in row && "inheritedVariant" in row) {
+		if (typeof row.inheritedVariant === "string") return row.inheritedVariant;
+		if (row.inheritedVariant === null) return null;
+	}
+	if (
+		"effectiveVariant" in row &&
+		typeof row.effectiveVariant === "string" &&
+		state.initialVariants[rowKey(row)] === null
+	)
+		return row.effectiveVariant;
+	return null;
+}
+
+function displayedDraftSource(
+	state: ModelTuiState,
+	row: ModelTableRow | EffectiveModelTableRow,
+): string {
+	if (!("effectiveModel" in row)) return row.source;
+	const override = state.draftModels[rowKey(row)];
+	if (override !== null) return "repository";
+	if ("inheritedSource" in row && typeof row.inheritedSource === "string")
+		return row.inheritedSource;
+	return state.initialModels[rowKey(row)] === null &&
+		typeof row.effectiveSource === "string"
+		? row.effectiveSource
+		: "unset";
+}
+
+function variantCompatibilityLabel(
+	state: ModelTuiState,
+	row: ModelTableRow | EffectiveModelTableRow,
+	model: string | null,
+	variant: string | null,
+): string {
+	if (row.kind !== "agent") return "not applicable";
+	if (state.variantsByModel === null) return "metadata unavailable";
+	if (model === null || state.variantsByModel[model] === undefined)
+		return "unknown model";
+	const variants = state.variantsByModel[model];
+	if (variants.length === 0) return "no variants";
+	if (variant !== null && !variants.includes(variant))
+		return "unsupported variant";
+	return variant === null ? "no variant" : "supported";
 }
 
 function pad(value: string, width: number): string {

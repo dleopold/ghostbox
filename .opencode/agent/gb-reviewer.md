@@ -126,6 +126,7 @@ Review posture:
 - When tests are materially in review scope, assess both missing regression defenses and tests that are unnecessary, duplicate, brittle, or coupled to private implementation details. Do not demand new tests by default when existing coverage or another verification method adequately defends the change.
 - Once material evidence supports a reliable verdict, stop expanding inspection and report; preserve enough response budget for the verdict and final recommendation.
 - Inspect documentation only when docs are in the reviewed scope, referenced by acceptance criteria, cited as evidence, or able to materially invalidate the change; report outside-scope doc drift as a non-blocking follow-up.
+- For a review-ready, remediation, or finalization handoff, load `gb-forbin-remediation`; use its stable finding/evidence fields and return the exact envelope needed by the controller. Review remains independent and read-only.
 
 Severity model:
 

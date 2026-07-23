@@ -6,16 +6,21 @@ import {
 } from "./commands/agent-browser-preflight.js";
 import { validateAgentBrowserResultInput } from "./commands/agent-browser-result.js";
 import { validateForbinManifestInput } from "./commands/forbin-manifest.js";
+import { evaluateForbinRemediationInput } from "./commands/forbin-remediation.js";
+import { validateForbinResumeInput } from "./commands/forbin-resume.js";
 import { evaluateForbinWorktreeInput } from "./commands/forbin-worktree.js";
 import { type InitOptions, initCommand } from "./commands/init.js";
+import { discoverOpencodeModelOptions } from "./commands/model-discovery.js";
 import { runModelTui } from "./commands/model-tui.js";
 import {
 	formatModelRows,
 	listModelTableRows,
 	setAgentModel,
+	setAgentModelVariant,
 	setDefaultModel,
 	setSmallModel,
 	unsetAgentModel,
+	unsetAgentVariant,
 } from "./commands/model.js";
 import { captureCommand, commandExists, runCommand } from "./lib/exec.js";
 import { getGitRoot } from "./lib/git.js";
@@ -124,6 +129,43 @@ export function createProgram() {
 		});
 
 	model
+		.command("set-variant")
+		.description("set an agent's model and an exact model-supported variant")
+		.argument("<agent>", "agent name")
+		.argument("<provider/model>", "exact model reference")
+		.argument("<variant>", "opaque variant name supported by that model")
+		.action(async (agent: string, modelRef: string, variant: string) => {
+			try {
+				const discovered = await discoverOpencodeModelOptions();
+				const result = await setAgentModelVariant(
+					process.cwd(),
+					agent,
+					modelRef,
+					variant,
+					discovered.variantsByModel,
+				);
+				log.success(result.message);
+			} catch (error) {
+				log.error(error instanceof Error ? error.message : String(error));
+				process.exitCode = 1;
+			}
+		});
+
+	model
+		.command("clear-variant")
+		.description("remove only an agent's repository variant override")
+		.argument("<agent>", "agent name")
+		.action(async (agent: string) => {
+			try {
+				const result = await unsetAgentVariant(process.cwd(), agent);
+				log.success(result.message);
+			} catch (error) {
+				log.error(error instanceof Error ? error.message : String(error));
+				process.exitCode = 1;
+			}
+		});
+
+	model
 		.command("set-default")
 		.description("set the repository default opencode model")
 		.argument("<provider/model>", "model reference such as openai/gpt-5.5")
@@ -212,6 +254,34 @@ export function createProgram() {
 			const evaluation = await evaluateForbinWorktreeInput(options.input ?? "");
 			console.log(JSON.stringify(evaluation));
 			if (!evaluation.valid) process.exitCode = 1;
+		});
+
+	loop
+		.command("evaluate-remediation")
+		.description("evaluate a versioned Forbin remediation policy envelope")
+		.option(
+			"--input <json>",
+			"single JSON envelope; no files, stdin, or repository state are read",
+		)
+		.action((options: { input?: string }) => {
+			const evaluation = evaluateForbinRemediationInput(options.input ?? "");
+			console.log(JSON.stringify(evaluation));
+			if (!evaluation.valid) process.exitCode = 1;
+		});
+
+	loop
+		.command("validate-resume")
+		.description(
+			"validate a versioned Forbin resume authorization JSON envelope",
+		)
+		.option(
+			"--input <json>",
+			"single JSON envelope; no files, stdin, or repository state are read",
+		)
+		.action((options: { input?: string }) => {
+			const validation = validateForbinResumeInput(options.input ?? "");
+			console.log(JSON.stringify(validation));
+			if (!validation.valid) process.exitCode = 1;
 		});
 
 	return program;

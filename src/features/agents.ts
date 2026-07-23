@@ -12,6 +12,7 @@ import {
 	BACKLOG_RAW_FALLBACK_GUIDANCE,
 } from "./backlog-guidance.js";
 import {
+	forbinDocumentationImpactCompactGuidance,
 	forbinSplitPolicyCompactGuidance,
 	forbinWorkerResultCompactGuidance,
 } from "./forbin-policy.js";
@@ -29,7 +30,7 @@ const BACKLOG_GUIDANCE = `When project or task context is relevant, use Backlog 
 - Do not create or edit Backlog tasks, docs, or decisions in normal plan/build flow unless the user explicitly asks; use icculus for task planning and Scribe for repo docs/decisions.
 - Treat Scribe dry-run output, including \`/map-repo dry run\`, as advisory only; do not convert it into Backlog tasks, docs, or implementation unless the user explicitly approves that next step.
 - If Backlog docs conflict with code, treat code as current, mention the stale doc risk, and suggest Scribe if durable docs should be updated.`;
-const FORBIN_GUIDANCE = `Use icculus to plan; forbin for existing tasks. Normal Forbin stops after one task; next task or /forbin-loop must be explicit. /forbin-loop runs explicit dependency-aware serial queues in fresh workers with downstream skips; review=auto|ask|off|always. Worktree classification preserves initial/unrelated drift, rereads Backlog, and fails closed on control-plane/prior-task drift. ${forbinSplitPolicyCompactGuidance()} Controller validates manifests; a worker creates/re-reads children; a fresh parent worker reconciles original criteria. Direct UI checks require opt-in: run gb-ui-check only when the current request or assigned task requires browser/UI validation, never from inferred web relevance or stored configuration. Normal Forbin owns the visible configuration interview; the loop controller interviews and a fresh worker persists approval. Passed checks need outcome evidence and cleanup. ${forbinWorkerResultCompactGuidance()} /curate-tests opens the existing gb-tester in approval-gated mode.`;
+const FORBIN_GUIDANCE = `Use icculus to plan; forbin runs one existing task unless /forbin-loop. Same-conversation correction-plus-resume needs a Done correction, exact roots/options, a baseline token, and one fresh controller; no generic entry, retry, or replay claim. /forbin-loop uses fresh-worker dependency-aware serial queues with downstream skips; review=auto|ask|off|always. Worktree preserves initial/unrelated drift, rereads Backlog, and fails closed on control-plane/prior-task drift. ${forbinSplitPolicyCompactGuidance()} It validates manifests; a worker creates/re-reads children; a fresh parent reconciles criteria. Direct UI checks are opt-in only when the user/task requires browser/UI validation; normal Forbin interviews, the loop controller interviews and a fresh worker persists approval; passed checks need evidence and cleanup. ${forbinDocumentationImpactCompactGuidance()} ${forbinWorkerResultCompactGuidance()} /curate-tests opens the existing gb-tester in approval-gated mode.`;
 const SCRIBE_GUIDANCE =
 	"Use Scribe directly or through /map-repo for repo documentation curation, project charter reviews, the compact managed AGENTS.md project block, and the lazily created canonical Project UI Style Guide. /map-repo is the single context-refresh command. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.";
 

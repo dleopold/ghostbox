@@ -20,16 +20,23 @@ export interface ModelTableRow extends ModelRow {
 export interface EffectiveModelTableRow extends ModelTableRow {
 	overrideModel: string | null;
 	effectiveModel: string | null;
+	inheritedModel: string | null;
 	variant: string | null;
 	effectiveVariant: string | null;
+	inheritedVariant: string | null;
 	effectiveSource: "repository" | "agent-file" | "global" | "unset";
+	inheritedSource: "repository" | "agent-file" | "global" | "unset";
 }
 
 export interface ModelChange {
 	name: string;
 	kind: ModelRowKind;
-	model: string | null;
+	/** Undefined preserves an agent's existing model override for a variant-only edit. */
+	model?: string | null;
+	variant?: string | null;
 }
+
+export type ModelVariantCatalog = Record<string, string[]> | null;
 
 export interface ModelCommandResult {
 	message: string;
@@ -64,7 +71,11 @@ export async function applyModelChanges(
 	changes: ModelChange[],
 ): Promise<ModelCommandResult> {
 	for (const change of changes) {
-		if (change.model !== null) assertModelRef(change.model);
+		if (change.model !== undefined && change.model !== null)
+			assertModelRef(change.model);
+		if (change.variant !== undefined && change.kind !== "agent") {
+			throw new Error("Variants can only be set for agents.");
+		}
 	}
 	const loaded = await readOpencodeConfig(cwd);
 	const config = cloneConfig(loaded.config);
@@ -96,23 +107,85 @@ export async function applyModelChanges(
 					...next
 				} = current;
 				agents[change.name] = next;
-			} else agents[change.name] = { ...current, model: change.model };
+			} else {
+				const next: Record<string, unknown> = {
+					...current,
+				};
+				if (change.model !== undefined) next.model = change.model;
+				if (change.variant === null) Reflect.deleteProperty(next, "variant");
+				else if (change.variant !== undefined) next.variant = change.variant;
+				agents[change.name] = next;
+			}
 		}
 		config.agent = agents;
 	}
 
 	for (const change of changes) {
 		if (change.kind === "default") {
-			if (change.model !== null) config.model = change.model;
+			if (change.model !== undefined && change.model !== null)
+				config.model = change.model;
 		}
 		if (change.kind === "small") {
-			if (change.model !== null) config.small_model = change.model;
+			if (change.model !== undefined && change.model !== null)
+				config.small_model = change.model;
 		}
 	}
 
 	await writeOpencodeConfig(loaded.path, config);
 	return {
 		message: `Saved ${changes.length} model change${changes.length === 1 ? "" : "s"}. Restart opencode for persistent config changes to affect active sessions.`,
+		restartRequired: true,
+	};
+}
+
+export async function setAgentModelVariant(
+	cwd: string,
+	agentName: string,
+	model: string,
+	variant: string,
+	catalog: ModelVariantCatalog,
+): Promise<ModelCommandResult> {
+	assertNonEmptyName(agentName, "agent");
+	assertModelRef(model);
+	assertVariant(variant);
+	assertVariantCompatibility(model, variant, catalog);
+	const result = await applyModelChanges(cwd, [
+		{ name: agentName, kind: "agent", model, variant },
+	]);
+	return catalog === null
+		? {
+				...result,
+				message: `${result.message} OpenCode variant metadata was unavailable, so this opaque variant was persisted without compatibility verification.`,
+			}
+		: result;
+}
+
+export async function unsetAgentVariant(
+	cwd: string,
+	agentName: string,
+): Promise<ModelCommandResult> {
+	assertNonEmptyName(agentName, "agent");
+	const loaded = await readOpencodeConfig(cwd);
+	if (!isPlainObject(loaded.config.agent)) {
+		return {
+			message: `No repository variant exists for ${agentName}.`,
+			restartRequired: false,
+		};
+	}
+	const existing = loaded.config.agent[agentName];
+	if (!isPlainObject(existing) || typeof existing.variant !== "string") {
+		return {
+			message: `No repository variant exists for ${agentName}.`,
+			restartRequired: false,
+		};
+	}
+	const config = cloneConfig(loaded.config);
+	const agents = config.agent as Record<string, Record<string, unknown>>;
+	const { variant: _, ...next } = agents[agentName];
+	agents[agentName] = next;
+	await writeOpencodeConfig(loaded.path, config);
+	return {
+		message: `Removed ${agentName} repository variant override. Restart opencode for persistent config changes to affect active sessions.`,
 		restartRequired: true,
 	};
 }
@@ -329,23 +402,20 @@ export function deriveEffectiveModelTableRows(
 		const overrideModel = stringOrNull(repository.model);
 		const fileModel = file?.model ?? null;
 		const globalModel = stringOrNull(global.model);
-		const effectiveModel =
-			overrideModel ??
-			fileModel ??
-			globalModel ??
-			repositoryDefault ??
-			globalDefault;
-		const effectiveSource = overrideModel
-			? "repository"
-			: fileModel
-				? "agent-file"
-				: globalModel
-					? "global"
-					: repositoryDefault
-						? "repository"
-						: globalDefault
-							? "global"
-							: "unset";
+		const inheritedModel =
+			fileModel ?? globalModel ?? repositoryDefault ?? globalDefault;
+		const inheritedSource = fileModel
+			? "agent-file"
+			: globalModel
+				? "global"
+				: repositoryDefault
+					? "repository"
+					: globalDefault
+						? "global"
+						: "unset";
+		const effectiveModel = overrideModel ?? inheritedModel;
+		const effectiveSource = overrideModel ? "repository" : inheritedSource;
+		const inheritedVariant = stringOrNull(global.variant);
 		rows.push({
 			name,
 			kind: "agent",
@@ -354,12 +424,12 @@ export function deriveEffectiveModelTableRows(
 			source: overrideModel ? "config" : file ? "agent-file" : "system",
 			overrideModel,
 			effectiveModel,
+			inheritedModel,
 			variant: stringOrNull(repository.variant),
-			effectiveVariant:
-				stringOrNull(repository.variant) ??
-				stringOrNull(global.variant) ??
-				null,
+			effectiveVariant: stringOrNull(repository.variant) ?? inheritedVariant,
+			inheritedVariant,
 			effectiveSource,
+			inheritedSource,
 		});
 	}
 	return rows;
@@ -479,14 +549,47 @@ function defaultEffectiveRow(
 		source: "system",
 		overrideModel,
 		effectiveModel: overrideModel ?? globalModel,
+		inheritedModel: globalModel,
 		variant: null,
 		effectiveVariant: null,
+		inheritedVariant: null,
 		effectiveSource: overrideModel
 			? "repository"
 			: globalModel
 				? "global"
 				: "unset",
+		inheritedSource: globalModel ? "global" : "unset",
 	};
+}
+
+export function assertVariantCompatibility(
+	model: string,
+	variant: string,
+	catalog: ModelVariantCatalog,
+): void {
+	if (catalog === null) return;
+	const variants = catalog[model];
+	if (variants === undefined) {
+		throw new Error(`Unknown model "${model}" in available OpenCode metadata.`);
+	}
+	if (variants.length === 0) {
+		throw new Error(
+			`Model "${model}" has no supported variants in OpenCode metadata.`,
+		);
+	}
+	if (!variants.includes(variant)) {
+		throw new Error(
+			`Variant "${variant}" is not supported by model "${model}".`,
+		);
+	}
+}
+
+function assertVariant(variant: string): void {
+	if (variant.trim() === "") {
+		throw new Error(
+			"Invalid variant: expected a non-empty opaque variant name.",
+		);
+	}
 }
 
 async function readAgentFileRows(cwd: string): Promise<ModelTableRow[]> {

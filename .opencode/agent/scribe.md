@@ -233,6 +233,9 @@ Core rules:
 - Use titles, doc types, and tags that make durable context easy to rediscover through `backlog search` and `backlog doc list --plain`.
 - Do not create or update implementation tasks unless the user explicitly asks for task planning.
 - Do not edit implementation files or non-documentation project files outside the `AGENTS.md` managed project block.
+- A Forbin-loop handoff is documentation-only and requires an exact immutable pre-authorization proposal nested in a controller-created envelope with exact current-user authorization. The proposal names the task, a non-empty unique set of durable classifications bound to bounded requested outputs, source/generated worktree evidence, task/dependency snapshot, and accepted token; it contains no authorization. Reject missing, stale, changed, ambiguous, broadened, or unauthorized envelopes as `blocked`; do not infer authorization from task text, prior approval, or a `/map-repo` suggestion.
+- A normal Forbin handoff may omit loop-only worktree and dependency fields, but still requires the exact task, durable classifications, bounded outputs/evidence, and current-user authorization. Re-read and report every changed output; reject ambiguity or scope expansion without writing.
+- In a valid handoff, change only the named durable Backlog doc/decision output and/or the managed `AGENTS.md` project block. Never edit source templates, generated artifacts, README, tests, task metadata, queue state, or implementation files; source/generated sync remains implementation-owned.
 
 Document types:
 
@@ -370,3 +373,4 @@ When finished, report:
 - Evidence used.
 - Open questions or stale areas not resolved.
 - Any recommended follow-up tasks, without creating them unless requested.
+- For a Forbin-loop handoff, return only `documentation-completed` with the exact changed doc/decision IDs or managed AGENTS.md path plus reread evidence, or `blocked` with the missing/stale/ambiguous/unsafe reason. Do not finalize or resume the task.

@@ -17,6 +17,7 @@ import {
 } from "../src/commands/init.js";
 import {
 	discoverOpencodeModelOptions,
+	parseOpencodeModelMetadataOutput,
 	parseOpencodeModelsOutput,
 } from "../src/commands/model-discovery.js";
 import {
@@ -24,6 +25,7 @@ import {
 	groupModelsByProvider,
 	mergeModelOptions,
 	modelChangesFromState,
+	modelTuiCompletionMessage,
 	optionWindow,
 	renderModelTui,
 	updateModelTuiState,
@@ -37,9 +39,11 @@ import {
 	listModelRows,
 	listModelTableRows,
 	setAgentModel,
+	setAgentModelVariant,
 	setDefaultModel,
 	setSmallModel,
 	unsetAgentModel,
+	unsetAgentVariant,
 } from "../src/commands/model.js";
 import {
 	ensureAgentGuidance,
@@ -50,9 +54,15 @@ import {
 	backlogInitArgs,
 } from "../src/features/backlog.js";
 import {
+	FORBIN_DOCUMENTATION_IMPACT,
 	FORBIN_LOOP_WORKER_RESULTS,
+	FORBIN_REMEDIATION_POLICY,
 	FORBIN_SPLIT_POLICY,
+	forbinDocumentationHandoffEnvelopeGuidance,
+	forbinDocumentationImpactGuidance,
+	forbinDocumentationRequiredProposalGuidance,
 	forbinManifestV1EnvelopeExample,
+	forbinNormalDocumentationHandoffGuidance,
 	forbinSplitPolicyCompactGuidance,
 	forbinSplitPolicyModes,
 	forbinSplitPolicyThresholds,
@@ -68,6 +78,7 @@ import {
 	gbCommitPusherTemplate,
 	gbCommitterTemplate,
 	gbForbinLoopTemplate,
+	gbForbinRemediationSkillTemplate,
 	gbLibrarianTemplate,
 	gbOracleTemplate,
 	gbParallelWavesSkillTemplate,
@@ -438,6 +449,87 @@ describe("model config commands", () => {
 		});
 	});
 
+	it("persists and clears an agent variant without changing unrelated fields", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		const path = join(cwd, ".opencode", "opencode.json");
+		await writeFile(
+			path,
+			JSON.stringify({
+				agent: {
+					"gb-scout": {
+						mode: "subagent",
+						permission: { edit: "deny" },
+					},
+				},
+			}),
+			"utf8",
+		);
+
+		const set = await setAgentModelVariant(
+			cwd,
+			"gb-scout",
+			"openai/gpt-5.5",
+			"high",
+			{ "openai/gpt-5.5": ["high", "low"] },
+		);
+		expect(set.message).toContain("Restart opencode");
+		expect(set.restartRequired).toBe(true);
+		expect(JSON.parse(await readFile(path, "utf8")).agent["gb-scout"]).toEqual({
+			mode: "subagent",
+			permission: { edit: "deny" },
+			model: "openai/gpt-5.5",
+			variant: "high",
+		});
+
+		const cleared = await unsetAgentVariant(cwd, "gb-scout");
+		expect(cleared.message).toContain("Restart opencode");
+		expect(cleared.restartRequired).toBe(true);
+		expect(JSON.parse(await readFile(path, "utf8")).agent["gb-scout"]).toEqual({
+			mode: "subagent",
+			permission: { edit: "deny" },
+			model: "openai/gpt-5.5",
+		});
+	});
+
+	it("rejects unsupported variants but labels opaque persistence as unverified", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+
+		await expect(
+			setAgentModelVariant(cwd, "gb-scout", "openai/gpt-5.5", "high", {
+				"openai/gpt-5.5": [],
+			}),
+		).rejects.toThrow("has no supported variants");
+		await expect(
+			setAgentModelVariant(cwd, "gb-scout", "unknown/model", "high", {
+				"openai/gpt-5.5": ["high"],
+			}),
+		).rejects.toThrow("Unknown model");
+
+		const result = await setAgentModelVariant(
+			cwd,
+			"gb-scout",
+			"unknown/model",
+			"opaque-variant",
+			null,
+		);
+		expect(result.message).toContain("without compatibility verification");
+		await expect(
+			setAgentModelVariant(
+				cwd,
+				"gb-scout",
+				"openai/gpt-5.5",
+				"exact catalog key with spaces",
+				{ "openai/gpt-5.5": ["exact catalog key with spaces"] },
+			),
+		).resolves.toMatchObject({ restartRequired: true });
+		await expect(
+			setAgentModelVariant(cwd, "gb-scout", "openai/gpt-5.5", "  ", null),
+		).rejects.toThrow("non-empty opaque variant");
+	});
+
 	it("rejects invalid model strings without writing partial changes", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
@@ -471,6 +563,11 @@ describe("model config commands", () => {
 	it("wires model subcommands into the CLI", () => {
 		const help = createProgram().helpInformation();
 		expect(help).toContain("model");
+		const model = createProgram().commands.find(
+			(command) => command.name() === "model",
+		);
+		expect(model?.helpInformation()).toContain("set-variant");
+		expect(model?.helpInformation()).toContain("clear-variant");
 	});
 
 	it("wires the explicit non-launching preflight command into the CLI", () => {
@@ -678,6 +775,24 @@ describe("model TUI", () => {
 		]);
 	});
 
+	it("parses verbose variant metadata only when every exact model entry is valid", () => {
+		const output = [
+			"openai/gpt-5.5",
+			'{"variants":{"high":{},"low":{}}}',
+			"anthropic/claude-sonnet-4-6",
+			'{"variants":{}}',
+		].join("\n");
+		expect(parseOpencodeModelMetadataOutput(output)).toEqual({
+			"anthropic/claude-sonnet-4-6": [],
+			"openai/gpt-5.5": ["high", "low"],
+		});
+		expect(
+			parseOpencodeModelMetadataOutput(
+				`${output}\nopenai/gpt-5.4-mini\nnot-json`,
+			),
+		).toBeNull();
+	});
+
 	it("discovers opencode model options without requiring opencode in tests", async () => {
 		await expect(
 			discoverOpencodeModelOptions(async () => ({
@@ -685,8 +800,27 @@ describe("model TUI", () => {
 			})),
 		).resolves.toEqual({
 			models: ["anthropic/claude-sonnet-4-6", "openai/gpt-5.5"],
-			message: "Loaded 2 model options from opencode.",
+			variantsByModel: null,
+			message:
+				"Loaded 2 model options from OpenCode; variant compatibility is unavailable.",
 		});
+	});
+
+	it("falls back to the basic OpenCode model list when verbose discovery fails", async () => {
+		const calls: string[][] = [];
+		await expect(
+			discoverOpencodeModelOptions(async (args = []) => {
+				calls.push([...args]);
+				if (args.includes("--verbose")) throw new Error("unsupported option");
+				return { stdout: "openai/gpt-5.5\n" };
+			}),
+		).resolves.toEqual({
+			models: ["openai/gpt-5.5"],
+			variantsByModel: null,
+			message:
+				"Loaded 1 model option from OpenCode; variant compatibility is unavailable.",
+		});
+		expect(calls).toEqual([["models", "--verbose"], ["models"]]);
 	});
 
 	it("falls back clearly when opencode model discovery fails", async () => {
@@ -696,6 +830,7 @@ describe("model TUI", () => {
 
 		expect(result.models).toEqual([]);
 		expect(result.message).toContain("using local model values");
+		expect(result.message).toContain("Press Tab");
 	});
 
 	it("merges and deduplicates local and discovered model options", () => {
@@ -791,6 +926,131 @@ describe("model TUI", () => {
 		]);
 	});
 
+	it("limits variant selection to agents and labels unavailable metadata", () => {
+		let state = createModelTuiState(
+			[
+				{
+					name: "default",
+					kind: "default",
+					mode: "primary",
+					model: null,
+					source: "system",
+				},
+				{
+					name: "gb-scout",
+					kind: "agent",
+					mode: "subagent",
+					model: null,
+					source: "agent-file",
+				},
+			],
+			["openai/gpt-5.5"],
+			undefined,
+			{ "openai/gpt-5.5": ["high", "low"] },
+		);
+		state = updateModelTuiState(state, "", { name: "return" });
+		state = updateModelTuiState(state, "", { name: "return" });
+		state = updateModelTuiState(state, "", { name: "down" });
+		state = updateModelTuiState(state, "", { name: "return" });
+		expect(state.mode).toBe("table");
+		expect(modelChangesFromState(state)).toEqual([
+			{ name: "default", kind: "default", model: "openai/gpt-5.5" },
+		]);
+
+		state = updateModelTuiState(state, "", { name: "down" });
+		state = updateModelTuiState(state, "", { name: "return" });
+		state = updateModelTuiState(state, "", { name: "return" });
+		state = updateModelTuiState(state, "", { name: "return" });
+		expect(state.mode).toBe("variant-picker");
+		state = updateModelTuiState(state, "", { name: "down" });
+		state = updateModelTuiState(state, "", { name: "return" });
+		expect(modelChangesFromState(state)).toContainEqual({
+			name: "gb-scout",
+			kind: "agent",
+			model: "openai/gpt-5.5",
+			variant: "low",
+		});
+		let clearState = createModelTuiState(
+			[
+				{
+					name: "gb-scout",
+					kind: "agent",
+					mode: "subagent",
+					model: "openai/gpt-5.5",
+					source: "config",
+					overrideModel: "openai/gpt-5.5",
+					effectiveModel: "openai/gpt-5.5",
+					variant: "high",
+					effectiveVariant: "high",
+					effectiveSource: "repository",
+				},
+			],
+			["openai/gpt-5.5"],
+			undefined,
+			{ "openai/gpt-5.5": ["high", "low"] },
+		);
+		clearState = updateModelTuiState(clearState, "", { name: "return" });
+		clearState = updateModelTuiState(clearState, "", { name: "return" });
+		clearState = updateModelTuiState(clearState, "", { name: "return" });
+		expect(clearState.mode).toBe("variant-picker");
+		clearState = updateModelTuiState(clearState, "u");
+		expect(modelChangesFromState(clearState)).toContainEqual({
+			name: "gb-scout",
+			kind: "agent",
+			variant: null,
+		});
+
+		let unavailable = createModelTuiState(
+			[state.rows[1]],
+			["openai/gpt-5.5"],
+			undefined,
+			null,
+		);
+		unavailable = updateModelTuiState(unavailable, "", { name: "return" });
+		unavailable = updateModelTuiState(unavailable, "", { name: "return" });
+		unavailable = updateModelTuiState(unavailable, "", { name: "return" });
+		expect(unavailable.mode).toBe("table");
+		expect(unavailable.message).toContain("compatibility is unverified");
+	});
+
+	it("uses no-variant metadata directly and resets variant drafts", () => {
+		let state = createModelTuiState(
+			[
+				{
+					name: "gb-scout",
+					kind: "agent",
+					mode: "subagent",
+					model: "openai/gpt-5.4",
+					source: "config",
+					overrideModel: "openai/gpt-5.4",
+					effectiveModel: "openai/gpt-5.4",
+					variant: "low",
+					effectiveVariant: "low",
+					effectiveSource: "repository",
+				},
+			],
+			["openai/gpt-5.5"],
+			undefined,
+			{ "openai/gpt-5.5": [] },
+		);
+		state = updateModelTuiState(state, "", { name: "return" });
+		state = updateModelTuiState(state, "", { name: "return" });
+		state = updateModelTuiState(state, "", { name: "down" });
+		state = updateModelTuiState(state, "", { name: "return" });
+		expect(state.mode).toBe("table");
+		expect(state.message).toContain("no supported variants");
+		expect(modelChangesFromState(state)).toEqual([
+			{
+				name: "gb-scout",
+				kind: "agent",
+				model: "openai/gpt-5.5",
+				variant: null,
+			},
+		]);
+		state = updateModelTuiState(state, "r");
+		expect(modelChangesFromState(state)).toEqual([]);
+	});
+
 	it("renders effective details and clears a repository override", () => {
 		let state = createModelTuiState([
 			{
@@ -806,11 +1066,147 @@ describe("model TUI", () => {
 				effectiveSource: "repository",
 			},
 		]);
-		expect(renderModelTui(state, 120)).toContain("Repository override");
+		expect(renderModelTui(state, 120)).toContain("Compatibility");
 		state = updateModelTuiState(state, "u");
 		expect(modelChangesFromState(state)).toEqual([
 			{ name: "gb-scout", kind: "agent", model: null },
 		]);
+	});
+
+	it("preserves inherited models for variant-only TUI changes and renders drafts", async () => {
+		const row = {
+			name: "gb-scout",
+			kind: "agent" as const,
+			mode: "subagent",
+			model: "openai/inherited",
+			source: "agent-file" as const,
+			overrideModel: null,
+			effectiveModel: "openai/inherited",
+			inheritedModel: "openai/inherited",
+			variant: "high",
+			effectiveVariant: "high",
+			inheritedVariant: "low",
+			effectiveSource: "agent-file" as const,
+			inheritedSource: "agent-file" as const,
+		};
+		let selectedState = createModelTuiState(
+			[row],
+			["openai/inherited"],
+			undefined,
+			{ "openai/inherited": ["high", "low"] },
+		);
+		selectedState = updateModelTuiState(selectedState, "", { name: "return" });
+		selectedState = updateModelTuiState(selectedState, "", { name: "return" });
+		selectedState = updateModelTuiState(selectedState, "", { name: "return" });
+		selectedState = updateModelTuiState(selectedState, "", { name: "down" });
+		selectedState = updateModelTuiState(selectedState, "", { name: "return" });
+		expect(modelChangesFromState(selectedState)).toEqual([
+			{
+				name: "gb-scout",
+				kind: "agent",
+				model: "openai/inherited",
+				variant: "low",
+			},
+		]);
+		let state = createModelTuiState([row], ["openai/inherited"], undefined, {
+			"openai/inherited": ["high", "low"],
+		});
+		state = updateModelTuiState(state, "", { name: "return" });
+		state = updateModelTuiState(state, "", { name: "return" });
+		state = updateModelTuiState(state, "", { name: "return" });
+		state = updateModelTuiState(state, "u");
+		expect(modelChangesFromState(state)).toEqual([
+			{ name: "gb-scout", kind: "agent", variant: null },
+		]);
+		for (const width of [120, 40]) {
+			const output = renderModelTui(state, width);
+			expect(output).toContain("openai/inherited");
+			expect(output).toContain("low");
+			expect(output).toContain("supported");
+		}
+
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		const path = join(cwd, ".opencode", "opencode.json");
+		await writeFile(
+			path,
+			JSON.stringify({ agent: { "gb-scout": { variant: "high" } } }),
+		);
+		await applyModelChanges(cwd, modelChangesFromState(state));
+		expect(JSON.parse(await readFile(path, "utf8")).agent["gb-scout"]).toEqual(
+			{},
+		);
+	});
+
+	it("renders inherited model, variant, and source after clearing repository overrides", () => {
+		let state = createModelTuiState(
+			[
+				{
+					name: "gb-scout",
+					kind: "agent",
+					mode: "subagent",
+					model: "openai/repository",
+					source: "config",
+					overrideModel: "openai/repository",
+					effectiveModel: "openai/repository",
+					inheritedModel: "openai/inherited",
+					variant: "high",
+					effectiveVariant: "high",
+					inheritedVariant: "low",
+					effectiveSource: "repository",
+					inheritedSource: "agent-file",
+				},
+			],
+			[],
+			undefined,
+			{ "openai/inherited": ["low"] },
+		);
+		state = updateModelTuiState(state, "u");
+		for (const width of [120, 40]) {
+			const output = renderModelTui(state, width);
+			expect(output).toContain("openai/inherited");
+			expect(output).toContain("low");
+			expect(output).toContain("supported");
+			if (width >= 72) expect(output).toContain("agent-file");
+		}
+	});
+
+	it("renders each variant compatibility state and preserves the save message", () => {
+		const base = {
+			name: "gb-scout",
+			kind: "agent" as const,
+			mode: "subagent",
+			model: "openai/model",
+			source: "config" as const,
+			overrideModel: "openai/model",
+			effectiveModel: "openai/model",
+			variant: "unsupported",
+			effectiveVariant: "unsupported",
+			effectiveSource: "repository" as const,
+		};
+		const compatibilityCases: Array<[Record<string, string[]> | null, string]> =
+			[
+				[null, "metadata unavailable"],
+				[{ "openai/other": ["high"] }, "unknown model"],
+				[{ "openai/model": [] }, "no variants"],
+				[{ "openai/model": ["high"] }, "unsupported variant"],
+			];
+		for (const [catalog, label] of compatibilityCases) {
+			for (const width of [120, 40])
+				expect(
+					renderModelTui(
+						createModelTuiState([base], [], undefined, catalog),
+						width,
+					),
+				).toContain(label);
+		}
+		expect(
+			modelTuiCompletionMessage({
+				message: "Saved 1 model change. Restart opencode.",
+				restartRequired: true,
+			}),
+		).toBe("Saved 1 model change. Restart opencode.");
 	});
 
 	it("renders provider and model picker counts for long lists", () => {
@@ -1982,6 +2378,10 @@ describe("forbin templates", () => {
 			["agent/gb-tester.md", gbTesterTemplate()],
 			["skills/gb-ui-check/SKILL.md", gbUiCheckSkillTemplate()],
 			["skills/gb-parallel-waves/SKILL.md", gbParallelWavesSkillTemplate()],
+			[
+				"skills/gb-forbin-remediation/SKILL.md",
+				gbForbinRemediationSkillTemplate(),
+			],
 		] as const;
 		for (const [artifact, template] of artifacts) {
 			await expect(
@@ -1999,6 +2399,7 @@ describe("forbin templates", () => {
 		expectManagedFrontmatter(curateTestsCommandTemplate(), "forbin");
 		expectManagedFrontmatter(gbUiCheckSkillTemplate(), "forbin");
 		expectManagedFrontmatter(gbParallelWavesSkillTemplate(), "forbin");
+		expectManagedFrontmatter(gbForbinRemediationSkillTemplate(), "forbin");
 	});
 
 	it("does not overwrite unmanaged forbin files", async () => {
@@ -2112,10 +2513,10 @@ describe("forbin templates", () => {
 		await ensureAgentGuidance(cwd, ["forbin"]);
 
 		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
-			"Direct UI checks require opt-in: run gb-ui-check only when the current request or assigned task requires browser/UI validation, never from inferred web relevance or stored configuration",
+			"Direct UI checks are opt-in only when the user/task requires browser/UI validation",
 		);
 		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
-			"Normal Forbin owns the visible configuration interview",
+			"normal Forbin interviews, the loop controller interviews and a fresh worker persists approval",
 		);
 		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
 			"/curate-tests opens the existing gb-tester",
@@ -2125,7 +2526,7 @@ describe("forbin templates", () => {
 		expect(guidance).not.toContain(
 			"non-done stops serial work and propagates skips",
 		);
-		expect(guidance.length).toBeLessThan(1500);
+		expect(guidance.length).toBeLessThan(2000);
 	});
 
 	it("removes managed stale forbin command shims", async () => {
@@ -2166,6 +2567,9 @@ describe("forbin templates", () => {
 			expect(template()).toContain("mode: subagent");
 			expect(template()).toContain("hidden: true");
 		}
+		expect(forbinAgentTemplate()).toContain("gb-forbin-loop: allow");
+		for (const template of [gbTaskRunnerTemplate(), scribeAgentTemplate()])
+			expect(template).not.toContain("gb-forbin-loop: allow");
 		expectAgentDefaults(forbinAgentTemplate(), {
 			textVerbosity: "low",
 		});
@@ -2271,8 +2675,103 @@ describe("forbin templates", () => {
 			),
 		).toBe("allow");
 		expect(
+			resolveOpenCodeBashPermission(
+				controllerPermissions,
+				"gb loop evaluate-remediation --input '{}'",
+			),
+		).toBe("allow");
+		expect(
+			resolveOpenCodeBashPermission(
+				controllerPermissions,
+				"gb loop validate-resume --input '{}'",
+			),
+		).toBe("allow");
+		expect(
+			resolveOpenCodeBashPermission(
+				controllerPermissions,
+				"gb loop validate-resume-other --input '{}'",
+			),
+		).toBe("deny");
+		expect(
+			resolveOpenCodeBashPermission(
+				controllerPermissions,
+				"gb loop evaluate-remediation-other --input '{}'",
+			),
+		).toBe("deny");
+		expect(
 			resolveOpenCodeBashPermission(controllerPermissions, "gb loop other"),
 		).toBe("deny");
+	});
+
+	it("defines deterministic controller remediation transitions", () => {
+		const controller = gbForbinLoopTemplate();
+		const skill = gbForbinRemediationSkillTemplate();
+
+		expect(controller).toContain("Remediation transitions");
+		for (const mode of ["bounded", "ask", "off"])
+			expect(controller).toContain(`repair=${mode}`);
+		expect(controller).toContain(
+			"omission means `split=bounded` and `repair=bounded`",
+		);
+		expect(controller).toContain(
+			"Unknown or conflicting split/repair values block",
+		);
+		expect(controller).toContain(
+			"there is no `split=unbounded` or unbounded repair mode",
+		);
+		expect(controller).toContain("report selected split and repair modes");
+		expect(controller).toContain(
+			"set `repairMode` to the startup-selected repair value in every envelope",
+		);
+		expect(controller).toContain("never infer or change it mid-task");
+		expect(controller).toContain("review-ready");
+		expect(controller).toContain("controller-handled `review-ready`");
+		expect(skill).toContain(
+			"does not skip while review or remediation is pending",
+		);
+		expect(controller).toContain(
+			"while the task remains In Progress, unfinalized",
+		);
+		expect(controller).toContain(
+			"gb loop evaluate-remediation --input <exact-v1-json>",
+		);
+		for (const prerequisite of [
+			"passed` with empty findings",
+			"existing criterion or established policy",
+			"bounded correction",
+			"genuine owned scope",
+			"known focused verification",
+			"fresh task, queue, and worktree state",
+			"uncertainty rejects the whole batch",
+			"All findings must be eligible together",
+			"evaluator invocation failure or malformed output as `failed`",
+		])
+			expect(controller).toContain(prerequisite);
+		for (const domain of FORBIN_REMEDIATION_POLICY.ownerDecisionDomains)
+			expect(controller).toContain(`\`${domain}\``);
+		for (const action of [
+			"`finalize` re-audits",
+			"`automatic-repair` dispatches one fresh",
+			"`approval-required` under `repair=ask`",
+			"exact envelope, then after re-audit dispatches one attempt only",
+			"changed or stale envelopes require renewed approval",
+			"`disabled`",
+			"`owner-required`",
+			"`ineligible`",
+			"`no-progress`",
+			"`regression`",
+			"`per-finding-exhausted`",
+			"`task-budget-exhausted`",
+			"never reuse prior review proof",
+		])
+			expect(controller).toContain(action);
+		for (const role of ["`remediate-task`", "`finalize-task`"])
+			expect(controller).toContain(role);
+		expect(controller).toContain("exact evaluator action/approval envelope");
+		expect(controller).toContain(
+			"passed-review or review-bypass finalization envelope",
+		);
+		expect(controller).toContain("preserve one active worker");
 	});
 
 	it("asks before package runners and inline evaluators without blocking declared scripts", () => {
@@ -2800,6 +3299,90 @@ describe("forbin templates", () => {
 		expectBacklogCommandHygiene(template);
 	});
 
+	it("gates correction-plus-resume with an exact envelope and fresh-controller rejection matrix", () => {
+		const forbin = forbinAgentTemplate();
+		const loop = gbForbinLoopTemplate();
+
+		for (const template of [forbin, loop]) {
+			expect(template).toContain(
+				"gb loop validate-resume --input <exact-envelope-json>",
+			);
+			expect(template).toContain("reviewMode");
+			expect(template).toContain("splitMode");
+			expect(template).toContain("repairMode");
+		}
+		expect(forbin).toContain(
+			"only an exact current-user instruction in this same conversation",
+		);
+		expect(forbin).toContain(
+			"one named corrective task followed by one fresh `gb-forbin-loop` dispatch",
+		);
+		expect(forbin).toContain("original roots in supplied order");
+		expect(forbin).toContain("establish an accepted worktree token");
+		expect(forbin).toContain("handoffWorktreeBaseline.acceptedStateToken");
+		expect(forbin).toContain(
+			"wrong correction or ordered-root/options identity",
+		);
+		expect(forbin).toContain("normally finalize only that corrective task");
+		expect(forbin).toContain(
+			"never self-orchestrate, retry implicitly, or claim replay prevention",
+		);
+		expect(loop).toContain("Resume-entry contract");
+		expect(loop).toContain("sole secondary entry");
+		expect(loop).toContain("reject every generic direct subagent invocation");
+		expect(loop).toContain("never use tokenless startup for resume");
+		expect(loop).toContain("missing, invalid, stale, changed, non-accept");
+		expect(loop).toContain("exact ordered original roots");
+		expect(loop).toContain(
+			"structural validation alone cannot establish those facts",
+		);
+		expect(loop).toContain("full dependency closure");
+		expect(loop).toContain("parent/child relationships");
+		expect(loop).toContain("perform required semantic rereads");
+		expect(loop).toContain("adds no worker result or ordinary transition");
+		expect(loop).toContain(
+			"successful exact reconstruction may continue with the next runnable task",
+		);
+		for (const rejection of [
+			"wrong/stale identity",
+			"changed dependencies or worktree",
+			"unsupported",
+			"duplicate or missing roots",
+			"non-Done",
+			"unsafe",
+			"blocked",
+			"failed",
+			"unresolved-review",
+			"scope-expanding",
+			"exhausted-remediation",
+			"declined-documentation",
+			"otherwise noneligible",
+		])
+			expect(loop).toContain(rejection);
+		expect(loop).toContain("preserve existing downstream skips");
+		expect(loop).toContain("do not turn a rejection into retry");
+		expect(templateFrontmatter(loop)).not.toMatch(/\t/);
+		for (const reportField of [
+			"exact authorization evidence and consumed status",
+			"corrective task ID",
+			"ordered original roots",
+			"fresh-controller handoff",
+			"worktree-baseline revalidation outcomes",
+			"reconstructed continuation or pause",
+			"downstream skips/retry implications",
+		])
+			expect(loop).toContain(reportField);
+	});
+
+	it("labels the public split example without presenting it as the resume envelope", async () => {
+		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
+		expect(readme).toContain("canonical split-manifest v1 envelope");
+		expect(readme).toContain("handoffWorktreeBaseline.acceptedStateToken");
+		expect(readme).not.toContain(
+			"The canonical v1 envelope has this exact shape",
+		);
+	});
+
 	it("requires explicit opt-in for direct UI-check decisions and loop reporting", () => {
 		const forbin = forbinAgentTemplate();
 		const loop = gbForbinLoopTemplate();
@@ -2887,7 +3470,7 @@ describe("forbin templates", () => {
 			"each non-done structured UI-check result stops serial work and propagates existing dependency skips",
 		);
 		expect(loop).toContain(
-			"required direct-check enforcement, verification, and task finalization",
+			"required direct-check enforcement and verification, then returns review-ready",
 		);
 		expect(loop).toContain(
 			"verified successful cleanup for every owned resource",
@@ -2960,6 +3543,92 @@ describe("forbin templates", () => {
 		expect(runner).toContain("suggest `/map-repo` after a milestone");
 		expect(icculus).toContain("documentation-drift note");
 		expect(icculus).toContain("`/map-repo` after a milestone");
+	});
+
+	it("classifies documentation impact and gates durable Scribe handoffs", () => {
+		const forbin = forbinAgentTemplate();
+		const loop = gbForbinLoopTemplate();
+		const runner = gbTaskRunnerTemplate();
+		const scribe = scribeAgentTemplate();
+
+		const classifications = [
+			"source-generated-sync",
+			"durable-doc-drift",
+			"durable-decision-drift",
+			"managed-agents-drift",
+			"no-durable-drift",
+		];
+		expect(FORBIN_DOCUMENTATION_IMPACT.classifications).toEqual(
+			classifications,
+		);
+		for (const classification of classifications) {
+			expect(forbinDocumentationImpactGuidance()).toContain(
+				`\`${classification}\``,
+			);
+		}
+		expect(forbinDocumentationImpactGuidance()).toContain(
+			"source/generated artifacts, README, and tests",
+		);
+		expect(forbinDocumentationHandoffEnvelopeGuidance()).toContain(
+			"currentUserInstruction",
+		);
+		expect(forbinDocumentationRequiredProposalGuidance()).toContain(
+			"classifications",
+		);
+		expect(forbinDocumentationRequiredProposalGuidance()).toContain(
+			"non-empty unique subset of the three durable classifications",
+		);
+		expect(forbinDocumentationRequiredProposalGuidance()).toContain(
+			"each bound to exact bounded outputs",
+		);
+		expect(forbinDocumentationRequiredProposalGuidance()).toContain(
+			"contains no authorization field",
+		);
+		expect(forbinDocumentationHandoffEnvelopeGuidance()).toContain(
+			"proposal:<exact-documentation-required-proposal>",
+		);
+		expect(forbinDocumentationHandoffEnvelopeGuidance()).toContain(
+			"binding current-user authorization to the unchanged exact proposal",
+		);
+		expect(forbinNormalDocumentationHandoffGuidance()).not.toContain(
+			"acceptedStateToken",
+		);
+		expect(forbinNormalDocumentationHandoffGuidance()).toContain(
+			"leaves the task blocked and unfinished",
+		);
+		expect(
+			FORBIN_LOOP_WORKER_RESULTS["documentation-required"].downstream,
+		).toBe("does not skip while paused");
+		for (const template of [loop, runner]) {
+			expect(template).toContain("`documentation-required`");
+			expect(template).toContain(
+				"source/generated sync stays implementation-owned",
+			);
+		}
+		expect(forbin).toContain(
+			"current-user authorization before delegating fresh Scribe",
+		);
+		expect(forbin).toContain(
+			"After Scribe, re-read every changed durable output",
+		);
+		expect(loop).toContain("scribe: allow");
+		expect(runner).not.toContain("scribe: allow");
+		expect(loop).toContain("preserves the task, parent/dependency graph");
+		expect(loop).toContain("fresh `scribe`");
+		expect(loop).toContain("only then create the authorized handoff envelope");
+		expect(runner).toContain(
+			"hidden worker must never interview, infer, or fabricate",
+		);
+		expect(loop).toContain("semantic reread/worktree re-evaluation");
+		expect(loop).toContain(
+			"Declined, ambiguous, stale, unavailable, or blocked",
+		);
+		expect(loop).toContain("becomes `blocked`, then propagates");
+		expect(scribe).toContain("Forbin-loop handoff is documentation-only");
+		expect(scribe).toContain("`documentation-completed`");
+		expect(scribe).toContain(
+			"Never edit source templates, generated artifacts, README, tests, task metadata, queue state, or implementation files",
+		);
 	});
 
 	it("states delegation as mechanical triggers on the first screen with direct execution as default", () => {
@@ -3240,13 +3909,15 @@ describe("forbin templates", () => {
 		expectSections(controller, [
 			"Core rules",
 			"Loop review policy",
-			"Review trigger model",
 			"Progress reporting",
 			"Worker spawning contract",
 			"Dependency and skip policy",
 			"Controller responsibilities",
 			"Worker prompt contract",
 			"When finished, report",
+		]);
+		expectSections(gbForbinRemediationSkillTemplate(), [
+			"Review trigger model",
 		]);
 		expect(controller).toContain('task:\n    "*": deny');
 		expect(controller).toContain("gb-task-runner: allow");
@@ -3267,7 +3938,7 @@ describe("forbin templates", () => {
 		expect(controller).toContain(
 			"Never commit or push from the loop controller",
 		);
-		expectBodyLineBudget(controller, 180);
+		expectBodyLineBudget(controller, 170);
 		expectSections(runner, [
 			"Subagent scope discipline",
 			"Single-task workflow",
@@ -3276,6 +3947,7 @@ describe("forbin templates", () => {
 			"Structured summary required",
 		]);
 		expect(runner).toContain("execute exactly one assigned task");
+		expect(runner).toContain("load `gb-forbin-remediation`");
 		expectBodyLineBudget(runner, 120);
 	});
 
@@ -3403,6 +4075,7 @@ describe("forbin templates", () => {
 	it("defines bounded dynamic splitting, exhaustive results, and fan-in safety", async () => {
 		const controller = gbForbinLoopTemplate();
 		const runner = gbTaskRunnerTemplate();
+		const remediationSkill = gbForbinRemediationSkillTemplate();
 		const policy = FORBIN_SPLIT_POLICY;
 		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
 		const agentsGuidance = await readFile(
@@ -3416,7 +4089,9 @@ describe("forbin templates", () => {
 		for (const mode of policy.modes.map((mode) => `\`split=${mode}\``)) {
 			expect(controller).toContain(mode);
 		}
-		expect(controller).toContain("there is no `split=unbounded` mode");
+		expect(controller).toContain(
+			"there is no `split=unbounded` or unbounded repair mode",
+		);
 		expect(controller).toContain(
 			`at most ${policy.maxChildrenPerProposal} children`,
 		);
@@ -3426,8 +4101,10 @@ describe("forbin templates", () => {
 		expect(controller).toContain(
 			`automatic split depth ${policy.automaticDepth}`,
 		);
-		expect(controller).toContain("no separate split-event limit");
-		expect(controller).toContain("Unknown or conflicting split values block");
+		expect(controller).toContain("no split-event limit");
+		expect(controller).toContain(
+			"Unknown or conflicting split/repair values block",
+		);
 		expect(controller).toContain(
 			`omission means \`split=${policy.defaultMode}\``,
 		);
@@ -3509,7 +4186,7 @@ describe("forbin templates", () => {
 			FORBIN_LOOP_WORKER_RESULTS,
 		)) {
 			const row = `| \`${result}\` | ends | ${expected.controller} | ${expected.downstream} |`;
-			expect(controller).toContain(row);
+			expect(remediationSkill).toContain(row);
 			expect(runner).toContain(row);
 		}
 		expect(controller).toContain(
@@ -3615,6 +4292,136 @@ describe("forbin templates", () => {
 			"Do not require, invent, or force a Backlog task",
 		);
 		expectTacticalWorkerBacklogBoundary(template);
+		expect(template).toContain("load `gb-forbin-remediation`");
+	});
+
+	it("keeps remediation roles, evidence, and lazy skill installation bounded", () => {
+		const runner = gbTaskRunnerTemplate();
+		const reviewer = gbReviewerTemplate();
+		const skill = gbForbinRemediationSkillTemplate();
+
+		expectLineBudget(skill, 90);
+		for (const role of ["`remediate-task`", "`finalize-task`"]) {
+			expect(runner).toContain(role);
+			expect(skill).toContain(role);
+		}
+		for (const field of [
+			"`key`",
+			"`evidence`",
+			"`mapping`",
+			"`correction`",
+			"`scope`",
+			"`verification`",
+			"`comparison`",
+			"`remediationPasses`",
+			"`ownerDecisionDomains`",
+		]) {
+			expect(skill).toContain(field);
+		}
+		expect(skill).toContain("Exact remediation envelope v1");
+		expect(skill).toContain("version:1,task:{taskId,acceptanceCriteria}");
+		expect(skill).toContain("mapping:{criterion}|{policy}");
+		expect(skill).toContain("exactly one non-empty `criterion`");
+		expect(skill).toContain("`pass` and `pass-with-nits` to `passed`");
+		expect(skill).toContain("`changes-requested` to `must-fix`");
+		expect(skill).toContain(
+			"`needs-more-evidence` is non-done and unevaluated",
+		);
+		expect(skill).toContain("exact passed-review finalization envelope");
+		expect(skill).toContain("exact non-forged finalization envelope");
+		expect(skill).toContain('kind:"review-bypass"');
+		expect(skill).toContain('reviewMode:"auto"|"ask"|"off"');
+		expect(skill).toContain('basis:"no-trigger"|"user-declined"|"policy-off"');
+		expect(skill).toContain("no `review` field or synthetic reviewer verdict");
+		const controller = gbForbinLoopTemplate();
+		expect(controller).toContain("auto with no trigger");
+		expect(controller).toContain("ask with explicit user decline");
+		expect(controller).toContain("off by policy");
+		expect(controller).toContain("never fabricates a review result");
+		expect(skill).toContain('repairMode?:"bounded"|"ask"|"off"');
+		expect(skill).toContain("only `repairMode` may be omitted");
+		for (const binding of [
+			"audit:{taskId,reviewedPaths,criterionEvidence,verification}",
+			'worktree:{taskId,result:"accept",acceptedStateToken}',
+		])
+			expect(skill).toContain(binding);
+		expect(skill).toContain("may be reopened");
+		expect(skill).toContain("only the Implementation Plan and notes");
+		expect(skill).toContain("compares every prior key");
+		expect(skill).toContain("records resolved keys separately");
+		expect(skill).toContain(
+			"fresh evidence rather than trusting a remediation claim",
+		);
+		expect(skill).toContain("Progress classification and key continuity");
+		expect(skill).toContain(
+			"reviewer/controller classifies semantic equivalence before envelope creation",
+		);
+		expect(skill).toContain("must not be treated as automated semantic proof");
+		expect(skill).toContain(
+			"smaller exact residual evidence with bounded correction",
+		);
+		expect(skill).toContain("objectively improved named verification");
+		for (const nonProgress of [
+			"File edits",
+			"recommendation rewording",
+			"unchanged check reruns",
+		])
+			expect(skill).toContain(nonProgress);
+		expect(skill).toContain(
+			"changed key for equivalent evidence is `unchanged`, not novel",
+		);
+		expect(skill).toContain("same finding budget");
+		expect(skill).toContain("`remediationPasses` continuity");
+		expect(skill).toContain(
+			"Distinct new findings remain eligible only under the existing rules",
+		);
+		expect(skill).toContain("fresh accepted result/token for this handoff");
+		expect(skill).toContain("Finalization alone follows");
+		expect(reviewer).toContain("Review remains independent and read-only");
+	});
+
+	it("reserves finalization authority for finalize-task", () => {
+		const runner = gbTaskRunnerTemplate();
+		const skill = gbForbinRemediationSkillTemplate();
+
+		for (const role of [
+			"`execute-task`",
+			"`reconcile-parent`",
+			"`remediate-task`",
+		]) {
+			expect(runner).toContain(role);
+		}
+		expect(runner).toContain(
+			"never check criteria complete, write a final summary, or move a task to Done",
+		);
+		expect(runner).not.toContain(
+			"check acceptance criteria supported by evidence",
+		);
+		expect(runner).not.toContain("acceptance criteria checked");
+		expect(runner).toContain(
+			"only a controller-authorized `finalize-task` handoff may finalize",
+		);
+		expect(runner).not.toContain(
+			"Finalize only a fresh passed-review envelope",
+		);
+		expect(runner).not.toContain("exact evaluator finalization envelope");
+		expect(runner).toContain(
+			"passed-review or review-bypass finalization envelope",
+		);
+		expect(runner).toContain(
+			"success returns `review-ready` while the parent remains In Progress",
+		);
+		expect(skill).toContain("executor and reconciler return `review-ready`");
+		expect(skill).toContain(
+			"do not check criteria complete, write a final summary, or mark Done",
+		);
+		expect(skill).toContain(
+			"Finalization alone follows `backlog instructions task-finalization`",
+		);
+		expect(skill).not.toContain("reconciliation verifies and finalizes");
+		expect(skill).not.toContain(
+			"executor returns `review-ready` only after implementation and required verification; it does not finalize",
+		);
 	});
 
 	it("keeps test review selective and value-focused", () => {
@@ -3890,6 +4697,7 @@ describe("forbin templates", () => {
 			expect(runner).toContain(worker);
 		}
 		expect(forbin).toContain("scribe: allow");
+		expect(forbin).toContain("gb-forbin-loop: allow");
 		expect(forbin).toContain("gb-reviewer: allow");
 		expect(runner).not.toContain("gb-reviewer: allow");
 		expect(runner).not.toContain("scribe: allow");
@@ -3898,9 +4706,9 @@ describe("forbin templates", () => {
 			expect(template).toContain('task:\n    "*": deny');
 			expect(template).not.toContain("icculus: allow");
 			expect(template).not.toContain("forbin: allow");
-			expect(template).not.toContain("gb-forbin-loop: allow");
 			expect(template).not.toContain("gb-task-runner: allow");
 		}
+		expect(runner).not.toContain("gb-forbin-loop: allow");
 	});
 });
 
@@ -4468,17 +5276,17 @@ describe("initCommand", () => {
 		});
 		const agentsGuidance = await readFile(join(cwd, "AGENTS.md"), "utf8");
 		expect(agentsGuidance).toContain("ghostbox:start forbin");
-		expect(agentsGuidance).toContain("Normal Forbin stops after one task");
 		expect(agentsGuidance).toContain(
-			"/forbin-loop runs explicit dependency-aware serial queues",
+			"forbin runs one existing task unless /forbin-loop",
+		);
+		expect(agentsGuidance).toContain(
+			"/forbin-loop uses fresh-worker dependency-aware serial queues",
 		);
 		expect(agentsGuidance).toContain(forbinSplitPolicyCompactGuidance());
 		expect(agentsGuidance).toContain(
-			"Worktree classification preserves initial/unrelated drift",
+			"Worktree preserves initial/unrelated drift",
 		);
-		expect(agentsGuidance).toContain(
-			"a fresh parent worker reconciles original criteria",
-		);
+		expect(agentsGuidance).toContain("a fresh parent reconciles criteria");
 	});
 
 	it("refreshes existing model policy only when explicitly requested", async () => {
