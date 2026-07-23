@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-22 23:41'
-updated_date: '2026-07-23 21:30'
+updated_date: '2026-07-23 21:34'
 labels:
   - forbin
   - loop
@@ -68,4 +68,6 @@ Let a user explicitly request that Forbin correct one interrupted-loop blocker a
 Implementation slices complete before durable documentation handoff. Added strict stateless gb loop validate-resume v1 validator, CLI wiring, exact controller Bash permission, normal-Forbin-only gb-forbin-loop task permission, exact ordered-root/effective-options queue identity, same-conversation authorization, Done/finalization gate, one consumed fresh-controller dispatch with no implicit retry/replay claim, and fresh-controller full semantic/worktree reconstruction. No new worker result. Regenerated Forbin artifacts and compact AGENTS operational guidance; synchronized README. Coverage disposition: add/update—new test/forbin-resume.test.ts has 20 structural/CLI/no-write/limitation cases and test/init.test.ts adds permission, envelope, rejection, budget, and generated-sync assertions. Verification so far: full init suite 191/191, focused resume 20/20, pnpm check, pnpm typecheck, and git diff --check passed. Durable drift identified for doc-3/doc-4 and possibly the managed AGENTS project block; awaiting exact current-user Scribe authorization.
 
 Current-user authorization granted for one fresh bounded Scribe handoff. Authorized durable scope: update doc-3 and doc-4 for TASK-68's correction-plus-resume identity, authorization, validator limits, consumption, and safety-revalidation contract; update only the managed AGENTS project block if verified evidence warrants it. No decisions, tasks, code, README/tests/generated artifacts, unrelated docs, or broader AGENTS edits are authorized.
+
+Independent review returned five must-fix findings (worktree baseline, secondary-entry contradiction, resume report contract, AC #8 matrix, README envelope labeling). Remediated in owned scope: established authorization-time worktree token plus final accepted handoffWorktreeBaseline token and token-required fresh entry; defined the sole validated secondary controller dispatch while normal Forbin remains visible parent; added resume-specific structured report fields; expanded missing-authorization/malformed-identity and explicit contract branch coverage; relabeled the README split-manifest envelope. Coverage disposition remains add/update: focused structural tests plus generated-contract assertions and existing executable worktree evaluator tests. Regenerated Forbin artifacts. Focused verification after remediation: 245/245 across resume, init, and worktree suites; pnpm check passed.
 <!-- SECTION:NOTES:END -->
