@@ -2,6 +2,7 @@ node_modules/
 dist/
 .DS_Store
 *.log
+.artifacts/
 
 # Claude Code local session settings
 .claude/settings.local.json

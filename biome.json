@@ -20,7 +20,8 @@
 			".codegraph",
 			".backlog",
 			".opencode",
-			".claude"
+			".claude",
+			".artifacts"
 		]
 	}
 }
