@@ -1,7 +1,7 @@
 ---
 id: TASK-65.4
 title: init-synchronization
-status: In Progress
+status: Done
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 23:32'
