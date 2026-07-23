@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-23 17:38'
-updated_date: '2026-07-23 23:03'
+updated_date: '2026-07-23 23:06'
 labels:
   - forbin
   - loop
@@ -65,4 +65,6 @@ Implemented the first focused slice. Added deterministic not-needed, eligible, o
 Authorized durable documentation handoff completed: current user approved exact updates to doc-3 and doc-4; fresh Scribe updated only those documents, and Forbin re-read both outputs. Backlog autoCommit created documentation commits under the repository's existing configuration. Final verification passed: focused manifest tests 40/40, focused Forbin template tests 54/54, full suite 423/423, pnpm check, pnpm typecheck, pnpm build, and git diff --check. Documentation drift assessment: none identified after synchronized source/generated artifacts, README, AGENTS guidance, doc-3, and doc-4.
 
 User-approved final gb-reviewer returned must-fix. Finding TASK71-ELIG-MULTIMAP: blanket multiply-mapped eligibility cannot choose criterion ownership without semantic authority, so AC 1 and AC 8 need a deterministic pre-existing ownership signal or conservative terminalization. Finding TASK71-REVISER-TOOL-CONTAINMENT: partial named denials do not enforce the tool-free claim. Official OpenCode v1.1.1 documentation confirms agent frontmatter permission wildcard deny is the bounded deny-all form; tests can assert the exact permission map, with runtime custom-tool containment remaining version-dependent. Finalization is paused pending owner direction for multiply-mapped correction semantics and remediation of both blockers.
+
+Implemented the user-approved review correction. Clarified v1 children criteria as exclusive delegated ownership; narrowed automatic revision eligibility to meaning-preserving duplicate criterion IDs within one child; made cross-child multiply mapping and execution-order defects terminal without explicit ownership or canonical-order signals; preserved ask-mode approval after valid correction. Enforced gb-split-reviser as language-only with exact OpenCode permission wildcard deny and no exceptions, based on official v1.1.1 permission documentation. Updated source, generated artifacts, README, compact AGENTS guidance, and regression assertions. Verification passed: focused manifest 41/41, focused Forbin templates 54/54, full suite 424/424, pnpm check, pnpm typecheck, pnpm build, and git diff --check. Durable doc-3 and doc-4 now require a bounded correction to remove their earlier multiply-map eligibility claims.
 <!-- SECTION:NOTES:END -->
