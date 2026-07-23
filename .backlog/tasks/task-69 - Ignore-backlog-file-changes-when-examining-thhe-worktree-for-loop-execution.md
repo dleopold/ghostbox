@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-22 23:58'
-updated_date: '2026-07-23 16:14'
+updated_date: '2026-07-23 16:30'
 labels:
   - forbin
   - loop
@@ -77,4 +77,6 @@ Preflight: ready — this remains one bounded task but is no longer a prompt-onl
 Planning update 2026-07-23: the user explicitly approved broadening TASK-69 from Backlog-only tolerance to preserved unrelated worktree changes generally, and asked for deterministic enforcement rather than additional agent instructions. No implementation files have been edited. The revised helper contract still requires exact plan approval before implementation because it changes generated workflow safety and controller permissions.
 
 Implementation approval 2026-07-23: after reviewing the exact deterministic machine-policy contract recorded in the task, the current user explicitly requested execution. This approves the v1 evaluate-worktree command, provenance and action model, preserved dirty startup, Backlog semantic rereads, built-in execution-sensitive path handling, compact prompt integration, and verification plan as written. Any material contract change still requires renewed approval.
+
+Implemented the deterministic worktree policy core and CLI wiring. Added read-only Git porcelain v2 collection, bounded double capture, canonical changed-path fingerprints, self-contained accepted-state tokens, task-owned versus preserved-external provenance, Backlog metadata classification, built-in sensitive paths, linear Backlog-only HEAD checks, stable action and reason codes, and fail-closed handling for conflicts, operations, dirty submodules, unsupported paths, topology, token mismatch, and races. Added 21 focused tests covering clean and dirty startup, task and external effects, Backlog worktree and commit behavior, sensitive paths, prior task ownership, conflicts, submodules, cross-provenance rename, unstable capture, repository and token limits, staged and unstaged channels, symlink and path handling, CLI output, and no-write behavior. Verification passed: focused worktree tests 21 of 21, pnpm typecheck, and pnpm check. Test disposition: add focused executable policy tests because deterministic behavior now lives in TypeScript.
 <!-- SECTION:NOTES:END -->
