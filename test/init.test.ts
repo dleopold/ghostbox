@@ -1964,63 +1964,36 @@ describe("forbin templates", () => {
 		await installForbin(cwd);
 		await installForbin(cwd);
 
-		await expect(
-			readFile(join(cwd, ".opencode", "agent", "forbin.md"), "utf8"),
-		).resolves.toBe(forbinAgentTemplate());
-		await expect(
-			readFile(join(cwd, ".opencode", "command", "forbin.md"), "utf8"),
-		).rejects.toMatchObject({ code: "ENOENT" });
-		await expect(
-			readFile(join(cwd, ".opencode", "agent", "gb-builder.md"), "utf8"),
-		).resolves.toContain("You are gb-builder");
-		await expect(
-			readFile(join(cwd, ".opencode", "agent", "gb-forbin-loop.md"), "utf8"),
-		).resolves.toBe(gbForbinLoopTemplate());
-		await expect(
-			readFile(join(cwd, ".opencode", "agent", "gb-task-runner.md"), "utf8"),
-		).resolves.toBe(gbTaskRunnerTemplate());
-		await expect(
-			readFile(join(cwd, ".opencode", "agent", "gb-reviewer.md"), "utf8"),
-		).resolves.toBe(gbReviewerTemplate());
-		for (const [filename, template] of [
-			["gb-scout.md", gbScoutTemplate()],
-			["gb-librarian.md", gbLibrarianTemplate()],
-			["gb-oracle.md", gbOracleTemplate()],
-		] as const) {
+		const artifacts = [
+			["agent/forbin.md", forbinAgentTemplate()],
+			["agent/gb-forbin-loop.md", gbForbinLoopTemplate()],
+			["agent/gb-task-runner.md", gbTaskRunnerTemplate()],
+			["command/forbin-loop.md", forbinLoopCommandTemplate()],
+			["command/curate-tests.md", curateTestsCommandTemplate()],
+			["agent/gb-committer.md", gbCommitterTemplate()],
+			["agent/gb-commit-pusher.md", gbCommitPusherTemplate()],
+			["command/commit.md", commitCommandTemplate()],
+			["command/commit-push.md", commitPushCommandTemplate()],
+			["agent/gb-scout.md", gbScoutTemplate()],
+			["agent/gb-librarian.md", gbLibrarianTemplate()],
+			["agent/gb-oracle.md", gbOracleTemplate()],
+			["agent/gb-reviewer.md", gbReviewerTemplate()],
+			["agent/gb-builder.md", gbBuilderTemplate()],
+			["agent/gb-tester.md", gbTesterTemplate()],
+			["skills/gb-ui-check/SKILL.md", gbUiCheckSkillTemplate()],
+			["skills/gb-parallel-waves/SKILL.md", gbParallelWavesSkillTemplate()],
+		] as const;
+		for (const [artifact, template] of artifacts) {
 			await expect(
-				readFile(join(cwd, ".opencode", "agent", filename), "utf8"),
+				readFile(join(cwd, ".opencode", artifact), "utf8"),
+			).resolves.toBe(template);
+			await expect(
+				readFile(join(process.cwd(), ".opencode", artifact), "utf8"),
 			).resolves.toBe(template);
 		}
 		await expect(
-			readFile(join(cwd, ".opencode", "command", "forbin-loop.md"), "utf8"),
-		).resolves.toBe(forbinLoopCommandTemplate());
-		await expect(
-			readFile(join(cwd, ".opencode", "command", "curate-tests.md"), "utf8"),
-		).resolves.toBe(curateTestsCommandTemplate());
-		await expect(
-			readFile(join(cwd, ".opencode", "agent", "gb-committer.md"), "utf8"),
-		).resolves.toBe(gbCommitterTemplate());
-		await expect(
-			readFile(join(cwd, ".opencode", "agent", "gb-commit-pusher.md"), "utf8"),
-		).resolves.toBe(gbCommitPusherTemplate());
-		await expect(
-			readFile(join(cwd, ".opencode", "command", "commit.md"), "utf8"),
-		).resolves.toBe(commitCommandTemplate());
-		await expect(
-			readFile(join(cwd, ".opencode", "command", "commit-push.md"), "utf8"),
-		).resolves.toBe(commitPushCommandTemplate());
-		await expect(
-			readFile(
-				join(cwd, ".opencode", "skills", "gb-ui-check", "SKILL.md"),
-				"utf8",
-			),
-		).resolves.toBe(gbUiCheckSkillTemplate());
-		await expect(
-			readFile(
-				join(cwd, ".opencode", "skills", "gb-parallel-waves", "SKILL.md"),
-				"utf8",
-			),
-		).resolves.toBe(gbParallelWavesSkillTemplate());
+			readFile(join(cwd, ".opencode", "command", "forbin.md"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
 		expectManagedFrontmatter(forbinAgentTemplate(), "forbin");
 		expectManagedFrontmatter(forbinLoopCommandTemplate(), "forbin");
 		expectManagedFrontmatter(curateTestsCommandTemplate(), "forbin");

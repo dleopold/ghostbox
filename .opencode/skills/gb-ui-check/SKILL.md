@@ -45,6 +45,7 @@ Application lifecycle:
 Non-mutating preflight:
 
 - Run `command -v agent-browser`, then `agent-browser --version` and `agent-browser --help`. These checks must not install packages, run `agent-browser install` or `upgrade`, repair browsers, use `doctor`, or change global tooling.
+- Support only agent-browser `>=0.1.0 <1.0.0` that reports every required capability. Record the version policy and capability result in the preflight diagnostic; a newer major version is not implicitly compatible.
 - If the binary is missing, return `blocked` with the command result and installation guidance for the user; do not install it.
 - If version/help fails or the help output lacks the required `--session`, `--namespace`, `snapshot`, `console`, `network`, `screenshot`, `trace`, or `close` capabilities, return `blocked` with an incompatible-CLI diagnostic; do not repair it.
 
