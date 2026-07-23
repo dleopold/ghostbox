@@ -44,3 +44,9 @@ Verification expectation: Run focused controller transition tests.
 <!-- SECTION:NOTES:BEGIN -->
 Implemented controller remediation transitions and exact evaluator permission. Two bounded remediation cycles resolved semantic eligibility, canonical owner-domain classification, complete evaluator routing, approved fresh role admission, and review-ready core/taxonomy consistency. Verification passed: 17 focused evaluator/controller tests, pnpm check, pnpm typecheck, pnpm build, git diff --check; final gb-reviewer verdict pass. Generated and compact guidance synchronization remains owned by TASK-66.4.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added compact deterministic controller routing for review-ready, bounded remediation, ask approval, owner gates, fresh re-review/finalization, terminal skips, and repeated worktree/Backlog audits. Added exact evaluator permission and canonical review-ready taxonomy while preserving serial, split, UI-check, and commit restrictions. Verified with 17 focused tests, check, typecheck, build, diff check, and final independent review. Documentation/generated synchronization is intentionally deferred to TASK-66.4.
+<!-- SECTION:FINAL_SUMMARY:END -->
