@@ -93,3 +93,9 @@ created: 2026-07-23 17:22
 Formalization review: the recorded approved remediation contract, owner gates, role boundaries, state transitions, affected surfaces, and verification matrix are already executable. No material plan or acceptance-criteria change was made, preserving the existing approval evidence. TASK-70 and TASK-68 now depend on this task so later loop documentation and resume work consume its finalized taxonomy.
 ---
 <!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented the approved bounded autonomous remediation lifecycle for /forbin-loop. Added deterministic repair=bounded|ask|off selection and strict evaluate-remediation v1 policy, finite progress/budget gates, owner-decision safeguards, review-ready/remediate/re-review/finalize roles, legitimate review bypass, exact evidence envelopes, preserved worktree/split/UI/commit invariants, lazy managed remediation skill, synchronized generated artifacts/README/AGENTS/doc-3/doc-4, and complete boundary regressions. Final verification passed: 244 focused tests, 386/386 full tests, pnpm check, pnpm typecheck, pnpm build, git diff --check, and fresh parent review. Documentation drift: none identified.
+<!-- SECTION:FINAL_SUMMARY:END -->
