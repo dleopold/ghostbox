@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 23:32'
-updated_date: '2026-07-23 14:19'
+updated_date: '2026-07-23 14:20'
 labels: []
 dependencies:
   - TASK-64
@@ -50,3 +50,9 @@ Verification expectations:
 <!-- SECTION:NOTES:BEGIN -->
 Added exact parity coverage for all 17 managed Forbin artifacts in both a double-initialized temporary target and this repository's checked-in artifacts; regenerated four stale managed artifacts. Validation passed: pnpm vitest run test/init.test.ts (177/177), pnpm check, pnpm typecheck, and git diff --check. Test disposition: update — the expanded initializer test now detects missing or stale generated artifacts while retaining idempotence coverage. Direct UI check not requested; no configuration discovery or browser tooling ran.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Expanded the Forbin initialization test to assert exact source-template parity for every managed artifact after a double install and for checked-in installed artifacts. Regenerated four stale managed workflow files. Verified with test/init.test.ts (177/177), pnpm check, pnpm typecheck, and git diff --check. Documentation drift: none; /map-repo remains recommended after the TASK-65 milestone.
+<!-- SECTION:FINAL_SUMMARY:END -->
