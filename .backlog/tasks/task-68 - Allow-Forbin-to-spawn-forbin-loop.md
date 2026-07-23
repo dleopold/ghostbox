@@ -4,7 +4,7 @@ title: Resume an interrupted Forbin loop by explicit user handoff
 status: To Do
 assignee: []
 created_date: '2026-07-22 23:41'
-updated_date: '2026-07-23 17:21'
+updated_date: '2026-07-23 17:22'
 labels:
   - forbin
   - loop
@@ -58,5 +58,9 @@ Let a user explicitly request that Forbin correct one interrupted-loop blocker a
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Re-read TASK-66 and TASK-70 output plus the current loop state taxonomy, worktree policy, permissions, and generated Forbin templates. Define the smallest identity-bound correction-plus-resume authorization envelope and eligible terminal state.\n2. Update normal Forbin guidance so it can recognize only an explicit current-user correction-plus-resume request, complete its one corrective task, and hand off rather than attempting loop orchestration itself.\n3. Update the fresh loop controller to validate the authorization envelope, re-read queue and dependency state, run required semantic rereads and deterministic worktree evaluation, then either resume the exact eligible queue or report a conservative block.\n4. Preserve the existing stop, skip, review, remediation, Scribe, direct UI, split, commit, and serial-execution contracts; synchronize templates, permissions, README, AGENTS, and durable workflow/risk guidance.\n5. Add focused transition and template tests for success and every refusal boundary, run required verification, and finalize with documentation-drift evidence.
+1. Re-read TASK-66 and TASK-70 output plus the current loop state taxonomy, worktree policy, permissions, and generated Forbin templates. Define the smallest identity-bound correction-plus-resume authorization envelope and eligible terminal state.
+2. Update normal Forbin guidance so it can recognize only an explicit current-user correction-plus-resume request, complete its one corrective task, and hand off rather than attempting loop orchestration itself.
+3. Update the fresh loop controller to validate the authorization envelope, re-read queue and dependency state, run required semantic rereads and deterministic worktree evaluation, then either resume the exact eligible queue or report a conservative block.
+4. Preserve the existing stop, skip, review, remediation, Scribe, direct UI, split, commit, and serial-execution contracts; synchronize templates, permissions, README, AGENTS, and durable workflow/risk guidance.
+5. Add focused transition and template tests for success and every refusal boundary, run required verification, and finalize with documentation-drift evidence.
 <!-- SECTION:PLAN:END -->
