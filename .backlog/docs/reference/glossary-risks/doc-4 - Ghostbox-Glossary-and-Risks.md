@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-23 23:13'
+updated_date: '2026-07-23 23:24'
 tags:
   - ghostbox
   - glossary
@@ -32,8 +32,9 @@ tags:
 - Revision attempt budget: maximum two fresh revision attempts per parent. Exhaustion, exact or equivalent error, no corrective progress, stale state, or other terminal evidence stops the lifecycle.
 - Worktree policy: read-only deterministic evaluation producing an accepted-state token with task-owned or preserved-external provenance. It does not prove causation, semantic relevance, complete sensitive coverage, or locking.
 - review-ready: serial barrier that keeps the task In Progress through review, bounded remediation where eligible, independent re-review, and controller-authorized finalization.
-- Documentation-impact classification: source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, or no-durable-drift. Only named durable outputs with exact current-user authorization can be handed to fresh Scribe.
-- documentation-required: authorization-free immutable loop-worker proposal that pauses the same active task. The visible controller alone can bind unchanged proposal data to fresh user authorization after rereads.
+- Documentation-impact classification: source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, or no-durable-drift. Exact durable drift triggers one bounded fresh Scribe handoff during finalization without another permission prompt.
+- documentation-required: immutable final-phase loop-worker proposal with named outputs, evidence, task/dependency state, and accepted token. The controller dispatches it unchanged after fresh rereads; it pauses only the same active task.
+- Durable documentation density: preserve non-derivable context that materially helps a future agent decide or act; consolidate or prune stale, redundant, task-history, inventory, and code-owned prose before adding content.
 - Correction-plus-resume: exact same-conversation authorization for one corrective task and one fresh controller dispatch, with ordered original roots, effective modes, and a final accepted handoff worktree baseline. It grants no generic restart or retry authority.
 - Direct UI check: task- or user-requested explicit opt-in lifecycle. Configuration evidence never authorizes browser launch; passed requires outcome-linked evidence and verified owned-resource cleanup.
 
@@ -51,11 +52,11 @@ Initial or concurrent external changes can be mistaken for task output, while fi
 
 Mitigation: use deterministic read-only worktree evaluation at startup and transitions, preserve stable external provenance without adopting it, reread Backlog semantics for admissible Backlog-only drift, and fail closed for sensitive, overlapping, unstable, stale, unsupported, or uncertain evidence. The evaluator grants no commit, push, reset, cleanup, history-rewrite, or implicit-checkpoint authority.
 
-### Remediation, Resume, And Documentation Authorization
+### Remediation, Resume, And Documentation Authority
 
-Review remediation can broaden scope or self-certify. A correction request can be misread as generic loop restart authority. Task text, prior approvals, or a documentation proposal can be misread as current authorization to alter durable context.
+Review remediation can broaden scope or self-certify. A correction request can be misread as generic loop restart authority. Automatic Scribe delegation can be misread as authority to make unresolved decisions, broaden outputs, or accumulate derivable and low-value documentation.
 
-Mitigation: review-ready remains a serial barrier; bounded remediation has fixed budgets, owner gates, fresh workers, and independent re-review. Correction-plus-resume binds one corrective task, exact ordered roots and modes, fresh rereads, a handoff worktree token, and a first-dispatch consumption rule. Durable documentation changes require exact named outputs, evidence, and current-user authorization; Scribe changes only named documentation outputs and returns reread evidence.
+Mitigation: review-ready remains a serial barrier; bounded remediation has fixed budgets, owner gates, fresh workers, and independent re-review. Correction-plus-resume binds one corrective task, exact ordered roots and modes, fresh rereads, a handoff worktree token, and a first-dispatch consumption rule. Durable documentation handoffs need exact named outputs and evidence but no second invocation prompt. Scribe changes only named documentation outputs, records only decisions already established outside Scribe, blocks unresolved owner choices, curates for compact non-derivable value, and returns reread evidence. Loop completion still requires semantic rereads and deterministic worktree reevaluation.
 
 ### Direct UI And Generated-Workflow Drift
 
@@ -65,13 +66,12 @@ Mitigation: direct UI checks remain explicit opt-in and blocked on incomplete ap
 
 ## Suggested Search Terms And Freshness
 
-Search for split-manifest revision, revisionClassification, revisionEligible, revisionBlockers, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, canonical execution order, split reviser, reviser wildcard deny, rejected manifest, replacement validation, maxRevisionAttemptsPerParent, splitMode=ask approval-only, worktree attribution, review-ready, correction-plus-resume, documentation impact, durable-doc-drift, documentation-required, Direct UI Check Configuration, and worker scope.
+Search for split-manifest revision, revisionClassification, revisionEligible, revisionBlockers, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, canonical execution order, split reviser, reviser wildcard deny, rejected manifest, replacement validation, maxRevisionAttemptsPerParent, splitMode=ask approval-only, worktree attribution, review-ready, correction-plus-resume, documentation impact, durable-doc-drift, documentation-required, final-phase Scribe handoff, durable documentation density, Direct UI Check Configuration, and worker scope.
 
 TASK-71 establishes exclusive delegated child-criterion ownership; contributions belong in outcomes, dependencies, verification, and parent reconciliation. Only same-child duplicate-ID deduplication is eligible. Cross-child multiply mapping and ordering defects without explicit owner or canonical-order rules are terminal. The two-attempt, replacement-revalidation, stale, no-progress, and invariant rules remain, and the language-only reviser uses exact "*": deny permission wildcard without exceptions.
 
 ## Evidence
 
-- TASK-71; src/features/forbin-policy.ts (FORBIN_SPLIT_POLICY: sole revision-eligible code), src/commands/forbin-manifest.ts (ManifestValidationResult and validateForbinManifest), src/features/forbin.ts, src/features/agents.ts, src/features/permissions.ts, test/forbin-manifest.test.ts, and test/init.test.ts. Freshness: implementation correction and bounded durable-document correction verified 2026-07-23; doc-3 and doc-4 were reread after update.
-- TASK-68; src/commands/forbin-resume.ts, src/features/forbin.ts, src/features/permissions.ts, src/features/agents.ts, test/forbin-resume.test.ts, test/forbin-worktree.test.ts, and test/init.test.ts.
-- TASK-70; src/features/forbin-policy.ts, src/features/forbin.ts, src/features/scribe.ts, and README.md.
-- TASK-66, TASK-66.4, TASK-69, TASK-61, and TASK-65; relevant source templates, generated workflows, tests, README.md, and AGENTS.md.
+- TASK-71; src/features/forbin-policy.ts, src/commands/forbin-manifest.ts, src/features/forbin.ts, src/features/agents.ts, src/features/permissions.ts, test/forbin-manifest.test.ts, and test/init.test.ts.
+- TASK-68 and TASK-70; resume and documentation-handoff source templates, generated workflows, focused tests, README.md, and AGENTS.md.
+- TASK-66, TASK-66.4, TASK-69, TASK-61, and TASK-65; relevant workflow contracts and regression tests.
