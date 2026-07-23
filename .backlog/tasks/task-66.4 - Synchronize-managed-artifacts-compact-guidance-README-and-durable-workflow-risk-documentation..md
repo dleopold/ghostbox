@@ -3,7 +3,7 @@ id: TASK-66.4
 title: >-
   Synchronize managed artifacts, compact guidance, README, and durable
   workflow/risk documentation.
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-23 17:43'
