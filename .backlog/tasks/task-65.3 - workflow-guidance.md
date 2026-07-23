@@ -50,3 +50,9 @@ Verification expectations:
 <!-- SECTION:NOTES:BEGIN -->
 Synchronized normal Forbin, loop-controller, task-runner, and gb-ui-check template guidance with the executable >=0.1.0 <1.0.0 capability gate, scoped lifecycle, structured outcomes, and cleanup rules; updated AGENTS, README, doc-3, and doc-4 through Backlog CLI. Validation passed: pnpm vitest run test/init.test.ts (177/177), pnpm check, pnpm typecheck, and git diff --check. Test disposition: none; existing init/template coverage verifies managed-template installation and focused synchronization inspection covered the documentation surfaces. Direct UI check not requested, so no configuration discovery or browser tooling ran.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Synchronized gb-ui-check and Forbin controller/worker guidance, AGENTS.md, README.md, and durable workflow/risk guides with the supported agent-browser compatibility gate, isolated lifecycle, structured result meanings, safety boundaries, and cleanup rules. Verified with pnpm vitest run test/init.test.ts (177/177), pnpm check, pnpm typecheck, and git diff --check. Documentation drift: none identified in this scoped surface; /map-repo remains recommended after the TASK-65 milestone.
+<!-- SECTION:FINAL_SUMMARY:END -->
