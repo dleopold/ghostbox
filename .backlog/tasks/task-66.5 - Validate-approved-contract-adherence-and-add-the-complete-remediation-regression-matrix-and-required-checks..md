@@ -3,11 +3,11 @@ id: TASK-66.5
 title: >-
   Validate approved-contract adherence and add the complete remediation
   regression matrix and required checks.
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-23 17:43'
-updated_date: '2026-07-23 19:11'
+updated_date: '2026-07-23 19:12'
 labels: []
 dependencies:
   - TASK-66.1
