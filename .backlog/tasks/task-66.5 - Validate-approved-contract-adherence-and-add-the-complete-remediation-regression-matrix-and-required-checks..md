@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-23 17:43'
-updated_date: '2026-07-23 19:07'
+updated_date: '2026-07-23 19:11'
 labels: []
 dependencies:
   - TASK-66.1
@@ -41,3 +41,9 @@ Verification expectation: Run focused tests, pnpm check, pnpm typecheck, pnpm te
 <!-- SECTION:PLAN:BEGIN -->
 1. Audit the finalized TASK-66 contract and current remediation/template tests against every parent criterion #11 scenario and approval-evidence criterion #1 without changing semantics. 2. Add only missing behavior-focused evaluator, controller, role, lifecycle, worktree-attribution, status, queue-skip, and boundary regressions, including limit-minus-one/limit/limit-plus-one cases. 3. Verify source/generated/document synchronization and approved line budgets remain intact. 4. Run focused remediation/template/worktree suites, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; finish with blocker-focused independent review before finalization.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Audited and completed the remediation regression matrix without changing production semantics. Added exhaustive owner-domain coverage, task/finding boundary checks at limit-1/limit/limit+1, and strengthened re-key/fresh-evidence/worktree-token lifecycle assertions. Verification passed: 244 focused tests, 386/386 full tests, pnpm check, pnpm typecheck, pnpm build, git diff --check; final gb-reviewer verdict pass. TASK-66 pre-edit approval chronology remains valid.
+<!-- SECTION:NOTES:END -->
