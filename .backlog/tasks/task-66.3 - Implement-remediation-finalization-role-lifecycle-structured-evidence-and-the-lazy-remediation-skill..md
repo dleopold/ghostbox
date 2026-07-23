@@ -3,9 +3,11 @@ id: TASK-66.3
 title: >-
   Implement remediation/finalization role lifecycle, structured evidence, and
   the lazy remediation skill.
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-23 17:43'
+updated_date: '2026-07-23 18:27'
 labels: []
 dependencies:
   - TASK-66.1
