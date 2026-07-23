@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-23 14:12'
-updated_date: '2026-07-23 20:09'
+updated_date: '2026-07-23 20:11'
 labels:
   - scribe
   - forbin
@@ -57,3 +57,9 @@ Ensure Forbin and /forbin-loop use Scribe when execution discovers that durable 
 <!-- SECTION:PLAN:BEGIN -->
 1. Add a canonical documentation-impact taxonomy and structured evidence envelope in Forbin policy, including none, source/generated synchronization, and durable-required surfaces for Backlog documents, decisions, and the managed AGENTS project block. 2. Update normal Forbin, loop controller, task-runner, and Scribe contracts: ordinary source/generated docs stay task-owned; durable drift requires exact current-user authorization; loop workers return documentation-required; the controller preserves the same task/dependencies, delegates a fresh bounded Scribe handoff, then performs semantic rereads and deterministic worktree re-evaluation before resume. 3. Extend only the necessary loop-to-Scribe permission and generated compact guidance while retaining Scribe's documentation-only boundary, no blanket per-task assessment, milestone-level /map-repo, serial execution, review/remediation, UI, split, and git safeguards. 4. Synchronize source templates, generated artifacts, README, AGENTS guidance, and—only after explicit current-user authorization—doc-3/doc-4 through a fresh Scribe handoff. 5. Add focused policy/template/permission/result/pause-resume/stale-state/source-only tests; run pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; independently review before finalization.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Current-user authorization granted for one fresh bounded Scribe handoff after implementation evidence exists. Authorized durable scope: update doc-3 and doc-4, and update only the managed AGENTS project block if verified evidence warrants it. No Backlog decision creation, unrelated docs, tasks, code implementation, or broader AGENTS edits are authorized. Resume requires semantic rereads and deterministic worktree re-evaluation.
+<!-- SECTION:NOTES:END -->
