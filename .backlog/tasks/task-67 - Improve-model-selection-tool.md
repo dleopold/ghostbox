@@ -45,7 +45,7 @@ Make gb model expose the OpenCode provider/model-specific variant that represent
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Final summary records the selected OpenCode variant semantics, compatibility limits, and a one-line documentation-drift assessment.
+- [x] #1 Final summary records the selected OpenCode variant semantics, compatibility limits, and a one-line documentation-drift assessment.
 <!-- DOD:END -->
 
 ## Implementation Plan
