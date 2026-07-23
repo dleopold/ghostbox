@@ -43,7 +43,7 @@ Close the hardened direct UI-check milestone by exercising the shipped executabl
 - [x] #5 Post-run verification proves that no owned browser session, daemon, application process, port, profile, ownership marker, temporary state, or unmanaged generated file remains while preserved evidence stays within the approved artifact root
 - [x] #6 Managed gb-ui-check, Forbin worker and controller templates, compact AGENTS guidance, README, and relevant Backlog workflow and risk documentation consistently describe executable lifecycle behavior, supported agent-browser compatibility, result meanings, safety boundaries, and troubleshooting
 - [x] #7 Generated source and installed workflow artifacts remain synchronized and idempotent under Ghostbox initialization tests
-- [ ] #8 Focused real-tool and fixture checks plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass
+- [x] #8 Focused real-tool and fixture checks plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass
 - [ ] #9 The final summary includes a one-line documentation-drift assessment and records whether a milestone-level map-repo refresh was run or remains recommended
 <!-- AC:END -->
 
