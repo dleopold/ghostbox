@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-22 23:32'
-updated_date: '2026-07-22 23:41'
+updated_date: '2026-07-23 00:02'
 labels: []
 dependencies:
   - TASK-64
@@ -44,7 +44,7 @@ Verification expectations:
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Inspect the shipped direct UI-check workflow and hermetic lifecycle fixture. 2. Exercise the approved loopback fixture with the supported isolated agent-browser CLI, including outcome evidence and owned cleanup. 3. Run focused lifecycle verification and finalize only with evidence.
+1. Add the approved loopback-only fixture with a run-unique marker and one ephemeral interaction. 2. Exercise the shipped direct UI-check CLI using a derived, isolated run scope and capture validated outcome evidence. 3. Run focused lifecycle/fixture verification, verify cleanup, and finalize each mapped criterion from evidence.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
