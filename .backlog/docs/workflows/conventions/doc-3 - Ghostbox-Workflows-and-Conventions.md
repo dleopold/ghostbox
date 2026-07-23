@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-23 23:32'
+updated_date: '2026-07-23 23:36'
 tags:
   - ghostbox
   - workflows
@@ -45,7 +45,7 @@ At most two revision attempts are allowed per parent. Reread task, queue, approv
 
 Correction-plus-resume is a narrow same-conversation current-user authorization for one named corrective task and one fresh loop-controller dispatch. It binds an exact ordered original queue and effective review, split, and repair modes. The first controller invocation consumes authorization regardless of outcome and creates no generic retry or restart authority. Resume requires a final accepted worktree token, fresh task and dependency rereads, exact structural validation, semantic validation, and worktree reevaluation.
 
-Documentation impact is source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, or no-durable-drift. Source/generated work stays task-owned. Every review-ready result carries current documentation evidence, and remediation refreshes it before re-review. Only after review passes or a legitimate bypass exists does the loop controller enter documentation-required and automatically dispatch one bounded fresh Scribe without another permission prompt; normal Forbin applies the same gate during finalization. The controller uses the immutable proposal only after fresh task, dependency, review/finalization, approval-record, and worktree rereads. Scribe changes only named outputs, records only established facts or decisions, and cannot resolve owner decisions. Durable-output rereads and loop semantic/worktree reevaluation must pass before finalize-task; this transition never resumes implementation.
+Documentation impact is source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, or no-durable-drift. Source/generated work stays task-owned. Every review-ready result carries current documentation evidence, and remediation refreshes it before re-review. Only after review passes or a legitimate bypass exists does the loop controller enter documentation-required and automatically dispatch one bounded fresh Scribe without another permission prompt; normal Forbin applies the same gate during finalization. The controller uses the immutable proposal only after fresh task, dependency, review/finalization, approval-record, and worktree rereads. Scribe changes only named outputs, records only established facts or decisions, and cannot resolve owner decisions. After Scribe, all finalization-envelope fields remain exact except worktree, which is replaced with the fresh accepted post-Scribe token after semantic rereads and worktree reevaluation. Only then may finalize-task run; this transition never resumes implementation.
 
 ## Other Workflow Constraints
 
@@ -53,7 +53,7 @@ Scribe curates durable docs for compact, high-density, non-derivable value: cons
 
 ## Suggested Search Terms And Freshness
 
-Search for split-manifest revision, revisionClassification, revisionEligible, revisionBlockers, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, canonical execution order, split reviser, reviser wildcard deny, rejected manifest, replacement validation, maxRevisionAttemptsPerParent, splitMode=ask approval-only, worktree attribution, correction-plus-resume, documentation impact, durable-doc-drift, documentation-required, review-ready documentation evidence, final-phase Scribe handoff, information density, Direct UI Check Configuration, and map-repo.
+Search for split-manifest revision, revisionClassification, revisionEligible, revisionBlockers, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, canonical execution order, split reviser, reviser wildcard deny, rejected manifest, replacement validation, maxRevisionAttemptsPerParent, splitMode=ask approval-only, worktree attribution, correction-plus-resume, documentation impact, durable-doc-drift, documentation-required, review-ready documentation evidence, post-Scribe finalization envelope, final-phase Scribe handoff, information density, Direct UI Check Configuration, and map-repo.
 
 TASK-71 defines exclusive delegated child-criterion ownership and allows only same-child duplicate-ID deduplication. Cross-child multiply mappings and ordering defects without explicit ownership or canonical-order rules are terminal. It retains the two-attempt lifecycle, replacement revalidation, stale and no-progress stops, ask-mode approval-only handling, and the exact deny-all reviser contract.
 
