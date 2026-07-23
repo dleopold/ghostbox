@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-23 17:38'
-updated_date: '2026-07-23 22:33'
+updated_date: '2026-07-23 22:43'
 labels:
   - forbin
   - loop
@@ -61,4 +61,6 @@ Task-size preflight: ready (non-light). The work spans a bounded split-validatio
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented the first focused slice. Added deterministic not-needed, eligible, or terminal revision classification to the v1 manifest result, with a narrow allowlist and policy/threshold blockers; set a two-attempt per-parent budget; added a dedicated tool-free/read-only gb-split-reviser agent and controller transition carrying rejected envelope, validator evidence, lineage/queue/depth/usage/worktree/attempt state; added no-progress, equivalent-error, exhaustion, stale-state, semantic/unsafe/owner and unchanged authorization/materialization safeguards. Updated README, compact generated guidance, model policy, managed artifacts, and manifest/template tests. Test disposition: update existing regression suites because validator and generated workflow contracts changed. Verification: manifest tests 39/39, focused Forbin template tests 54/54, pnpm typecheck, and git diff --check passed. Regeneration required pnpm run dev init forbin; two earlier argument-forwarding forms failed without repository writes before an oracle diagnosed the forwarded separator behavior.
+
+Authorized durable documentation handoff completed: current user approved exact updates to doc-3 and doc-4; fresh Scribe updated only those documents, and Forbin re-read both outputs. Backlog autoCommit created documentation commits under the repository's existing configuration. Final verification passed: focused manifest tests 40/40, focused Forbin template tests 54/54, full suite 423/423, pnpm check, pnpm typecheck, pnpm build, and git diff --check. Documentation drift assessment: none identified after synchronized source/generated artifacts, README, AGENTS guidance, doc-3, and doc-4.
 <!-- SECTION:NOTES:END -->
