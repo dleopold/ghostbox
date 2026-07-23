@@ -38,7 +38,7 @@ Verification expectations:
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Parent criterion #8
-- [ ] #2 Parent criterion #9
+- [x] #2 Parent criterion #9
 <!-- AC:END -->
 
 ## Implementation Plan
