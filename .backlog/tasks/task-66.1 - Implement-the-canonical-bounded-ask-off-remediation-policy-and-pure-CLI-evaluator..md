@@ -29,7 +29,7 @@ Verification expectation: Run focused evaluator and CLI tests.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Satisfy parent acceptance criterion #2.
+- [x] #1 Satisfy parent acceptance criterion #2.
 <!-- AC:END -->
 
 ## Implementation Plan
