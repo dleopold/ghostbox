@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-22 23:41'
-updated_date: '2026-07-23 20:51'
+updated_date: '2026-07-23 21:01'
 labels:
   - forbin
   - loop
@@ -61,3 +61,9 @@ Let a user explicitly request that Forbin correct one interrupted-loop blocker a
 <!-- SECTION:PLAN:BEGIN -->
 1. Define a v1 correction-plus-resume envelope bound to the corrective task and the exact original loop queue identity: the ordered root requestedTaskIds before dependency expansion/generated children/status filtering, plus explicit effective reviewMode, splitMode, and repairMode. Require corrective result Done and exact current-user same-conversation authorization. Do not invent a run ID or claim replay prevention. 2. Add a strict read-free/write-free gb loop validate-resume structural validator and focused tests. It proves only schema, version, unique task IDs/order, valid modes, requiredResult=done, and well-formed authorization evidence; it cannot prove authorization provenance, task status, queue existence/freshness, worktree state, one-active-worker, consumption, or replay safety. 3. Update normal Forbin so it remains single-task, recognizes only an explicit exact correction-plus-resume request, finishes/finalizes that one corrective task, validates the envelope, then invokes exactly one fresh gb-forbin-loop controller rather than continuing the queue itself. First fresh-controller invocation consumes the conversation-local authorization regardless of outcome; no implicit retry. 4. Update the fresh controller to revalidate the exact envelope, re-read original queue roots/dependency closure/statuses/parent-child/approval-bound state, run semantic rereads and deterministic worktree policy, reconstruct current runnable/skipped state, and continue only when exact and safe. Every non-Done, unsafe, unresolved-review/remediation/documentation, stale, changed, ambiguous, unsupported, or worktree-uncertain state remains blocked with existing downstream implications. 5. Add only the required normal-Forbin-to-controller task permission and controller validate-resume Bash permission; preserve serial execution, split/remediation/Scribe/UI/review/git constraints. Synchronize source templates, generated artifacts, README, compact AGENTS guidance, focused validator/template tests, and—after explicit current-user authorization—durable workflow/risk docs. 6. Run focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; complete independent blocker review and finalization.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implementation slices complete before durable documentation handoff. Added strict stateless gb loop validate-resume v1 validator, CLI wiring, exact controller Bash permission, normal-Forbin-only gb-forbin-loop task permission, exact ordered-root/effective-options queue identity, same-conversation authorization, Done/finalization gate, one consumed fresh-controller dispatch with no implicit retry/replay claim, and fresh-controller full semantic/worktree reconstruction. No new worker result. Regenerated Forbin artifacts and compact AGENTS operational guidance; synchronized README. Coverage disposition: add/update—new test/forbin-resume.test.ts has 20 structural/CLI/no-write/limitation cases and test/init.test.ts adds permission, envelope, rejection, budget, and generated-sync assertions. Verification so far: full init suite 191/191, focused resume 20/20, pnpm check, pnpm typecheck, and git diff --check passed. Durable drift identified for doc-3/doc-4 and possibly the managed AGENTS project block; awaiting exact current-user Scribe authorization.
+<!-- SECTION:NOTES:END -->
