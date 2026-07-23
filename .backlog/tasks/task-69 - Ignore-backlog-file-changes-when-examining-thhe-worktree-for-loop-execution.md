@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-22 23:58'
-updated_date: '2026-07-23 16:58'
+updated_date: '2026-07-23 17:03'
 labels:
   - forbin
   - loop
@@ -83,4 +83,6 @@ Implemented the deterministic worktree policy core and CLI wiring. Added read-on
 Integrated the executable policy into Forbin. Added exact controller permission for gb loop evaluate-worktree without allowing broad loop commands, replaced manual Git comparison prose in controller and worker templates with compact v1 invocation and action handling, regenerated managed gb-forbin-loop and gb-task-runner artifacts, updated README and both compact AGENTS guidance surfaces, and revised focused template assertions. Stable initial and external drift, Backlog semantic reread, fresh same-task resume, sensitive blocking, attribution review, and commit/destructive-operation restrictions are now synchronized. Verification passed: combined focused worktree and Forbin template suite 70 passed, pnpm check, pnpm typecheck, and git diff --check.
 
 Required gb-reviewer returned changes-requested with five must-fix findings and one portability should-fix. Remediated all findings without changing the approved contract: v1 now rejects any metadata prefix other than exact .backlog, task-owned provenance survives a clean path state, both rename endpoints are explicit effects and retained provenance, detached HEAD movement fails closed, decoded tokens and policy arrays receive bounded deep canonical validation, and canonical ordering uses locale-independent UTF-8 byte comparison. Added regressions for custom metadata worktree and commit attempts, clean-state ownership retention, ordinary task rename plus later source recreation and destination edits, detached movement, branch switches, mixed commits, and recomputed-checksum malformed tokens. Regenerated managed agents. Focused policy/template verification now passes 77 tests, plus pnpm check, pnpm typecheck, and git diff --check.
+
+Reviewer follow-up found two remaining bounded issues. Fixed preserved startup rename provenance by seeding, retaining, and validating both source and destination endpoints, so source recreation cannot be declared task-owned. Unified the 2000-path bound across status endpoints, input effects, decoded provenance, and encoding, with the encoder failing before it can emit an unconsumable token. Added regressions for preserved startup rename source absorption, cumulative clean task-owned provenance at the limit, and aggregate rename endpoint limits. Verification after the second remediation: focused policy/template suite 80 passed, full pnpm test 350 passed, pnpm check, pnpm typecheck, pnpm build, and git diff --check.
 <!-- SECTION:NOTES:END -->
