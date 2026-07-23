@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-23 17:38'
-updated_date: '2026-07-23 22:25'
+updated_date: '2026-07-23 22:33'
 labels:
   - forbin
   - loop
@@ -56,3 +56,9 @@ Allow /forbin-loop to recover from mechanically invalid split proposals without 
 <!-- SECTION:PLAN:BEGIN -->
 Task-size preflight: ready (non-light). The work spans a bounded split-validation workflow contract and generated surfaces but stays within one focused execution context; no runtime materialization subsystem is being introduced.\n\n1. Extend the canonical split policy and manifest validator with a narrow revision-eligible error classification and a finite per-parent revision budget. Keep malformed envelopes, policy/threshold failures, semantic or owner-gated uncertainty, stale state, scope expansion, and unsafe ambiguity terminal.\n2. Add a fresh read-only split-revision agent contract and controller transition. Pass the exact rejected manifest, validator result, parent/root lineage, queue snapshot, depth, usage, attempt state, and accepted worktree evidence; forbid implementation/Backlog writes, materialization, queue mutation, interviews, commits, and pushes.\n3. Require each replacement to be a new immutable v1 envelope, re-read task/queue/worktree state before dispatch and after return, reject exact or equivalent no-progress/repeated failures, re-run deterministic manifest validation, and resume the existing authorization/materialization path only for a valid fresh replacement.\n4. Update generated Forbin templates, controller permissions/model policy only where required, compact AGENTS/README guidance, and generated .opencode artifacts. Preserve worktree attribution, semantic rereads, split limits/usage, approval boundaries, parent reconciliation, direct UI rules, one-worker serial execution, and Git restrictions.\n5. Update regression coverage (disposition: update existing manifest/template tests and add dedicated assertions for the new revision agent/transition) for eligible multiply mapped criteria, successful continuation, malformed/repeated/no-progress/exhausted/stale/non-eligible outcomes, zero writes before authorization, and downstream stop/continuation semantics.\n6. Run focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check. Resolve required durable documentation synchronization through the repository's authorized Scribe workflow before finalization, then follow task-finalization guidance.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented the first focused slice. Added deterministic not-needed, eligible, or terminal revision classification to the v1 manifest result, with a narrow allowlist and policy/threshold blockers; set a two-attempt per-parent budget; added a dedicated tool-free/read-only gb-split-reviser agent and controller transition carrying rejected envelope, validator evidence, lineage/queue/depth/usage/worktree/attempt state; added no-progress, equivalent-error, exhaustion, stale-state, semantic/unsafe/owner and unchanged authorization/materialization safeguards. Updated README, compact generated guidance, model policy, managed artifacts, and manifest/template tests. Test disposition: update existing regression suites because validator and generated workflow contracts changed. Verification: manifest tests 39/39, focused Forbin template tests 54/54, pnpm typecheck, and git diff --check passed. Regeneration required pnpm run dev init forbin; two earlier argument-forwarding forms failed without repository writes before an oracle diagnosed the forwarded separator behavior.
+<!-- SECTION:NOTES:END -->
