@@ -45,3 +45,9 @@ Implemented canonical repair=bounded|ask|off policy and versioned pure evaluate-
 
 Correction pass resolved reviewer findings REM-NULL-MODE and REM-PROGRESS-BYPASS. Explicit null mode is invalid; resolved keys now require immediately-prior provenance and cannot overlap current findings. Controller verification passed: focused remediation tests 13/13, pnpm check, pnpm typecheck, pnpm build, and git diff --check. Fresh gb-reviewer verdict: pass with no must-fix or should-fix findings.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented the canonical repair=bounded|ask|off policy and pure versioned evaluate-remediation CLI with finite task/finding budgets, deterministic owner/progress gates, strict input validation, and focused regression coverage. Corrected explicit-null mode handling and stale-resolution progress bypasses after independent review. Verified with 13 focused tests, pnpm check, pnpm typecheck, pnpm build, git diff --check, and a fresh reviewer pass. Documentation drift is intentionally deferred to TASK-66.4.
+<!-- SECTION:FINAL_SUMMARY:END -->
