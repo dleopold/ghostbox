@@ -31,7 +31,7 @@ Verification expectation: Run managed-template installation, synchronization, an
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Satisfy parent acceptance criterion #10.
+- [x] #1 Satisfy parent acceptance criterion #10.
 <!-- AC:END -->
 
 ## Implementation Plan
