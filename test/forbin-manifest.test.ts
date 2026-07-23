@@ -77,6 +77,9 @@ describe("Forbin split-manifest validator", () => {
 		expect(first).toMatchObject({
 			valid: true,
 			automaticEligible: true,
+			revisionClassification: "not-needed",
+			revisionEligible: false,
+			revisionBlockers: [],
 			projectedGeneratedTaskUsage: 12,
 			errors: [],
 			policyFailures: [],
@@ -313,6 +316,111 @@ describe("Forbin split-manifest validator", () => {
 		expect(result.errors.map((error) => error.code)).not.toContain(
 			"criterion.multiply-mapped",
 		);
+		expect(result).toMatchObject({
+			revisionClassification: "eligible",
+			revisionEligible: true,
+			revisionBlockers: [],
+		});
+	});
+
+	it("keeps cross-child multiply mapped ownership terminal", () => {
+		const result = validateForbinManifest({
+			...validManifest(),
+			children: [
+				validManifest().children[0],
+				{ ...validManifest().children[1], criteria: ["1", "2"] },
+			],
+		});
+		expect(result).toMatchObject({
+			valid: false,
+			revisionClassification: "terminal",
+			revisionEligible: false,
+		});
+		expect(result.revisionBlockers.map((issue) => issue.code)).toContain(
+			"criterion.multiply-mapped",
+		);
+		expect(result.limitations.join(" ")).toContain(
+			"does not prove that choosing a correction is semantically unambiguous",
+		);
+	});
+
+	it("preserves ask-mode approval after mechanical correction", () => {
+		const result = validateForbinManifest({
+			...validManifest(),
+			splitMode: "ask",
+			children: [
+				{ ...validManifest().children[0], criteria: ["1", "1"] },
+				validManifest().children[1],
+			],
+		});
+		expect(result).toMatchObject({
+			valid: false,
+			automaticEligible: false,
+			revisionClassification: "eligible",
+			revisionEligible: true,
+			revisionBlockers: [],
+		});
+		expect(result.policyFailures.map((issue) => issue.code)).toContain(
+			"split-mode.requires-approval",
+		);
+	});
+
+	it("keeps execution-order defects terminal without a canonical ordering rule", () => {
+		for (const executionOrder of [["one"], ["two", "one"]]) {
+			const result = validateForbinManifest({
+				...validManifest(),
+				executionOrder,
+			});
+			expect(result).toMatchObject({
+				valid: false,
+				revisionClassification: "terminal",
+				revisionEligible: false,
+			});
+			expect(result.revisionBlockers.map((issue) => issue.code)).toEqual(
+				expect.arrayContaining([
+					executionOrder.length === 1
+						? "execution-order.incomplete"
+						: "execution-order.dependency",
+				]),
+			);
+		}
+	});
+
+	it("keeps malformed, semantic-shape, and policy failures terminal for revision", () => {
+		const unknownCriterion = validateForbinManifest({
+			...validManifest(),
+			children: [
+				{ ...validManifest().children[0], criteria: ["3"] },
+				validManifest().children[1],
+			],
+		});
+		expect(unknownCriterion).toMatchObject({
+			revisionClassification: "terminal",
+			revisionEligible: false,
+		});
+		expect(
+			unknownCriterion.revisionBlockers.map((issue) => issue.code),
+		).toEqual(
+			expect.arrayContaining(["criterion.unknown", "criterion.uncovered"]),
+		);
+
+		const overBoundEligibleShape = validateForbinManifest({
+			...manifestWithChildren(6),
+			invocationGeneratedTaskUsage: 0,
+			executionOrder: [],
+		});
+		expect(overBoundEligibleShape).toMatchObject({
+			revisionClassification: "terminal",
+			revisionEligible: false,
+		});
+		expect(
+			overBoundEligibleShape.revisionBlockers.map((issue) => issue.code),
+		).toContain("child-count.exceeded");
+
+		expect(validateForbinManifestInput("{")).toMatchObject({
+			revisionClassification: "terminal",
+			revisionEligible: false,
+		});
 	});
 
 	it("accepts the exact five-child automatic boundary", () => {

@@ -12,6 +12,9 @@ export interface ManifestValidationResult {
 	version: typeof FORBIN_MANIFEST_VERSION;
 	valid: boolean;
 	automaticEligible: boolean;
+	revisionClassification: "not-needed" | "eligible" | "terminal";
+	revisionEligible: boolean;
+	revisionBlockers: ManifestValidationIssue[];
 	projectedGeneratedTaskUsage: number | null;
 	errors: ManifestValidationIssue[];
 	policyFailures: ManifestValidationIssue[];
@@ -21,6 +24,7 @@ export interface ManifestValidationResult {
 const LIMITATIONS = [
 	"Mechanical validation does not prove semantic scope preservation, intent clarity, worktree certainty, approval freshness, one-attempt consumption, or race-free queue accounting.",
 	"Validation is stateless and does not authorize materialization, persist usage, lock a queue, or provide replay protection.",
+	"Revision eligibility only identifies a narrow mechanically correctable error class; it does not prove that choosing a correction is semantically unambiguous, in scope, fresh, or safe.",
 ];
 const taskIdPattern = /^[A-Za-z][A-Za-z0-9_-]*-[1-9]\d*(?:\.[1-9]\d*)*$/;
 
@@ -343,10 +347,33 @@ function result(
 	policyFailures: ManifestValidationIssue[],
 	projectedGeneratedTaskUsage: number | null,
 ): ManifestValidationResult {
+	const revisionBlockers =
+		errors.length === 0
+			? []
+			: [
+					...errors.filter(
+						(error) =>
+							!FORBIN_SPLIT_POLICY.revisionEligibleErrorCodes.includes(
+								error.code as never,
+							),
+					),
+					...policyFailures.filter(
+						(failure) => failure.code !== "split-mode.requires-approval",
+					),
+				];
+	const revisionEligible = errors.length > 0 && revisionBlockers.length === 0;
 	return {
 		version: FORBIN_MANIFEST_VERSION,
 		valid: errors.length === 0,
 		automaticEligible: errors.length === 0 && policyFailures.length === 0,
+		revisionClassification:
+			errors.length === 0
+				? "not-needed"
+				: revisionEligible
+					? "eligible"
+					: "terminal",
+		revisionEligible,
+		revisionBlockers,
 		projectedGeneratedTaskUsage,
 		errors,
 		policyFailures,

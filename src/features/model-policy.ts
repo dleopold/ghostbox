@@ -48,6 +48,11 @@ const POLICY_BY_TARGET: Partial<Record<InitTarget, ModelPolicy[]>> = {
 			model: "openai/gpt-5.6-terra",
 			variant: "high",
 		},
+		{
+			name: "gb-split-reviser",
+			model: "openai/gpt-5.6-terra",
+			variant: "high",
+		},
 		{ name: "gb-tester", model: "openai/gpt-5.6-terra", variant: "medium" },
 	],
 	scribe: [{ name: "scribe", model: "openai/gpt-5.6-terra", variant: "high" }],

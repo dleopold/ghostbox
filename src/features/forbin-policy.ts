@@ -4,6 +4,8 @@ export const FORBIN_SPLIT_POLICY = {
 	maxChildrenPerProposal: 5,
 	maxGeneratedTasksPerInvocation: 12,
 	automaticDepth: 1,
+	maxRevisionAttemptsPerParent: 2,
+	revisionEligibleErrorCodes: ["criterion.duplicate-within-child"],
 } as const;
 
 export const FORBIN_REMEDIATION_POLICY = {
@@ -175,7 +177,7 @@ export function forbinSplitPolicyThresholds(): string {
 }
 
 export function forbinSplitPolicyCompactGuidance(): string {
-	return `Splits default to split=${FORBIN_SPLIT_POLICY.defaultMode} (${FORBIN_SPLIT_POLICY.maxChildrenPerProposal} children/proposal, ${FORBIN_SPLIT_POLICY.maxGeneratedTasksPerInvocation} generated/invocation, depth ${FORBIN_SPLIT_POLICY.automaticDepth}); ask gates proposals; off disables splitting (needs-split, no writes). Limits are behavioral automation/approval thresholds, not transactional guarantees.`;
+	return `Splits: ${FORBIN_SPLIT_POLICY.defaultMode} (${FORBIN_SPLIT_POLICY.maxChildrenPerProposal}/proposal, ${FORBIN_SPLIT_POLICY.maxGeneratedTasksPerInvocation}/invocation, depth ${FORBIN_SPLIT_POLICY.automaticDepth}); ask gates, off disables. Within-child criterion dedup gets ${FORBIN_SPLIT_POLICY.maxRevisionAttemptsPerParent} revisions; cross-child ownership, ordering, semantic, stale, unsafe, or no-progress stops. Limits are not transactional.`;
 }
 
 export function forbinWorkerResultCompactGuidance(): string {

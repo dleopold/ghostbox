@@ -84,6 +84,7 @@ import {
 	gbParallelWavesSkillTemplate,
 	gbReviewerTemplate,
 	gbScoutTemplate,
+	gbSplitReviserTemplate,
 	gbTaskRunnerTemplate,
 	gbTesterTemplate,
 	gbUiCheckSkillTemplate,
@@ -2105,6 +2106,7 @@ const FORBIN_SUBAGENT_TEMPLATES: ReadonlyArray<
 > = [
 	["gb-forbin-loop", gbForbinLoopTemplate],
 	["gb-task-runner", gbTaskRunnerTemplate],
+	["gb-split-reviser", gbSplitReviserTemplate],
 	["gb-reviewer", gbReviewerTemplate],
 	["gb-scout", gbScoutTemplate],
 	["gb-librarian", gbLibrarianTemplate],
@@ -2364,6 +2366,7 @@ describe("forbin templates", () => {
 			["agent/forbin.md", forbinAgentTemplate()],
 			["agent/gb-forbin-loop.md", gbForbinLoopTemplate()],
 			["agent/gb-task-runner.md", gbTaskRunnerTemplate()],
+			["agent/gb-split-reviser.md", gbSplitReviserTemplate()],
 			["command/forbin-loop.md", forbinLoopCommandTemplate()],
 			["command/curate-tests.md", curateTestsCommandTemplate()],
 			["agent/gb-committer.md", gbCommitterTemplate()],
@@ -2603,6 +2606,10 @@ describe("forbin templates", () => {
 		expectAgentDefaults(gbTaskRunnerTemplate(), {
 			textVerbosity: "low",
 			steps: 64,
+		});
+		expectAgentDefaults(gbSplitReviserTemplate(), {
+			textVerbosity: "low",
+			steps: 12,
 		});
 		expectAgentDefaults(gbTesterTemplate(), {
 			textVerbosity: "low",
@@ -4088,6 +4095,7 @@ describe("forbin templates", () => {
 	it("defines bounded dynamic splitting, exhaustive results, and fan-in safety", async () => {
 		const controller = gbForbinLoopTemplate();
 		const runner = gbTaskRunnerTemplate();
+		const reviser = gbSplitReviserTemplate();
 		const remediationSkill = gbForbinRemediationSkillTemplate();
 		const policy = FORBIN_SPLIT_POLICY;
 		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
@@ -4115,6 +4123,9 @@ describe("forbin templates", () => {
 			`automatic split depth ${policy.automaticDepth}`,
 		);
 		expect(controller).toContain("no split-event limit");
+		expect(controller).toContain(
+			`at most ${policy.maxRevisionAttemptsPerParent} mechanically eligible revision attempts per parent`,
+		);
 		expect(controller).toContain(
 			"Unknown or conflicting split/repair values block",
 		);
@@ -4190,7 +4201,62 @@ describe("forbin templates", () => {
 		}
 		expect(controller).toContain("reads no Backlog or repository state");
 		expect(controller).toContain(
-			"threshold findings make a manifest ineligible",
+			"Threshold overruns, disabled splitting, and other terminal policy findings are never revision-eligible",
+		);
+		expect(controller).toContain(
+			"Ask mode remains approval-only after a valid replacement",
+		);
+		expect(controller).toContain('`revisionClassification: "eligible"`');
+		expect(controller).toContain("exact validator result and error list");
+		expect(controller).toContain("prior rejected manifest/error signatures");
+		expect(controller).toContain("equivalent error-code/path signature");
+		expect(controller).toContain("Reject malformed output, exact repetition");
+		expect(controller).toContain(
+			`attempt ${policy.maxRevisionAttemptsPerParent + 1}`,
+		);
+		expect(controller).toContain(
+			"still-invalid but revision-eligible replacement gets another fresh attempt",
+		);
+		expect(controller).toContain(
+			"only a valid replacement resumes unchanged authorization/materialization",
+		);
+		expect(controller).toContain("terminal stops normally");
+		expect(controller).toContain("absence of implementation or Backlog writes");
+		expect(controller).toContain(
+			"semantic ambiguity, owner decision, scope expansion, unsafe operation, stale/changed state, worktree uncertainty",
+		);
+		expect(controller).toContain(
+			"validator errors and revision classification",
+		);
+		expect(controller).toContain(
+			"generated-task usage and final queue/dependency implications",
+		);
+		expect(controller).toContain("gb-split-reviser: allow");
+		expect(templateFrontmatter(reviser)).toContain('permission:\n  "*": deny');
+		expect(templateFrontmatter(reviser)).not.toContain("  edit:");
+		expect(templateFrontmatter(reviser)).not.toContain("  task:");
+		expect(templateFrontmatter(reviser)).not.toContain("  bash:");
+		expect(templateFrontmatter(reviser)).not.toContain("  tools:");
+		expect(reviser).toContain("exact validator result/errors");
+		expect(reviser).toContain("accepted worktree evidence");
+		expect(reviser).toContain("`replacement` or `revision-stopped`");
+		expect(reviser).toContain(
+			"You cannot use tools, edit implementation files",
+		);
+		expect(reviser).toContain("create or edit Backlog tasks");
+		expect(reviser).toContain("materialize children, mutate the queue");
+		expect(reviser).toContain("interview the user, commit, push");
+		expect(reviser).toContain(
+			"Correct only meaning-preserving duplicate criterion identifiers within one child's criteria array",
+		);
+		expect(reviser).toContain(
+			"cross-child ownership and execution-order defects are terminal",
+		);
+		expect(controller).toContain(
+			"`children[].criteria` is exclusive delegated ownership",
+		);
+		expect(controller).toContain(
+			"Cross-child multiply mapping and execution-order defects are terminal",
 		);
 		expect(controller).toContain(
 			"split=off`, do not present, authorize, or materialize",
@@ -4229,7 +4295,10 @@ describe("forbin templates", () => {
 			`${policy.maxGeneratedTasksPerInvocation}`,
 		);
 		expect(forbinSplitPolicyCompactGuidance()).toContain(
-			`${policy.maxChildrenPerProposal} children/proposal`,
+			`${policy.maxChildrenPerProposal}/proposal`,
+		);
+		expect(forbinSplitPolicyCompactGuidance()).toContain(
+			`Within-child criterion dedup gets ${policy.maxRevisionAttemptsPerParent} revisions`,
 		);
 		expect(forbinWorkerResultCompactGuidance()).toContain(
 			"`materialized` recomputes/resumes",
@@ -4255,6 +4324,9 @@ describe("forbin templates", () => {
 			"behavioral automation and approval thresholds rather than transactional enforcement guarantees",
 			"gb loop validate-manifest --input '<json>'",
 			"does not authorize a split",
+			"each parent criterion has exactly one delegated child owner",
+			"at most two fresh deny-all revision workers per parent",
+			"repeated equivalent failures",
 		]) {
 			expect(readme).toContain(expected);
 		}
@@ -4685,10 +4757,17 @@ describe("forbin templates", () => {
 
 	it("enforces default-deny task permissions on every subagent", () => {
 		for (const [name, template] of FORBIN_SUBAGENT_TEMPLATES) {
-			expect(template()).toContain("mode: subagent");
-			expect(template()).toContain('task:\n    "*": deny');
+			const rendered = template();
+			expect(rendered).toContain("mode: subagent");
+			if (name === "gb-split-reviser") {
+				expect(templateFrontmatter(rendered)).toContain(
+					'permission:\n  "*": deny',
+				);
+				continue;
+			}
+			expect(rendered).toContain('task:\n    "*": deny');
 			if (!TASK_ALLOWLISTED_SUBAGENTS.includes(name)) {
-				expect(template()).toContain(
+				expect(rendered).toContain(
 					'task:\n    "*": deny\n  external_directory:',
 				);
 			}
