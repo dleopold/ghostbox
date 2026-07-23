@@ -4,7 +4,7 @@ title: Select OpenCode model variants as effort
 status: In Progress
 assignee: []
 created_date: '2026-07-22 19:49'
-updated_date: '2026-07-23 17:24'
+updated_date: '2026-07-23 19:32'
 labels:
   - model
   - opencode
@@ -57,3 +57,9 @@ Make gb model expose the OpenCode provider/model-specific variant that represent
 4. Synchronize CLI help, generated guidance, README, and compact durable workflow text; update or add focused coverage for command, policy, TUI, router, validation, and compatibility boundaries.
 5. Run focused model tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; finish with a documentation-drift note and recommend /map-repo after the milestone if durable context changed.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Execution blocker (2026-07-23): current official OpenCode contracts support persistent agent model+variant and exact variant discovery via config/providers, but current plugin hooks do not support replacing provider/model/variant for an active session. chat.params changes request parameters only; chat.message cannot mutate selection. AC #4 therefore conflicts with the current API unless the owner selects a revised persistent-only/feature-gated contract, a pinned older compatibility target, or expanded server/session integration scope. No TASK-67 implementation edits were made.
+<!-- SECTION:NOTES:END -->
