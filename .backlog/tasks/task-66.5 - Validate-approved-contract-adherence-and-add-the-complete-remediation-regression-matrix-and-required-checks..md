@@ -35,3 +35,9 @@ Verification expectation: Run focused tests, pnpm check, pnpm typecheck, pnpm te
 <!-- AC:BEGIN -->
 - [ ] #1 Satisfy parent acceptance criteria #1 and #11.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Audit the finalized TASK-66 contract and current remediation/template tests against every parent criterion #11 scenario and approval-evidence criterion #1 without changing semantics. 2. Add only missing behavior-focused evaluator, controller, role, lifecycle, worktree-attribution, status, queue-skip, and boundary regressions, including limit-minus-one/limit/limit-plus-one cases. 3. Verify source/generated/document synchronization and approved line budgets remain intact. 4. Run focused remediation/template/worktree suites, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; finish with blocker-focused independent review before finalization.
+<!-- SECTION:PLAN:END -->
