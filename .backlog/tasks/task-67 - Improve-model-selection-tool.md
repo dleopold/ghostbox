@@ -35,7 +35,7 @@ Make gb model expose the OpenCode provider/model-specific variant that represent
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 gb model and its TUI let a user inspect, select, and clear a variant for an exact provider/model, with clear behavior when the model has no selectable variants.
-- [ ] #2 The feature treats effort as an OpenCode variant name, not a universal effort enum or a universally written reasoningEffort field; provider/model-specific option mapping remains owned by OpenCode.
+- [x] #2 The feature treats effort as an OpenCode variant name, not a universal effort enum or a universally written reasoningEffort field; provider/model-specific option mapping remains owned by OpenCode.
 - [ ] #3 Persistent selection writes the target agent model plus variant in .opencode/opencode.json while preserving unrelated configuration, existing precedence rules, and clear restart-required messaging.
 - [ ] #4 The feature does not promise or perform active-session variant overrides; restarting OpenCode is the supported activation path, and existing temporary model-router behavior is not expanded for variants.
 - [ ] #5 Validation and display use available exact provider/model data where possible, distinguish unavailable, unknown, and unsupported variants clearly, and avoid claiming stronger compatibility guarantees than OpenCode provides.
