@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-23 14:12'
-updated_date: '2026-07-23 20:07'
+updated_date: '2026-07-23 20:09'
 labels:
   - scribe
   - forbin
@@ -55,9 +55,5 @@ Ensure Forbin and /forbin-loop use Scribe when execution discovers that durable 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Re-read the post-TASK-66 loop result taxonomy, Scribe boundaries, worktree semantic-reread behavior, and current generated workflow templates. Define the narrow documentation-impact envelope and the documentation-required pause without restoring blanket per-task Scribe assessment.
-2. Update normal Forbin and fresh task-worker structured results to report source/generated versus durable documentation impact with concrete evidence and bounded recommended Scribe scope.
-3. Add the controller transition for documentation-required: preserve task and dependency state, obtain explicit current-user authorization, hand off only durable documentation work to fresh Scribe, then perform the existing semantic reread and worktree re-evaluation before resuming.
-4. Synchronize Scribe, Forbin, loop, permission, AGENTS, README, and durable workflow/risk guidance. Preserve source-template ownership and Scribe code-edit boundaries.
-5. Add focused regression coverage for each classification and authorization outcome, run required verification, and finalize with documentation-drift evidence.
+1. Add a canonical documentation-impact taxonomy and structured evidence envelope in Forbin policy, including none, source/generated synchronization, and durable-required surfaces for Backlog documents, decisions, and the managed AGENTS project block. 2. Update normal Forbin, loop controller, task-runner, and Scribe contracts: ordinary source/generated docs stay task-owned; durable drift requires exact current-user authorization; loop workers return documentation-required; the controller preserves the same task/dependencies, delegates a fresh bounded Scribe handoff, then performs semantic rereads and deterministic worktree re-evaluation before resume. 3. Extend only the necessary loop-to-Scribe permission and generated compact guidance while retaining Scribe's documentation-only boundary, no blanket per-task assessment, milestone-level /map-repo, serial execution, review/remediation, UI, split, and git safeguards. 4. Synchronize source templates, generated artifacts, README, AGENTS guidance, and—only after explicit current-user authorization—doc-3/doc-4 through a fresh Scribe handoff. 5. Add focused policy/template/permission/result/pause-resume/stale-state/source-only tests; run pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; independently review before finalization.
 <!-- SECTION:PLAN:END -->
