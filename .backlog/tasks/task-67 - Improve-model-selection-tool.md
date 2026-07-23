@@ -4,7 +4,7 @@ title: Select OpenCode model variants as effort
 status: In Progress
 assignee: []
 created_date: '2026-07-22 19:49'
-updated_date: '2026-07-23 19:34'
+updated_date: '2026-07-23 19:45'
 labels:
   - model
   - opencode
@@ -60,4 +60,6 @@ Make gb model expose the OpenCode provider/model-specific variant that represent
 Execution blocker (2026-07-23): current official OpenCode contracts support persistent agent model+variant and exact variant discovery via config/providers, but current plugin hooks do not support replacing provider/model/variant for an active session. chat.params changes request parameters only; chat.message cannot mutate selection. AC #4 therefore conflicts with the current API unless the owner selects a revised persistent-only/feature-gated contract, a pinned older compatibility target, or expanded server/session integration scope. No TASK-67 implementation edits were made.
 
 Owner decision (2026-07-23): persistent gb model CLI/TUI behavior is the goal; restarting OpenCode is acceptable, and active-session variant override is not required. This explicitly replaces the former active-session variant acceptance criterion and unblocks implementation against the current OpenCode plugin contract.
+
+Implementation slice complete: added persistent set-variant and clear-variant commands, exact-model opaque variant validation with explicit unverified fallback, TUI variant selection and variant-only clearing, verbose metadata parsing with basic model-list fallback, and synchronized README/compact repo guidance. Existing model-router active-session behavior was retained unchanged. Coverage decision: update, because new persistence, discovery fallback, validation, restart messaging, and TUI state transitions are externally visible. Verification: focused model tests 51 passed; pnpm check passed; pnpm typecheck passed; pnpm test passed (392/392); pnpm build passed; git diff --check passed. Compatibility remains limited to parseable OpenCode metadata; unavailable metadata permits opaque persistence only with explicit unverified messaging.
 <!-- SECTION:NOTES:END -->
