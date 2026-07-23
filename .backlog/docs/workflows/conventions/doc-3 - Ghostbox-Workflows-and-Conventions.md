@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-23 17:13'
+updated_date: '2026-07-23 18:58'
 tags:
   - ghostbox
   - workflows
@@ -38,7 +38,7 @@ Default target order: codegraph, backlog, tools, frontend, icculus, forbin, scri
 
 - frontend: Tela plus gb-frontend-design. Browser work is explicit opt-in through gb-ui-check.
 - icculus: planning-only workflow plus /interrogate.
-- forbin: single-task execution, explicit /forbin-loop, tactical workers, /curate-tests, commit commands, and lazy UI-check and parallel-wave skills.
+- forbin: single-task execution, explicit /forbin-loop, tactical workers, review-ready bounded remediation, /curate-tests, commit commands, and lazy UI-check, parallel-wave, and remediation skills.
 - scribe: durable Backlog documentation, lazy Project UI Style Guide, and /map-repo as the single context refresh. It does not install /init-gb.
 
 ## Forbin Loop Worktree Attribution
@@ -56,6 +56,14 @@ Actions are deterministic:
 - worktree-attribution-review is provisional. The controller audits it before downstream skips. Unsupported foreign-drift claims resume the same task, while supported uncertainty blocks.
 
 Overlap with task effects, stale or undeclared task effects, malformed or oversized tokens, unstable capture, conflicts, dirty submodules, unsupported paths or topology, in-progress Git operations, cross-provenance renames, and non-Backlog or non-linear HEAD movement fail closed through sensitive blocking or attribution review. The helper classifies observed state against policy. It does not prove human or process causation, semantic task relevance, complete sensitive-path coverage, or race-free locking. It never authorizes commit, push, reset, stash, cleanup, history rewriting, or an implicit checkpoint.
+
+## Bounded Remediation After Review
+
+A task result of review-ready keeps that task In Progress as the serial barrier; it neither finalizes nor permits downstream work while review or remediation is pending. The controller uses the exact read-only gb loop evaluate-remediation v1 command and its strict envelope to decide whether one all-or-nothing remediation batch is eligible. Do not hand-roll eligibility, forge a review bypass, or reuse stale envelopes.
+
+repair=bounded is the default; repair=ask requires approval and repair=off does not remediate. Eligible bounded repair is capped at 12 passes per task and four unresolved passes per finding. It has a pass-five checkpoint, warns when novelty remains after three reviews, and stops on true no-progress or regression. Findings in owner-decision domains stop for owner action rather than autonomous repair.
+
+The lifecycle is fresh remediate-task, independent re-review, then controller-authorized finalize-task. A review bypass is valid only when it is legitimately established by the contract, never inferred or fabricated. Load the lazy gb-forbin-remediation skill for the role contract. This workflow preserves one active worker, deterministic worktree policy, Backlog semantic rereads, split and parent reconciliation, direct-UI authorization, and commit restrictions.
 
 ## Direct UI Check Configuration
 
@@ -79,7 +87,7 @@ After approved configuration and task-specific inputs exist, execution begins wi
 
 ## Generated Workflow Source Of Truth
 
-Source templates under src/features and regenerated .opencode artifacts change together. Generated Markdown uses writeManagedTemplate and managed ownership metadata. Legacy HTML markers remain accepted. Ghostbox refuses unmanaged overwrite. AGENTS.md uses managed blocks and preserves surrounding content.
+Source templates under src/features and regenerated .opencode artifacts change together, including the lazy gb-forbin-remediation skill and review/remediation controller guidance. Generated Markdown uses writeManagedTemplate and managed ownership metadata. Legacy HTML markers remain accepted. Ghostbox refuses unmanaged overwrite. AGENTS.md uses managed blocks and preserves surrounding content.
 
 Repository structure is re-derivable from source and CodeGraph when available. Durable docs prioritize non-derivable goals, decisions, vocabulary, risks, invariants, and approved direction rather than default repo maps.
 
@@ -95,12 +103,13 @@ Use direct Backlog CLI commands for durable knowledge and never edit .backlog Ma
 
 ## Suggested Search Terms And Freshness
 
-Search for init target checklist, managed-file safety, worktree attribution, evaluate-worktree, accepted-state token, preserved-external, semantic-reread-required, block-sensitive-drift, worktree-attribution-review, Direct UI Check Configuration, configuration-required, curate-tests, map-repo, gb-ui-check, Project UI Style Guide, Backlog auto-commit, and model router.
+Search for init target checklist, managed-file safety, worktree attribution, evaluate-worktree, accepted-state token, preserved-external, semantic-reread-required, block-sensitive-drift, worktree-attribution-review, review-ready, evaluate-remediation, repair=bounded, remediate-task, finalize-task, gb-forbin-remediation, Direct UI Check Configuration, configuration-required, curate-tests, map-repo, gb-ui-check, Project UI Style Guide, Backlog auto-commit, and model router.
 
-TASK-61 added serial worktree attribution and controller audit. TASK-69 replaced the retired clean-baseline protocol with deterministic read-only worktree policy, preserved external provenance, Backlog semantic rereads, and fail-closed sensitive and topology handling. TASK-49 added configuration authority and visible loop handoff. TASK-50 consolidated context refresh into /map-repo. TASK-51 added approval-gated suite curation. TASK-48 established the renamed direct-check lifecycle. TASK-65 synchronized agent-browser compatibility, lifecycle, result, and cleanup guidance.
+TASK-61 added serial worktree attribution and controller audit. TASK-69 replaced the retired clean-baseline protocol with deterministic read-only worktree policy, preserved external provenance, Backlog semantic rereads, and fail-closed sensitive and topology handling. TASK-66 approved review-ready serial handling, bounded remediation evaluation and lifecycle, strict envelopes, owner gates, and the lazy remediation skill. TASK-66.4 synchronized the generated workflow and documentation surfaces. TASK-49 added configuration authority and visible loop handoff. TASK-50 consolidated context refresh into /map-repo. TASK-51 added approval-gated suite curation. TASK-48 established the renamed direct-check lifecycle. TASK-65 synchronized agent-browser compatibility, lifecycle, result, and cleanup guidance.
 
 ## Evidence
 
+- TASK-66 and TASK-66.4; src/features/forbin-policy.ts, src/features/forbin.ts, src/features/permissions.ts, src/program.ts, test/init.test.ts, generated .opencode Forbin agents and skills, README.md, and AGENTS.md.
 - TASK-69; src/commands/forbin-worktree.ts, src/program.ts, src/features/forbin.ts, src/features/permissions.ts, and test/forbin-worktree.test.ts.
 - TASK-61 and TASK-65; src/features/forbin-policy.ts, src/features/scribe.ts, src/features/agents.ts, and agent-browser lifecycle modules.
 - Generated .opencode agents, commands, and skills; README.md, AGENTS.md, test/init.test.ts, and test/agent-browser-workflow.test.ts.
