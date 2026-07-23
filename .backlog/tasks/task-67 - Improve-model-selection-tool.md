@@ -39,7 +39,7 @@ Make gb model expose the OpenCode provider/model-specific variant that represent
 - [x] #3 Persistent selection writes the target agent model plus variant in .opencode/opencode.json while preserving unrelated configuration, existing precedence rules, and clear restart-required messaging.
 - [x] #4 The feature does not promise or perform active-session variant overrides; restarting OpenCode is the supported activation path, and existing temporary model-router behavior is not expanded for variants.
 - [x] #5 Validation and display use available exact provider/model data where possible, distinguish unavailable, unknown, and unsupported variants clearly, and avoid claiming stronger compatibility guarantees than OpenCode provides.
-- [ ] #6 Model policy, command help, effective-assignment display, managed artifacts, README, and compact workflow guidance stay synchronized.
+- [x] #6 Model policy, command help, effective-assignment display, managed artifacts, README, and compact workflow guidance stay synchronized.
 - [ ] #7 Focused command, model-policy, TUI, and discovery tests cover persistence, clearing, precedence, restart messaging, unavailable variants, and invalid or unsupported selections; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
 <!-- AC:END -->
 
