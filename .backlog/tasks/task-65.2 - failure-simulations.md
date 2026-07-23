@@ -49,3 +49,9 @@ Verification expectations:
 <!-- SECTION:NOTES:BEGIN -->
 Implemented deterministic incompatible-tool, owned-app startup, readiness-timeout, failed-assertion, application-safety-stop, interruption, and cleanup-failure simulations. Validation passed: pnpm vitest run test/agent-browser-workflow.test.ts (9 tests); pnpm check; pnpm typecheck; git diff --check. Test disposition: add — one focused matrix protects the required failure classifications and verifies scoped cleanup without launching browser tooling.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added deterministic failure simulations for incompatible tools, owned-app startup/readiness, assertion failure, application safety stops, interruption cleanup, and cleanup failure. Verified with focused Vitest coverage (9 passing), pnpm check, pnpm typecheck, and git diff --check. Documentation drift: none for this test-only change; /map-repo remains recommended after the parent milestone.
+<!-- SECTION:FINAL_SUMMARY:END -->
