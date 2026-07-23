@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-23 17:43'
-updated_date: '2026-07-23 18:52'
+updated_date: '2026-07-23 19:06'
 labels: []
 dependencies:
   - TASK-66.2
@@ -39,3 +39,9 @@ Verification expectation: Run managed-template installation, synchronization, an
 <!-- SECTION:PLAN:BEGIN -->
 1. Synchronize compact policy guidance, README, and managed source templates with the finalized TASK-66 remediation lifecycle without changing approved semantics. 2. Regenerate the repository's managed Forbin controller, task-runner, reviewer, remediation skill, and compact AGENTS artifacts through the normal managed init path, preserving unmanaged content. 3. Update durable doc-3 workflow guidance and doc-4 glossary/risk guidance through documentation-only Backlog CLI ownership. 4. Run managed-install/synchronization/line-budget tests, focused remediation tests, check, typecheck, build, full tests, and diff hygiene; leave finalization pending independent review.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Synchronized canonical source, generated Forbin controller/task-runner/reviewer/remediation skill, compact AGENTS guidance, README, and durable doc-3/doc-4 through managed init and Scribe/Backlog CLI. One bounded remediation corrected review-bypass wording across all surfaces. Final verification passed: 369/369 tests, pnpm check, pnpm typecheck, pnpm build, git diff --check; final gb-reviewer verdict pass.
+<!-- SECTION:NOTES:END -->
