@@ -53,7 +53,7 @@ Let a user explicitly request that Forbin correct one interrupted-loop blocker a
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Final summary records the authorization and identity model, rejected-state safeguards, verification evidence, and a one-line documentation-drift assessment.
+- [x] #1 Final summary records the authorization and identity model, rejected-state safeguards, verification evidence, and a one-line documentation-drift assessment.
 <!-- DOD:END -->
 
 ## Implementation Plan
