@@ -60,7 +60,7 @@ Allow /forbin-loop to recover from mechanically invalid split proposals without 
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Final summary records retry eligibility, attempt limits, terminal safeguards, verification evidence, and a one-line documentation-drift assessment.
+- [x] #1 Final summary records retry eligibility, attempt limits, terminal safeguards, verification evidence, and a one-line documentation-drift assessment.
 <!-- DOD:END -->
 
 ## Implementation Plan
