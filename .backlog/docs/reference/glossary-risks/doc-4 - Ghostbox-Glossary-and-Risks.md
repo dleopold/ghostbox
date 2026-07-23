@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-23 17:14'
+updated_date: '2026-07-23 18:59'
 tags:
   - ghostbox
   - glossary
@@ -34,6 +34,12 @@ tags:
 - Tela: primary product design and frontend craft agent. It follows approved project direction and keeps browser tooling opt-in.
 - Project UI Style Guide: exact-title user-owned Backlog guide created lazily when durable design guidance is needed.
 - forbin: single-task-by-default Backlog execution orchestrator.
+- review-ready: /forbin-loop worker result that keeps the active task In Progress as the serial barrier while independent review, eligible remediation, and fresh finalization complete; it does not advance downstream work.
+- Remediation mode: repair=bounded (default), repair=ask (owner approval), or repair=off (no remediation). Bounded mode is an eligibility policy, not authority to broaden scope.
+- Remediation evaluator: exact read-only gb loop evaluate-remediation v1 command. It validates one strict envelope and decides all-or-nothing batch eligibility; manual eligibility, stale envelopes, and forged bypasses are invalid.
+- remediate-task: fresh remediation-worker lifecycle step after an eligible evaluator result. It is followed by independent re-review rather than self-certification.
+- finalize-task: controller-authorized final lifecycle step after successful fresh re-review. It is not a worker shortcut from review-ready or remediation.
+- Legitimate review bypass: an explicitly contract-established bypass; it is never inferred from implementation, reviewer absence, or a fabricated envelope.
 - Worktree policy envelope: exact v1 JSON input to gb loop evaluate-worktree. It contains phase, an accepted-state token when one exists, declared task effect paths, exact .backlog metadata prefix, and additive sensitive paths.
 - Accepted-state token: bounded self-contained v1 token binding repository and worktree identity, Git snapshot, fingerprints, and per-path provenance. It is evaluated, not persisted as a state file.
 - task-owned provenance: exact observed effect that policy accepts as active or prior task output.
@@ -76,6 +82,18 @@ A deterministic classifier might be mistaken for proof of authorship, semantic r
 
 Mitigation: document and retain the limits. The helper classifies observed Git state against policy only. Double capture detects state changes during evaluation but cannot prevent changes after it returns. It grants no authority to commit, push, reset, stash, cleanup, history rewrite, destructive repair, or an implicit checkpoint.
 
+### Unsafe Autonomous Remediation
+
+An automatic repair could treat review-ready as completion, combine findings opportunistically, expand scope, cross an owner-decision boundary, or let a worker certify its own repair.
+
+Mitigation: review-ready retains the In Progress serial barrier. Only gb loop evaluate-remediation v1 can make one strict-envelope, all-or-nothing batch eligible. repair=bounded is default, while repair=ask requires approval and repair=off prohibits remediation. Owner-gated or uncertain findings stop. A fresh remediate-task worker, independent re-review, and controller-authorized finalize-task preserve reviewer independence.
+
+### Remediation Progress, Budget, And Envelope Exhaustion
+
+Repeated repairs can churn without improvement, regress a finding, consume an unbounded review budget, or reuse an envelope after the task or findings changed.
+
+Mitigation: cap bounded remediation at 12 task passes and four unresolved passes per finding; checkpoint at pass five, warn on novelty after three reviews, and stop on true no-progress or regression. Reject stale or malformed strict envelopes and forged bypasses. Budget or progress exhaustion is a stop for owner judgment, not a reason to relax eligibility or independence.
+
 ### Direct-Check Authorization Drift
 
 Visible web changes, apparent verification value, or the presence of Direct UI Check Configuration can be mistaken for permission to run a direct check. Guessed launch details, stale approval, or repository evidence treated as authority can launch the wrong app or environment.
@@ -112,11 +130,12 @@ Workers must not redefine task scope or acceptance criteria. Orchestrators own B
 
 ## Suggested Search Terms And Freshness
 
-Search for Direct UI Check Configuration, configuration-required, requested, explicitly-skipped, worktree attribution, evaluate-worktree, accepted-state token, preserved-external, semantic-reread-required, block-sensitive-drift, worktree-attribution-review, Backlog auto-commit, curate-tests, map-repo, gb-ui-check, outcome-linked evidence, managed ownership, Project UI Style Guide, and worker scope.
+Search for Direct UI Check Configuration, configuration-required, requested, explicitly-skipped, worktree attribution, evaluate-worktree, accepted-state token, preserved-external, semantic-reread-required, block-sensitive-drift, worktree-attribution-review, review-ready, evaluate-remediation, repair=bounded, repair=ask, repair=off, remediate-task, finalize-task, legitimate review bypass, strict envelope, reviewer independence, Backlog auto-commit, curate-tests, map-repo, gb-ui-check, outcome-linked evidence, managed ownership, Project UI Style Guide, and worker scope.
 
-TASK-61 added early worktree-attribution vocabulary and controller audit. TASK-69 superseded its clean-baseline assumption with deterministic worktree policy, durable provenance, semantic Backlog rereads, and fail-closed handling. TASK-49 added configuration authority and visible interview safeguards. TASK-50 retired /init-gb in favor of /map-repo. TASK-51 added approval-gated suite curation. TASK-48 established the renamed direct-check lifecycle. TASK-65 synchronized executable agent-browser compatibility, lifecycle, result, and cleanup guidance.
+TASK-61 added early worktree-attribution vocabulary and controller audit. TASK-69 superseded its clean-baseline assumption with deterministic worktree policy, durable provenance, semantic Backlog rereads, and fail-closed handling. TASK-66 added review-ready serial barriers, bounded remediation policy and evaluator, lifecycle authority, owner gates, and reviewer independence. TASK-66.4 synchronized the generated workflow and durable documentation surfaces. TASK-49 added configuration authority and visible interview safeguards. TASK-50 retired /init-gb in favor of /map-repo. TASK-51 added approval-gated suite curation. TASK-48 established the renamed direct-check lifecycle. TASK-65 synchronized executable agent-browser compatibility, lifecycle, result, and cleanup guidance.
 
 ## Evidence
 
+- TASK-66 and TASK-66.4; src/features/forbin-policy.ts, src/features/forbin.ts, src/features/permissions.ts, src/program.ts, test/init.test.ts, generated .opencode Forbin agents and skills, README.md, and AGENTS.md.
 - TASK-69; src/commands/forbin-worktree.ts, src/program.ts, src/features/forbin.ts, src/features/permissions.ts, test/forbin-worktree.test.ts, test/init.test.ts, README.md, and AGENTS.md.
 - TASK-61 and TASK-65; src/features/forbin-policy.ts, src/features/scribe.ts, src/features/agents.ts, agent-browser lifecycle modules, generated .opencode agents, commands, and skills.
