@@ -1,0 +1,39 @@
+---
+id: TASK-76
+title: Add an interactive /gb-models session model manager
+status: To Do
+assignee: []
+created_date: '2026-07-24 23:25'
+labels: []
+dependencies: []
+references:
+  - 'https://opencode.ai/docs/commands/'
+  - 'https://opencode.ai/docs/plugins/'
+type: feature
+ordinal: 90000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Install a managed OpenCode slash command that presents configured, observed, and temporary agent model assignments as a conversational table and lets users repeatedly set or clear process-scoped overrides without restarting OpenCode. Overrides remain temporary and process-wide for the current repo window; persistent config, model variants, true custom TUI panels, and per-conversation isolation are out of scope.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Running /gb-models displays a readable table of known agents and subagents with their configured model, observed model, and current temporary override.
+- [ ] #2 The command clearly states that overrides apply to future matching requests in the current OpenCode process, are shared across conversations in that process, and disappear when the process exits.
+- [ ] #3 Users can select an agent and provider/model, clear an existing override, cancel safely, and perform additional edits without rerunning the command.
+- [ ] #4 The workflow uses native question prompts when available and provides a clear conversational fallback when interactive questions are unavailable.
+- [ ] #5 Set and clear actions use the active model-router state, refresh the displayed table after each action, and do not modify .opencode/opencode.json or managed agent files.
+- [ ] #6 Unavailable provider metadata, unknown models, missing model-router tools, and failed override application produce actionable errors without claiming that a change succeeded.
+- [ ] #7 The tools init target installs and updates the managed /gb-models command idempotently while refusing to overwrite an unmanaged command with the same path.
+- [ ] #8 The source template and repository-installed managed command remain synchronized, and tests cover command content, init installation, idempotence, unmanaged-file safety, set and clear guidance, repeated edits, scope messaging, and failure fallbacks.
+- [ ] #9 README usage guidance documents /gb-models and distinguishes temporary live overrides from persistent gb model settings.
+- [ ] #10 pnpm check, pnpm typecheck, pnpm test, and pnpm build pass.
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 Final summary includes a one-line documentation-drift assessment and follows Backlog finalization expectations.
+<!-- DOD:END -->
