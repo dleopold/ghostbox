@@ -4,6 +4,7 @@ title: Harden model discovery and resize the model TUI
 status: To Do
 assignee: []
 created_date: '2026-07-24 23:13'
+updated_date: '2026-07-24 23:14'
 labels: []
 dependencies: []
 references:
@@ -29,3 +30,8 @@ Make the interactive gb model table reliable when OpenCode model metadata is tra
 - [ ] #7 Automated regression tests cover transient discovery recovery, partial metadata, persistent failure fallback, wide-to-compact and compact-to-wide rendering, state preservation, and listener cleanup.
 - [ ] #8 pnpm check, pnpm typecheck, and pnpm test pass.
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 Final summary includes a one-line documentation-drift assessment and follows Backlog finalization expectations.
+<!-- DOD:END -->
