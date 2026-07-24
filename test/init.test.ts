@@ -3565,7 +3565,7 @@ describe("forbin templates", () => {
 		expect(icculus).toContain("`/map-repo` after a milestone");
 	});
 
-	it("classifies documentation impact and gates durable Scribe handoffs", () => {
+	it("classifies documentation impact and autonomously routes bounded Scribe handoffs", () => {
 		const forbin = forbinAgentTemplate();
 		const loop = gbForbinLoopTemplate();
 		const runner = gbTaskRunnerTemplate();
@@ -3589,8 +3589,11 @@ describe("forbin templates", () => {
 		expect(forbinDocumentationImpactGuidance()).toContain(
 			"source/generated artifacts, README, and tests",
 		);
-		expect(forbinDocumentationHandoffEnvelopeGuidance()).toContain(
+		expect(forbinDocumentationHandoffEnvelopeGuidance()).not.toContain(
 			"currentUserInstruction",
+		);
+		expect(forbinDocumentationHandoffEnvelopeGuidance()).toContain(
+			"no additional user authorization or wrapper",
 		);
 		expect(forbinDocumentationRequiredProposalGuidance()).toContain(
 			"classifications",
@@ -3605,10 +3608,10 @@ describe("forbin templates", () => {
 			"contains no authorization field",
 		);
 		expect(forbinDocumentationHandoffEnvelopeGuidance()).toContain(
-			"proposal:<exact-documentation-required-proposal>",
+			"dispatch the unchanged `documentation-required` proposal itself",
 		);
 		expect(forbinDocumentationHandoffEnvelopeGuidance()).toContain(
-			"binding current-user authorization to the unchanged exact proposal",
+			"never decision-making or implementation authority",
 		);
 		expect(forbinNormalDocumentationHandoffGuidance()).not.toContain(
 			"acceptedStateToken",
@@ -3616,9 +3619,15 @@ describe("forbin templates", () => {
 		expect(forbinNormalDocumentationHandoffGuidance()).toContain(
 			"leaves the task blocked and unfinished",
 		);
-		expect(
-			FORBIN_LOOP_WORKER_RESULTS["documentation-required"].downstream,
-		).toBe("does not skip while paused");
+		expect(forbinNormalDocumentationHandoffGuidance()).toContain(
+			"no additional permission prompt",
+		);
+		expect(forbinNormalDocumentationHandoffGuidance()).not.toContain(
+			"currentUserInstruction",
+		);
+		expect(FORBIN_LOOP_WORKER_RESULTS).not.toHaveProperty(
+			"documentation-required",
+		);
 		for (const template of [loop, runner]) {
 			expect(template).toContain("`documentation-required`");
 			expect(template).toContain(
@@ -3626,7 +3635,7 @@ describe("forbin templates", () => {
 			);
 		}
 		expect(forbin).toContain(
-			"current-user authorization before delegating fresh Scribe",
+			"automatically delegate one exact bounded fresh Scribe handoff during finalization",
 		);
 		expect(forbin).toContain(
 			"After Scribe, re-read every changed durable output",
@@ -3635,16 +3644,44 @@ describe("forbin templates", () => {
 		expect(runner).not.toContain("scribe: allow");
 		expect(loop).toContain("preserves the task, parent/dependency graph");
 		expect(loop).toContain("fresh `scribe`");
-		expect(loop).toContain("only then create the authorized handoff envelope");
+		expect(loop).toContain("without another user permission prompt");
 		expect(runner).toContain(
-			"hidden worker must never interview, infer, or fabricate",
+			"hidden worker reports established documentation impact",
 		);
 		expect(loop).toContain("semantic reread/worktree re-evaluation");
+		expect(loop.indexOf("\nLoop review policy:\n")).toBeLessThan(
+			loop.indexOf("\nFinal-phase durable-documentation handoff policy:\n"),
+		);
 		expect(loop).toContain(
-			"Declined, ambiguous, stale, unavailable, or blocked",
+			"Only after a passed review or legitimate review bypass",
+		);
+		expect(loop).toContain("immediately before `finalize-task`");
+		expect(loop).toContain(
+			"pre-Scribe finalization envelope is immutable except for one controlled refresh",
+		);
+		expect(loop).toContain(
+			"replace only `worktree` with the fresh accepted post-Scribe",
+		);
+		expect(loop).toContain(
+			"preserve its `version`, `task`, exact `review` or `authorization`, and `audit` byte-for-byte",
+		);
+		expect(runner).toContain(
+			"return `review-ready` with the current documentation classification and evidence",
+		);
+		expect(runner).toContain(
+			"Do not invoke Scribe from loop workers or return `documentation-required`",
+		);
+		expect(runner).toContain(
+			"include the controller-required final-phase proposal in `review-ready`",
+		);
+		expect(loop).toContain(
+			"Ambiguous, broadened, owner-blocked, stale, unavailable, or blocked",
 		);
 		expect(loop).toContain("becomes `blocked`, then propagates");
 		expect(scribe).toContain("Forbin-loop handoff is documentation-only");
+		expect(scribe).toContain(
+			"no additional user authorization or wrapper is required",
+		);
 		expect(scribe).toContain("`documentation-completed`");
 		expect(scribe).toContain(
 			"Never edit source templates, generated artifacts, README, tests, task metadata, queue state, or implementation files",
@@ -5191,6 +5228,21 @@ describe("scribe templates", () => {
 			"Generate a repo-map or architecture doc only when the user explicitly asks",
 		);
 		expect(template).toContain("do not produce a repo-map doc by default");
+		expect(template).toContain(
+			"Optimize durable docs for information density and future value",
+		);
+		expect(template).toContain(
+			"Every paragraph, table, and list item must preserve non-derivable context",
+		);
+		expect(template).toContain(
+			"Prefer updating, consolidating, or pruning an existing durable doc",
+		);
+		expect(template).toContain("Curate rather than append");
+		expect(template).toContain("Do not let durable docs become task logs");
+		expect(template).toContain(
+			"chronological implementation narration, exhaustive file or command inventories",
+		);
+		expect(template).toContain("omit the prose instead of duplicating it");
 	});
 
 	it("keeps scribe documentation safety gates", () => {

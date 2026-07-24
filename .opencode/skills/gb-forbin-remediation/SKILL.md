@@ -26,7 +26,6 @@ Worker result taxonomy:
 | `materialized` | ends | recomputes the queue and resumes the generated serial graph, or intentionally stops after approved-create-and-stop | does not skip |
 | `materialization-stopped` | ends | stops; children never execute | skips existing downstream tasks |
 | `configuration-required` | ends | pauses and resumes only the same task after an approved envelope; never advances | does not skip while paused |
-| `documentation-required` | ends | pauses the same task and preserves its dependencies; only an exact current-user-authorized fresh Scribe handoff, semantic reread, and worktree re-evaluation may resume it | does not skip while paused |
 | `worktree-attribution-review` | ends | audits the provisional claim; unsupported claims resume the same task from the accepted state, while supported claims become blocked | does not skip before the controller audit |
 | `blocked` | ends | stops | skips existing downstream tasks |
 | `failed` | ends | stops | skips existing downstream tasks |

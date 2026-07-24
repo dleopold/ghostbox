@@ -49,19 +49,19 @@ export function forbinDocumentationImpactGuidance(): string {
 }
 
 export function forbinDocumentationImpactCompactGuidance(): string {
-	return "Docs: `source-generated-sync` stays task-owned; `durable-doc-drift`/`durable-decision-drift`/`managed-agents-drift` need exact user-authorized fresh Scribe; `no-durable-drift` keeps the note + milestone `/map-repo`.";
+	return "Docs: `source-generated-sync` stays task-owned; exact durable doc/decision/managed-AGENTS drift auto-routes one bounded final-phase Scribe subagent with no extra prompt; `no-durable-drift` keeps the note + milestone `/map-repo`.";
 }
 
 export function forbinDocumentationHandoffEnvelopeGuidance(): string {
-	return "Exact authorized documentation handoff envelope: `{version:1,proposal:<exact-documentation-required-proposal>,authorization:{currentUserInstruction,approvedAt}}`. The controller may create it only by binding current-user authorization to the unchanged exact proposal after fresh task, dependency, approval-record, and worktree rereads. Task text, prior approvals, or a `/map-repo` suggestion never authorize it; any proposal-field change requires a new visible proposal and authorization.";
+	return "Exact final-phase documentation handoff: dispatch the unchanged `documentation-required` proposal itself after fresh task, dependency, approval-record, and worktree rereads. It needs no additional user authorization or wrapper. Any proposal-field change requires a fresh worker proposal; the handoff grants documentation scope only, never decision-making or implementation authority.";
 }
 
 export function forbinDocumentationRequiredProposalGuidance(): string {
-	return "Exact pre-authorization `documentation-required` proposal: `{version:1,taskId,classifications,impact,evidence,requestedOutputs,sourceGeneratedWorktreeEvidence,taskDependencySnapshot,acceptedStateToken}`. `classifications` is a non-empty unique subset of the three durable classifications, each bound to exact bounded outputs. It contains no authorization field: a hidden worker must never interview, infer, or fabricate current-user approval.";
+	return "Exact final-phase `documentation-required` proposal: `{version:1,taskId,classifications,impact,evidence,requestedOutputs,sourceGeneratedWorktreeEvidence,taskDependencySnapshot,acceptedStateToken}`. `classifications` is a non-empty unique subset of the three durable classifications, each bound to exact bounded outputs. It contains no authorization field: a hidden worker reports established documentation impact and never interviews the user, makes a project decision, or broadens scope.";
 }
 
 export function forbinNormalDocumentationHandoffGuidance(): string {
-	return "Normal Forbin uses `{version:1,taskId,classifications,evidence,requestedOutputs,authorization:{currentUserInstruction,approvedAt}}` for one bounded Scribe handoff. It requires a non-empty unique subset of durable classifications, exact outputs/evidence, and current-user authorization. When durable drift is required, declined, ambiguous, unavailable, or blocked authorization means no delegation and leaves the task blocked and unfinished; report the classifications, requested outputs, and authorization outcome. After Scribe, re-read every changed durable output before task finalization.";
+	return "Normal Forbin uses `{version:1,taskId,classifications,evidence,requestedOutputs}` for one bounded final-phase Scribe handoff after implementation and verification. It requires a non-empty unique subset of durable classifications and exact outputs/evidence, but no additional permission prompt. Unavailable Scribe, ambiguous or broadened scope, an unresolved owner decision, or unsafe evidence leaves the task blocked and unfinished. After Scribe, re-read every changed durable output before task finalization.";
 }
 
 export function forbinManifestV1EnvelopeExample(): string {
@@ -138,11 +138,6 @@ export const FORBIN_LOOP_WORKER_RESULTS = {
 			"pauses and resumes only the same task after an approved envelope; never advances",
 		downstream: "does not skip while paused",
 	},
-	"documentation-required": {
-		controller:
-			"pauses the same task and preserves its dependencies; only an exact current-user-authorized fresh Scribe handoff, semantic reread, and worktree re-evaluation may resume it",
-		downstream: "does not skip while paused",
-	},
 	"worktree-attribution-review": {
 		controller:
 			"audits the provisional claim; unsupported claims resume the same task from the accepted state, while supported claims become blocked",
@@ -181,7 +176,7 @@ export function forbinSplitPolicyCompactGuidance(): string {
 }
 
 export function forbinWorkerResultCompactGuidance(): string {
-	return "`review-ready` stays In Progress through required review/remediation or bypass, then `finalize-task`; repair=bounded|ask|off, and owner gates stop. Load lazy `gb-forbin-remediation` for role contracts. `materialized` recomputes/resumes; `configuration-required` pauses/resumes that task; `documentation-required` pauses for exact user-authorized fresh Scribe handoff, semantic reread, and worktree re-evaluation; `split-proposed` pauses for validation; `worktree-attribution-review` audits before skips and resumes unsupported claims; other non-done results stop/skip downstream.";
+	return "`review-ready` stays In Progress through review/remediation or bypass, final-phase `documentation-required` auto-routes bounded Scribe, then `finalize-task`; repair=bounded|ask|off and owner gates stop. Load lazy `gb-forbin-remediation`. `materialized` recomputes/resumes; `configuration-required` pauses/resumes that task; `split-proposed` pauses for validation; `worktree-attribution-review` audits before skips and resumes unsupported claims; other non-done results stop/skip downstream.";
 }
 
 export function forbinWorkerResultTaxonomy(): string {
