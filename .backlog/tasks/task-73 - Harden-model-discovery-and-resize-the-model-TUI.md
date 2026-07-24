@@ -28,7 +28,7 @@ Make the interactive gb model table reliable when OpenCode model metadata is tra
 - [x] #4 Resizing the terminal between wide and compact widths re-renders the active table or picker using the current terminal width.
 - [x] #5 Terminal resizing preserves unsaved drafts, selected row or option, active picker, and entered filters or custom input.
 - [x] #6 Terminal input and resize listeners, raw mode, and alternate-screen state are cleaned up on save, cancellation, and error so repeated TUI invocations do not accumulate handlers or duplicate renders.
-- [ ] #7 Automated regression tests cover transient discovery recovery, partial metadata, persistent failure fallback, wide-to-compact and compact-to-wide rendering, state preservation, and listener cleanup.
+- [x] #7 Automated regression tests cover transient discovery recovery, partial metadata, persistent failure fallback, wide-to-compact and compact-to-wide rendering, state preservation, and listener cleanup.
 - [ ] #8 pnpm check, pnpm typecheck, and pnpm test pass.
 <!-- AC:END -->
 
