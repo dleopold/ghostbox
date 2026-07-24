@@ -22,6 +22,7 @@ import {
 	unsetAgentModel,
 	unsetAgentVariant,
 } from "./commands/model.js";
+import { FORBIN_WORKTREE_PHASES } from "./features/forbin-policy.js";
 import { captureCommand, commandExists, runCommand } from "./lib/exec.js";
 import { getGitRoot } from "./lib/git.js";
 
@@ -248,7 +249,7 @@ export function createProgram() {
 		.description("classify current Git worktree state for the Forbin loop")
 		.option(
 			"--input <json>",
-			"single versioned policy envelope; current repository state is captured read-only",
+			`single versioned policy envelope; phase must be ${Object.values(FORBIN_WORKTREE_PHASES).join("|")}; current repository state is captured read-only`,
 		)
 		.action(async (options: { input?: string }) => {
 			const evaluation = await evaluateForbinWorktreeInput(options.input ?? "");

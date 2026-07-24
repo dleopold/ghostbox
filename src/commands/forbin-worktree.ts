@@ -3,6 +3,10 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { access, lstat, readlink, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
+import {
+	FORBIN_WORKTREE_PHASES,
+	type ForbinWorktreePhase,
+} from "../features/forbin-policy.js";
 
 export const FORBIN_WORKTREE_VERSION = 1;
 
@@ -22,11 +26,7 @@ const GIT_OPERATION_MARKERS = [
 	"sequencer",
 ] as const;
 
-export type WorktreePhase =
-	| "startup"
-	| "worker-start"
-	| "worker-end"
-	| "pre-transition";
+export type WorktreePhase = ForbinWorktreePhase;
 
 export type WorktreeAction =
 	| "accept"
@@ -263,7 +263,7 @@ async function evaluateSnapshot(
 	}
 
 	if (!input.acceptedStateToken) {
-		if (input.phase !== "startup") {
+		if (input.phase !== FORBIN_WORKTREE_PHASES.startup) {
 			return invalidResult([
 				reason(
 					"token.required",
@@ -1007,14 +1007,11 @@ function validateInput(
 		errors.push(
 			reason("input.version", `version must be ${FORBIN_WORKTREE_VERSION}.`),
 		);
-	const phases: WorktreePhase[] = [
-		"startup",
-		"worker-start",
-		"worker-end",
-		"pre-transition",
-	];
+	const phases = Object.values(FORBIN_WORKTREE_PHASES);
 	if (!phases.includes(input.phase as WorktreePhase))
-		errors.push(reason("input.phase", "phase is unsupported."));
+		errors.push(
+			reason("input.phase", `phase must be one of: ${phases.join(", ")}.`),
+		);
 	const taskEffectPaths = validatePathArray(
 		input.taskEffectPaths,
 		"taskEffectPaths",

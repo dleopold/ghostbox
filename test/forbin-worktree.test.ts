@@ -88,6 +88,28 @@ afterEach(async () => {
 });
 
 describe("Forbin deterministic worktree policy", () => {
+	it.each(["queue-evaluation", "pre-dispatch"])(
+		"rejects invented controller phase %s with closed usage guidance",
+		async (phase) => {
+			const collectSnapshot = vi.fn(async () => {
+				throw new Error("validation must precede collection");
+			});
+			const result = await evaluateForbinWorktreeInput(
+				JSON.stringify({ version: 1, phase, taskEffectPaths: [] }),
+				process.cwd(),
+				{ collectSnapshot },
+			);
+
+			expect(result.valid).toBe(false);
+			expect(result.reasons[0]).toEqual({
+				code: "input.phase",
+				message:
+					"phase must be one of: startup, worker-start, worker-end, pre-transition.",
+			});
+			expect(collectSnapshot).not.toHaveBeenCalled();
+		},
+	);
+
 	it("creates a stable bounded token for a clean repository", async () => {
 		const cwd = await repository();
 		const first = await evaluateForbinWorktreeInput(request("startup"), cwd);
@@ -677,6 +699,13 @@ describe("Forbin deterministic worktree policy", () => {
 			.commands.find((command) => command.name() === "loop")
 			?.helpInformation();
 		expect(loopHelp).toContain("evaluate-worktree");
+		const worktreeHelp = createProgram()
+			.commands.find((command) => command.name() === "loop")
+			?.commands.find((command) => command.name() === "evaluate-worktree")
+			?.helpInformation();
+		expect(worktreeHelp).toContain(
+			"startup|worker-start|worker-end|pre-transition",
+		);
 	});
 
 	it("does not change tracked content while evaluating", async () => {

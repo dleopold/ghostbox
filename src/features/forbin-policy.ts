@@ -34,6 +34,20 @@ export const FORBIN_REMEDIATION_POLICY = {
 	],
 } as const;
 
+export const FORBIN_WORKTREE_PHASES = {
+	startup: "startup",
+	workerStart: "worker-start",
+	workerEnd: "worker-end",
+	preTransition: "pre-transition",
+} as const;
+
+export type ForbinWorktreePhase =
+	(typeof FORBIN_WORKTREE_PHASES)[keyof typeof FORBIN_WORKTREE_PHASES];
+
+export function forbinControllerWorktreePhaseGuidance(): string {
+	return `Controller phase selection is closed: use \`${FORBIN_WORKTREE_PHASES.startup}\` exactly once for a fresh tokenless invocation and \`${FORBIN_WORKTREE_PHASES.preTransition}\` for every later controller-side evaluation, including queue evaluation, pre-dispatch, post-worker, review, remediation, materialization, Scribe, and finalization boundaries. Never emit \`${FORBIN_WORKTREE_PHASES.workerStart}\` or \`${FORBIN_WORKTREE_PHASES.workerEnd}\`; those belong only to gb-task-runner. Never invent a phase name: \`queue-evaluation\` and \`pre-dispatch\` are invalid. Canonical controller envelopes are \`{"version":1,"phase":"${FORBIN_WORKTREE_PHASES.startup}","taskEffectPaths":[],"metadataPrefixes":[".backlog/"],"sensitivePaths":[]}\` at startup and \`{"version":1,"phase":"${FORBIN_WORKTREE_PHASES.preTransition}","acceptedStateToken":"<exact-token>","taskEffectPaths":[],"metadataPrefixes":[".backlog/"],"sensitivePaths":[]}\` thereafter.`;
+}
+
 export const FORBIN_DOCUMENTATION_IMPACT = {
 	classifications: [
 		"source-generated-sync",
