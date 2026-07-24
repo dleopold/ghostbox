@@ -13,7 +13,7 @@ tags:
   - forbin
   - icculus
   - delegation
-  - worktree-attribution
+  - shared-worktree
 ---
 ## Glossary
 
