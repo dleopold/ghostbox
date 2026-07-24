@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-24 23:13'
-updated_date: '2026-07-24 23:38'
+updated_date: '2026-07-24 23:45'
 labels: []
 dependencies: []
 references:
@@ -47,4 +47,6 @@ Make the interactive gb model table reliable when OpenCode model metadata is tra
 
 <!-- SECTION:NOTES:BEGIN -->
 Implementation slice complete. Updated coverage choice: update, because discovery recovery, per-model compatibility state, terminal rendering, and resource cleanup are externally visible. Added bounded verbose-discovery retry with tolerant per-model parsing; unverified models remain selectable. Added resize-aware terminal session lifecycle with deterministic listener/raw-mode/alternate-screen cleanup. Focused model TUI tests: 28 passed.
+
+Verification: focused model TUI tests passed (30); pnpm check and pnpm typecheck passed; git diff --check passed. Full pnpm test passed once before final test-only additions, but two final runs each timed out in unchanged unrelated agent-browser SIGTERM cleanup test; the same test passed isolated. Oracle confirms a load-sensitive race unrelated to TASK-73 and recommends no retry or repair here. TASK-73 remains blocked because AC #8 requires the full suite to pass; assign that signal-test hardening separately, then rerun the full suite.
 <!-- SECTION:NOTES:END -->
