@@ -34,7 +34,7 @@ Make the interactive gb model table reliable when OpenCode model metadata is tra
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Final summary includes a one-line documentation-drift assessment and follows Backlog finalization expectations.
+- [x] #1 Final summary includes a one-line documentation-drift assessment and follows Backlog finalization expectations.
 <!-- DOD:END -->
 
 ## Implementation Plan
