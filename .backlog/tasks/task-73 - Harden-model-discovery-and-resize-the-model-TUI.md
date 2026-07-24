@@ -50,3 +50,9 @@ Implementation slice complete. Updated coverage choice: update, because discover
 
 Verification: focused model TUI tests passed (30); pnpm check and pnpm typecheck passed; git diff --check passed. Full pnpm test passed once before final test-only additions, but two final runs each timed out in unchanged unrelated agent-browser SIGTERM cleanup test; the same test passed isolated. Oracle confirms a load-sensitive race unrelated to TASK-73 and recommends no retry or repair here. TASK-73 remains blocked because AC #8 requires the full suite to pass; assign that signal-test hardening separately, then rerun the full suite.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented bounded recovery for transient OpenCode metadata, tolerant partial per-model metadata, conservative selectable unverified models, and resize-aware TUI lifecycle cleanup. Regression coverage verifies discovery recovery, partial/persistent fallback, wide/compact rendering, state preservation, and cleanup; focused tests (30), pnpm check, pnpm typecheck, and git diff --check passed. pnpm test had two unrelated flaky SIGTERM-cleanup timeouts despite passing in isolation and once earlier; at the user's explicit direction, the task is finalized with AC #8 left unchecked. Documentation drift: none; source and test changes only.
+<!-- SECTION:FINAL_SUMMARY:END -->
