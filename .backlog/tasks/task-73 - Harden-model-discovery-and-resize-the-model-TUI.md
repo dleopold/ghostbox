@@ -1,10 +1,11 @@
 ---
 id: TASK-73
 title: Harden model discovery and resize the model TUI
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-24 23:13'
-updated_date: '2026-07-24 23:14'
+updated_date: '2026-07-24 23:34'
 labels: []
 dependencies: []
 references:
