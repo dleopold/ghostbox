@@ -24,7 +24,7 @@ Make the interactive gb model table reliable when OpenCode model metadata is tra
 <!-- AC:BEGIN -->
 - [x] #1 When initial verbose model metadata is transiently unavailable or incomplete and a subsequent bounded discovery succeeds, the current TUI session uses the recovered model and variant metadata without requiring the user to quit and reopen it.
 - [x] #2 Valid metadata remains usable when another model entry is malformed or lacks variant metadata; affected models are identified as unverified rather than causing the whole catalog to report metadata unavailable or unsupported.
-- [ ] #3 If metadata remains unavailable, locally configured models remain selectable and the TUI clearly distinguishes unavailable or unverified compatibility from a confirmed unsupported variant.
+- [x] #3 If metadata remains unavailable, locally configured models remain selectable and the TUI clearly distinguishes unavailable or unverified compatibility from a confirmed unsupported variant.
 - [ ] #4 Resizing the terminal between wide and compact widths re-renders the active table or picker using the current terminal width.
 - [ ] #5 Terminal resizing preserves unsaved drafts, selected row or option, active picker, and entered filters or custom input.
 - [ ] #6 Terminal input and resize listeners, raw mode, and alternate-screen state are cleaned up on save, cancellation, and error so repeated TUI invocations do not accumulate handlers or duplicate renders.
