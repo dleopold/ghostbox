@@ -1,7 +1,7 @@
 ---
 id: TASK-73
 title: Harden model discovery and resize the model TUI
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-24 23:13'
