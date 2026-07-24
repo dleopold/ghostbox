@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-24 23:13'
-updated_date: '2026-07-24 23:48'
+updated_date: '2026-07-24 23:52'
 labels: []
 dependencies: []
 references:
@@ -29,7 +29,7 @@ Make the interactive gb model table reliable when OpenCode model metadata is tra
 - [x] #5 Terminal resizing preserves unsaved drafts, selected row or option, active picker, and entered filters or custom input.
 - [x] #6 Terminal input and resize listeners, raw mode, and alternate-screen state are cleaned up on save, cancellation, and error so repeated TUI invocations do not accumulate handlers or duplicate renders.
 - [x] #7 Automated regression tests cover transient discovery recovery, partial metadata, persistent failure fallback, wide-to-compact and compact-to-wide rendering, state preservation, and listener cleanup.
-- [ ] #8 pnpm check, pnpm typecheck, and pnpm test pass.
+- [x] #8 pnpm check, pnpm typecheck, and pnpm test pass.
 <!-- AC:END -->
 
 ## Definition of Done
@@ -49,10 +49,12 @@ Make the interactive gb model table reliable when OpenCode model metadata is tra
 Implementation slice complete. Updated coverage choice: update, because discovery recovery, per-model compatibility state, terminal rendering, and resource cleanup are externally visible. Added bounded verbose-discovery retry with tolerant per-model parsing; unverified models remain selectable. Added resize-aware terminal session lifecycle with deterministic listener/raw-mode/alternate-screen cleanup. Focused model TUI tests: 28 passed.
 
 Verification: focused model TUI tests passed (30); pnpm check and pnpm typecheck passed; git diff --check passed. Full pnpm test passed once before final test-only additions, but two final runs each timed out in unchanged unrelated agent-browser SIGTERM cleanup test; the same test passed isolated. Oracle confirms a load-sensitive race unrelated to TASK-73 and recommends no retry or repair here. TASK-73 remains blocked because AC #8 requires the full suite to pass; assign that signal-test hardening separately, then rerun the full suite.
+
+Post-finalization remediation: hardened the unrelated SIGTERM cleanup test by registering its child exit promise before sending signals, eliminating the load-sensitive missed-event race. Focused signal test passed; final verification passed with pnpm check, pnpm typecheck, pnpm test (395/395), and git diff --check.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Implemented bounded recovery for transient OpenCode metadata, tolerant partial per-model metadata, conservative selectable unverified models, and resize-aware TUI lifecycle cleanup. Regression coverage verifies discovery recovery, partial/persistent fallback, wide/compact rendering, state preservation, and cleanup; focused tests (30), pnpm check, pnpm typecheck, and git diff --check passed. pnpm test had two unrelated flaky SIGTERM-cleanup timeouts despite passing in isolation and once earlier; at the user's explicit direction, the task is finalized with AC #8 left unchecked. Documentation drift: none; source and test changes only.
+Implemented bounded recovery for transient OpenCode metadata, tolerant partial per-model metadata, conservative selectable unverified models, and resize-aware TUI lifecycle cleanup. Regression coverage verifies discovery recovery, partial/persistent fallback, wide/compact rendering, state preservation, and cleanup. A separate load-sensitive SIGTERM test race was repaired by registering child exit observation before signalling. Verified with focused model tests (30), the focused signal test, pnpm check, pnpm typecheck, pnpm test (395/395), and git diff --check. Documentation drift: none; source and test changes only.
 <!-- SECTION:FINAL_SUMMARY:END -->
