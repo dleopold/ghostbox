@@ -4,14 +4,15 @@ title: Make Forbin the in-session loop controller
 status: To Do
 assignee: []
 created_date: '2026-07-24 22:07'
-updated_date: '2026-07-24 22:07'
+updated_date: '2026-07-24 23:23'
 labels:
   - forbin
   - loop
   - workflow
   - opencode
   - permissions
-dependencies: []
+dependencies:
+  - TASK-74
 references:
   - TASK-68
   - TASK-18
