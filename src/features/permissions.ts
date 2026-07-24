@@ -269,6 +269,8 @@ export const FORBIN_LOOP_CONTROLLER_BASH_PERMISSIONS = `    "*": deny
 ${READ_ONLY_SHELL_COMMANDS}
     "gb loop validate-manifest": allow
     "gb loop validate-manifest *": allow
+    "gb loop initialize-worktree": allow
+    "gb loop initialize-worktree *": allow
     "gb loop evaluate-worktree": allow
     "gb loop evaluate-worktree *": allow
     "gb loop evaluate-remediation": allow

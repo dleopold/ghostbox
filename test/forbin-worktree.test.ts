@@ -18,6 +18,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	collectGitWorktreeSnapshot,
 	evaluateForbinWorktreeInput,
+	initializeForbinWorktreeInput,
 } from "../src/commands/forbin-worktree.js";
 import { createProgram, runCli } from "../src/program.js";
 
@@ -59,6 +60,19 @@ function request(
 	});
 }
 
+function phaseFreeRequest(
+	acceptedStateToken?: string,
+	taskEffectPaths: string[] = [],
+	extra: Record<string, unknown> = {},
+): string {
+	return JSON.stringify({
+		version: 1,
+		acceptedStateToken,
+		taskEffectPaths,
+		...extra,
+	});
+}
+
 function rewriteToken(
 	token: string,
 	mutate: (payload: Record<string, unknown>) => void,
@@ -74,7 +88,7 @@ function rewriteToken(
 }
 
 async function startup(cwd: string) {
-	const result = await evaluateForbinWorktreeInput(request("startup"), cwd);
+	const result = await initializeForbinWorktreeInput(phaseFreeRequest(), cwd);
 	expect(result.valid).toBe(true);
 	expect(result.action).toBe("accept");
 	expect(result.nextAcceptedStateToken).toBeTruthy();
@@ -89,31 +103,61 @@ afterEach(async () => {
 
 describe("Forbin deterministic worktree policy", () => {
 	it.each(["queue-evaluation", "pre-dispatch"])(
-		"rejects invented controller phase %s with closed usage guidance",
+		"ignores legacy phase text %s for token-backed evaluation",
 		async (phase) => {
-			const collectSnapshot = vi.fn(async () => {
-				throw new Error("validation must precede collection");
-			});
+			const cwd = await repository();
+			const token = await startup(cwd);
 			const result = await evaluateForbinWorktreeInput(
-				JSON.stringify({ version: 1, phase, taskEffectPaths: [] }),
-				process.cwd(),
-				{ collectSnapshot },
+				JSON.stringify({
+					version: 1,
+					phase,
+					acceptedStateToken: token,
+					taskEffectPaths: [],
+				}),
+				cwd,
 			);
 
-			expect(result.valid).toBe(false);
-			expect(result.reasons[0]).toEqual({
-				code: "input.phase",
-				message:
-					"phase must be one of: startup, worker-start, worker-end, pre-transition.",
-			});
-			expect(collectSnapshot).not.toHaveBeenCalled();
+			expect(result).toMatchObject({ valid: true, action: "accept" });
 		},
 	);
 
+	it("requires a token even when a caller invents a phase", async () => {
+		const collectSnapshot = vi.fn(async () => {
+			throw new Error("validation must precede collection");
+		});
+		const result = await evaluateForbinWorktreeInput(
+			phaseFreeRequest(undefined, [], { phase: "before-worker" }),
+			process.cwd(),
+			{ collectSnapshot },
+		);
+
+		expect(result.valid).toBe(false);
+		expect(result.reasons[0]).toEqual({
+			code: "token.required",
+			message: "evaluate-worktree requires acceptedStateToken.",
+		});
+		expect(collectSnapshot).not.toHaveBeenCalled();
+	});
+
+	it("rejects an accepted token on explicit initialization", async () => {
+		const collectSnapshot = vi.fn(async () => {
+			throw new Error("validation must precede collection");
+		});
+		const result = await initializeForbinWorktreeInput(
+			phaseFreeRequest("unexpected"),
+			process.cwd(),
+			{ collectSnapshot },
+		);
+
+		expect(result.valid).toBe(false);
+		expect(result.reasons[0].code).toBe("token.unexpected");
+		expect(collectSnapshot).not.toHaveBeenCalled();
+	});
+
 	it("creates a stable bounded token for a clean repository", async () => {
 		const cwd = await repository();
-		const first = await evaluateForbinWorktreeInput(request("startup"), cwd);
-		const second = await evaluateForbinWorktreeInput(request("startup"), cwd);
+		const first = await initializeForbinWorktreeInput(phaseFreeRequest(), cwd);
+		const second = await initializeForbinWorktreeInput(phaseFreeRequest(), cwd);
 
 		expect(first).toMatchObject({ valid: true, action: "accept" });
 		expect(second.observedDigest).toBe(first.observedDigest);
@@ -678,9 +722,9 @@ describe("Forbin deterministic worktree policy", () => {
 				"node",
 				"gb",
 				"loop",
-				"evaluate-worktree",
+				"initialize-worktree",
 				"--input",
-				request("startup"),
+				phaseFreeRequest(),
 			]);
 			expect(process.exitCode).toBeUndefined();
 			expect(output).toHaveBeenCalledTimes(1);
@@ -699,13 +743,12 @@ describe("Forbin deterministic worktree policy", () => {
 			.commands.find((command) => command.name() === "loop")
 			?.helpInformation();
 		expect(loopHelp).toContain("evaluate-worktree");
+		expect(loopHelp).toContain("initialize-worktree");
 		const worktreeHelp = createProgram()
 			.commands.find((command) => command.name() === "loop")
 			?.commands.find((command) => command.name() === "evaluate-worktree")
 			?.helpInformation();
-		expect(worktreeHelp).toContain(
-			"startup|worker-start|worker-end|pre-transition",
-		);
+		expect(worktreeHelp).toContain("acceptedStateToken");
 	});
 
 	it("does not change tracked content while evaluating", async () => {

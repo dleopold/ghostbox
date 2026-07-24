@@ -58,8 +58,6 @@ import {
 	FORBIN_LOOP_WORKER_RESULTS,
 	FORBIN_REMEDIATION_POLICY,
 	FORBIN_SPLIT_POLICY,
-	FORBIN_WORKTREE_PHASES,
-	forbinControllerWorktreePhaseGuidance,
 	forbinDocumentationHandoffEnvelopeGuidance,
 	forbinDocumentationImpactGuidance,
 	forbinDocumentationRequiredProposalGuidance,
@@ -2683,6 +2681,12 @@ describe("forbin templates", () => {
 		expect(
 			resolveOpenCodeBashPermission(
 				controllerPermissions,
+				"gb loop initialize-worktree --input '{}'",
+			),
+		).toBe("allow");
+		expect(
+			resolveOpenCodeBashPermission(
+				controllerPermissions,
 				"gb loop evaluate-worktree --input '{}'",
 			),
 		).toBe("allow");
@@ -4011,10 +4015,15 @@ describe("forbin templates", () => {
 	});
 
 	it("routes worktree classification through the deterministic helper", async () => {
+		const primary = forbinAgentTemplate();
 		const controller = gbForbinLoopTemplate();
 		const runner = gbTaskRunnerTemplate();
 		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
 
+		expect(primary).toContain("gb loop initialize-worktree");
+		expect(controller).toContain(
+			"gb loop initialize-worktree --input <exact-v1-json>",
+		);
 		expect(controller).toContain(
 			"gb loop evaluate-worktree --input <exact-v1-json>",
 		);
@@ -4024,18 +4033,11 @@ describe("forbin templates", () => {
 		expect(controller).toContain(
 			"Never substitute manual filename, status, diff, or causation guesses",
 		);
-		expect(controller).toContain(forbinControllerWorktreePhaseGuidance());
-		expect(controller).toContain(
-			"including queue evaluation, pre-dispatch, post-worker",
-		);
-		expect(controller).toContain(
-			`and \`${FORBIN_WORKTREE_PHASES.preTransition}\` for every later controller-side evaluation`,
-		);
-		expect(controller).toContain(
-			`Never emit \`${FORBIN_WORKTREE_PHASES.workerStart}\` or \`${FORBIN_WORKTREE_PHASES.workerEnd}\``,
-		);
-		expect(runner).toContain("phase `worker-start`");
-		expect(runner).toContain("phase `worker-end`");
+		expect(controller).toContain("There is no phase field");
+		expect(controller).toContain("never reinitialize during that invocation");
+		expect(runner).toContain("there is no phase field");
+		expect(runner).not.toContain("phase `worker-start`");
+		expect(runner).not.toContain("phase `worker-end`");
 		expect(readme).toContain("captures and fingerprints Git state twice");
 	});
 

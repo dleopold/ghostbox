@@ -3,10 +3,6 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { access, lstat, readlink, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
-import {
-	FORBIN_WORKTREE_PHASES,
-	type ForbinWorktreePhase,
-} from "../features/forbin-policy.js";
 
 export const FORBIN_WORKTREE_VERSION = 1;
 
@@ -25,8 +21,6 @@ const GIT_OPERATION_MARKERS = [
 	"rebase-merge",
 	"sequencer",
 ] as const;
-
-export type WorktreePhase = ForbinWorktreePhase;
 
 export type WorktreeAction =
 	| "accept"
@@ -69,7 +63,6 @@ export interface WorktreeEvaluationResult {
 
 interface WorktreeEvaluationInput {
 	version: typeof FORBIN_WORKTREE_VERSION;
-	phase: WorktreePhase;
 	acceptedStateToken?: string;
 	taskEffectPaths: string[];
 	metadataPrefixes: string[];
@@ -140,6 +133,25 @@ export async function evaluateForbinWorktreeInput(
 		collectSnapshot: collectGitWorktreeSnapshot,
 	},
 ): Promise<WorktreeEvaluationResult> {
+	return evaluateWorktreeInput(input, cwd, dependencies, false);
+}
+
+export async function initializeForbinWorktreeInput(
+	input: string,
+	cwd = process.cwd(),
+	dependencies: WorktreeEvaluationDependencies = {
+		collectSnapshot: collectGitWorktreeSnapshot,
+	},
+): Promise<WorktreeEvaluationResult> {
+	return evaluateWorktreeInput(input, cwd, dependencies, true);
+}
+
+async function evaluateWorktreeInput(
+	input: string,
+	cwd: string,
+	dependencies: WorktreeEvaluationDependencies,
+	initialize: boolean,
+): Promise<WorktreeEvaluationResult> {
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(input);
@@ -150,6 +162,24 @@ export async function evaluateForbinWorktreeInput(
 	}
 	const validation = validateInput(parsed);
 	if (Array.isArray(validation)) return invalidResult(validation);
+	if (initialize && validation.acceptedStateToken !== undefined)
+		return invalidResult([
+			reason(
+				"token.unexpected",
+				"initialize-worktree does not accept an acceptedStateToken.",
+			),
+		]);
+	if (
+		!initialize &&
+		!validation.acceptedStateToken &&
+		(!isRecord(parsed) || parsed.phase !== "startup")
+	)
+		return invalidResult([
+			reason(
+				"token.required",
+				"evaluate-worktree requires acceptedStateToken.",
+			),
+		]);
 
 	try {
 		const first = await dependencies.collectSnapshot(cwd);
@@ -263,14 +293,6 @@ async function evaluateSnapshot(
 	}
 
 	if (!input.acceptedStateToken) {
-		if (input.phase !== FORBIN_WORKTREE_PHASES.startup) {
-			return invalidResult([
-				reason(
-					"token.required",
-					"acceptedStateToken is required outside startup.",
-				),
-			]);
-		}
 		const provenance = new Map<string, Provenance>();
 		for (const entry of current.entries) {
 			provenance.set(entry.path, "preserved-external");
@@ -1007,11 +1029,6 @@ function validateInput(
 		errors.push(
 			reason("input.version", `version must be ${FORBIN_WORKTREE_VERSION}.`),
 		);
-	const phases = Object.values(FORBIN_WORKTREE_PHASES);
-	if (!phases.includes(input.phase as WorktreePhase))
-		errors.push(
-			reason("input.phase", `phase must be one of: ${phases.join(", ")}.`),
-		);
 	const taskEffectPaths = validatePathArray(
 		input.taskEffectPaths,
 		"taskEffectPaths",
@@ -1049,7 +1066,6 @@ function validateInput(
 	if (errors.length > 0) return errors;
 	return {
 		version: FORBIN_WORKTREE_VERSION,
-		phase: input.phase as WorktreePhase,
 		acceptedStateToken: input.acceptedStateToken as string | undefined,
 		taskEffectPaths,
 		metadataPrefixes,
