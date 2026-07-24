@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-24 23:13'
-updated_date: '2026-07-24 23:34'
+updated_date: '2026-07-24 23:35'
 labels: []
 dependencies: []
 references:
@@ -36,3 +36,9 @@ Make the interactive gb model table reliable when OpenCode model metadata is tra
 <!-- DOD:BEGIN -->
 - [ ] #1 Final summary includes a one-line documentation-drift assessment and follows Backlog finalization expectations.
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Make OpenCode discovery retry verbose metadata a small bounded number of times, retain valid per-model entries from partially malformed output, and represent missing entries as unverified rather than unsupported. 2. Update TUI state selection and compatibility rendering so locally configured and unknown-metadata models remain selectable with conservative labels; merge recovered discovery data without discarding drafts. 3. Add a resize-aware, injectable terminal lifecycle that renders using current columns and always removes input/resize listeners, restores raw mode, pauses stdin, and exits the alternate screen. 4. Add focused discovery, state/render, resize, and lifecycle cleanup regression tests, then run focused and full repository verification.
+<!-- SECTION:PLAN:END -->
