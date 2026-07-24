@@ -4,6 +4,7 @@ title: Make Forbin the in-session loop controller
 status: To Do
 assignee: []
 created_date: '2026-07-24 22:07'
+updated_date: '2026-07-24 22:07'
 labels:
   - forbin
   - loop
@@ -46,3 +47,8 @@ Treat dependency-aware loop execution as a lazily loaded mode of the primary For
 - [ ] #7 Source templates, generated OpenCode artifacts, model policy, compact AGENTS guidance, README, and durable workflow/risk documentation describe Forbin loop mode consistently, with no stale fresh-controller or gb-forbin-loop identity claims.
 - [ ] #8 Focused tests cover command targeting and skill loading, same-session correction-plus-resume, task permission boundaries, managed-file retirement, model-policy migration and preservation cases, prompt budgets, generated synchronization, and absence of depth-2 routes; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 Final summary records the in-session controller and permission model, managed-agent and model-policy migration results, verification evidence, and a one-line documentation-drift assessment; use normal Backlog finalization without archiving and recommend /map-repo after the milestone.
+<!-- DOD:END -->
