@@ -2683,13 +2683,13 @@ describe("forbin templates", () => {
 				controllerPermissions,
 				"gb loop initialize-worktree --input '{}'",
 			),
-		).toBe("allow");
+		).toBe("deny");
 		expect(
 			resolveOpenCodeBashPermission(
 				controllerPermissions,
 				"gb loop evaluate-worktree --input '{}'",
 			),
-		).toBe("allow");
+		).toBe("deny");
 		expect(
 			resolveOpenCodeBashPermission(
 				controllerPermissions,
@@ -2757,7 +2757,7 @@ describe("forbin templates", () => {
 			"bounded correction",
 			"genuine owned scope",
 			"known focused verification",
-			"fresh task, queue, and worktree state",
+			"fresh task and queue state",
 			"uncertainty rejects the whole batch",
 			"All findings must be eligible together",
 			"evaluator invocation failure or malformed output as `failed`",
@@ -3344,8 +3344,8 @@ describe("forbin templates", () => {
 			"one named corrective task followed by one fresh `gb-forbin-loop` dispatch",
 		);
 		expect(forbin).toContain("original roots in supplied order");
-		expect(forbin).toContain("establish an accepted worktree token");
-		expect(forbin).toContain("handoffWorktreeBaseline.acceptedStateToken");
+		expect(forbin).not.toContain("accepted worktree token");
+		expect(forbin).not.toContain("handoffWorktreeBaseline");
 		expect(forbin).toContain(
 			"wrong correction or ordered-root/options identity",
 		);
@@ -3356,44 +3356,17 @@ describe("forbin templates", () => {
 		expect(loop).toContain("Resume-entry contract");
 		expect(loop).toContain("sole secondary entry");
 		expect(loop).toContain("reject every generic direct subagent invocation");
-		expect(loop).toContain("never use tokenless startup for resume");
-		expect(loop).toContain("missing, invalid, stale, changed, non-accept");
 		expect(loop).toContain("exact ordered original roots");
-		expect(loop).toContain(
-			"structural validation alone cannot establish those facts",
-		);
-		expect(loop).toContain("full dependency closure");
+		expect(loop).toContain("dependency closure");
 		expect(loop).toContain("parent/child relationships");
-		expect(loop).toContain("perform required semantic rereads");
-		expect(loop).toContain("adds no worker result or ordinary transition");
-		expect(loop).toContain(
-			"successful exact reconstruction may continue with the next runnable task",
-		);
-		for (const rejection of [
-			"wrong/stale identity",
-			"changed dependencies or worktree",
-			"unsupported",
-			"duplicate or missing roots",
-			"non-Done",
-			"unsafe",
-			"blocked",
-			"failed",
-			"unresolved-review",
-			"scope-expanding",
-			"exhausted-remediation",
-			"declined-documentation",
-			"otherwise noneligible",
-		])
-			expect(loop).toContain(rejection);
-		expect(loop).toContain("preserve existing downstream skips");
-		expect(loop).toContain("do not turn a rejection into retry");
+		expect(loop).toContain("never retry implicitly");
 		expect(templateFrontmatter(loop)).not.toMatch(/\t/);
 		for (const reportField of [
 			"exact authorization evidence and consumed status",
 			"corrective task ID",
 			"ordered original roots",
 			"fresh-controller handoff",
-			"worktree-baseline revalidation outcomes",
+			"dependency, and approval reread outcomes",
 			"reconstructed continuation or pause",
 			"downstream skips/retry implications",
 		])
@@ -3403,7 +3376,7 @@ describe("forbin templates", () => {
 	it("labels the public split example without presenting it as the resume envelope", async () => {
 		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
 		expect(readme).toContain("canonical split-manifest v1 envelope");
-		expect(readme).toContain("handoffWorktreeBaseline.acceptedStateToken");
+		expect(readme).not.toContain("handoffWorktreeBaseline.acceptedStateToken");
 		expect(readme).not.toContain(
 			"The canonical v1 envelope has this exact shape",
 		);
@@ -3654,7 +3627,9 @@ describe("forbin templates", () => {
 		expect(runner).toContain(
 			"hidden worker reports established documentation impact",
 		);
-		expect(loop).toContain("semantic reread/worktree re-evaluation");
+		expect(loop).toContain(
+			"automatic fresh-Scribe dispatch/result, reread outcome",
+		);
 		expect(loop.indexOf("\nLoop review policy:\n")).toBeLessThan(
 			loop.indexOf("\nFinal-phase durable-documentation handoff policy:\n"),
 		);
@@ -3662,15 +3637,7 @@ describe("forbin templates", () => {
 			"Only after a passed review or legitimate review bypass",
 		);
 		expect(loop).toContain("immediately before `finalize-task`");
-		expect(loop).toContain(
-			"pre-Scribe finalization envelope is immutable except for one controlled refresh",
-		);
-		expect(loop).toContain(
-			"replace only `worktree` with the fresh accepted post-Scribe",
-		);
-		expect(loop).toContain(
-			"preserve its `version`, `task`, exact `review` or `authorization`, and `audit` byte-for-byte",
-		);
+		expect(loop).toContain("unchanged finalization envelope still match");
 		expect(runner).toContain(
 			"return `review-ready` with the current documentation classification and evidence",
 		);
@@ -4005,7 +3972,7 @@ describe("forbin templates", () => {
 		expectSections(runner, [
 			"Subagent scope discipline",
 			"Single-task workflow",
-			"Worktree attribution contract",
+			"Repository change contract",
 			"Terminal statuses",
 			"Structured summary required",
 		]);
@@ -4014,132 +3981,23 @@ describe("forbin templates", () => {
 		expectBodyLineBudget(runner, 120);
 	});
 
-	it("routes worktree classification through the deterministic helper", async () => {
-		const primary = forbinAgentTemplate();
+	it("runs requested loops without worktree state tracking", async () => {
 		const controller = gbForbinLoopTemplate();
 		const runner = gbTaskRunnerTemplate();
-		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
 
-		expect(primary).toContain("gb loop initialize-worktree");
+		for (const template of [controller, runner]) {
+			expect(template).not.toContain("acceptedStateToken");
+			expect(template).not.toContain("evaluate-worktree");
+			expect(template).not.toContain("semantic-reread-required");
+		}
 		expect(controller).toContain(
-			"gb loop initialize-worktree --input <exact-v1-json>",
+			"A requested loop may start and continue with existing uncommitted changes",
 		);
+		expect(runner).toContain("Existing uncommitted changes are allowed");
+		expect(runner).toContain("report every path changed");
+		expect(controller).toContain("concrete overlap or conflict");
 		expect(controller).toContain(
-			"gb loop evaluate-worktree --input <exact-v1-json>",
-		);
-		expect(controller).toContain(
-			"Require successful invocation and exactly one parseable result with `version: 1` and `valid: true`",
-		);
-		expect(controller).toContain(
-			"Never substitute manual filename, status, diff, or causation guesses",
-		);
-		expect(controller).toContain("There is no phase field");
-		expect(controller).toContain("never reinitialize during that invocation");
-		expect(runner).toContain("there is no phase field");
-		expect(runner).not.toContain("phase `worker-start`");
-		expect(runner).not.toContain("phase `worker-end`");
-		expect(readme).toContain("captures and fingerprints Git state twice");
-	});
-
-	it("preserves initial and external dirtiness without task ownership", async () => {
-		const controller = gbForbinLoopTemplate();
-		const runner = gbTaskRunnerTemplate();
-		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
-
-		expect(controller).toContain("stable initial drift may be preserved");
-		expect(controller).toContain(
-			"`preserve-external-drift` preserves the candidate without task ownership",
-		);
-		expect(runner).toContain("Never modify a preserved-external path");
-		expect(readme).toContain(
-			"Stable initial dirtiness and disjoint unrelated changes are preserved without task ownership",
-		);
-		expect(controller).not.toContain(
-			"If it starts dirty, block before dispatch",
-		);
-	});
-
-	it("resumes an unsupported interference claim without downstream skips", async () => {
-		const controller = gbForbinLoopTemplate();
-		const runner = gbTaskRunnerTemplate();
-		const agentsGuidance = await readFile(
-			join(process.cwd(), "AGENTS.md"),
-			"utf8",
-		);
-		const attributionPolicy =
-			FORBIN_LOOP_WORKER_RESULTS["worktree-attribution-review"];
-
-		expect(controller).toContain(
-			"`worktree-attribution-review` remains provisional until controller audit and never skips downstream work first",
-		);
-		expect(runner).toContain(
-			"returns provisional `worktree-attribution-review`, never direct `blocked`",
-		);
-		expect(attributionPolicy.controller).toContain(
-			"unsupported claims resume the same task",
-		);
-		expect(attributionPolicy.downstream).toContain(
-			"does not skip before the controller audit",
-		);
-		expect(FORBIN_LOOP_WORKER_RESULTS.done.downstream).toBe("does not skip");
-		expect(forbinWorkerResultCompactGuidance()).toContain(
-			"other non-done results stop/skip downstream",
-		);
-		expect(agentsGuidance).toContain(forbinWorkerResultCompactGuidance());
-	});
-
-	it("blocks sensitive drift while preserving attribution review", async () => {
-		const controller = gbForbinLoopTemplate();
-		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
-		const attributionPolicy =
-			FORBIN_LOOP_WORKER_RESULTS["worktree-attribution-review"];
-
-		expect(controller).toContain(
-			"`block-sensitive-drift` becomes terminal `blocked`",
-		);
-		expect(attributionPolicy.controller).toContain(
-			"supported claims become blocked",
-		);
-		expect(FORBIN_LOOP_WORKER_RESULTS.blocked.downstream).toContain(
-			"skips existing downstream tasks",
-		);
-		expect(readme).toContain(
-			"Unowned `.opencode/**`, `AGENTS.md`, prior task-owned paths",
-		);
-	});
-
-	it("requires semantic rereads for Backlog drift", async () => {
-		const controller = gbForbinLoopTemplate();
-		const runner = gbTaskRunnerTemplate();
-		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
-
-		expect(controller).toContain(
-			"`semantic-reread-required` pauses for stable re-reads of active queue tasks",
-		);
-		expect(runner).toContain(
-			"Report Backlog commands separately for semantic reread",
-		);
-		expect(readme).toContain(
-			"Backlog-only worktree or linear commit movement requires semantic",
-		);
-	});
-
-	it("preserves explicit commit-only authority without implicit checkpoints", async () => {
-		const controller = gbForbinLoopTemplate();
-		const runner = gbTaskRunnerTemplate();
-		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
-
-		expect(controller).toContain(
-			"no result grants commit, push, reset, stash, cleanup, history rewrite, or implicit checkpoint authority",
-		);
-		expect(runner).toContain(
-			"Backlog-only HEAD movement remains semantic evidence, not commit permission",
-		);
-		expect(runner).toContain(
-			"never commit, push, reset, stash, clean, rewrite history, or create an implicit checkpoint",
-		);
-		expect(readme).toContain(
-			"grants no commit, cleanup, reset, stash, or rewrite authority",
+			"Never commit or push from the loop controller",
 		);
 	});
 
@@ -4211,7 +4069,7 @@ describe("forbin templates", () => {
 			"After any visible approval and immediately before materialization dispatch",
 		);
 		expect(controller).toContain(
-			"exact expected snapshot of the parent, prerequisites, dependencies, active queue tasks",
+			"exact expected snapshot of the parent, prerequisites, dependencies, and active queue tasks",
 		);
 		expect(controller).toContain(
 			`one canonical authorization kind: ${canonicalAuthorizationKinds}`,
@@ -4258,23 +4116,14 @@ describe("forbin templates", () => {
 			"Ask mode remains approval-only after a valid replacement",
 		);
 		expect(controller).toContain('`revisionClassification: "eligible"`');
-		expect(controller).toContain("exact validator result and error list");
-		expect(controller).toContain("prior rejected manifest/error signatures");
-		expect(controller).toContain("equivalent error-code/path signature");
-		expect(controller).toContain("Reject malformed output, exact repetition");
 		expect(controller).toContain(
-			`attempt ${policy.maxRevisionAttemptsPerParent + 1}`,
+			"A fresh reviser receives the rejected manifest",
 		);
 		expect(controller).toContain(
-			"still-invalid but revision-eligible replacement gets another fresh attempt",
+			"every replacement is revalidated before ordinary authorization",
 		);
 		expect(controller).toContain(
-			"only a valid replacement resumes unchanged authorization/materialization",
-		);
-		expect(controller).toContain("terminal stops normally");
-		expect(controller).toContain("absence of implementation or Backlog writes");
-		expect(controller).toContain(
-			"semantic ambiguity, owner decision, scope expansion, unsafe operation, stale/changed state, worktree uncertainty",
+			"semantic ambiguity, owner decisions, scope expansion, unsafe operations, stale state",
 		);
 		expect(controller).toContain(
 			"validator errors and revision classification",
@@ -4289,7 +4138,7 @@ describe("forbin templates", () => {
 		expect(templateFrontmatter(reviser)).not.toContain("  bash:");
 		expect(templateFrontmatter(reviser)).not.toContain("  tools:");
 		expect(reviser).toContain("exact validator result/errors");
-		expect(reviser).toContain("accepted worktree evidence");
+		expect(reviser).not.toContain("accepted worktree evidence");
 		expect(reviser).toContain("`replacement` or `revision-stopped`");
 		expect(reviser).toContain(
 			"You cannot use tools, edit implementation files",
@@ -4331,8 +4180,9 @@ describe("forbin templates", () => {
 			"atomically setting `--parent` and applicable `--depends-on`",
 		);
 		expect(runner).toContain("explicit root/immediate-parent lineage");
+		expect(runner).toContain("exact expected parent/queue snapshot");
 		expect(runner).toContain(
-			"re-read and compare the parent, prerequisites, dependencies, every active queue task",
+			"exact successful child and relationship rereads are sufficient",
 		);
 		expect(runner).toContain("using the exact controller-validated envelope");
 		expect(runner).toContain(
@@ -4360,8 +4210,8 @@ describe("forbin templates", () => {
 		expect(forbinWorkerResultCompactGuidance()).toContain(
 			"`split-proposed` pauses for validation",
 		);
-		expect(forbinWorkerResultCompactGuidance()).toContain(
-			"`worktree-attribution-review` audits before skips",
+		expect(forbinWorkerResultCompactGuidance()).not.toContain(
+			"worktree-attribution-review",
 		);
 		expect(agentsGuidance).toContain(forbinWorkerResultCompactGuidance());
 		expect(agentsGuidance).not.toContain(
@@ -4476,11 +4326,10 @@ describe("forbin templates", () => {
 		expect(controller).toContain("never fabricates a review result");
 		expect(skill).toContain('repairMode?:"bounded"|"ask"|"off"');
 		expect(skill).toContain("only `repairMode` may be omitted");
-		for (const binding of [
+		expect(skill).toContain(
 			"audit:{taskId,reviewedPaths,criterionEvidence,verification}",
-			'worktree:{taskId,result:"accept",acceptedStateToken}',
-		])
-			expect(skill).toContain(binding);
+		);
+		expect(skill).not.toContain("acceptedStateToken");
 		expect(skill).toContain("may be reopened");
 		expect(skill).toContain("only the Implementation Plan and notes");
 		expect(skill).toContain("compares every prior key");
@@ -4511,7 +4360,7 @@ describe("forbin templates", () => {
 		expect(skill).toContain(
 			"Distinct new findings remain eligible only under the existing rules",
 		);
-		expect(skill).toContain("fresh accepted result/token for this handoff");
+		expect(skill).toContain("audit evidence binds each supplied criterion");
 		expect(skill).toContain("Finalization alone follows");
 		expect(reviewer).toContain("Review remains independent and read-only");
 	});
@@ -5441,9 +5290,7 @@ describe("initCommand", () => {
 			"/forbin-loop uses fresh-worker dependency-aware serial queues",
 		);
 		expect(agentsGuidance).toContain(forbinSplitPolicyCompactGuidance());
-		expect(agentsGuidance).toContain(
-			"Worktree preserves initial/unrelated drift",
-		);
+		expect(agentsGuidance).toContain("preserve unrelated changes");
 		expect(agentsGuidance).toContain("a fresh parent reconciles criteria");
 	});
 

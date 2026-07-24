@@ -22,7 +22,7 @@ export interface ManifestValidationResult {
 }
 
 const LIMITATIONS = [
-	"Mechanical validation does not prove semantic scope preservation, intent clarity, worktree certainty, approval freshness, one-attempt consumption, or race-free queue accounting.",
+	"Mechanical validation does not prove semantic scope preservation, intent clarity, approval freshness, one-attempt consumption, or race-free queue accounting.",
 	"Validation is stateless and does not authorize materialization, persist usage, lock a queue, or provide replay protection.",
 	"Revision eligibility only identifies a narrow mechanically correctable error class; it does not prove that choosing a correction is semantically unambiguous, in scope, fresh, or safe.",
 ];

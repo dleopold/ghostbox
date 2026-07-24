@@ -14,7 +14,7 @@ export interface ResumeValidationResult {
 }
 
 const LIMITATIONS = [
-	"Structural validation cannot prove current-user or same-conversation authorization, displayed instruction equality, correction or queue identity equality, Done status, real queue identity, authorization freshness, handoff worktree baseline presence or validity, worktree state, or prior consumption.",
+	"Structural validation cannot prove current-user or same-conversation authorization, displayed instruction equality, correction or queue identity equality, Done status, real queue identity, authorization freshness, or prior consumption.",
 	"Validation is stateless and read-free/write-free: it does not authorize resume, persist consumption, create a run ID, or provide replay safety.",
 ];
 

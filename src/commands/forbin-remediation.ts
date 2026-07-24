@@ -31,7 +31,7 @@ export interface RemediationEvaluationResult {
 }
 
 const LIMITATIONS = [
-	"Mechanical evaluation cannot prove semantic criterion or policy mappings, evidence equivalence, correction boundedness, task ownership, worktree attribution, approval freshness, or verification adequacy.",
+	"Mechanical evaluation cannot prove semantic criterion or policy mappings, evidence equivalence, correction boundedness, task ownership, approval freshness, or verification adequacy.",
 	"The evaluator is pure and stateless: it does not authorize dispatch, persist attempts, inspect review evidence, or replace controller owner-decision gates.",
 ];
 

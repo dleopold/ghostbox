@@ -53,11 +53,11 @@ export function forbinDocumentationImpactCompactGuidance(): string {
 }
 
 export function forbinDocumentationHandoffEnvelopeGuidance(): string {
-	return "Exact final-phase documentation handoff: dispatch the unchanged `documentation-required` proposal itself after fresh task, dependency, approval-record, and worktree rereads. It needs no additional user authorization or wrapper. Any proposal-field change requires a fresh worker proposal; the handoff grants documentation scope only, never decision-making or implementation authority.";
+	return "Exact final-phase documentation handoff: dispatch the unchanged `documentation-required` proposal itself after fresh task, dependency, and approval-record rereads. It needs no additional user authorization or wrapper. Any proposal-field change requires a fresh worker proposal; the handoff grants documentation scope only, never decision-making or implementation authority.";
 }
 
 export function forbinDocumentationRequiredProposalGuidance(): string {
-	return "Exact final-phase `documentation-required` proposal: `{version:1,taskId,classifications,impact,evidence,requestedOutputs,sourceGeneratedWorktreeEvidence,taskDependencySnapshot,acceptedStateToken}`. `classifications` is a non-empty unique subset of the three durable classifications, each bound to exact bounded outputs. It contains no authorization field: a hidden worker reports established documentation impact and never interviews the user, makes a project decision, or broadens scope.";
+	return "Exact final-phase `documentation-required` proposal: `{version:1,taskId,classifications,impact,evidence,requestedOutputs,taskDependencySnapshot}`. `classifications` is a non-empty unique subset of the three durable classifications, each bound to exact bounded outputs. It contains no authorization field: a hidden worker reports established documentation impact and never interviews the user, makes a project decision, or broadens scope.";
 }
 
 export function forbinNormalDocumentationHandoffGuidance(): string {
@@ -138,11 +138,6 @@ export const FORBIN_LOOP_WORKER_RESULTS = {
 			"pauses and resumes only the same task after an approved envelope; never advances",
 		downstream: "does not skip while paused",
 	},
-	"worktree-attribution-review": {
-		controller:
-			"audits the provisional claim; unsupported claims resume the same task from the accepted state, while supported claims become blocked",
-		downstream: "does not skip before the controller audit",
-	},
 	blocked: {
 		controller: "stops",
 		downstream: "skips existing downstream tasks",
@@ -176,7 +171,7 @@ export function forbinSplitPolicyCompactGuidance(): string {
 }
 
 export function forbinWorkerResultCompactGuidance(): string {
-	return "`review-ready` stays In Progress through review/remediation or bypass, final-phase `documentation-required` auto-routes bounded Scribe, then `finalize-task`; repair=bounded|ask|off and owner gates stop. Load lazy `gb-forbin-remediation`. `materialized` recomputes/resumes; `configuration-required` pauses/resumes that task; `split-proposed` pauses for validation; `worktree-attribution-review` audits before skips and resumes unsupported claims; other non-done results stop/skip downstream.";
+	return "`review-ready` stays In Progress through review/remediation or bypass, final-phase `documentation-required` auto-routes bounded Scribe, then `finalize-task`; repair=bounded|ask|off and owner gates stop. Load lazy `gb-forbin-remediation`. `materialized` recomputes/resumes; `configuration-required` pauses/resumes that task; `split-proposed` pauses for validation; other non-done results stop/skip downstream.";
 }
 
 export function forbinWorkerResultTaxonomy(): string {

@@ -26,7 +26,6 @@ Worker result taxonomy:
 | `materialized` | ends | recomputes the queue and resumes the generated serial graph, or intentionally stops after approved-create-and-stop | does not skip |
 | `materialization-stopped` | ends | stops; children never execute | skips existing downstream tasks |
 | `configuration-required` | ends | pauses and resumes only the same task after an approved envelope; never advances | does not skip while paused |
-| `worktree-attribution-review` | ends | audits the provisional claim; unsupported claims resume the same task from the accepted state, while supported claims become blocked | does not skip before the controller audit |
 | `blocked` | ends | stops | skips existing downstream tasks |
 | `failed` | ends | stops | skips existing downstream tasks |
 | `needs-split` | ends | stops when split is off or a proposal is rejected | skips existing downstream tasks |
@@ -61,8 +60,8 @@ Remediate-task:
 
 Finalize-task:
 
-- Require this exact passed-review finalization envelope: `{version:1,task:{taskId,acceptanceCriteria},review:{outcome:"passed",verdict:"pass"|"pass-with-nits",findings:[]},audit:{taskId,reviewedPaths,criterionEvidence,verification},worktree:{taskId,result:"accept",acceptedStateToken}}`. Every taskId equals the assigned task; audit evidence binds each supplied criterion to implementation/verification, and worktree is the fresh accepted result/token for this handoff.
-- A legitimate review bypass uses this exact non-forged finalization envelope instead: `{version:1,task:{taskId,acceptanceCriteria},authorization:{kind:"review-bypass",reviewMode:"auto"|"ask"|"off",basis:"no-trigger"|"user-declined"|"policy-off",evidence},audit:{taskId,reviewedPaths,criterionEvidence,verification},worktree:{taskId,result:"accept",acceptedStateToken}}`. The mode/basis pair must be auto/no-trigger, ask/user-declined, or off/policy-off; no `review` field or synthetic reviewer verdict is allowed.
+- Require this exact passed-review finalization envelope: `{version:1,task:{taskId,acceptanceCriteria},review:{outcome:"passed",verdict:"pass"|"pass-with-nits",findings:[]},audit:{taskId,reviewedPaths,criterionEvidence,verification}}`. Every taskId equals the assigned task, and audit evidence binds each supplied criterion to implementation and verification.
+- A legitimate review bypass uses this exact non-forged finalization envelope instead: `{version:1,task:{taskId,acceptanceCriteria},authorization:{kind:"review-bypass",reviewMode:"auto"|"ask"|"off",basis:"no-trigger"|"user-declined"|"policy-off",evidence},audit:{taskId,reviewedPaths,criterionEvidence,verification}}`. The mode/basis pair must be auto/no-trigger, ask/user-declined, or off/policy-off; no `review` field or synthetic reviewer verdict is allowed.
 - Finalization alone follows `backlog instructions task-finalization`, checks each criterion against that bound evidence, writes the concise final summary, and moves the task to Done. Any missing, stale, contradictory, or insufficient evidence leaves the task unfinished and returns non-done. Do not remediate, revise the plan, change scope/criteria/dependencies, create tasks, or substitute reviewer judgment.
 
-All roles retain exactly one-task boundaries, worktree attribution gates, Backlog CLI-only writes, direct-UI opt-in, split restrictions, and no commit/push/reset/stash/clean authority.
+All roles retain exactly one-task boundaries, Backlog CLI-only writes, direct-UI opt-in, split restrictions, respect for unrelated changes, and no commit/push/reset/stash/clean authority.

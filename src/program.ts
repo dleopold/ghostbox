@@ -8,10 +8,6 @@ import { validateAgentBrowserResultInput } from "./commands/agent-browser-result
 import { validateForbinManifestInput } from "./commands/forbin-manifest.js";
 import { evaluateForbinRemediationInput } from "./commands/forbin-remediation.js";
 import { validateForbinResumeInput } from "./commands/forbin-resume.js";
-import {
-	evaluateForbinWorktreeInput,
-	initializeForbinWorktreeInput,
-} from "./commands/forbin-worktree.js";
 import { type InitOptions, initCommand } from "./commands/init.js";
 import { discoverOpencodeModelOptions } from "./commands/model-discovery.js";
 import { runModelTui } from "./commands/model-tui.js";
@@ -244,34 +240,6 @@ export function createProgram() {
 			const validation = validateForbinManifestInput(options.input ?? "");
 			console.log(JSON.stringify(validation));
 			if (!validation.valid) process.exitCode = 1;
-		});
-
-	loop
-		.command("initialize-worktree")
-		.description("capture the initial Git worktree state for the Forbin loop")
-		.option(
-			"--input <json>",
-			"single versioned policy envelope; current repository state is captured read-only",
-		)
-		.action(async (options: { input?: string }) => {
-			const evaluation = await initializeForbinWorktreeInput(
-				options.input ?? "",
-			);
-			console.log(JSON.stringify(evaluation));
-			if (!evaluation.valid) process.exitCode = 1;
-		});
-
-	loop
-		.command("evaluate-worktree")
-		.description("classify current Git worktree state for the Forbin loop")
-		.option(
-			"--input <json>",
-			"single versioned policy envelope with acceptedStateToken; current repository state is captured read-only",
-		)
-		.action(async (options: { input?: string }) => {
-			const evaluation = await evaluateForbinWorktreeInput(options.input ?? "");
-			console.log(JSON.stringify(evaluation));
-			if (!evaluation.valid) process.exitCode = 1;
 		});
 
 	loop
