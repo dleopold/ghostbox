@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-24 23:13'
-updated_date: '2026-07-24 23:45'
+updated_date: '2026-07-24 23:48'
 labels: []
 dependencies: []
 references:
@@ -22,7 +22,7 @@ Make the interactive gb model table reliable when OpenCode model metadata is tra
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 When initial verbose model metadata is transiently unavailable or incomplete and a subsequent bounded discovery succeeds, the current TUI session uses the recovered model and variant metadata without requiring the user to quit and reopen it.
+- [x] #1 When initial verbose model metadata is transiently unavailable or incomplete and a subsequent bounded discovery succeeds, the current TUI session uses the recovered model and variant metadata without requiring the user to quit and reopen it.
 - [ ] #2 Valid metadata remains usable when another model entry is malformed or lacks variant metadata; affected models are identified as unverified rather than causing the whole catalog to report metadata unavailable or unsupported.
 - [ ] #3 If metadata remains unavailable, locally configured models remain selectable and the TUI clearly distinguishes unavailable or unverified compatibility from a confirmed unsupported variant.
 - [ ] #4 Resizing the terminal between wide and compact widths re-renders the active table or picker using the current terminal width.
