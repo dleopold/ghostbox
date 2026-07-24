@@ -15,7 +15,7 @@ tags:
   - loop
   - icculus
   - delegation
-  - worktree-attribution
+  - shared-worktree
 ---
 ## Development Commands
 
