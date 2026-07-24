@@ -2613,7 +2613,7 @@ describe("forbin templates", () => {
 		});
 		expectAgentDefaults(gbTesterTemplate(), {
 			textVerbosity: "low",
-			steps: 32,
+			steps: 64,
 		});
 	});
 
@@ -3896,11 +3896,11 @@ describe("forbin templates", () => {
 		);
 	});
 
-	it("targets visible curation mode without duplicating agent policy", () => {
+	it("targets curation mode without duplicating agent policy", () => {
 		const command = curateTestsCommandTemplate();
 
 		expect(command).toContain("agent: gb-tester");
-		expect(command).toContain("subtask: false");
+		expect(command).toContain("subtask: true");
 		expect(command).toContain("Request: $ARGUMENTS");
 		expect(command).toContain("explicit curation mode for this request");
 		expect(command).not.toContain("exact proposed batch");

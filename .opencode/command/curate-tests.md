@@ -1,7 +1,7 @@
 ---
 description: Curate an explicitly approved bounded batch of tests and fixtures with gb-tester.
 agent: gb-tester
-subtask: false
+subtask: true
 ghostbox:
   managed: forbin
 ---

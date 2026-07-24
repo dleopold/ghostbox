@@ -697,7 +697,7 @@ export function curateTestsCommandTemplate(): string {
 	return `---
 description: Curate an explicitly approved bounded batch of tests and fixtures with gb-tester.
 agent: gb-tester
-subtask: false
+subtask: true
 ${MANAGED_FRONTMATTER}
 ---
 
@@ -996,7 +996,7 @@ description: Focused test agent for assessing, adding, repairing, or strengtheni
 mode: subagent
 hidden: true
 textVerbosity: low
-steps: 32
+steps: 64
 ${MANAGED_FRONTMATTER}
 permission:
   edit: allow
