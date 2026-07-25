@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-24 23:25'
-updated_date: '2026-07-25 01:00'
+updated_date: '2026-07-25 01:01'
 labels: []
 dependencies: []
 references:
@@ -49,3 +49,9 @@ Install a managed OpenCode slash command that presents configured, observed, and
 4. Add regression tests for template content, tools-target installation and refresh, idempotence, unmanaged-command refusal, and source/installed synchronization. Coverage choice: add, because the new managed artifact and safety behavior need direct regression defense.
 5. Run focused tests, then pnpm check, pnpm typecheck, pnpm test, and pnpm build.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Classified ready: bounded tools-feature template/install change with synchronized generated command, README, and direct tests. Added the managed /gb-models conversational workflow, tools-target installation, source/generated synchronization, and regression coverage for content, refresh/idempotence, and unmanaged-file refusal. Focused verification passed: pnpm vitest run test/init.test.ts -t "tools feature" (19 passed). Documentation impact: source-generated-sync only (template, repository-installed command, README, tests); no durable Backlog doc, decision, or managed AGENTS drift.
+<!-- SECTION:NOTES:END -->
