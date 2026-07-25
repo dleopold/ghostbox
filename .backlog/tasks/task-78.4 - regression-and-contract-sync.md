@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:09'
-updated_date: '2026-07-25 15:55'
+updated_date: '2026-07-25 15:57'
 labels: []
 dependencies:
   - TASK-78.1
@@ -39,4 +39,6 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 
 <!-- SECTION:NOTES:BEGIN -->
 Integrated portable AGENTS.md contract coverage and synchronized README plus managed Scribe/Forbin/task-runner/map-repo artifacts. Added repeatable evidence-bound reconciliation assertions covering preservation, stale/duplicate/contradictory guidance, unresolved ownership, idempotent no-op behavior, and outcome reporting. Focused verification: pnpm vitest run test/init.test.ts (202 passed); known checked-in .opencode/agent/forbin.md synchronization failure is resolved. Coverage classification: update — existing init/template integration tests are the correct regression boundary for generated workflow contracts.
+
+Full verification passed after one transient signal-cleanup retry: pnpm check; pnpm typecheck; pnpm test (419 passed); pnpm build; git diff --check. Fresh rereads confirm TASK-78.1/.2/.3 are Done. Durable baseline establishes task-local durable-doc-drift (doc-1/doc-3/doc-4 stale managed-block wording) and managed-agents-drift (root AGENTS.md retains retired project/backlog/forbin/scribe blocks); source/generated sync is complete. Proposed bounded final-phase outputs will update only those exact stale facts and retire only those exact root markers while preserving project content.
 <!-- SECTION:NOTES:END -->
