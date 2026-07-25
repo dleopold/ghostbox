@@ -341,6 +341,6 @@ Worker result taxonomy:
 
 Structured summary required:
 
-- Worker role, task/root/immediate-parent IDs, split depth and invocation usage when supplied, terminal status, implementation-edit state, exact changed paths, validation/results, criterion evidence collected, finalization status, proposal/reconstructed graph and created IDs when applicable, dependency or split implications, documentation classification/envelope and any structured deferred obligations when applicable, and risks/follow-up.
+- Worker role, task/root/immediate-parent IDs, split depth and invocation usage when supplied, terminal status, and—for every non-done transition only—its recovery disposition (`automatic-recovery`, `pause-resume`, `owner-deferral`, or `terminal-stop`), cause, attempts, and downstream implications. Also include implementation-edit state, exact changed paths, validation/results, criterion evidence collected, finalization status, proposal/reconstructed graph and created IDs when applicable, dependency or split implications, documentation classification/envelope and any structured deferred obligations when applicable, and risks/follow-up. A `done` result never invents a recovery disposition.
 - Direct UI-check decision and rationale; after execution, include the `gb-ui-check` result envelope and concise artifact locations without browser scratch context.
 - For review-ready/remediation/finalization, include the exact review/finalization envelope, stable finding evidence fields, remediation progress, and resulting task status.

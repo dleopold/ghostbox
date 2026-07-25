@@ -365,25 +365,63 @@ describe("Forbin split-manifest validator", () => {
 		);
 	});
 
-	it("keeps execution-order defects terminal without a canonical ordering rule", () => {
-		for (const executionOrder of [["one"], ["two", "one"]]) {
-			const result = validateForbinManifest({
-				...validManifest(),
-				executionOrder,
-			});
-			expect(result).toMatchObject({
-				valid: false,
-				revisionClassification: "terminal",
-				revisionEligible: false,
-			});
-			expect(result.revisionBlockers.map((issue) => issue.code)).toEqual(
-				expect.arrayContaining([
-					executionOrder.length === 1
-						? "execution-order.incomplete"
-						: "execution-order.dependency",
-				]),
-			);
-		}
+	it("computes a canonical dependency-order correction and preserves queue slots", () => {
+		const result = validateForbinManifest({
+			...validManifest(),
+			executionOrder: ["two", "one"],
+			resultingQueue: ["before", "two", "middle", "one", "TASK-1"],
+		});
+		expect(result).toMatchObject({
+			valid: false,
+			revisionClassification: "eligible",
+			revisionEligible: true,
+			revisionBlockers: [],
+			orderCorrection: {
+				executionOrder: ["one", "two"],
+				resultingQueue: ["before", "one", "middle", "two", "TASK-1"],
+			},
+		});
+	});
+
+	it("keeps incomplete and dependency-unconstrained ordering ambiguous", () => {
+		const incomplete = validateForbinManifest({
+			...validManifest(),
+			executionOrder: ["one"],
+		});
+		expect(incomplete).toMatchObject({
+			revisionClassification: "terminal",
+			revisionEligible: false,
+			orderCorrection: null,
+		});
+
+		const independent = manifestWithChildren(2);
+		const ambiguous = validateForbinManifest({
+			...independent,
+			executionOrder: ["child-2", "child-1"],
+			resultingQueue: ["child-2", "child-1", "TASK-1"],
+		});
+		expect(ambiguous).toMatchObject({ orderCorrection: null });
+	});
+
+	it("rejects a canonical correction that would invert an unconstrained pair", () => {
+		const result = validateForbinManifest({
+			...manifestWithChildren(3),
+			children: [
+				{ ...manifestWithChildren(3).children[0], dependsOn: ["child-3"] },
+				manifestWithChildren(3).children[1],
+				manifestWithChildren(3).children[2],
+			],
+			executionOrder: ["child-1", "child-2", "child-3"],
+			resultingQueue: ["child-1", "child-2", "child-3", "TASK-1"],
+		});
+		expect(result.errors.map((issue) => issue.code)).toContain(
+			"execution-order.dependency",
+		);
+		expect(result).toMatchObject({
+			revisionClassification: "terminal",
+			revisionEligible: false,
+			orderCorrection: null,
+		});
 	});
 
 	it("keeps malformed, semantic-shape, and policy failures terminal for revision", () => {

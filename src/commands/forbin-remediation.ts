@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import { FORBIN_REMEDIATION_POLICY } from "../features/forbin-policy.js";
 
 export const FORBIN_REMEDIATION_VERSION = 1;
@@ -5,6 +6,7 @@ export const FORBIN_REMEDIATION_VERSION = 1;
 export type RemediationAction =
 	| "finalize"
 	| "automatic-repair"
+	| "subset-repair"
 	| "approval-required"
 	| "disabled"
 	| "owner-required"
@@ -20,11 +22,17 @@ export interface RemediationIssue {
 	message: string;
 }
 
+export interface RemediationSubsetRepair {
+	eligibleFindingKeys: string[];
+	blockedFindingKeys: string[];
+}
+
 export interface RemediationEvaluationResult {
 	version: typeof FORBIN_REMEDIATION_VERSION;
 	valid: boolean;
 	action: RemediationAction;
 	nextAttempt: number | null;
+	subsetRepair: RemediationSubsetRepair | null;
 	errors: RemediationIssue[];
 	warnings: RemediationIssue[];
 	limitations: string[];
@@ -33,6 +41,7 @@ export interface RemediationEvaluationResult {
 const LIMITATIONS = [
 	"Mechanical evaluation cannot prove semantic criterion or policy mappings, evidence equivalence, correction boundedness, task ownership, approval freshness, or verification adequacy.",
 	"The evaluator is pure and stateless: it does not authorize dispatch, persist attempts, inspect review evidence, or replace controller owner-decision gates.",
+	"Subset disjointness compares only declared paths, criterion or policy mappings, and verification strings exactly; it cannot prove the absence of semantic coupling.",
 ];
 
 const comparisonValues = ["new", "narrowed", "unchanged", "regressed"] as const;
@@ -265,18 +274,15 @@ export function evaluateForbinRemediation(
 				"New finding keys appeared in three consecutive re-reviews; this is a warning, not a terminal condition.",
 			),
 		);
-	if (outcome === "passed") return result("finalize", null, warnings);
-	if (repairMode === "off") return result("disabled", nextAttempt, warnings);
+	if (outcome === "passed") return result("finalize", null, warnings, null);
+	if (repairMode === "off")
+		return result("disabled", nextAttempt, warnings, null);
 
 	const validFindings = parsedFindings as ParsedFinding[];
-	if (validFindings.some((finding) => finding.ownerDecisionDomains.length > 0))
-		return result("owner-required", nextAttempt, warnings);
-	if (validFindings.some((finding) => finding.scope !== "owned"))
-		return result("ineligible", nextAttempt, warnings);
 	if (validFindings.some((finding) => finding.comparison === "regressed"))
-		return result("regression", nextAttempt, warnings);
+		return result("regression", nextAttempt, warnings, null);
 	if (validCompletedPasses >= FORBIN_REMEDIATION_POLICY.maxPassesPerTask)
-		return result("task-budget-exhausted", nextAttempt, warnings);
+		return result("task-budget-exhausted", nextAttempt, warnings, null);
 	if (
 		validFindings.some(
 			(finding) =>
@@ -284,27 +290,92 @@ export function evaluateForbinRemediation(
 				FORBIN_REMEDIATION_POLICY.maxUnresolvedPassesPerFinding,
 		)
 	)
-		return result("per-finding-exhausted", nextAttempt, warnings);
+		return result("per-finding-exhausted", nextAttempt, warnings, null);
 
 	const currentProgress =
 		resolvedFindingKeys.length > 0 ||
 		validFindings.some((finding) => finding.comparison === "narrowed");
 	if (validCompletedPasses > 0 && !currentProgress)
-		return result("no-progress", nextAttempt, warnings);
+		return result("no-progress", nextAttempt, warnings, null);
 	if (
 		validCompletedPasses > 0 &&
 		validFindings.some((finding) => finding.comparison === "new") &&
 		!previousPassMadeProgress
 	)
-		return result("no-progress", nextAttempt, warnings);
+		return result("no-progress", nextAttempt, warnings, null);
+
+	const eligibleFindings = validFindings.filter(
+		(finding) =>
+			finding.scope === "owned" && finding.ownerDecisionDomains.length === 0,
+	);
+	const blockedFindings = validFindings.filter(
+		(finding) => !eligibleFindings.includes(finding),
+	);
+	if (blockedFindings.length === 0) {
+		if (repairMode === "ask")
+			return result("approval-required", nextAttempt, warnings, null);
+		return result("automatic-repair", nextAttempt, warnings, null);
+	}
+	if (
+		eligibleFindings.length === 0 ||
+		!subsetsDisjoint(eligibleFindings, blockedFindings)
+	) {
+		if (
+			blockedFindings.some((finding) => finding.ownerDecisionDomains.length > 0)
+		)
+			return result("owner-required", nextAttempt, warnings, null);
+		return result("ineligible", nextAttempt, warnings, null);
+	}
+	const subsetRepair = {
+		eligibleFindingKeys: eligibleFindings.map((finding) => finding.key),
+		blockedFindingKeys: blockedFindings.map((finding) => finding.key),
+	};
 	if (repairMode === "ask")
-		return result("approval-required", nextAttempt, warnings);
-	return result("automatic-repair", nextAttempt, warnings);
+		return result("approval-required", nextAttempt, warnings, subsetRepair);
+	return result("subset-repair", nextAttempt, warnings, subsetRepair);
+}
+
+function findingMappingId(finding: ParsedFinding): string {
+	return finding.criterion !== null
+		? `criterion:${finding.criterion}`
+		: `policy:${finding.policy}`;
+}
+
+function subsetsDisjoint(
+	eligibleFindings: ParsedFinding[],
+	blockedFindings: ParsedFinding[],
+): boolean {
+	const blockedPaths = blockedFindings.flatMap((finding) => finding.paths);
+	const blockedMappings = new Set(blockedFindings.map(findingMappingId));
+	const blockedVerifications = new Set(
+		blockedFindings.map((finding) => finding.verification),
+	);
+	return eligibleFindings.every(
+		(finding) =>
+			finding.paths.every(
+				(path) =>
+					!blockedPaths.some((blockedPath) => pathsOverlap(path, blockedPath)),
+			) &&
+			!blockedMappings.has(findingMappingId(finding)) &&
+			!blockedVerifications.has(finding.verification),
+	);
+}
+
+function pathsOverlap(left: string, right: string): boolean {
+	return (
+		left === right ||
+		left.startsWith(`${right}/`) ||
+		right.startsWith(`${left}/`)
+	);
 }
 
 interface ParsedFinding {
 	key: string;
 	scope: string;
+	paths: string[];
+	verification: string;
+	criterion: string | null;
+	policy: string | null;
 	comparison: (typeof comparisonValues)[number];
 	remediationPasses: number;
 	ownerDecisionDomains: string[];
@@ -331,6 +402,7 @@ function parseFinding(
 			"mapping",
 			"correction",
 			"scope",
+			"paths",
 			"verification",
 			"comparison",
 			"remediationPasses",
@@ -343,6 +415,26 @@ function parseFinding(
 	validateNonEmptyString(value.evidence, `${path}.evidence`, errors);
 	validateNonEmptyString(value.correction, `${path}.correction`, errors);
 	validateNonEmptyString(value.verification, `${path}.verification`, errors);
+	const paths = validateStringArray(value.paths, `${path}.paths`, errors);
+	if (Array.isArray(value.paths) && paths.length === 0)
+		errors.push(
+			issue(
+				"finding.paths.empty",
+				`${path}.paths`,
+				"finding.paths must name at least one exact path.",
+			),
+		);
+	for (const [pathIndex, findingPath] of paths.entries())
+		if (!isCanonicalRepositoryPath(findingPath))
+			errors.push(
+				issue(
+					"finding.path.non-canonical",
+					`${path}.paths[${pathIndex}]`,
+					"finding paths must be canonical repository-relative POSIX paths without aliases, traversal, or trailing separators.",
+				),
+			);
+	let criterion: string | null = null;
+	let policy: string | null = null;
 	const mapping = requiredRecord(value, "mapping", errors, path);
 	if (mapping) {
 		rejectUnknownKeys(
@@ -369,8 +461,11 @@ function parseFinding(
 					"The criterion mapping must name task.acceptanceCriteria.",
 				),
 			);
-		if (hasPolicy)
+		if (hasCriterion) criterion = mapping.criterion as string;
+		if (hasPolicy) {
 			validateNonEmptyString(mapping.policy, `${path}.mapping.policy`, errors);
+			policy = mapping.policy as string;
+		}
 	}
 	const scope = value.scope;
 	if (scope !== "owned" && scope !== "expanded")
@@ -419,28 +514,47 @@ function parseFinding(
 		typeof value.key !== "string" ||
 		(scope !== "owned" && scope !== "expanded") ||
 		!comparisonValues.includes(comparison as never) ||
-		!isNonNegativeInteger(remediationPasses)
+		!isNonNegativeInteger(remediationPasses) ||
+		paths.length === 0 ||
+		typeof value.verification !== "string"
 	)
 		return null;
 	return {
 		key: value.key,
 		scope,
+		paths,
+		verification: value.verification as string,
+		criterion,
+		policy,
 		comparison: comparison as ParsedFinding["comparison"],
 		remediationPasses,
 		ownerDecisionDomains,
 	};
 }
 
+function isCanonicalRepositoryPath(value: string): boolean {
+	return (
+		value !== "." &&
+		!value.includes("\\") &&
+		!posix.isAbsolute(value) &&
+		!value.endsWith("/") &&
+		posix.normalize(value) === value &&
+		!value.startsWith("../")
+	);
+}
+
 function result(
 	action: RemediationAction,
 	nextAttempt: number | null,
 	warnings: RemediationIssue[],
+	subsetRepair: RemediationSubsetRepair | null,
 ): RemediationEvaluationResult {
 	return {
 		version: FORBIN_REMEDIATION_VERSION,
 		valid: true,
 		action,
 		nextAttempt,
+		subsetRepair,
 		errors: [],
 		warnings,
 		limitations: LIMITATIONS,
@@ -453,6 +567,7 @@ function invalid(errors: RemediationIssue[]): RemediationEvaluationResult {
 		valid: false,
 		action: "ineligible",
 		nextAttempt: null,
+		subsetRepair: null,
 		errors,
 		warnings: [],
 		limitations: LIMITATIONS,

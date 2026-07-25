@@ -3104,7 +3104,7 @@ describe("forbin templates", () => {
 			"known focused verification",
 			"fresh task and queue state",
 			"uncertainty rejects the whole batch",
-			"All findings must be eligible together",
+			"evaluator names an exactly disjoint eligible subset",
 			"evaluator invocation failure or malformed output as `failed`",
 		])
 			expect(controller).toContain(prerequisite);
@@ -4544,7 +4544,7 @@ describe("forbin templates", () => {
 		expect(controller).toContain(
 			"Never commit or push from the loop controller",
 		);
-		expectBodyLineBudget(controller, 170);
+		expectBodyLineBudget(controller, 185);
 		expectSections(runner, [
 			"Subagent scope discipline",
 			"Single-task workflow",
@@ -4554,6 +4554,10 @@ describe("forbin templates", () => {
 		]);
 		expect(runner).toContain("execute exactly one assigned task");
 		expect(runner).toContain("load `gb-forbin-remediation`");
+		expect(runner).toContain("for every non-done transition only");
+		expect(runner).toContain(
+			"A `done` result never invents a recovery disposition",
+		);
 		expectBodyLineBudget(runner, 120);
 	});
 
@@ -4723,16 +4727,16 @@ describe("forbin templates", () => {
 		expect(reviser).toContain("materialize children, mutate the queue");
 		expect(reviser).toContain("interview the user, commit, push");
 		expect(reviser).toContain(
-			"Correct only meaning-preserving duplicate criterion identifiers within one child's criteria array",
+			"meaning-preserving duplicate criterion identifiers within one child's criteria array",
 		);
 		expect(reviser).toContain(
-			"cross-child ownership and execution-order defects are terminal",
+			"validator result carries a non-null `orderCorrection`",
 		);
 		expect(controller).toContain(
 			"`children[].criteria` is exclusive delegated ownership",
 		);
 		expect(controller).toContain(
-			"Cross-child multiply mapping and execution-order defects are terminal",
+			"every other ordering defect remains terminal",
 		);
 		expect(controller).toContain(
 			"split=off`, do not present, authorize, or materialize",
@@ -4775,7 +4779,7 @@ describe("forbin templates", () => {
 			`${policy.maxChildrenPerProposal}/proposal`,
 		);
 		expect(forbinSplitPolicyCompactGuidance()).toContain(
-			`Within-child criterion dedup gets ${policy.maxRevisionAttemptsPerParent} revisions`,
+			`canonical ordering share ${policy.maxRevisionAttemptsPerParent} revisions`,
 		);
 		expect(forbinWorkerResultCompactGuidance()).toContain(
 			"`materialized` recomputes/resumes",
@@ -4880,6 +4884,7 @@ describe("forbin templates", () => {
 		]) {
 			expect(skill).toContain(field);
 		}
+		expect(skill).toContain("`paths`");
 		expect(skill).toContain("Exact remediation envelope v1");
 		expect(skill).toContain("version:1,task:{taskId,acceptanceCriteria}");
 		expect(skill).toContain("mapping:{criterion}|{policy}");

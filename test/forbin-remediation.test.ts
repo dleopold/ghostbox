@@ -29,6 +29,7 @@ function validEnvelope() {
 				mapping: { criterion: "2" },
 				correction: "Add the finite policy evaluator.",
 				scope: "owned",
+				paths: ["src/commands/forbin-remediation.ts"],
 				verification: "Run focused evaluator tests.",
 				comparison: "new",
 				remediationPasses: 0,
@@ -184,6 +185,105 @@ describe("Forbin remediation evaluator", () => {
 		expect(evaluateForbinRemediation(perFindingCap).action).toBe(
 			"per-finding-exhausted",
 		);
+	});
+
+	it("repairs only a mechanically disjoint eligible subset", () => {
+		const envelope = validEnvelope();
+		envelope.task.acceptanceCriteria = ["1", "2"];
+		envelope.findings.push({
+			...envelope.findings[0],
+			key: "owner-required-doc",
+			mapping: { criterion: "1" },
+			paths: ["README.md"],
+			verification: "Review README wording.",
+			ownerDecisionDomains: ["project-direction"],
+		});
+		expect(evaluateForbinRemediation(envelope)).toMatchObject({
+			valid: true,
+			action: "subset-repair",
+			subsetRepair: {
+				eligibleFindingKeys: ["criterion-2-policy"],
+				blockedFindingKeys: ["owner-required-doc"],
+			},
+		});
+
+		const ask = evaluateForbinRemediation({ ...envelope, repairMode: "ask" });
+		expect(ask).toMatchObject({
+			action: "approval-required",
+			subsetRepair: {
+				eligibleFindingKeys: ["criterion-2-policy"],
+				blockedFindingKeys: ["owner-required-doc"],
+			},
+		});
+	});
+
+	it.each([
+		["path", { paths: ["src/commands/forbin-remediation.ts"] }],
+		["mapping", { mapping: { criterion: "2" } }],
+		["verification", { verification: "Run focused evaluator tests." }],
+	] as const)(
+		"blocks a mixed batch with overlapping %s evidence",
+		(_kind, overlap) => {
+			const baseEnvelope = validEnvelope();
+			const blockedFinding = {
+				...baseEnvelope.findings[0],
+				key: "blocked",
+				paths: "paths" in overlap ? [...overlap.paths] : ["README.md"],
+				mapping:
+					"mapping" in overlap ? overlap.mapping : { policy: "workflow" },
+				verification:
+					"verification" in overlap
+						? overlap.verification
+						: "Review README wording.",
+				ownerDecisionDomains: ["project-direction"],
+			};
+			const envelope = {
+				...baseEnvelope,
+				findings: [...baseEnvelope.findings, blockedFinding],
+			};
+			expect(evaluateForbinRemediation(envelope)).toMatchObject({
+				valid: true,
+				action: "owner-required",
+				subsetRepair: null,
+			});
+		},
+	);
+
+	it.each(["./README.md", "docs/../README.md", "/README.md", "README.md/"])(
+		"rejects non-canonical finding path %s",
+		(findingPath) => {
+			const envelope = validEnvelope();
+			envelope.findings[0].paths = [findingPath];
+			expect(evaluateForbinRemediation(envelope)).toMatchObject({
+				valid: false,
+				action: "ineligible",
+				errors: [
+					expect.objectContaining({ code: "finding.path.non-canonical" }),
+				],
+			});
+		},
+	);
+
+	it("blocks subset repair when one finding path is an ancestor of another", () => {
+		const baseEnvelope = validEnvelope();
+		baseEnvelope.findings[0].paths = ["src/commands"];
+		const blockedFinding = {
+			...baseEnvelope.findings[0],
+			key: "blocked-child-path",
+			mapping: { policy: "workflow" },
+			paths: ["src/commands/forbin-remediation.ts"],
+			verification: "Review workflow policy.",
+			ownerDecisionDomains: ["project-direction"],
+		};
+		const result = evaluateForbinRemediation({
+			...baseEnvelope,
+			findings: [...baseEnvelope.findings, blockedFinding],
+		});
+		expect(result).toMatchObject({
+			valid: true,
+			action: "owner-required",
+			subsetRepair: null,
+		});
 	});
 
 	it.each(FORBIN_REMEDIATION_POLICY.ownerDecisionDomains)(

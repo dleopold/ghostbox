@@ -33,11 +33,16 @@ Worker result taxonomy:
 
 Exact remediation envelope v1 (no extra or renamed keys; only `repairMode` may be omitted, which defaults to `bounded`):
 
-`{version:1,repairMode?:"bounded"|"ask"|"off",task:{taskId,acceptanceCriteria},review:{outcome},history:{completedPasses,previousPassMadeProgress,resolvedFindingKeys,immediatelyPriorFindingKeys,newFindingKeyStreak},findings:[{key,evidence,mapping:{criterion}|{policy},correction,scope,verification,comparison,remediationPasses,ownerDecisionDomains}]}`
+`{version:1,repairMode?:"bounded"|"ask"|"off",task:{taskId,acceptanceCriteria},review:{outcome},history:{completedPasses,previousPassMadeProgress,resolvedFindingKeys,immediatelyPriorFindingKeys,newFindingKeyStreak},findings:[{key,evidence,mapping:{criterion}|{policy},correction,scope,paths,verification,comparison,remediationPasses,ownerDecisionDomains}]}`
 
 - `taskId` is non-empty; `acceptanceCriteria` is the task's exact criterion IDs. `outcome` is `passed` or `must-fix`; passed has no findings and must-fix has one or more. `mapping` has exactly one non-empty `criterion` (one task criterion) xor `policy` (established policy).
-- Findings are concrete and stably keyed across re-reviews. Their exact stable fields are `key`, `evidence`, `mapping`, `correction`, `scope`, `verification`, `comparison`, `remediationPasses`, and `ownerDecisionDomains`. `scope` is `owned` or `expanded`; `comparison` is `new`, `narrowed`, `unchanged`, or `regressed`; `remediationPasses` is a non-negative integer; `ownerDecisionDomains` is the exact policy-domain list. Evidence states path, behavior, command output, diff, or criterion/policy basis; do not infer missing evidence.
+- Findings are concrete and stably keyed across re-reviews. Their exact stable fields are `key`, `evidence`, `mapping`, `correction`, `scope`, `paths`, `verification`, `comparison`, `remediationPasses`, and `ownerDecisionDomains`. `scope` is `owned` or `expanded`; `paths` is a non-empty array of canonical repository-relative POSIX paths the correction may touch, with no absolute paths, aliases, traversal, backslashes, or trailing separators; `comparison` is `new`, `narrowed`, `unchanged`, or `regressed`; `remediationPasses` is a non-negative integer; `ownerDecisionDomains` is the exact policy-domain list. Evidence states path, behavior, command output, diff, or criterion/policy basis; do not infer missing evidence.
 - Preserve the controller-provided evaluator action, approval envelope, attempt/history fields, and review result exactly. Return malformed, missing, stale, mismatched, or uncertain envelopes as non-done; do not repair, reinterpret, or authorize them.
+
+Mixed finding batches and subset repair:
+
+- When a batch mixes independently owned eligible findings with owner-required or ineligible findings, the evaluator may return `subset-repair` (or `approval-required` under `repair=ask`) with `subsetRepair.eligibleFindingKeys` only when scope, canonical exact `paths` (including ancestor/descendant overlap), criterion or policy mappings, and focused verification strings are disjoint from every blocked finding; uncertain coupling retains whole-batch blocking. Regression, exhausted budgets, and no-progress evidence remain whole-batch terminal, and blocked findings always prevent finalization until the named owner resolves them and a fresh passed review covers the whole task.
+- A `subset-repair` pass corrects only the eligible finding keys; it never silently repairs, widens, or rekeys blocked findings.
 
 Progress classification and key continuity:
 
@@ -53,7 +58,7 @@ Review-ready and review:
 
 Remediate-task:
 
-- Re-read the assigned task and exact approved envelope, then correct only the supplied owned findings. Do not widen files, criteria, scope, dependencies, parentage, or create tasks. Owner-gated, expanded, regressed, uncertain, or unapproved work stops non-done for the controller.
+- Re-read the assigned task and exact approved envelope, then correct only the supplied owned findings, restricted to the exact `subsetRepair.eligibleFindingKeys` when the evaluator named a subset. Do not widen files, criteria, scope, dependencies, parentage, or create tasks. Owner-gated, expanded, regressed, uncertain, or unapproved work stops non-done for the controller.
 - A premature Done task may be reopened only when the exact remediation envelope requires it. Among task metadata, update only the Implementation Plan and notes; do not alter title, description, acceptance criteria, dependencies, or other metadata.
 - Record concise progress: finding keys addressed, exact paths changed, checks run and results, remaining findings/risks, and evidence for the next independent review. Do not mark criteria complete, write a final summary, or mark Done.
 - Refresh the documentation classification and proposal against the corrected state; a changed classification supersedes the prior proposal as new evidence and never mutates the prior proposal's recorded audit trail.

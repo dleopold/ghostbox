@@ -8,6 +8,11 @@ export interface ManifestValidationIssue {
 	message: string;
 }
 
+export interface ForbinOrderCorrection {
+	executionOrder: string[];
+	resultingQueue: string[];
+}
+
 export interface ManifestValidationResult {
 	version: typeof FORBIN_MANIFEST_VERSION;
 	valid: boolean;
@@ -15,6 +20,7 @@ export interface ManifestValidationResult {
 	revisionClassification: "not-needed" | "eligible" | "terminal";
 	revisionEligible: boolean;
 	revisionBlockers: ManifestValidationIssue[];
+	orderCorrection: ForbinOrderCorrection | null;
 	projectedGeneratedTaskUsage: number | null;
 	errors: ManifestValidationIssue[];
 	policyFailures: ManifestValidationIssue[];
@@ -25,6 +31,7 @@ const LIMITATIONS = [
 	"Mechanical validation does not prove semantic scope preservation, intent clarity, approval freshness, one-attempt consumption, or race-free queue accounting.",
 	"Validation is stateless and does not authorize materialization, persist usage, lock a queue, or provide replay protection.",
 	"Revision eligibility only identifies a narrow mechanically correctable error class; it does not prove that choosing a correction is semantically unambiguous, in scope, fresh, or safe.",
+	"A computed order correction proves only canonical mechanical determinism from the manifest itself, not semantic ordering intent, current task or queue state, or approval freshness.",
 ];
 const taskIdPattern = /^[A-Za-z][A-Za-z0-9_-]*-[1-9]\d*(?:\.[1-9]\d*)*$/;
 
@@ -44,6 +51,7 @@ export function validateForbinManifestInput(
 			],
 			[],
 			null,
+			null,
 		);
 	}
 }
@@ -57,6 +65,7 @@ export function validateForbinManifest(
 		return result(
 			[issue("envelope.invalid", "$", "Envelope must be an object.")],
 			[],
+			null,
 			null,
 		);
 	}
@@ -109,7 +118,11 @@ export function validateForbinManifest(
 		);
 	}
 	validateNonEmptyString(input.rationale, "rationale", errors);
-	validateStringArray(input.resultingQueue, "resultingQueue", errors);
+	const resultingQueue = validateStringArray(
+		input.resultingQueue,
+		"resultingQueue",
+		errors,
+	);
 
 	const parentCriteria = validateStringArray(
 		input.parentCriteria,
@@ -339,13 +352,110 @@ export function validateForbinManifest(
 				`Depth ${splitDepth} exceeds automatic depth ${FORBIN_SPLIT_POLICY.automaticDepth}.`,
 			),
 		);
-	return result(errors, policyFailures, projected);
+	const orderCorrection = computeCanonicalOrderCorrection(
+		childIds,
+		dependencies,
+		executionOrder,
+		resultingQueue,
+	);
+	return result(errors, policyFailures, projected, orderCorrection);
+}
+
+function computeCanonicalOrderCorrection(
+	childIds: string[],
+	dependencies: Map<string, string[]>,
+	executionOrder: string[],
+	resultingQueue: string[],
+): ForbinOrderCorrection | null {
+	const childIdSet = new Set(childIds);
+	if (
+		childIds.length === 0 ||
+		executionOrder.length !== childIds.length ||
+		new Set(executionOrder).size !== childIds.length ||
+		executionOrder.some((id) => !childIdSet.has(id)) ||
+		hasCycle(childIds, dependencies)
+	)
+		return null;
+	for (const id of childIds)
+		if (resultingQueue.filter((entry) => entry === id).length !== 1)
+			return null;
+	const declarationIndex = new Map(
+		childIds.map((id, index) => [id, index] as const),
+	);
+	const reaches = new Map<string, Set<string>>();
+	const collect = (id: string): Set<string> => {
+		const cached = reaches.get(id);
+		if (cached) return cached;
+		const transitive = new Set<string>();
+		reaches.set(id, transitive);
+		for (const dependency of dependencies.get(id) ?? []) {
+			if (!dependencies.has(dependency)) continue;
+			transitive.add(dependency);
+			for (const ancestor of collect(dependency)) transitive.add(ancestor);
+		}
+		return transitive;
+	};
+	for (const id of childIds) collect(id);
+	const placed = new Set<string>();
+	const canonical: string[] = [];
+	while (canonical.length < childIds.length) {
+		const available = childIds
+			.filter(
+				(id) =>
+					!placed.has(id) &&
+					(dependencies.get(id) ?? []).every(
+						(dependency) =>
+							!dependencies.has(dependency) || placed.has(dependency),
+					),
+			)
+			.sort(
+				(a, b) =>
+					(declarationIndex.get(a) as number) -
+					(declarationIndex.get(b) as number),
+			);
+		const next = available[0];
+		if (next === undefined) return null;
+		canonical.push(next);
+		placed.add(next);
+	}
+	if (canonical.every((id, index) => executionOrder[index] === id)) return null;
+	const declaredPosition = new Map(
+		executionOrder.map((id, index) => [id, index] as const),
+	);
+	const canonicalPosition = new Map(
+		canonical.map((id, index) => [id, index] as const),
+	);
+	for (const [index, a] of childIds.entries()) {
+		for (const b of childIds.slice(index + 1)) {
+			if (
+				(reaches.get(b)?.has(a) ?? false) ||
+				(reaches.get(a)?.has(b) ?? false)
+			)
+				continue;
+			if (
+				(declaredPosition.get(a) as number) >
+				(declaredPosition.get(b) as number)
+			)
+				return null;
+			if (
+				(canonicalPosition.get(a) as number) >
+				(canonicalPosition.get(b) as number)
+			)
+				return null;
+		}
+	}
+	let childPosition = 0;
+	const correctedQueue = resultingQueue.map((entry) =>
+		childIdSet.has(entry) ? (canonical[childPosition++] as string) : entry,
+	);
+	return { executionOrder: canonical, resultingQueue: correctedQueue };
 }
 
 function result(
 	errors: ManifestValidationIssue[],
 	policyFailures: ManifestValidationIssue[],
 	projectedGeneratedTaskUsage: number | null,
+	orderCorrection: ForbinOrderCorrection | null,
 ): ManifestValidationResult {
 	const revisionBlockers =
 		errors.length === 0
@@ -355,6 +465,10 @@ function result(
 						(error) =>
 							!FORBIN_SPLIT_POLICY.revisionEligibleErrorCodes.includes(
 								error.code as never,
+							) &&
+							!(
+								error.code === "execution-order.dependency" &&
+								orderCorrection !== null
 							),
 					),
 					...policyFailures.filter(
@@ -374,6 +488,7 @@ function result(
 					: "terminal",
 		revisionEligible,
 		revisionBlockers,
+		orderCorrection,
 		projectedGeneratedTaskUsage,
 		errors,
 		policyFailures,
