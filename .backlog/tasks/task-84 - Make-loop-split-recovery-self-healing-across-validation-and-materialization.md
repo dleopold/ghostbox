@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 19:02'
-updated_date: '2026-07-25 19:37'
+updated_date: '2026-07-25 19:38'
 labels:
   - forbin
   - loop
@@ -60,3 +60,9 @@ Implemented the core self-healing split lifecycle. Added a pure versioned gb loo
 
 Final-phase documentation handoff completed and was independently reread: doc-3 now records the executable relevant-only split lifecycle; doc-4 adds evaluator/digest/disposition/write-boundary/provenance glossary and non-healable risks; AGENTS.md has one compact workflow bullet. Backlog's configured document workflow left these durable outputs current. Final verification: focused 290/290, pnpm check, pnpm typecheck, full pnpm test 459/459, pnpm build, and git diff --check pass. One concurrent full-suite run transiently missed the existing SIGTERM cleanup fixture marker while focused tests and build were running in parallel; the exact focused test then passed 1/1 and a serial full-suite rerun passed 459/459, with no TASK-84 source change needed. Documentation classification is now no-durable-drift after source/generated sync and the bounded doc-3/doc-4/AGENTS handoff.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented an executable, versioned split-lifecycle recovery gate and synchronized the complete Forbin contract. Manifest and lifecycle failures now expose stable issue codes with controller-fixable, split-reviser-fixable, owner-required, or terminal dispositions; freshness hashes only parent/lineage/prerequisite/generated-child/downstream-barrier state, so unrelated TASK-37/TASK-58 activity cannot stale TASK-79. Added one unchanged no-write controller repair, exact bounded reviser evidence and replacement revalidation, write-boundary attempt consumption, hard refusal after partial/conflicting/mismatched writes, and deterministic child provenance for exact known-state continuation without duplicates. Synchronized policy, CLI, controller/reviser/materializer templates, managed artifacts, README, AGENTS.md, doc-3, and doc-4. Verified with focused tests 290/290, pnpm check, pnpm typecheck, serial full suite 459/459, pnpm build, and git diff --check. Remaining non-healable cases are relevant-state drift, semantic ambiguity, owner decisions, unsafe or expanded scope, malformed/equivalent/no-progress/exhausted revision evidence, and partial/conflicting/mismatched or provenance-inconsistent writes. Documentation drift: none remains after source/generated synchronization and the bounded doc-3/doc-4/AGENTS handoff.
+<!-- SECTION:FINAL_SUMMARY:END -->
