@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 02:02'
-updated_date: '2026-07-25 02:04'
+updated_date: '2026-07-25 02:07'
 labels: []
 dependencies: []
 references:
@@ -43,3 +43,9 @@ Remove the Ghostbox active-process model override workflow introduced by TASK-12
 <!-- SECTION:PLAN:BEGIN -->
 1. Remove the active-session router and /gb-models installation/templates from the tools target, replacing installation with managed-only cleanup while preserving persistent gb model commands. 2. Extend structured config migration to remove only known obsolete Ghostbox model-router permission entries and preserve unrelated user configuration. 3. Replace router/template tests with cleanup, idempotence, unmanaged-file, configuration-preservation, and persistent-model regressions; synchronize root generated artifacts. 4. Update user and managed guidance, then make one bounded final-phase Scribe handoff for established durable doc drift in doc-1, doc-3, and doc-4. 5. Re-read durable outputs and run focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Removed the nonfunctional router template, generated plugin, and /gb-models command. The tools target now preflights retired artifacts, deletes only managed copies, refuses unmanaged collisions with an actionable error, and removes only enabled legacy model-router tool entries while preserving other configuration. Replaced obsolete router tests with managed-cleanup, idempotence, ownership-conflict, configuration-preservation, and persistent-model coverage; focused tests passed (16).
+<!-- SECTION:NOTES:END -->
