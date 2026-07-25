@@ -42,7 +42,7 @@ Install a managed OpenCode slash command that presents configured, observed, and
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Final summary includes a one-line documentation-drift assessment and follows Backlog finalization expectations.
+- [x] #1 Final summary includes a one-line documentation-drift assessment and follows Backlog finalization expectations.
 <!-- DOD:END -->
 
 ## Implementation Plan
