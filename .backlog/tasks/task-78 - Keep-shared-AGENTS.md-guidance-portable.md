@@ -38,3 +38,9 @@ Ghostbox initialization no longer injects Backlog, Forbin, or Scribe operational
 <!-- SECTION:PLAN:BEGIN -->
 1. Correct the stale integrated assertion so root AGENTS.md is required to omit compact Forbin worker-result guidance. 2. Run the focused init/template suite and full check, typecheck, test, build, and diff verification. 3. Reconcile all parent criteria against completed child evidence, classify documentation impact, and finalize TASK-78 if verification passes.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Corrected the stale parent regression assertion: root AGENTS.md must omit compact Forbin worker-result operational guidance, matching criterion #8 and the retired-block implementation. Coverage classification: update. Focused verification passed: pnpm vitest run test/init.test.ts (202/202).
+<!-- SECTION:NOTES:END -->
