@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 21:18'
-updated_date: '2026-07-25 22:17'
+updated_date: '2026-07-25 22:20'
 labels:
   - forbin
   - loop
@@ -56,4 +56,6 @@ Preflight: ready (non-light). The corrective scope is coherent across the split 
 Read-only pre-implementation review confirmed the failure is transport, not manifest semantics: controller and worker currently reconstruct large lifecycle JSON through prompts, while the helper has no bundle identity or exact-input evidence. Repository mapping found the bounded surface in forbin-split-lifecycle, loop CLI wiring, recovery policy, Forbin/task-runner templates, generated artifacts, and focused lifecycle/recovery/init tests. High-risk critique rejected inline JSON plus a digest as detection-only; the mechanism that actually removes reconstruction is a CLI-owned opaque temporary bundle referenced by receipt and digest, with lifecycle evaluation consuming the artifact directly. This requires an explicit policy decision that narrowly scoped ephemeral transport files are permitted while controller repository, Backlog, implementation, and materialization writes remain forbidden.
 
 Implemented the machine-bound split-materialization transport. Added private canonical bundles under /tmp/opencode/ghostbox/forbin-handoffs with exclusive 0600 creation under a 0700 owned root, six-field opaque receipts, canonical byte and helper input/result SHA-256 identities, authorization binding, freshly rederived validator/lifecycle equality, exact derived child plans, symlink/private-file/identity/digest failure gates, and receipt-verified cleanup. Added prepare-materialization, evaluate-materialization, and cleanup-materialization support commands. Updated Forbin controller/task-runner/recovery policy so workers receive only the receipt, omitted-receipt recovery resends the same artifact once, invalid bundle evidence is terminal, and cleanup cannot reopen authorization. Test disposition: add dedicated bundle/incident coverage and update recovery/template assertions. Focused verification passed: 297/297 across bundle, lifecycle, recovery, manifest, and init suites; pnpm check, pnpm typecheck, and git diff --check passed. Runtime source proof also prepared, evaluated, and cleaned one canonical receipt successfully with identical helper digests and action=proceed.
+
+Strengthened the contract after focused review: preparation and receipt objects now reject extra keys; bundle taskId must match the immediate parent; approved modes bind exact approval evidence, manifest, and validator result; automatic mode requires null approval fields; and the helper exposes one derived materialization plan while the worker independently retains relevant-state and Backlog reread gates. Focused verification is now 299/299. Full verification passed: pnpm check, pnpm typecheck, pnpm test (468/468), pnpm build, and git diff --check. Runtime source-mode prepare/evaluate/cleanup completed successfully against the fixed allowlisted bundle root, with the same helper input/result digests and no Backlog writes.
 <!-- SECTION:NOTES:END -->
