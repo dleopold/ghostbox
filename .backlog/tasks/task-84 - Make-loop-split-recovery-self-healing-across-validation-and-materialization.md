@@ -36,7 +36,7 @@ Correct the brittle Forbin split lifecycle exposed while executing TASK-79 after
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Every split-lifecycle failure is reported with a machine-readable issue code and one explicit disposition: controller-fixable, split-reviser-fixable, owner-required, or terminal.
-- [ ] #2 Materialization freshness checks consider only the parent, lineage, prerequisites, generated children, and downstream dependency barriers relevant to the split; unrelated active tasks cannot invalidate an otherwise current split.
+- [x] #2 Materialization freshness checks consider only the parent, lineage, prerequisites, generated children, and downstream dependency barriers relevant to the split; unrelated active tasks cannot invalidate an otherwise current split.
 - [ ] #3 Stable relevant-state evidence or digests distinguish meaningful task or dependency drift from unrelated queue activity, and changed relevant state remains fail-closed.
 - [ ] #4 When no writes occurred and relevant state is unchanged, controller transport omissions, incomplete snapshots, and other deterministic preflight defects can be repaired and retried once without depending on worker-chosen terminal wording.
 - [ ] #5 The split reviser can receive exact rejected manifests and validator issue evidence for bounded proposal repairs, replacements are fully revalidated, and equivalent failures, no progress, ambiguity, scope expansion, or exhausted attempts stop safely.
