@@ -3,9 +3,9 @@ id: TASK-78
 title: Keep shared AGENTS.md guidance portable
 status: In Progress
 assignee:
-  - '@gb-task-runner'
+  - '@forbin'
 created_date: '2026-07-25 05:02'
-updated_date: '2026-07-25 15:05'
+updated_date: '2026-07-25 17:15'
 labels: []
 dependencies: []
 ordinal: 92000
@@ -32,3 +32,9 @@ Ghostbox initialization no longer injects Backlog, Forbin, or Scribe operational
 - [ ] #11 README, affected generated artifacts, and durable workflow context are reconciled with the shared whole-file AGENTS.md contract
 - [ ] #12 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Correct the stale integrated assertion so root AGENTS.md is required to omit compact Forbin worker-result guidance. 2. Run the focused init/template suite and full check, typecheck, test, build, and diff verification. 3. Reconcile all parent criteria against completed child evidence, classify documentation impact, and finalize TASK-78 if verification passes.
+<!-- SECTION:PLAN:END -->
