@@ -1,10 +1,10 @@
 ---
 id: TASK-72
-title: Make Forbin the in-session loop controller
+title: Make Forbin the sole loop-mode controller
 status: To Do
 assignee: []
 created_date: '2026-07-24 22:07'
-updated_date: '2026-07-24 23:23'
+updated_date: '2026-07-25 01:20'
 labels:
   - forbin
   - loop
@@ -34,19 +34,21 @@ ordinal: 86000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Treat dependency-aware loop execution as a lazily loaded mode of the primary Forbin agent rather than a separate gb-forbin-loop agent. Both /forbin-loop and explicitly authorized correction-plus-resume must keep orchestration in the root Forbin session so every implementation, testing, review, split-revision, and documentation worker remains at depth 1 under the default OpenCode subagent depth. Preserve normal single-task Forbin behavior, the lightweight gb-builder boundary for root-owned parallel waves, and all established loop safety contracts.
+Make primary Forbin the sole in-session controller for dependency-aware loop execution through a lazily loaded loop-mode skill. `/loop` is the only managed slash-command entry and targets primary Forbin; the same mode may also be entered from a clear current-user request to execute named tasks in loop mode or from a validated standalone ordered task chain such as `TASK-1 -> TASK-2`. Normalize every accepted entry into one explicit authorization and queue envelope before work begins, while rejecting ambiguous mentions, examples, malformed chains, and unsafe task or dependency state. Retire the managed `/forbin-loop` command and `gb-forbin-loop` agent without touching unmanaged files. Preserve normal single-task Forbin behavior, correction-plus-resume safeguards, the lightweight gb-builder boundary for root-owned parallel waves, and all established loop safety contracts.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 /forbin-loop targets the primary forbin agent with subtask false, requires the managed loop-mode skill before queue work, and provides visible dependency-aware loop execution without a gb-forbin-loop agent or subagent dispatch.
-- [ ] #2 An exact same-conversation correction-plus-resume request can complete and finalize one named corrective task, validate the existing ordered-root and effective-option authorization envelope, consume that authorization at the first controller-mode transition, and continue the queue in the same root Forbin session without an implicit retry, replay-prevention claim, or fresh-controller requirement.
-- [ ] #3 Normal Forbin remains single-task by default and loads the loop-mode contract only for explicit /forbin-loop or correction-plus-resume entry; the standing Forbin prompt does not duplicate or absorb the full controller contract and remains within its enforced body budget.
-- [ ] #4 Root Forbin owns every loop-related depth-1 dispatch and has only the required worker routes; gb-task-runner cannot invoke subagents, gb-builder remains a separate root-only implementation-slice worker for explicit parallel waves, and no generated workflow instructs or permits a depth-2 worker path.
-- [ ] #5 The retired managed gb-forbin-loop agent is removed safely while an unmanaged file at the same path is preserved; obsolete policy-only model configuration is conservatively migrated to forbin when needed or removed when redundant, existing forbin choices are preserved, customized legacy agent configuration is not overwritten, and repeated initialization is idempotent.
-- [ ] #6 Queue identity and dependency reconstruction, serial execution, split validation and bounded revision, review and remediation, final-phase documentation routing, direct UI-check opt-in and evidence, task finalization, downstream skips, unrelated-change preservation, and commit/push restrictions retain their existing behavior in loop mode.
-- [ ] #7 Source templates, generated OpenCode artifacts, model policy, compact AGENTS guidance, README, and durable workflow/risk documentation describe Forbin loop mode consistently, with no stale fresh-controller or gb-forbin-loop identity claims.
-- [ ] #8 Focused tests cover command targeting and skill loading, same-session correction-plus-resume, task permission boundaries, managed-file retirement, model-policy migration and preservation cases, prompt budgets, generated synchronization, and absence of depth-2 routes; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
+- [ ] #1 `/loop` is the sole managed slash command for loop execution, targets primary `forbin` with `subtask: false`, requires the managed loop-mode skill before queue work, and never dispatches or impersonates a separate `gb-forbin-loop` controller.
+- [ ] #2 Primary Forbin enters the same loop mode from exactly three current-user execution forms: `/loop` with its arguments, an unambiguous instruction to execute named tasks in loop mode, or a standalone ordered chain of valid Backlog task IDs using `->`, including valid dotted subtask IDs.
+- [ ] #3 Mere mention of loop mode, quoted or code-form examples, hypothetical chains, multiple unordered task IDs, ordinary single-task requests, ambiguous continuation language, malformed arrows, duplicate or self-linked IDs, unknown tasks, cycles, and dependency-incompatible order do not start queue work; ambiguity pauses for owner clarification rather than inferring authority.
+- [ ] #4 Every accepted entry is normalized before work into the exact ordered requested root IDs and effective review, split, and repair options; dependency expansion preserves root intent without bypassing prerequisites, widening scope, or treating chain order as authority to override Backlog state.
+- [ ] #5 An exact same-conversation correction-plus-resume request can complete and finalize one named corrective task, validate the existing ordered-root and effective-option authorization envelope, consume authorization at the first loop-mode transition, and continue in the same root Forbin session without an implicit retry, replay-prevention claim, or fresh-controller requirement.
+- [ ] #6 Normal Forbin remains single-task by default and loads the loop-mode contract only after a validated `/loop`, explicit loop-mode instruction, ordered-chain request, or correction-plus-resume entry; the standing prompt stays within its enforced body budget and does not duplicate the controller contract.
+- [ ] #7 Root Forbin owns every loop-related depth-1 dispatch and has only the required worker routes; gb-task-runner cannot invoke subagents, gb-builder remains a separate root-only implementation-slice worker for explicit parallel waves, and no generated workflow instructs or permits a depth-2 worker path.
+- [ ] #8 The managed `/forbin-loop` command and `gb-forbin-loop` agent are removed safely while unmanaged files at either path are preserved; obsolete controller-only model policy is conservatively migrated to Forbin when needed or removed when redundant, existing Forbin choices are preserved, customized legacy configuration is not overwritten, and repeated initialization is idempotent.
+- [ ] #9 Queue identity and dependency reconstruction, serial execution, split validation and bounded revision, review and remediation, final-phase documentation routing, direct UI-check opt-in and evidence, task finalization, downstream skips, unrelated-change preservation, and commit or push restrictions behave identically for every normalized loop entry.
+- [ ] #10 Focused tests cover `/loop` routing and lazy skill loading, positive and negative natural-language recognition, valid and invalid ordered chains, normalization and authorization, same-session correction-plus-resume, permission boundaries, managed command and agent retirement, model-policy migration, prompt budgets, generated synchronization, and absence of depth-2 routes; source templates, generated artifacts, README, compact guidance, and durable docs use primary Forbin loop-mode terminology; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
 <!-- AC:END -->
 
 ## Definition of Done
