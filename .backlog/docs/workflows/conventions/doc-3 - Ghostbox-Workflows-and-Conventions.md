@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-25 17:21'
+updated_date: '2026-07-25 18:36'
 tags:
   - ghostbox
   - workflows
@@ -37,13 +37,13 @@ review-ready keeps the task In Progress as a serial barrier. repair=bounded is d
 
 ## Bounded Split-Manifest Revision
 
-A rejected v1 manifest is deterministically not-needed, eligible, or terminal. Child criteria are exclusive delegated ownership of parent criteria. Contributions belong in outcomes, dependencies, verification, and parent reconciliation, not duplicate cross-child criterion mappings. Meaning-preserving duplicate criterion-ID deduplication within one child is eligible. An execution-order defect is eligible only when dependencies and children declaration order determine one scope-preserving acyclic canonical order; the correction may not alter the child set or introduce unconstrained inversions. Cross-child multiply-mapped criteria, ambiguous ownership or ordering, cycles, stale or changed state, and scope expansion remain terminal.
+A rejected v1 manifest is deterministically not-needed, eligible, or terminal. Child criteria are exclusive delegated ownership of parent criteria. Contributions belong in outcomes, dependencies, verification, and parent reconciliation, not duplicate cross-child criterion mappings. Meaning-preserving duplicate criterion-ID deduplication within one child is eligible. An execution-order defect is eligible only when dependencies and children declaration order determine one scope-preserving acyclic canonical order; the correction may not alter the child set or introduce unconstrained inversions. The narrow immediate-parent shape is eligible only when executionOrder contains every declared child exactly once plus the exact immediate parent exactly once and no other entry: retain a dependency-safe child order while removing only the parent. If that child order is dependency-invalid, correction remains limited to the existing canonical child-order policy. Every correction retains every child exactly once and preserves the valid parent fan-in in resultingQueue. Cross-child multiply-mapped criteria, incomplete or ambiguous ordering, cycles, wrong lineage, stale or changed state, and scope expansion remain terminal.
 
 Other non-allowlisted errors are terminal, as are child-count or invocation-usage limits, splitMode=off, excessive depth, semantic or unsafe ambiguity, owner decisions, and stale task, queue, or approval state. splitMode=ask remains approval-only after a valid correction. A correction never makes materialization automatic.
 
 For one eligible rejected parent, the controller gives a fresh language-only split reviser the immutable rejected manifest, validator result, lineage, queue and dependency context, depth, usage, and attempt state. The exact OpenCode permission wildcard denies all tools, without exceptions. It returns only a replacement v1 manifest or a conservative terminal result. It cannot edit implementation or Backlog files, create or materialize tasks, mutate the queue, interview, commit, or push.
 
-At most two revision attempts are allowed per parent. Re-read task, queue, and approval-bound state before dispatch and after return. Revalidate every replacement as a new exact envelope before normal authorization or approval presentation. Stop on exhaustion, exact or equivalent errors, no corrective progress, malformed or non-eligible replacements, or semantic, stale, unsafe, owner, threshold, disabled, or changed-state evidence. Approval boundaries, generated-task accounting, depth and child limits, parent reconciliation, and serial queue handling remain unchanged.
+At most two revision attempts are allowed per parent. Re-read task, queue, and approval-bound state before dispatch and after return. Revalidate every replacement as a new exact envelope before normal authorization or approval presentation. A freshly corrected envelope must pass the existing authorization, generated-task accounting, materialization, and queue-recomputation gates. Stop on exhaustion, exact or equivalent errors, no corrective progress, malformed or non-eligible replacements, or semantic, stale, unsafe, owner, threshold, disabled, or changed-state evidence. Approval boundaries, generated-task accounting, depth and child limits, parent reconciliation, and serial queue handling remain unchanged.
 
 ## Correction-Plus-Resume And Documentation Handoffs
 
