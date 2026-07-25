@@ -46,3 +46,9 @@ Corrected the stale parent regression assertion: root AGENTS.md must omit compac
 
 Parent final validation passed after the regression correction: pnpm vitest run test/init.test.ts (202/202), pnpm check, pnpm typecheck, pnpm test (419/419), pnpm build, and git diff --check. All four child tasks remain Done and collectively evidence parent criteria #1-#12. Documentation drift: no remaining durable drift; source/generated contract coverage is implementation-owned. Recommend milestone-level /map-repo after TASK-78 completion.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Finalized portable shared AGENTS.md guidance across initialization retirement, explicit /map-repo whole-file reconciliation, bounded finalization handoffs, integrated regressions, generated artifacts, README, and durable context. Corrected the stale parent assertion so root AGENTS.md must omit compact Forbin operational guidance. Verified with init tests 202/202, full tests 419/419, pnpm check, pnpm typecheck, pnpm build, and git diff --check. Documentation drift: none remaining; recommend milestone-level /map-repo.
+<!-- SECTION:FINAL_SUMMARY:END -->
