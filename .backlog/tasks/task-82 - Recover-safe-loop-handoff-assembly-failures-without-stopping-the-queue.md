@@ -3,9 +3,9 @@ id: TASK-82
 title: Recover safe loop handoff assembly failures without stopping the queue
 status: In Progress
 assignee:
-  - '@gb-task-runner'
+  - '@forbin'
 created_date: '2026-07-25 16:24'
-updated_date: '2026-07-25 17:42'
+updated_date: '2026-07-25 17:55'
 labels:
   - forbin
   - loop
@@ -52,6 +52,8 @@ A Forbin loop can currently stop permanently when the root controller omits an o
 5. Remediate the evaluator-authorized recovery-disposition, scenario-coverage, and primary-Forbin synchronization findings; re-run focused and full verification for re-review.
 
 6. Remediation pass 2: add the omitted cause-specific automatic recovery transition and table-driven full lifecycle regression scenarios, then rerun focused and full verification for independent re-review.
+
+7. Direct corrective pass: define a distinct handoff-assembly-no-write normalized result, add an executable lifecycle evaluator with recoverable omission and terminal-disqualifier fixtures, synchronize generated artifacts, rerun focused/full verification, and obtain independent re-review before finalization.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
