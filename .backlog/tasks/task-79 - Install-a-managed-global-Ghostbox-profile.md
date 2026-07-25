@@ -4,8 +4,10 @@ title: Install a managed global Ghostbox profile
 status: To Do
 assignee: []
 created_date: '2026-07-25 14:49'
+updated_date: '2026-07-25 14:50'
 labels: []
-dependencies: []
+dependencies:
+  - TASK-78
 ordinal: 93000
 ---
 
