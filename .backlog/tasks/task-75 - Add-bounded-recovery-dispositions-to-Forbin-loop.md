@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-24 23:24'
-updated_date: '2026-07-25 14:35'
+updated_date: '2026-07-25 14:43'
 labels:
   - forbin
   - loop
@@ -63,4 +63,6 @@ Audit every non-done transition in primary Forbin loop mode and distinguish auto
 
 <!-- SECTION:NOTES:BEGIN -->
 Resumed after the prior loop worker reached its step budget. Preflight remains ready; owned partial paths are the four recorded source files plus temporary test/scratch-size.test.ts, with no concrete unrelated overlap observed. Continuing from the existing plan of record; direct UI check remains not requested.
+
+Completed recovery-policy implementation and source/generated sync. Added transition matrix, canonical order correction, disjoint mixed-finding subset repair, compact/full workflow guidance, README updates, and focused regression suites; removed the temporary size probe. Verification: focused 285 tests passed; pnpm check passed; pnpm typecheck passed after a bounded Oracle-guided test-fixture typing repair; pnpm test passed 412/412; pnpm build passed; git diff --check passed. Coverage disposition: add/update because validator/evaluator outputs and workflow contracts changed. Direct UI check not requested.
 <!-- SECTION:NOTES:END -->
