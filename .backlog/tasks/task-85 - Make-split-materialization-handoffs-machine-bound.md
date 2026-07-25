@@ -69,3 +69,9 @@ Second review narrowed the remaining blocker to root hierarchy creation/substitu
 
 Final independent review passed with no findings after all remediation. Automatic bounded documentation handoff completed and was independently reread: doc-3 records the machine-bound flow, doc-4 records bundle/receipt glossary and transport risks, and only the existing AGENTS.md split-lifecycle bullet was replaced. Documentation drift: none remains after source/generated, README, durable docs, and compact guidance synchronization. TASK-79 is safe to retry separately through a fresh explicit loop request using the new receipt path; TASK-85 itself does not resume or authorize that queue.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Replaced prose-reconstructed split materialization handoffs with private canonical bundles and strict opaque receipts. The CLI now prepares, digest-binds, evaluates, and cleans exact materialization generations; workers receive only receipt identity, executable recovery permits one unchanged same-receipt redispatch, and revision hybrids, stale or invalid evidence, symlink/root substitution, path replacement, and unsafe write states fail closed. Synchronized controller/task-runner templates, generated artifacts, README, AGENTS.md, doc-3, and doc-4. Final independent review passed. Verified with focused tests 262/262, full tests 479/479, pnpm check, pnpm typecheck, pnpm build, git diff --check, and anchored runtime prepare/evaluate/cleanup with identical helper digests, action=proceed, and removed=true. Documentation drift: none remains. TASK-79 is safe to retry only through a separate explicit loop request.
+<!-- SECTION:FINAL_SUMMARY:END -->
