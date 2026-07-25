@@ -1,11 +1,11 @@
 ---
 id: TASK-76
 title: Add an interactive /gb-models session model manager
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-24 23:25'
-updated_date: '2026-07-25 01:03'
+updated_date: '2026-07-25 01:04'
 labels: []
 dependencies: []
 references:
