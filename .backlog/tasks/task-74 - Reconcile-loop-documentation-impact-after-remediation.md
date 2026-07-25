@@ -1,7 +1,7 @@
 ---
 id: TASK-74
 title: Reconcile loop-mode documentation impact after remediation
-status: In Progress
+status: Done
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-24 23:23'
