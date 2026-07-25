@@ -1,7 +1,7 @@
 ---
 id: TASK-85
 title: Make split materialization handoffs machine-bound
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-25 21:18'
