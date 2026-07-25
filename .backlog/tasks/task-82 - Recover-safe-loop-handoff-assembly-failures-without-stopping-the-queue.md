@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 16:24'
-updated_date: '2026-07-25 17:32'
+updated_date: '2026-07-25 17:40'
 labels:
   - forbin
   - loop
@@ -50,6 +50,8 @@ A Forbin loop can currently stop permanently when the root controller omits an o
 1. Map the loop-controller, worker, remediation, and documentation handoff contracts against TASK-82 recovery criteria. 2. Add fail-closed pre-dispatch and one-retry transport-assembly guidance while preserving semantic and state blockers. 3. Update focused template regressions and implementation-owned generated/README/durable workflow-risk context. 4. Run focused tests, full required checks, build, and diff validation; collect review evidence without finalizing.
 
 5. Remediate the evaluator-authorized recovery-disposition, scenario-coverage, and primary-Forbin synchronization findings; re-run focused and full verification for re-review.
+
+6. Remediation pass 2: add the omitted cause-specific automatic recovery transition and table-driven full lifecycle regression scenarios, then rerun focused and full verification for independent re-review.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
