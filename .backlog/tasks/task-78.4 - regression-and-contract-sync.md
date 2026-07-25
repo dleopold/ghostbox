@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:09'
-updated_date: '2026-07-25 15:51'
+updated_date: '2026-07-25 15:52'
 labels: []
 dependencies:
   - TASK-78.1
@@ -28,3 +28,9 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 - [ ] #3 README, affected generated artifacts, and durable workflow context are reconciled with the shared whole-file AGENTS.md contract
 - [ ] #4 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Extend integrated init/template contracts for idempotent retirement plus evidence-bound whole-file /map-repo reconciliation and bounded finalization, preserving completed child behavior. 2. Synchronize affected managed .opencode artifacts and README with the established portable AGENTS.md contract. 3. Run focused and full verification, capture criteria evidence, reread task/dependencies/docs baseline, and return the current generation-bound durable-drift proposal without writing Backlog docs.
+<!-- SECTION:PLAN:END -->
