@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 18:15'
-updated_date: '2026-07-25 18:33'
+updated_date: '2026-07-25 18:37'
 labels:
   - forbin
   - loop
@@ -53,4 +53,6 @@ A TASK-79 loop run stopped when an otherwise criterion-complete split proposal l
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented narrow execution-order.has-immediate-parent detection and correction. Dependency-safe child order is retained while only the parent is removed; dependency-invalid child order still uses the existing canonical correction, and resultingQueue fan-in is preserved. Added validator/CLI regressions for fresh corrected-envelope validation, no-write behavior, duplicates, missing/unknown entries, wrong lineage, cycles, ambiguous ordering, and policy overages. Coverage choice: update, because the validator contract and fail-closed boundary changed. Focused manifest tests, template tests, typecheck, and pnpm check pass; managed Forbin artifacts were regenerated from source.
+
+Final validation: pnpm vitest run test/forbin-manifest.test.ts (47 passed); pnpm vitest run test/init.test.ts -t 'forbin templates' (53 passed, 149 skipped); pnpm check; pnpm typecheck; pnpm test (443 passed); pnpm build; and git diff --check all passed. Fresh corrected-envelope and CLI no-write regressions passed. Documentation impact: source-generated-sync plus durable-doc-drift; source templates/generated artifacts/README/tests were synchronized directly, and one bounded Scribe handoff updated and reread doc-3 and doc-4. No durable decision or managed AGENTS.md drift remains.
 <!-- SECTION:NOTES:END -->
