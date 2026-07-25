@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-25 16:31'
+updated_date: '2026-07-25 17:22'
 tags:
   - ghostbox
   - glossary
@@ -23,6 +23,8 @@ tags:
 - Pre-queue boundary: TASK-72 trigger recognition, ordered-chain validation, entry authorization, and root-order normalization. It is non-recoverable: loop mode never retries interpretation, repairs a malformed chain, reorders explicit roots, or derives execution authority from ambiguity.
 - Recovery disposition: exactly one outcome for every non-done loop transition: generation-keyed bounded automatic recovery, visible pause/resume, named-owner deferral, or terminal stop.
 - Generation-keyed automatic recovery: side-effect-free or exactly bounded mechanical action tied to material input generation; unchanged input cannot repeat it or conceal oscillation/no progress.
+- No-write assembly retry: one visible fresh-worker redispatch for an incomplete controller-assembled transport envelope, only after a fail-closed no-write response and exact rereads prove unchanged task, dependency, repository, and canonical-record state. It cannot reconstruct semantics, renew approval, repair writes, or repeat.
+- Canonical handoff custody: controller retention and pre-dispatch validation of the complete role-appropriate remediation/evaluator action, review or bypass result, immutable documentation proposal, generation evidence, and task/dependency snapshot.
 - Concrete overlapping edit: repository evidence that an assigned task cannot proceed safely because its required change conflicts with another change. It is a terminal blocked condition for the current loop path.
 - Changed paths: every path changed by direct work, declared delegates, launched tools, or Backlog commands that a loop worker must report before returning.
 - Exclusive delegated ownership: every parent criterion is delegated to exactly one child. Cross-child contributions are represented through outcomes, dependencies, verification, and parent reconciliation, not duplicate criterion mappings.
@@ -41,7 +43,7 @@ tags:
 - Structured deferred obligation: aggregate, cross-task, or milestone-level durable drift assigned to a validated named parent, root, or milestone owner with exact outputs, classifications, evidence, and origin provenance. Same-output sibling obligations deduplicate without discarding origins.
 - documentation-required: finalization transition entered only after passed review or a legitimate bypass and before finalize-task. It pauses the same task while fresh Scribe handles the unchanged bounded proposal. Implementation workers never return this status.
 - Unchanged finalization envelope: reviewed or bypassed finalization evidence that must still match after Scribe rereads before finalize-task can run.
-- Correction-plus-resume: exact same-conversation authorization for one corrective task and one same-root-session continuation of the unchanged original queue, with ordered original roots and effective modes. Its first loop-mode transition consumes authorization regardless of outcome and grants no generic restart or retry authority.
+- Correction-plus-resume: exact same-conversation authorization for one corrective task and one same-root-session continuation of the unchanged original queue, with ordered original roots and effective modes. Its first loop-mode transition consumes authorization regardless of outcome and grants no generic restart authority.
 - Direct UI check: task- or user-requested explicit opt-in lifecycle. Configuration evidence never authorizes browser launch. Passed requires outcome-linked evidence and verified owned-resource cleanup.
 
 ## Risk Register
@@ -54,9 +56,9 @@ Mitigation: requested loops allow existing uncommitted changes but preserve unre
 
 ### Recovery, Split-Manifest Ownership, Ordering, And Retry Authority
 
-Treating any non-done state as permission for invisible retries, semantic ownership changes, contribution changes, dependency-order changes, scope changes, or acceptance-criterion changes would hide autonomous planning. Cross-child multiply mappings cannot be fixed by deleting one mapping without an explicit owner. Canonical ordering can be mistaken for authority when no unique scope-preserving acyclic order exists. A coupled review batch can be partially repaired unsafely, and helper retries can turn malformed or changing results into an unbounded loop.
+Treating any non-done state as permission for invisible retries, semantic ownership changes, contribution changes, dependency-order changes, scope changes, or acceptance-criterion changes would hide autonomous planning. A controller could also mistake an incomplete handoff envelope for semantic evidence and permanently stop a no-write task.
 
-Mitigation: assign every non-done transition exactly one bounded recovery, pause/resume, named-owner deferral, or terminal-stop disposition. Key automatic action to material input generation and stop unchanged-input repetition. Permit only same-child duplicate-ID deduplication and the uniquely determined canonical order from dependencies plus children declaration order; cycles, unconstrained inversions, ambiguity, ownership uncertainty, stale/changed state, and expansion remain terminal. Keep malformed, non-allowlisted, threshold, disabled, excessive-depth, semantic, unsafe, scope-expanding, owner-gated, stale, and changed-state evidence terminal. A mixed batch repairs only a paths/criteria/focused-verification-disjoint eligible subset; blocked findings stay paused and prevent finalization, while uncertain coupling blocks all repair. A pure deterministic read-only helper gets one byte-identical retry with no intervening state change. splitMode=ask stays approval-only. Send the exact rejected immutable envelope only to a fresh language-only reviser with no tool permissions. Reread task, queue, and approvals before dispatch and after return. Cap revision attempts at two, stop on equivalent failures or no progress, and revalidate a replacement before normal authorization or materialization.
+Mitigation: assign every non-done transition exactly one bounded recovery, pause/resume, named-owner deferral, or terminal-stop disposition. Key automatic action to material input generation and stop unchanged-input repetition. A no-write incomplete controller assembly may receive one visible fresh worker only after exact unchanged task, dependency, repository, and canonical-record rereads; it restores omitted available transport records without semantic reinterpretation. Missing source records, repeated defects, stale approval, changed state, semantic or owner uncertainty, unsafe scope, and partial writes remain terminal or blocking. Split and remediation safeguards remain unchanged: only same-child duplicate-ID deduplication and uniquely determined canonical order are revision-eligible; cycles, ambiguity, ownership uncertainty, stale/changed state, and expansion remain terminal. A mixed batch repairs only a paths/criteria/focused-verification-disjoint eligible subset; blocked findings stay paused and prevent finalization, while uncertain coupling blocks all repair.
 
 ### Approval, Pre-Queue, And Hard-Stop Boundaries
 
@@ -66,9 +68,9 @@ Mitigation: safe stale approval pauses for renewed exact approval; declined, cha
 
 ### Generation-Bound Documentation Authority
 
-Stale documentation evidence can route obsolete work, repeatedly reclassify unchanged state, or make classification depend on a retired controller or entry form. Deferral can strand aggregate obligations, silently discard sibling provenance, or let a child defer documentation it must complete. Documentation-only edits can be mistaken for implementation changes, or implementation-meaning changes can incorrectly retain a passed review.
+Stale documentation evidence can route obsolete work, repeatedly reclassify unchanged state, or make classification depend on a retired controller or entry form. Documentation-only edits can be mistaken for implementation changes, or implementation-meaning changes can incorrectly retain a passed review.
 
-Mitigation: bind every classification and proposal to implementation state and verification, a fresh task reread, dependency snapshot, and named-output documentation baseline. Material changes supersede prior evidence without altering its audit record. At the final-phase gate, permit one fresh read-only reclassification only for stale or contradictory evidence; unchanged inputs cannot retry. Defer only aggregate, cross-task, or milestone drift through a structured obligation to a validated parent, root, or milestone owner; parent/root lineage or queue membership and milestone metadata are reread, same-output siblings deduplicate with provenance, and failed validation blocks. Acceptance-criterion, downstream-needed, established prerequisite-decision, and execution-critical AGENTS.md guidance remain task-local. Parent or root finalization must consume, discharge, or safely route inherited obligations; orphaned, ambiguous, broadened, unsafe, owner-decision-dependent, or exhausted-Scribe obligations block. Reclassification and bounded documentation-only Scribe updates retain passed implementation review; product, source, generated-artifact, test, acceptance-meaning, or verification changes invalidate it and require fresh review.
+Mitigation: bind every classification and proposal to implementation state and verification, a fresh task reread, dependency snapshot, and named-output documentation baseline. Material changes supersede prior evidence without altering its audit record. Documentation-only proposal correction and bounded Scribe updates retain passed implementation review only when source, generated artifacts, tests, acceptance meaning, and verification are unchanged; any such change requires fresh review. Defer only aggregate, cross-task, or milestone drift to a validated owner; acceptance-criterion and downstream-needed documentation remain task-local.
 
 ### Remediation, Resume, And Documentation Scope
 
@@ -84,7 +86,7 @@ Mitigation: direct UI checks remain explicit opt-in and blocked on incomplete ap
 
 ## Suggested Search Terms And Freshness
 
-Search for recovery disposition, generation-keyed recovery, unchanged-input defense, helper retry, stale approval renewal, canonical order correction, disjoint subset repair, concrete overlapping edit, changed paths, correction-plus-resume, split-manifest revision, revisionClassification, revisionEligible, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, split reviser, replacement validation, splitMode=ask approval-only, documentation generation, fresh read-only reclassification, structured deferred obligation, review preservation, documentation-required, durable documentation density, Direct UI Check Configuration, and worker scope.
+Search for recovery disposition, no-write assembly retry, canonical handoff custody, unchanged-state reread, helper retry, stale approval renewal, canonical order correction, disjoint subset repair, concrete overlapping edit, changed paths, correction-plus-resume, split-manifest revision, revisionClassification, revisionEligible, exclusive delegated ownership, documentation generation, fresh read-only reclassification, structured deferred obligation, review preservation, documentation-required, durable documentation density, Direct UI Check Configuration, and worker scope.
 
 ## Evidence
 
