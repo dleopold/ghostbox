@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-24 23:23'
-updated_date: '2026-07-25 02:15'
+updated_date: '2026-07-25 02:20'
 labels:
   - forbin
   - loop
@@ -49,3 +49,9 @@ Prevent loop finalization from stopping on documentation-impact evidence that re
 <!-- DOD:BEGIN -->
 - [ ] #1 Final summary reports superseded proposal handling, immediate and deferred documentation outcomes, Scribe dispatch count, verification evidence, and a one-line documentation-drift assessment; recommend `/map-repo` after the completed milestone.
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Preflight: classify task (ready - single coherent documentation-classification subsystem) and inspect current contract in forbin-policy.ts, forbin.ts, scribe.ts, README, compact guidance. 2. Add generation-bound documentation classification policy to forbin-policy.ts: effective-generation inputs (implementation state, task reread, dependency snapshot, documentation baseline), controller-identity/entry-form independence, supersession without audit mutation, at-most-one fresh read-only reclassification with oscillation defense, structured deferral to named parent/root/milestone with sibling dedup and non-deferrable task-local cases, review preservation for reclassification/doc-only updates. 3. Wire the policy into forbin.ts loop controller final-phase gate, gb-task-runner proposal/classification duties, parent reconciliation obligation consumption, and gb-forbin-remediation skill; keep text free of controller-identity/command-name coupling. 4. Make scribe.ts handoff wording entry-form agnostic. 5. Sync README and compact AGENTS guidance. 6. Add focused template tests for AC9 scenarios in test/init.test.ts. 7. Regenerate managed forbin/scribe/agents artifacts; run pnpm check, typecheck, test, build, git diff --check; return review-ready.
+<!-- SECTION:PLAN:END -->
