@@ -37,4 +37,6 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented evidence-bound complete AGENTS.md reconciliation in the Scribe /map-repo template, preserving verified human and exact foreign-managed content, limiting changes to evidenced stale/duplicate/contradictory/misplaced guidance, failing safely on ambiguity, and requiring outcome reporting. Added focused template contract assertions. Verified: pnpm vitest run test/init.test.ts (200 passed); pnpm check; pnpm typecheck; git diff --check.
+
+Coverage classification: update — extended existing Scribe template contract tests because this changes generated workflow guidance; full test/init.test.ts verifies the new assertions alongside preserved TASK-78.1 initialization behavior.
 <!-- SECTION:NOTES:END -->
