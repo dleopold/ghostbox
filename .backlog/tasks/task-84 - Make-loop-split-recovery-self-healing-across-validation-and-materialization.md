@@ -42,7 +42,7 @@ Correct the brittle Forbin split lifecycle exposed while executing TASK-79 after
 - [x] #5 The split reviser can receive exact rejected manifests and validator issue evidence for bounded proposal repairs, replacements are fully revalidated, and equivalent failures, no progress, ambiguity, scope expansion, or exhausted attempts stop safely.
 - [x] #6 A materialization attempt is consumed only at the write boundary; pre-write failures do not consume write authorization, while partial, mismatched, or conflicting writes are never silently retried.
 - [x] #7 Generated children have deterministic split provenance or an equivalent idempotent identity that allows exact inspection and safe continuation after known materialization state without duplicating tasks.
-- [ ] #8 Regression coverage reproduces the TASK-79 failure with unrelated active TASK-37 and TASK-58, no-write envelope correction, bounded proposal revision, stale relevant state, partial-write refusal, repeated failure, and successful queue continuation.
+- [x] #8 Regression coverage reproduces the TASK-79 failure with unrelated active TASK-37 and TASK-58, no-write envelope correction, bounded proposal revision, stale relevant state, partial-write refusal, repeated failure, and successful queue continuation.
 - [ ] #9 Source policy, controller and worker templates, generated artifacts, README, compact guidance, and durable workflow and risk context consistently document the corrected self-healing boundary.
 - [ ] #10 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization records remaining non-healable cases and a one-line documentation-drift assessment.
 <!-- AC:END -->
