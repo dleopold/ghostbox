@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-24 23:24'
-updated_date: '2026-07-25 05:03'
+updated_date: '2026-07-25 05:09'
 labels:
   - forbin
   - loop
@@ -52,3 +52,9 @@ Audit every non-done transition in primary Forbin loop mode and distinguish auto
 <!-- DOD:BEGIN -->
 - [ ] #1 Final summary lists audited transitions by disposition, automatic recovery attempts taken, retained hard blockers, verification evidence, and a one-line documentation-drift assessment; recommend `/map-repo` after the completed milestone.
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Preflight: ready (one coherent loop-recovery policy subsystem across policy module, two pure evaluators, generated templates, compact guidance, README, and tests). 2. forbin-policy.ts: add FORBIN_RECOVERY_POLICY (four dispositions, helper retry budget keyed to input generation, canonical children-declaration-order tie-break) and FORBIN_RECOVERY_TRANSITIONS machine-readable transition matrix plus guidance functions. 3. forbin-manifest.ts: canonical topological order with declaration tie-break; execution-order.dependency becomes revision-eligible only when the canonical rule determines one scope-preserving acyclic order (permutation + acyclic + no unconstrained inversions); result gains orderCorrection. 4. forbin-remediation.ts: findings gain required paths; mixed batches may subset-repair an independently owned eligible subset only when paths/criteria/verification are disjoint from blocked findings; result gains subsetRepair; regression/budget/coupling stay whole-batch terminal. 5. forbin.ts templates: loop-skill bounded-recovery section (matrix, dispositions, helper retry, stale-approval pause, pre-queue boundaries, retained hard stops, report fields), task-runner disposition reporting, split-reviser validator-computed order correction, remediation skill paths/subset contract. 6. agents.ts compact guidance + README sync. 7. Tests: new test/forbin-recovery.test.ts transition-matrix suite; extend forbin-manifest/forbin-remediation tests; init.test.ts template assertions. 8. Regenerate .opencode artifacts + AGENTS.md managed block via init. 9. Verify: focused vitest, pnpm check, typecheck, test, build, git diff --check; return review-ready with durable drift proposal for doc-3/doc-4.
+<!-- SECTION:PLAN:END -->
