@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 19:02'
-updated_date: '2026-07-25 19:29'
+updated_date: '2026-07-25 19:36'
 labels:
   - forbin
   - loop
@@ -57,4 +57,6 @@ Preflight: ready (non-light). The defect is broad but coherent within the existi
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented the core self-healing split lifecycle. Added a pure versioned gb loop evaluate-split-lifecycle helper with stable relevant-state digests excluding unrelated active tasks, machine issue codes and controller-fixable/split-reviser-fixable/owner-required/terminal dispositions, one deterministic no-write controller repair, exact bounded revision evidence and replacement revalidation, semantic/owner/safety/no-progress/equivalent/exhaustion gates, write-boundary authorization consumption, partial/conflict/mismatch refusal, and deterministic child provenance for known-state continuation. Manifest validation now emits disposition-enriched issues. Updated recovery policy, CLI wiring, controller/reviser/materializer templates, README, generated Forbin artifacts, and focused regressions including TASK-79 with unrelated TASK-37/TASK-58. Test disposition: add a dedicated lifecycle suite and update manifest/recovery/template suites because a new executable support contract and generated workflow behavior are introduced. Focused verification passes: 290 tests, pnpm check, pnpm typecheck, and git diff --check.
+
+Final-phase documentation handoff completed and was independently reread: doc-3 now records the executable relevant-only split lifecycle; doc-4 adds evaluator/digest/disposition/write-boundary/provenance glossary and non-healable risks; AGENTS.md has one compact workflow bullet. Backlog's configured document workflow left these durable outputs current. Final verification: focused 290/290, pnpm check, pnpm typecheck, full pnpm test 459/459, pnpm build, and git diff --check pass. One concurrent full-suite run transiently missed the existing SIGTERM cleanup fixture marker while focused tests and build were running in parallel; the exact focused test then passed 1/1 and a serial full-suite rerun passed 459/459, with no TASK-84 source change needed. Documentation classification is now no-durable-drift after source/generated sync and the bounded doc-3/doc-4/AGENTS handoff.
 <!-- SECTION:NOTES:END -->
