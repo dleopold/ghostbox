@@ -39,7 +39,7 @@ A TASK-79 loop run stopped when an otherwise criterion-complete split proposal l
 - [x] #4 Unknown entries, missing or duplicate children, duplicate parent entries, wrong lineage, cycles, ambiguous ordering, stale state, threshold failures, semantic uncertainty, scope expansion, and unsafe conditions remain terminal or owner-gated under existing policy
 - [x] #5 Regression coverage reproduces the exact TASK-79 manifest failure and proves bounded continuation, while negative cases prove no broadened correction authority or writes before authorization
 - [x] #6 Canonical policy sources, controller and reviser templates, generated artifacts, tests, README, and durable workflow or risk context are synchronized where the corrected contract changes them
-- [ ] #7 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass
+- [x] #7 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass
 - [ ] #8 Finalization records the correction eligibility, retained terminal safeguards, validation evidence, and a one-line documentation-drift assessment
 <!-- AC:END -->
 
