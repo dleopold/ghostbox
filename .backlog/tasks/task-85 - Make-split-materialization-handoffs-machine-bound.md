@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 21:18'
-updated_date: '2026-07-25 22:30'
+updated_date: '2026-07-25 22:33'
 labels:
   - forbin
   - loop
@@ -62,4 +62,6 @@ Implemented the machine-bound split-materialization transport. Added private can
 Strengthened the contract after focused review: preparation and receipt objects now reject extra keys; bundle taskId must match the immediate parent; approved modes bind exact approval evidence, manifest, and validator result; automatic mode requires null approval fields; and the helper exposes one derived materialization plan while the worker independently retains relevant-state and Backlog reread gates. Focused verification is now 299/299. Full verification passed: pnpm check, pnpm typecheck, pnpm test (468/468), pnpm build, and git diff --check. Runtime source-mode prepare/evaluate/cleanup completed successfully against the fixed allowlisted bundle root, with the same helper input/result digests and no Backlog writes.
 
 Independent review verdict: must-fix. Findings: (1) a revision replacement could yield original plan semantics paired with replacement provenance; (2) materialization receipt omission recovery existed only in generated prose rather than the executable recovery scenario; (3) root/ancestor symlink checks and cleanup same-file guarantees were incomplete. Finalization is blocked pending bounded remediation, focused/full verification, and fresh re-review.
+
+Remediated all three must-fix findings. Effective-manifest identity: materialization preparation now rejects any revision-bearing lifecycle input and evaluation requires direct manifest provenance to equal helper provenance. Executable recovery: the handoff scenario now models materialization receipt omission, exact retained retry identity, bundle availability, unchanged/no-write evidence, one retry, successful materialized continuation, and terminal changed-receipt, unavailable, drift, write, and repeated cases. Filesystem safety: preparation/evaluation/cleanup require a realpath-equal, symlink-free, current-user-owned private root; bundles are opened O_NOFOLLOW and checked by file descriptor identity; cleanup atomically renames to a private tombstone, verifies the same inode, restores mismatches when possible, and never deletes a replacement. Added replacement-manifest, root replacement, symlinked ancestor, non-private root, and cleanup replacement regressions. Focused remediation verification passed: 260/260, pnpm check, pnpm typecheck, and git diff --check.
 <!-- SECTION:NOTES:END -->
