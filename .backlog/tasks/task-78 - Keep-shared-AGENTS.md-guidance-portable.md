@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 05:02'
-updated_date: '2026-07-25 17:15'
+updated_date: '2026-07-25 17:16'
 labels: []
 dependencies: []
 ordinal: 92000
@@ -43,4 +43,6 @@ Ghostbox initialization no longer injects Backlog, Forbin, or Scribe operational
 
 <!-- SECTION:NOTES:BEGIN -->
 Corrected the stale parent regression assertion: root AGENTS.md must omit compact Forbin worker-result operational guidance, matching criterion #8 and the retired-block implementation. Coverage classification: update. Focused verification passed: pnpm vitest run test/init.test.ts (202/202).
+
+Parent final validation passed after the regression correction: pnpm vitest run test/init.test.ts (202/202), pnpm check, pnpm typecheck, pnpm test (419/419), pnpm build, and git diff --check. All four child tasks remain Done and collectively evidence parent criteria #1-#12. Documentation drift: no remaining durable drift; source/generated contract coverage is implementation-owned. Recommend milestone-level /map-repo after TASK-78 completion.
 <!-- SECTION:NOTES:END -->
