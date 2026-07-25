@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:09'
-updated_date: '2026-07-25 15:42'
+updated_date: '2026-07-25 15:44'
 labels: []
 dependencies: []
 parent_task_id: TASK-78
@@ -33,4 +33,6 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 
 <!-- SECTION:NOTES:BEGIN -->
 Constrained final-phase Scribe handoffs to the exact AGENTS.md update named in requestedOutputs; automatic task-finalization handoffs now reject inexact factual scope and explicitly cannot invoke map-repo-style reconciliation, cleanup, restructuring, or unrelated edits. Added focused template contract coverage. Verification: pnpm vitest run test/init.test.ts (201 passed); pnpm typecheck; pnpm check; git diff --check. Coverage classification: update — extended existing generated Scribe-template contracts because this changes a finalization safety boundary.
+
+Remediation attempt 1 addressed task-78.3-finalization-sender-managed-block-conflict in src/features/forbin.ts, src/features/forbin-policy.ts, and test/init.test.ts. The loop sender now matches Scribe's exact bounded AGENTS.md requestedOutputs/factual-update/no-reconciliation contract; managed-agents-drift and deferral wording retain the identifier while requiring that bounded output. Verification: targeted sender/receiver Vitest passed; pnpm typecheck, pnpm check, and git diff --check passed. Full pnpm vitest run test/init.test.ts: 200 passed, 1 pre-existing failure from checked-in .opencode template synchronization with unrelated src/features/agents.ts and src/features/scribe.ts changes; not modified by this remediation. Coverage: update — extended the existing finalization-boundary test to compare sender and receiver. Documentation classification refreshed: source-generated-sync implementation-owned; no durable drift or documentation-required proposal.
 <!-- SECTION:NOTES:END -->
