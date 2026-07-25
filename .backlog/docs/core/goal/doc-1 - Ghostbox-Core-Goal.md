@@ -3,7 +3,7 @@ id: doc-1
 title: Ghostbox Core Goal
 type: readme
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-25 02:09'
+updated_date: '2026-07-25 04:57'
 tags:
   - ghostbox
   - core-goal
@@ -31,7 +31,7 @@ Ghostbox is a personal TypeScript ESM CLI for bootstrapping a standard agent-ass
 - The default target order is codegraph, backlog, tools, frontend, icculus, forbin, scribe.
 - CodeGraph is optional: when available, the codegraph target initializes or syncs the repository index; when unavailable, Ghostbox reports how to install it separately and continues without CodeGraph guidance.
 - Target repositories receive Backlog task/docs/decision guidance, opencode MCP tools, planning/execution/documentation agents, commands, and explicit opt-in UI checking support.
-- The forbin target installs tactical workers, /forbin-loop, explicit /curate-tests, commit commands, and lazy UI-check and parallel-wave skills.
+- The forbin target installs tactical workers, primary Forbin loop mode through /loop and the lazy gb-forbin-loop skill, explicit /curate-tests, commit commands, and lazy UI-check and parallel-wave skills.
 - Direct checks run only when the current user request or assigned Backlog task explicitly requires browser/UI validation. Only then do they discover stable approved lifecycle defaults lazily from one exact-title Direct UI Check Configuration Backlog document. Normal Forbin owns any visible setup interview; the loop keeps that interview in its visible controller and resumes with a fresh worker.
 - The scribe target installs Scribe and /map-repo as the single repository context refresh while preserving opencode vanilla /init and removing only managed legacy /init-gb and retired Ghostbox overrides.
 - gb model can inspect and change persistent .opencode/opencode.json model defaults without editing generated managed agent files.
