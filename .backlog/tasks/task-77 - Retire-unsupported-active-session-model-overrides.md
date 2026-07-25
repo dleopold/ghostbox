@@ -51,3 +51,9 @@ Removed the nonfunctional router template, generated plugin, and /gb-models comm
 
 Final-phase Scribe handoff updated durable doc-1, doc-3, and the managed AGENTS.md project block; each was re-read and now documents persistent repo model settings with OpenCode restart activation only. Full verification passed: pnpm check, pnpm typecheck, pnpm test (392 tests), pnpm build, and git diff --check.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Retired the unsupported active-session model router, its managed plugin and /gb-models command. Tools initialization now removes only managed legacy artifacts, safely blocks unmanaged collisions, and removes enabled obsolete router-tool entries while preserving unrelated configuration; persistent gb model behavior remains restart-based. Verified with focused tools/model tests, pnpm check, pnpm typecheck, pnpm test (392 tests), pnpm build, and git diff --check. Documentation drift: durable doc-1/doc-3 and managed AGENTS guidance were synchronized through a bounded Scribe handoff; source-generated README/artifact updates are complete.
+<!-- SECTION:FINAL_SUMMARY:END -->
