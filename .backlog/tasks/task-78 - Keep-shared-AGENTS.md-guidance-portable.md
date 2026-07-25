@@ -1,7 +1,7 @@
 ---
 id: TASK-78
 title: Keep shared AGENTS.md guidance portable
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-25 05:02'
