@@ -1,9 +1,11 @@
 ---
 id: TASK-78.1
 title: init-operational-retirement
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@gb-task-runner'
 created_date: '2026-07-25 15:08'
+updated_date: '2026-07-25 15:10'
 labels: []
 dependencies: []
 parent_task_id: TASK-78
