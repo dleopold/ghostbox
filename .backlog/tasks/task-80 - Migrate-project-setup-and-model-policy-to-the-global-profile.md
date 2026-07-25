@@ -1,0 +1,33 @@
+---
+id: TASK-80
+title: Migrate project setup and model policy to the global profile
+status: To Do
+assignee: []
+created_date: '2026-07-25 14:50'
+labels: []
+dependencies:
+  - TASK-78
+  - TASK-79
+ordinal: 94000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Reduce gb init to repository-specific enrollment and feature state after the managed global Ghostbox profile exists. Stop copying globally owned workflow artifacts and default model policy into each project while preserving conservative migration for existing installations. Global Ghostbox model defaults become the inherited baseline; gb model continues to support explicit repository-visible overrides in .opencode/opencode.json and session-only selections. Existing unrelated worktree changes must be preserved.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 gb init installs or updates only repository-specific Ghostbox state and does not copy agents, commands, skills, permissions, or universal defaults owned by the global profile
+- [ ] #2 Existing project-local managed workflow artifacts are migrated or retired conservatively while unmanaged and foreign-managed files are preserved exactly
+- [ ] #3 Global Ghostbox model and variant policy supplies inherited defaults for complete globally installed agents
+- [ ] #4 gb model set continues to create only repository-visible model or variant overrides in .opencode/opencode.json while preserving unrelated project configuration
+- [ ] #5 gb model unset removes only the repository override and exposes the inherited global Ghostbox default
+- [ ] #6 Session-only model selection remains non-persistent and takes precedence for the active session without changing global or repository configuration
+- [ ] #7 gb model list and the TUI accurately distinguish effective model, global source, repository override, session override where observable, and restart requirements
+- [ ] #8 Initialization and migration remain Git-root guarded, idempotent, conservative, and compatible with selected optional targets such as Backlog and CodeGraph
+- [ ] #9 Automated tests cover fresh repositories, legacy project installations, partial target selections, model precedence, set and unset behavior, config preservation, and repeated initialization
+- [ ] #10 README, affected generated artifacts, and durable workflow context are reconciled with the global-profile and repository-enrollment contract
+- [ ] #11 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
+<!-- AC:END -->
