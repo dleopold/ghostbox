@@ -38,3 +38,9 @@ Remediation attempt 1 addressed task-78.3-finalization-sender-managed-block-conf
 
 Finalization validation: focused boundary Vitest passed (1/1); pnpm typecheck, pnpm check, and git diff --check passed. Re-review passed with no findings. Full test/init.test.ts remains deferred: 200 passed and 1 generated-template synchronization failure first reporting stale .opencode/agent/forbin.md; TASK-78.4 owns artifact synchronization and full-suite resolution. Documentation drift: no durable drift; source/generated sync is implementation-owned. Recommend milestone-level /map-repo after TASK-78 completes.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Finalized bounded automatic AGENTS.md handoff guardrails. Focused boundary test, typecheck, Biome check, and diff check passed; TASK-78.4 owns the known generated-template/full-suite synchronization failure. No durable documentation drift; recommend /map-repo at the TASK-78 milestone.
+<!-- SECTION:FINAL_SUMMARY:END -->
