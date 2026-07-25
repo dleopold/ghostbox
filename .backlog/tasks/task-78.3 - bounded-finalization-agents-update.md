@@ -1,9 +1,11 @@
 ---
 id: TASK-78.3
 title: bounded-finalization-agents-update
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@gb-task-runner'
 created_date: '2026-07-25 15:09'
+updated_date: '2026-07-25 15:34'
 labels: []
 dependencies: []
 parent_task_id: TASK-78
