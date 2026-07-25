@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-24 23:25'
-updated_date: '2026-07-25 01:01'
+updated_date: '2026-07-25 01:03'
 labels: []
 dependencies: []
 references:
@@ -54,4 +54,6 @@ Install a managed OpenCode slash command that presents configured, observed, and
 
 <!-- SECTION:NOTES:BEGIN -->
 Classified ready: bounded tools-feature template/install change with synchronized generated command, README, and direct tests. Added the managed /gb-models conversational workflow, tools-target installation, source/generated synchronization, and regression coverage for content, refresh/idempotence, and unmanaged-file refusal. Focused verification passed: pnpm vitest run test/init.test.ts -t "tools feature" (19 passed). Documentation impact: source-generated-sync only (template, repository-installed command, README, tests); no durable Backlog doc, decision, or managed AGENTS drift.
+
+Final validation: pnpm check passed; pnpm typecheck passed; pnpm build passed; pnpm test passed with 399 tests after one unrelated agent-browser SIGTERM cleanup timing failure passed both in focused isolation and on the full-suite rerun. The /gb-models tools-feature tests cover table/scope/action/fallback/failure prompt content, exact installed-template synchronization, installation, managed refresh and repeated idempotent installation, and unmanaged-command refusal.
 <!-- SECTION:NOTES:END -->
