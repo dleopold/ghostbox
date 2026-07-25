@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-24 23:23'
-updated_date: '2026-07-25 03:41'
+updated_date: '2026-07-25 03:42'
 labels:
   - forbin
   - loop
@@ -63,3 +63,9 @@ Remediation pass 1 (automatic-repair, bounded): TASK74-GENERATION-DEPENDENCY-CON
 
 Finalization (finalize-task): exact passed-review envelope validated (version 1, taskId TASK-74 x3, verdict pass, zero findings, all 10 criteria bound to evidence). Passed implementation review confirmed current: the only post-review change was one automatic final-phase Scribe handoff limited to doc-3 and doc-4, both reread and verified to contain the generation-bound classification, one fresh read-only reclassification, validated deferral/provenance/blocking, and review-preservation contract; documentation-only, so review is preserved. No source/generated/test/acceptance/verification change after review. Direct UI check not-requested. No split. All 10 acceptance criteria checked against bound audit evidence.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Loop finalization no longer stops on superseded documentation-impact evidence: classification and proposals bind the latest effective generation (implementation state and verification, fresh task reread, dependency snapshot, named-output documentation baseline) independent of controller identity and entry form; material changes supersede stale proposals without mutating their audit record; stale/contradictory evidence gets at most one fresh read-only reclassification with oscillation defense; exact bounded task-local durable drift routes through one automatic final-phase Scribe handoff with output rereads while no-durable-drift proceeds directly; aggregate drift defers only to validated named parent/root/milestone owners with sibling deduplication and provenance retention, while acceptance-required, downstream-needed, prerequisite-decision, and execution-critical AGENTS.md documentation stays non-deferrable; parent/root finalization consumes or routes inherited obligations with orphaned/ambiguous/unsafe cases blocking; documentation-only reclassification and Scribe updates preserve a passed review. Superseded proposal handling: stale proposals are superseded by generation binding without audit mutation; none blocked this finalization. Documentation outcomes: immediate - doc-3 and doc-4 updated and reread with the exact contract; deferred - none. Scribe dispatch count: 1. Verification: focused vitest documentation-classification tests passed; pnpm check, pnpm typecheck, pnpm test (393 passed), pnpm build, and git diff --check all passed; fresh independent review verdict pass with all three prior finding keys resolved. Documentation-drift assessment: no-durable-drift after the completed bounded Scribe sync. Recommend /map-repo after the completed milestone.
+<!-- SECTION:FINAL_SUMMARY:END -->
