@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 16:24'
-updated_date: '2026-07-25 17:40'
+updated_date: '2026-07-25 17:42'
 labels:
   - forbin
   - loop
@@ -60,4 +60,6 @@ A Forbin loop can currently stop permanently when the root controller omits an o
 Implemented controller-only no-write handoff assembly recovery: canonical envelope custody, pre-dispatch validation, one visible unchanged-state retry, and retained terminal blockers. Regenerated managed Forbin artifacts; updated README and workflow/risk docs; focused template and recovery tests pass.
 
 Remediation pass 1 addressed task82-recovery-disposition-conflict, task82-regression-scenarios-not-covered, and task82-primary-forbin-artifact-omitted. Added the exhaustive one-attempt no-write assembly transition, positive/terminal scenario coverage, and primary Forbin template/generated-artifact synchronization. Passed focused Vitest, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; task remains In Progress for independent re-review.
+
+Remediation pass 2 addressed task82-recovery-disposition-conflict and task82-regression-scenarios-not-covered. The source and generated loop guidance now exhaustively enumerate the cause-specific no-write assembly retry alongside every automatic-recovery transition; table-driven lifecycle coverage asserts successful one-attempt recovery plus terminal partial-write, repeated-assembly-failure, and missing-canonical-record variants. Passed focused Vitest (213/213), pnpm check, pnpm typecheck, pnpm test (425/425), pnpm build, and git diff --check. Documentation classification refreshed: source-generated-sync only; task remains In Progress for independent re-review.
 <!-- SECTION:NOTES:END -->
