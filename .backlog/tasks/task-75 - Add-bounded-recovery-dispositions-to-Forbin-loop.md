@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-24 23:24'
-updated_date: '2026-07-25 14:54'
+updated_date: '2026-07-25 15:00'
 labels:
   - forbin
   - loop
@@ -36,7 +36,7 @@ Audit every non-done transition in primary Forbin loop mode and distinguish auto
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every non-done controller and worker transition in primary Forbin loop mode is assigned one documented disposition: bounded automatic recovery, visible pause and resume, named-owner deferral, or terminal stop; progress and final reports expose the disposition, cause, attempts, and downstream implications.
+- [x] #1 Every non-done controller and worker transition in primary Forbin loop mode is assigned one documented disposition: bounded automatic recovery, visible pause and resume, named-owner deferral, or terminal stop; progress and final reports expose the disposition, cause, attempts, and downstream implications.
 - [ ] #2 Automatic recovery is limited to side-effect-free or exactly bounded mechanically deterministic operations, is keyed to material input generation, and cannot repeat on unchanged inputs or conceal oscillation and no-progress defects.
 - [ ] #3 A split execution-order defect is mechanically corrected only when the dependency graph and an established canonical tie-break determine one scope-preserving acyclic order; ambiguous ownership, multiple semantically meaningful orders, cycles, changed state, or scope expansion remain terminal.
 - [ ] #4 A mixed review-finding batch may automatically repair an independently owned eligible subset only when scope, changed paths, criteria, and focused verification are disjoint from every owner-required or ineligible finding; unresolved findings remain paused and prevent finalization, while uncertain coupling retains whole-batch blocking.
