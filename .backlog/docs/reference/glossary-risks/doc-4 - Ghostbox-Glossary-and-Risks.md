@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-25 03:39'
+updated_date: '2026-07-25 04:58'
 tags:
   - ghostbox
   - glossary
@@ -19,7 +19,7 @@ tags:
 
 - gb: shipped CLI built from src/main.ts into dist/main.js.
 - gb init: initializes selected targets at a Git root. Default targets are codegraph, backlog, tools, frontend, icculus, forbin, and scribe.
-- forbin: single-task-by-default Backlog execution orchestrator. forbin-loop is the serial controller.
+- forbin: single-task-by-default Backlog execution orchestrator and the sole serial controller in requested loop mode. Loop mode accepts exactly three normalized current-user execution forms: /loop with its arguments; an unambiguous instruction to execute named tasks in loop mode; or a standalone ordered chain of valid Backlog task IDs joined by ->.
 - Concrete overlapping edit: repository evidence that an assigned task cannot proceed safely because its required change conflicts with another change. It is a terminal blocked condition for the current loop path.
 - Changed paths: every path changed by direct work, declared delegates, launched tools, or Backlog commands that a loop worker must report before returning.
 - Exclusive delegated ownership: every parent criterion is delegated to exactly one child. Cross-child contributions are represented through outcomes, dependencies, verification, and parent reconciliation, not duplicate criterion mappings.
@@ -35,7 +35,7 @@ tags:
 - Structured deferred obligation: aggregate, cross-task, or milestone-level durable drift assigned to a validated named parent, root, or milestone owner with exact outputs, classifications, evidence, and origin provenance. Same-output sibling obligations deduplicate without discarding origins.
 - documentation-required: finalization transition entered only after passed review or a legitimate bypass and before finalize-task. It pauses the same task while fresh Scribe handles the unchanged bounded proposal. Implementation workers never return this status.
 - Unchanged finalization envelope: reviewed or bypassed finalization evidence that must still match after Scribe rereads before finalize-task can run.
-- Correction-plus-resume: exact same-conversation authorization for one corrective task and one fresh controller dispatch, with ordered original roots and effective modes. It grants no generic restart or retry authority.
+- Correction-plus-resume: exact same-conversation authorization for one corrective task and one same-root-session continuation of the unchanged original queue, with ordered original roots and effective modes. Its first loop-mode transition consumes authorization regardless of outcome and grants no generic restart or retry authority.
 - Direct UI check: task- or user-requested explicit opt-in lifecycle. Configuration evidence never authorizes browser launch. Passed requires outcome-linked evidence and verified owned-resource cleanup.
 
 ## Risk Register
@@ -62,7 +62,7 @@ Mitigation: bind every classification and proposal to implementation state and v
 
 Review remediation can broaden scope or self-certify. A correction request can be misread as generic loop restart authority. Scribe delegation can be misread as authority to make unresolved decisions, broaden outputs, document pre-review state, or accumulate derivable and low-value prose.
 
-Mitigation: review-ready remains a serial barrier. Bounded remediation has fixed budgets, owner gates, fresh workers, and independent re-review. Correction-plus-resume binds one corrective task, exact ordered roots and modes, finalization rereads, and a first-dispatch consumption rule. Workers carry and refresh documentation evidence but never invoke Scribe or return documentation-required. Only a passed review or legitimate bypass opens the bounded permission-free handoff before finalize-task. Scribe changes only named outputs, records only decisions already established outside Scribe, blocks unresolved owner choices, curates for compact non-derivable value, and returns reread evidence. Finalize only when the same finalization envelope still matches the reread evidence. Documentation never resumes implementation.
+Mitigation: review-ready remains a serial barrier. Bounded remediation has fixed budgets, owner gates, fresh workers, and independent re-review. Correction-plus-resume binds one corrective task, exact ordered roots and modes, finalization rereads, and a first loop-mode-transition consumption rule for a same-root-session continuation. Workers carry and refresh documentation evidence but never invoke Scribe or return documentation-required. Only a passed review or legitimate bypass opens the bounded permission-free handoff before finalize-task. Scribe changes only named outputs, records only decisions already established outside Scribe, blocks unresolved owner choices, curates for compact non-derivable value, and returns reread evidence. Finalize only when the same finalization envelope still matches the reread evidence. Documentation never resumes implementation.
 
 ### Direct UI And Generated-Workflow Drift
 
