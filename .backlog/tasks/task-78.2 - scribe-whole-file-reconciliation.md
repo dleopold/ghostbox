@@ -1,7 +1,7 @@
 ---
 id: TASK-78.2
 title: scribe-whole-file-reconciliation
-status: In Progress
+status: Done
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:08'
