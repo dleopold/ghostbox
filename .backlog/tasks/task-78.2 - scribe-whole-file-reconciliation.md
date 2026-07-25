@@ -21,7 +21,7 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 An explicitly invoked /map-repo may create or reconcile the complete AGENTS.md rather than being limited to a Ghostbox managed project block
-- [ ] #2 Whole-file reconciliation preserves verified current human-authored guidance, preserves foreign-managed sections exactly, and changes or removes existing guidance only when repository or durable-context evidence shows it is stale, duplicated, contradictory, or misplaced
+- [x] #2 Whole-file reconciliation preserves verified current human-authored guidance, preserves foreign-managed sections exactly, and changes or removes existing guidance only when repository or durable-context evidence shows it is stale, duplicated, contradictory, or misplaced
 - [ ] #3 Scribe reports material removals, policy changes, unresolved contradictions, and content it declined to reconcile; ambiguous ownership or unresolved owner decisions fail safely rather than being silently resolved
 - [ ] #4 AGENTS.md remains concise, operational, and repo-native, while detailed rationale, glossary, risks, decisions, and other durable non-boot context remain in Backlog documents or decisions
 - [ ] #5 Ghostbox markers are not required for ordinary project guidance, Ghostbox workflow references are omitted unless they are actual product concepts, and no gb instructions command is introduced by this task
