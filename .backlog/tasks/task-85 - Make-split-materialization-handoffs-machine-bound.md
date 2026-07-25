@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 21:18'
-updated_date: '2026-07-25 21:19'
+updated_date: '2026-07-25 21:21'
 labels:
   - forbin
   - loop
@@ -43,3 +43,9 @@ Fix the remaining end-to-end split materialization brittleness exposed by the la
 - [ ] #7 Source templates, generated Forbin and task-runner artifacts, compact workflow guidance, and durable context are synchronized with the machine-bound handoff contract
 - [ ] #8 Focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization records documentation drift and whether TASK-79 is safe to retry separately
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Preflight: ready (non-light). The corrective scope is coherent across the split lifecycle support command, controller/materializer policy templates, generated artifacts, and focused regressions. 1. Reproduce the TASK-79 contradiction with the exact valid manifest/lifecycle generation and identify every model-mediated reconstruction boundary. 2. Add a versioned canonical materialization-bundle contract that mechanically binds the complete lifecycle input, validator result, authorization, token, provenance, and expected helper result to one stable digest and supports opaque shared transport without worker semantic reconstruction. 3. Validate bundle identity, freshness, and exact helper output before writes; classify unchanged pre-write transport mismatch as one controller-fixable recovery while retaining terminal state drift, malformed/digest mismatch, missing source, semantic/safety uncertainty, and partial/conflicting writes. 4. Update controller, task-runner, recovery policy, CLI wiring, and focused regression coverage; synchronize source-generated Forbin artifacts and bounded public/durable guidance. Test disposition: add dedicated bundle tests and update lifecycle/template regressions because a new executable support contract is introduced. 5. Run focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; then complete required review/documentation/finalization gates and record whether TASK-79 is separately retryable.
+<!-- SECTION:PLAN:END -->
