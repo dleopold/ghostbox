@@ -6,7 +6,6 @@ import {
 	validateForbinResume,
 	validateForbinResumeInput,
 } from "../src/commands/forbin-resume.js";
-import { FORBIN_LOOP_CONTROLLER_BASH_PERMISSIONS } from "../src/features/permissions.js";
 import { createProgram, runCli } from "../src/program.js";
 
 function validEnvelope() {
@@ -256,17 +255,11 @@ describe("Forbin resume validator", () => {
 		}
 	});
 
-	it("exposes help and permits only the exact controller invocation form", () => {
+	it("exposes the resume validator help", () => {
 		expect(
 			createProgram()
 				.commands.find((command) => command.name() === "loop")
 				?.helpInformation(),
 		).toContain("validate-resume");
-		expect(FORBIN_LOOP_CONTROLLER_BASH_PERMISSIONS).toContain(
-			'"gb loop validate-resume --input *": allow',
-		);
-		expect(FORBIN_LOOP_CONTROLLER_BASH_PERMISSIONS).not.toContain(
-			'"gb loop validate-resume*": allow',
-		);
 	});
 });

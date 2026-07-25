@@ -1,6 +1,6 @@
 ---
 name: gb-forbin-remediation
-description: Lazy role contract for independent review, bounded remediation, and finalization in /forbin-loop.
+description: Lazy role contract for independent review, bounded remediation, and finalization in Forbin loop mode.
 ghostbox:
   managed: forbin
 ---
@@ -12,7 +12,7 @@ Review trigger model:
 - Hard review triggers: generated Ghostbox workflow templates changed, including agents, commands, skills, or AGENTS.md managed guidance; permissions, safety rules, git/worktree behavior, or destructive command handling changed; public CLI behavior, command flags, output contracts, package/bin/build shape, public API, or model contracts changed; dependency or config changes affect runtime, install behavior, or package shape; security, secrets, auth, filesystem writes, or data-loss risk is involved; broad cross-subsystem changes or integration after parallel worker fan-in; relevant verification could not be run, failed, or remains materially uncertain.
 - Soft review triggers: repeated failed implementation attempts; broad or partially interpretive acceptance criteria; changes touch implementation and tests across multiple areas; significant file growth or decomposition concern; new abstraction, mode, branching policy, or workflow state; changed behavior is documented in README, Backlog docs, or generated guidance; Forbin is not confident that acceptance-criteria coverage is sufficient.
 - Low-risk changes should not trigger automatic review by default: typo or copy-only changes, small docs-only updates, narrow test-only additions, simple one-file internal implementation changes with full verification, and mechanical template text changes covered by focused tests with no behavior or safety change.
-- In explicit auto review policy, such as `/forbin-loop review=auto`, invoke `gb-reviewer` when any hard trigger is present, or when two or more soft triggers are present.
+- In explicit auto review policy, such as loop mode with `review=auto`, invoke `gb-reviewer` when any hard trigger is present, or when two or more soft triggers are present.
 
 Worker result taxonomy:
 
@@ -56,6 +56,7 @@ Remediate-task:
 - Re-read the assigned task and exact approved envelope, then correct only the supplied owned findings. Do not widen files, criteria, scope, dependencies, parentage, or create tasks. Owner-gated, expanded, regressed, uncertain, or unapproved work stops non-done for the controller.
 - A premature Done task may be reopened only when the exact remediation envelope requires it. Among task metadata, update only the Implementation Plan and notes; do not alter title, description, acceptance criteria, dependencies, or other metadata.
 - Record concise progress: finding keys addressed, exact paths changed, checks run and results, remaining findings/risks, and evidence for the next independent review. Do not mark criteria complete, write a final summary, or mark Done.
+- Refresh the documentation classification and proposal against the corrected state; a changed classification supersedes the prior proposal as new evidence and never mutates the prior proposal's recorded audit trail.
 - Return `review-ready` after bounded correction and verification, with the original envelope plus progress and stable findings; otherwise return the applicable structured non-done result.
 
 Finalize-task:
@@ -63,5 +64,6 @@ Finalize-task:
 - Require this exact passed-review finalization envelope: `{version:1,task:{taskId,acceptanceCriteria},review:{outcome:"passed",verdict:"pass"|"pass-with-nits",findings:[]},audit:{taskId,reviewedPaths,criterionEvidence,verification}}`. Every taskId equals the assigned task, and audit evidence binds each supplied criterion to implementation and verification.
 - A legitimate review bypass uses this exact non-forged finalization envelope instead: `{version:1,task:{taskId,acceptanceCriteria},authorization:{kind:"review-bypass",reviewMode:"auto"|"ask"|"off",basis:"no-trigger"|"user-declined"|"policy-off",evidence},audit:{taskId,reviewedPaths,criterionEvidence,verification}}`. The mode/basis pair must be auto/no-trigger, ask/user-declined, or off/policy-off; no `review` field or synthetic reviewer verdict is allowed.
 - Finalization alone follows `backlog instructions task-finalization`, checks each criterion against that bound evidence, writes the concise final summary, and moves the task to Done. Any missing, stale, contradictory, or insufficient evidence leaves the task unfinished and returns non-done. Do not remediate, revise the plan, change scope/criteria/dependencies, create tasks, or substitute reviewer judgment.
+- Review preservation: documentation reclassification and bounded documentation-only Scribe updates preserve a passed implementation review and never require re-review. Any product, source, generated artifact, test, acceptance-meaning, or verification change invalidates the relevant review evidence and requires fresh review before finalization.
 
 All roles retain exactly one-task boundaries, Backlog CLI-only writes, direct-UI opt-in, split restrictions, respect for unrelated changes, and no commit/push/reset/stash/clean authority.

@@ -27,11 +27,6 @@ const POLICY_BY_TARGET: Partial<Record<InitTarget, ModelPolicy[]>> = {
 			variant: "low",
 		},
 		{
-			name: "gb-forbin-loop",
-			model: "openai/gpt-5.6-sol",
-			variant: "high",
-		},
-		{
 			name: "gb-librarian",
 			model: "openai/gpt-5.6-terra",
 			variant: "medium",
@@ -80,6 +75,9 @@ export async function applyModelPolicy(
 	let changed = targets.includes("frontend")
 		? migrateFrontendAgentPolicy(agents)
 		: false;
+	if (targets.includes("forbin")) {
+		changed = migrateForbinLoopAgentPolicy(agents) || changed;
+	}
 
 	for (const policy of policies) {
 		const existing = agents[policy.name];
@@ -143,6 +141,46 @@ function migrateFrontendAgentPolicy(agents: Record<string, unknown>): boolean {
 		return true;
 	}
 	return false;
+}
+
+// The retired gb-forbin-loop controller is obsolete: primary forbin owns loop
+// mode. Conservatively migrate a policy-only legacy entry to forbin when
+// forbin lacks those choices, drop it when redundant, and never touch a
+// customized legacy entry.
+function migrateForbinLoopAgentPolicy(
+	agents: Record<string, unknown>,
+): boolean {
+	const legacy = agents["gb-forbin-loop"];
+	if (!isPlainObject(legacy)) {
+		return false;
+	}
+	const legacyIsPolicyOnly = Object.keys(legacy).every(
+		(key) => key === "model" || key === "variant",
+	);
+	if (!legacyIsPolicyOnly) {
+		return false;
+	}
+
+	const existingForbin = agents.forbin;
+	if (existingForbin === undefined) {
+		agents.forbin = { ...legacy };
+		Reflect.deleteProperty(agents, "gb-forbin-loop");
+		return true;
+	}
+	if (!isPlainObject(existingForbin)) {
+		return false;
+	}
+
+	const next = { ...existingForbin };
+	if (next.model === undefined && legacy.model !== undefined) {
+		next.model = legacy.model;
+	}
+	if (next.variant === undefined && legacy.variant !== undefined) {
+		next.variant = legacy.variant;
+	}
+	agents.forbin = next;
+	Reflect.deleteProperty(agents, "gb-forbin-loop");
+	return true;
 }
 
 function policiesForTargets(targets: InitTarget[]): ModelPolicy[] {

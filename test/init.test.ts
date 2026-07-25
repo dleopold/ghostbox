@@ -56,13 +56,19 @@ import {
 	backlogInitArgs,
 } from "../src/features/backlog.js";
 import {
+	FORBIN_DOCUMENTATION_GENERATION,
 	FORBIN_DOCUMENTATION_IMPACT,
 	FORBIN_LOOP_WORKER_RESULTS,
 	FORBIN_REMEDIATION_POLICY,
 	FORBIN_SPLIT_POLICY,
+	forbinDocumentationDeferralGuidance,
+	forbinDocumentationGenerationGuidance,
 	forbinDocumentationHandoffEnvelopeGuidance,
+	forbinDocumentationImpactCompactGuidance,
 	forbinDocumentationImpactGuidance,
+	forbinDocumentationReclassificationGuidance,
 	forbinDocumentationRequiredProposalGuidance,
+	forbinDocumentationReviewPreservationGuidance,
 	forbinManifestV1EnvelopeExample,
 	forbinNormalDocumentationHandoffGuidance,
 	forbinSplitPolicyCompactGuidance,
@@ -75,11 +81,10 @@ import {
 	commitPushCommandTemplate,
 	curateTestsCommandTemplate,
 	forbinAgentTemplate,
-	forbinLoopCommandTemplate,
 	gbBuilderTemplate,
 	gbCommitPusherTemplate,
 	gbCommitterTemplate,
-	gbForbinLoopTemplate,
+	gbForbinLoopSkillTemplate,
 	gbForbinRemediationSkillTemplate,
 	gbLibrarianTemplate,
 	gbOracleTemplate,
@@ -91,6 +96,7 @@ import {
 	gbTesterTemplate,
 	gbUiCheckSkillTemplate,
 	installForbin,
+	loopCommandTemplate,
 } from "../src/features/forbin.js";
 import {
 	gbFrontendDesignSkillTemplate,
@@ -751,6 +757,88 @@ describe("model policy", () => {
 			variant: "custom",
 		});
 	});
+
+	it("migrates policy-only gb-forbin-loop choices into primary forbin", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "opencode.json");
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			path,
+			JSON.stringify({
+				agent: {
+					"gb-forbin-loop": { model: "user/loop", variant: "custom" },
+					forbin: { permission: { edit: "allow" } },
+				},
+			}),
+			"utf8",
+		);
+
+		expect(await applyModelPolicy(cwd, ["forbin"])).toBe(true);
+		const config = JSON.parse(
+			await readFile(path, "utf8"),
+		) as ModelPolicyConfig;
+		expect(config.agent.forbin).toEqual({
+			permission: { edit: "allow" },
+			model: "user/loop",
+			variant: "custom",
+		});
+		expect(config.agent["gb-forbin-loop"]).toBeUndefined();
+	});
+
+	it("preserves existing forbin choices and customized legacy loop config", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "opencode.json");
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		const legacy = {
+			model: "legacy/model",
+			variant: "legacy",
+			permission: { edit: "deny" },
+		};
+		await writeFile(
+			path,
+			JSON.stringify({
+				agent: {
+					"gb-forbin-loop": legacy,
+					forbin: { model: "user/forbin", variant: "user" },
+				},
+			}),
+			"utf8",
+		);
+
+		expect(await applyModelPolicy(cwd, ["forbin"])).toBe(true);
+		const config = JSON.parse(
+			await readFile(path, "utf8"),
+		) as ModelPolicyConfig;
+		expect(config.agent.forbin).toEqual({
+			model: "user/forbin",
+			variant: "user",
+		});
+		expect(config.agent["gb-forbin-loop"]).toEqual(legacy);
+	});
+
+	it.each([null, "custom-forbin", 42, []])(
+		"refuses to overwrite non-object forbin config %j during loop-policy migration",
+		async (forbin) => {
+			const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+			tempDirs.push(cwd);
+			const path = join(cwd, ".opencode", "opencode.json");
+			await mkdir(join(cwd, ".opencode"), { recursive: true });
+			const original = JSON.stringify({
+				agent: {
+					"gb-forbin-loop": { model: "legacy/model", variant: "legacy" },
+					forbin,
+				},
+			});
+			await writeFile(path, original, "utf8");
+
+			await expect(applyModelPolicy(cwd, ["forbin"])).rejects.toThrow(
+				'expected agent "forbin" to be an object',
+			);
+			await expect(readFile(path, "utf8")).resolves.toBe(original);
+		},
+	);
 });
 
 describe("model TUI", () => {
@@ -2330,7 +2418,6 @@ describe("tools feature", () => {
 const FORBIN_SUBAGENT_TEMPLATES: ReadonlyArray<
 	[name: string, template: () => string]
 > = [
-	["gb-forbin-loop", gbForbinLoopTemplate],
 	["gb-task-runner", gbTaskRunnerTemplate],
 	["gb-split-reviser", gbSplitReviserTemplate],
 	["gb-reviewer", gbReviewerTemplate],
@@ -2363,10 +2450,7 @@ const EDITING_WORKER_NAMES: readonly string[] = ["gb-builder", "gb-tester"];
 
 // Subagents whose task permissions include explicit allow entries; every
 // other subagent must deny all task spawning outright.
-const TASK_ALLOWLISTED_SUBAGENTS: readonly string[] = [
-	"gb-forbin-loop",
-	"gb-task-runner",
-];
+const TASK_ALLOWLISTED_SUBAGENTS: readonly string[] = [];
 
 function subagentTemplates(names: readonly string[]): string[] {
 	return FORBIN_SUBAGENT_TEMPLATES.filter(([name]) => names.includes(name)).map(
@@ -2590,10 +2674,10 @@ describe("forbin templates", () => {
 
 		const artifacts = [
 			["agent/forbin.md", forbinAgentTemplate()],
-			["agent/gb-forbin-loop.md", gbForbinLoopTemplate()],
 			["agent/gb-task-runner.md", gbTaskRunnerTemplate()],
 			["agent/gb-split-reviser.md", gbSplitReviserTemplate()],
-			["command/forbin-loop.md", forbinLoopCommandTemplate()],
+			["command/loop.md", loopCommandTemplate()],
+			["skills/gb-forbin-loop/SKILL.md", gbForbinLoopSkillTemplate()],
 			["command/curate-tests.md", curateTestsCommandTemplate()],
 			["agent/gb-committer.md", gbCommitterTemplate()],
 			["agent/gb-commit-pusher.md", gbCommitPusherTemplate()],
@@ -2624,7 +2708,8 @@ describe("forbin templates", () => {
 			readFile(join(cwd, ".opencode", "command", "forbin.md"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });
 		expectManagedFrontmatter(forbinAgentTemplate(), "forbin");
-		expectManagedFrontmatter(forbinLoopCommandTemplate(), "forbin");
+		expectManagedFrontmatter(loopCommandTemplate(), "forbin");
+		expectManagedFrontmatter(gbForbinLoopSkillTemplate(), "forbin");
 		expectManagedFrontmatter(curateTestsCommandTemplate(), "forbin");
 		expectManagedFrontmatter(gbUiCheckSkillTemplate(), "forbin");
 		expectManagedFrontmatter(gbParallelWavesSkillTemplate(), "forbin");
@@ -2745,10 +2830,10 @@ describe("forbin templates", () => {
 			"Direct UI checks are opt-in only when the user/task requires browser/UI validation",
 		);
 		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
-			"normal Forbin interviews, the loop controller interviews and a fresh worker persists approval",
+			"normal Forbin interviews, the visible controller approves, and a fresh worker persists values",
 		);
 		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
-			"/curate-tests opens the existing gb-tester",
+			"/curate-tests opens gb-tester",
 		);
 		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
 			"Commit commands relay result only; then stop",
@@ -2793,13 +2878,56 @@ describe("forbin templates", () => {
 		await expect(readFile(unmanagedShim, "utf8")).resolves.toBe("user command");
 	});
 
+	it("retires only managed legacy loop command and controller artifacts", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const commandPath = join(cwd, ".opencode", "command", "forbin-loop.md");
+		const agentPath = join(cwd, ".opencode", "agent", "gb-forbin-loop.md");
+		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
+		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
+		for (const path of [commandPath, agentPath]) {
+			await writeFile(
+				path,
+				"---\nghostbox:\n  managed: forbin\n---\nlegacy\n",
+				"utf8",
+			);
+		}
+
+		await installForbin(cwd);
+
+		for (const path of [commandPath, agentPath])
+			await expect(readFile(path, "utf8")).rejects.toMatchObject({
+				code: "ENOENT",
+			});
+		await expect(
+			readFile(join(cwd, ".opencode", "command", "loop.md"), "utf8"),
+		).resolves.toBe(loopCommandTemplate());
+	});
+
+	it("preserves unmanaged legacy loop command and controller artifacts", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const commandPath = join(cwd, ".opencode", "command", "forbin-loop.md");
+		const agentPath = join(cwd, ".opencode", "agent", "gb-forbin-loop.md");
+		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
+		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
+		await writeFile(commandPath, "user command", "utf8");
+		await writeFile(agentPath, "user agent", "utf8");
+
+		await installForbin(cwd);
+
+		await expect(readFile(commandPath, "utf8")).resolves.toBe("user command");
+		await expect(readFile(agentPath, "utf8")).resolves.toBe("user agent");
+	});
+
 	it("keeps model policy out of managed agent templates", () => {
 		expect(forbinAgentTemplate()).toContain("mode: primary");
 		for (const [, template] of FORBIN_SUBAGENT_TEMPLATES) {
 			expect(template()).toContain("mode: subagent");
 			expect(template()).toContain("hidden: true");
 		}
-		expect(forbinAgentTemplate()).toContain("gb-forbin-loop: allow");
+		expect(forbinAgentTemplate()).not.toContain("gb-forbin-loop: allow");
+		expect(forbinAgentTemplate()).toContain("gb-task-runner: allow");
 		for (const template of [gbTaskRunnerTemplate(), scribeAgentTemplate()])
 			expect(template).not.toContain("gb-forbin-loop: allow");
 		expectAgentDefaults(forbinAgentTemplate(), {
@@ -2816,10 +2944,6 @@ describe("forbin templates", () => {
 		expectAgentDefaults(gbOracleTemplate(), {
 			textVerbosity: "low",
 			steps: 8,
-		});
-		expectAgentDefaults(gbForbinLoopTemplate(), {
-			textVerbosity: "low",
-			steps: 96,
 		});
 		expectAgentDefaults(gbReviewerTemplate(), {
 			textVerbosity: "low",
@@ -2876,7 +3000,6 @@ describe("forbin templates", () => {
 		}
 
 		for (const template of [
-			gbForbinLoopTemplate(),
 			gbScoutTemplate(),
 			gbLibrarianTemplate(),
 			gbOracleTemplate(),
@@ -2897,56 +3020,52 @@ describe("forbin templates", () => {
 			expect(template).not.toContain('"pnpm *": allow');
 			expectDefaultDenyReadOnlyBashPermissions(template);
 		}
-		const controllerPermissions = templateFrontmatter(gbForbinLoopTemplate());
-		expect(
-			resolveOpenCodeBashPermission(
-				controllerPermissions,
-				"gb loop validate-manifest --input '{}'",
-			),
-		).toBe("allow");
-		expect(
-			resolveOpenCodeBashPermission(
-				controllerPermissions,
-				"gb loop initialize-worktree --input '{}'",
-			),
-		).toBe("deny");
-		expect(
-			resolveOpenCodeBashPermission(
-				controllerPermissions,
-				"gb loop evaluate-worktree --input '{}'",
-			),
-		).toBe("deny");
-		expect(
-			resolveOpenCodeBashPermission(
-				controllerPermissions,
-				"gb loop evaluate-remediation --input '{}'",
-			),
-		).toBe("allow");
-		expect(
-			resolveOpenCodeBashPermission(
-				controllerPermissions,
-				"gb loop validate-resume --input '{}'",
-			),
-		).toBe("allow");
-		expect(
-			resolveOpenCodeBashPermission(
-				controllerPermissions,
-				"gb loop validate-resume-other --input '{}'",
-			),
-		).toBe("deny");
-		expect(
-			resolveOpenCodeBashPermission(
-				controllerPermissions,
-				"gb loop evaluate-remediation-other --input '{}'",
-			),
-		).toBe("deny");
-		expect(
-			resolveOpenCodeBashPermission(controllerPermissions, "gb loop other"),
-		).toBe("deny");
+		const controllerPermissions = templateFrontmatter(forbinAgentTemplate());
+		for (const command of [
+			"gb loop validate-manifest --input '{}'",
+			"gb loop evaluate-remediation --input '{}'",
+			"gb loop validate-resume --input '{}'",
+		]) {
+			expect(
+				resolveOpenCodeBashPermission(controllerPermissions, command),
+			).toBe("allow");
+		}
+		expect(gbForbinLoopSkillTemplate()).not.toContain("initialize-worktree");
+		expect(gbForbinLoopSkillTemplate()).not.toContain("evaluate-worktree");
+		const runnerPermissions = templateFrontmatter(gbTaskRunnerTemplate());
+		for (const command of [
+			"opencode",
+			"opencode run",
+			"opencode run --agent gb-task-runner",
+			"opencode run --agent=gb-task-runner",
+			"opencode --log-level INFO run --agent gb-task-runner",
+			"opencode models",
+			"env opencode run --agent gb-builder",
+			"command opencode run --agent gb-builder",
+			"/usr/bin/opencode run --agent gb-builder",
+			"./node_modules/.bin/opencode run --agent gb-builder",
+			"env /usr/bin/opencode run --agent gb-builder",
+			"command ./node_modules/.bin/opencode run --agent gb-builder",
+		]) {
+			expect(resolveOpenCodeBashPermission(runnerPermissions, command)).toBe(
+				"deny",
+			);
+		}
+		for (const command of [
+			"pnpm check",
+			"pnpm typecheck",
+			"pnpm test",
+			"pnpm build",
+			"pnpm vitest run test/init.test.ts",
+		]) {
+			expect(resolveOpenCodeBashPermission(runnerPermissions, command)).toBe(
+				"allow",
+			);
+		}
 	});
 
 	it("defines deterministic controller remediation transitions", () => {
-		const controller = gbForbinLoopTemplate();
+		const controller = gbForbinLoopSkillTemplate();
 		const skill = gbForbinRemediationSkillTemplate();
 
 		expect(controller).toContain("Remediation transitions");
@@ -3219,7 +3338,6 @@ describe("forbin templates", () => {
 
 	it("models uncontrolled redirects and denies unsafe Git diff-capable options", () => {
 		for (const template of [
-			gbForbinLoopTemplate(),
 			gbScoutTemplate(),
 			gbLibrarianTemplate(),
 			gbOracleTemplate(),
@@ -3377,7 +3495,6 @@ describe("forbin templates", () => {
 
 		const nonWriters = [
 			telaAgentTemplate(),
-			gbForbinLoopTemplate(),
 			gbReviewerTemplate(),
 			gbScoutTemplate(),
 			gbLibrarianTemplate(),
@@ -3514,7 +3631,7 @@ describe("forbin templates", () => {
 			"Task finalization and maintenance",
 		]);
 		expect(template).toContain("roughly 30 lines or fewer");
-		// TASK-49 adds compact configuration, approval, and resume guidance.
+		// Keep loop recognition compact; the full controller contract lives in the skill.
 		expectBodyLineBudget(template, 90);
 	});
 
@@ -3553,7 +3670,7 @@ describe("forbin templates", () => {
 
 	it("gates correction-plus-resume with an exact envelope and fresh-controller rejection matrix", () => {
 		const forbin = forbinAgentTemplate();
-		const loop = gbForbinLoopTemplate();
+		const loop = gbForbinLoopSkillTemplate();
 
 		for (const template of [forbin, loop]) {
 			expect(template).toContain(
@@ -3564,10 +3681,10 @@ describe("forbin templates", () => {
 			expect(template).toContain("repairMode");
 		}
 		expect(forbin).toContain(
-			"only an exact current-user instruction in this same conversation",
+			"Only an exact current-user instruction in this same conversation",
 		);
 		expect(forbin).toContain(
-			"one named corrective task followed by one fresh `gb-forbin-loop` dispatch",
+			"one named corrective task followed by one same-session continuation of the unchanged original queue",
 		);
 		expect(forbin).toContain("original roots in supplied order");
 		expect(forbin).not.toContain("accepted worktree token");
@@ -3577,11 +3694,13 @@ describe("forbin templates", () => {
 		);
 		expect(forbin).toContain("normally finalize only that corrective task");
 		expect(forbin).toContain(
-			"never self-orchestrate, retry implicitly, or claim replay prevention",
+			"never spawn or impersonate a separate controller, retry implicitly, claim replay prevention",
 		);
-		expect(loop).toContain("Resume-entry contract");
-		expect(loop).toContain("sole secondary entry");
-		expect(loop).toContain("reject every generic direct subagent invocation");
+		expect(loop).toContain("Same-session continuation contract");
+		expect(loop).toContain(
+			"same root Forbin session without a fresh controller",
+		);
+		expect(loop).toContain("Ordinary single-task Forbin never loads it");
 		expect(loop).toContain("exact ordered original roots");
 		expect(loop).toContain("dependency closure");
 		expect(loop).toContain("parent/child relationships");
@@ -3591,8 +3710,8 @@ describe("forbin templates", () => {
 			"exact authorization evidence and consumed status",
 			"corrective task ID",
 			"ordered original roots",
-			"fresh-controller handoff",
-			"dependency, and approval reread outcomes",
+			"same-session loop-mode transition",
+			"Done/finalization, dependency, and approval reread outcomes",
 			"reconstructed continuation or pause",
 			"downstream skips/retry implications",
 		])
@@ -3610,7 +3729,7 @@ describe("forbin templates", () => {
 
 	it("requires explicit opt-in for direct UI-check decisions and loop reporting", () => {
 		const forbin = forbinAgentTemplate();
-		const loop = gbForbinLoopTemplate();
+		const loop = gbForbinLoopSkillTemplate();
 		const runner = gbTaskRunnerTemplate();
 
 		expect(forbin).toContain(
@@ -3651,7 +3770,7 @@ describe("forbin templates", () => {
 
 	it("enforces required direct UI checks through worker finalization and serial propagation", () => {
 		const forbin = forbinAgentTemplate();
-		const loop = gbForbinLoopTemplate();
+		const loop = gbForbinLoopSkillTemplate();
 		const runner = gbTaskRunnerTemplate();
 
 		for (const template of [forbin, loop, runner]) {
@@ -3709,7 +3828,7 @@ describe("forbin templates", () => {
 
 	it("preserves every non-done structured direct UI-check result through loop propagation", () => {
 		const forbin = forbinAgentTemplate();
-		const loop = gbForbinLoopTemplate();
+		const loop = gbForbinLoopSkillTemplate();
 		const runner = gbTaskRunnerTemplate();
 
 		for (const result of [
@@ -3772,7 +3891,7 @@ describe("forbin templates", () => {
 
 	it("classifies documentation impact and autonomously routes bounded Scribe handoffs", () => {
 		const forbin = forbinAgentTemplate();
-		const loop = gbForbinLoopTemplate();
+		const loop = gbForbinLoopSkillTemplate();
 		const runner = gbTaskRunnerTemplate();
 		const scribe = scribeAgentTemplate();
 
@@ -3845,7 +3964,7 @@ describe("forbin templates", () => {
 		expect(forbin).toContain(
 			"After Scribe, re-read every changed durable output",
 		);
-		expect(loop).toContain("scribe: allow");
+		expect(forbin).toContain("scribe: allow");
 		expect(runner).not.toContain("scribe: allow");
 		expect(loop).toContain("preserves the task, parent/dependency graph");
 		expect(loop).toContain("fresh `scribe`");
@@ -3877,7 +3996,7 @@ describe("forbin templates", () => {
 			"Ambiguous, broadened, owner-blocked, stale, unavailable, or blocked",
 		);
 		expect(loop).toContain("becomes `blocked`, then propagates");
-		expect(scribe).toContain("Forbin-loop handoff is documentation-only");
+		expect(scribe).toContain("loop-mode handoff is documentation-only");
 		expect(scribe).toContain(
 			"no additional user authorization or wrapper is required",
 		);
@@ -3885,6 +4004,205 @@ describe("forbin templates", () => {
 		expect(scribe).toContain(
 			"Never edit source templates, generated artifacts, README, tests, task metadata, queue state, or implementation files",
 		);
+	});
+
+	it("binds documentation classification to the latest effective generation", () => {
+		const forbin = forbinAgentTemplate();
+		const loop = gbForbinLoopSkillTemplate();
+		const runner = gbTaskRunnerTemplate();
+		const scribe = scribeAgentTemplate();
+		const remediation = gbForbinRemediationSkillTemplate();
+
+		// Generation identity and limits are centralized policy.
+		expect(FORBIN_DOCUMENTATION_GENERATION.inputs).toEqual([
+			"implementation",
+			"task",
+			"dependencies",
+			"documentation-baseline",
+		]);
+		expect(
+			FORBIN_DOCUMENTATION_GENERATION.maxFreshClassificationsPerGeneration,
+		).toBe(1);
+		expect(FORBIN_DOCUMENTATION_GENERATION.deferralOwners).toEqual([
+			"parent",
+			"root",
+			"milestone",
+		]);
+
+		// Dependency contract regression: the normal Forbin sender and the
+		// Scribe receiver both require all four generation inputs, including
+		// the current dependency snapshot.
+		for (const input of [
+			"implementation state",
+			"task reread",
+			"dependency snapshot",
+			"documentation baseline",
+		]) {
+			expect(forbinNormalDocumentationHandoffGuidance()).toContain(input);
+			expect(scribe).toContain(input);
+		}
+		expect(forbinNormalDocumentationHandoffGuidance()).toContain(
+			"{version:1,taskId,generation,classifications,evidence,requestedOutputs,taskDependencySnapshot}",
+		);
+		expect(scribe).toContain(
+			"Reject a handoff that omits the current dependency snapshot",
+		);
+		expect(scribe).not.toContain("may omit loop-only dependency fields");
+
+		// Classification binds the latest effective generation, never a
+		// controller identity or command spelling, and supersedes without
+		// mutating the superseded audit record.
+		expect(forbinDocumentationGenerationGuidance()).toContain(
+			"latest effective task generation",
+		);
+		expect(forbinDocumentationGenerationGuidance()).toContain(
+			"never binds to a controller identity",
+		);
+		expect(forbinDocumentationGenerationGuidance()).toContain(
+			"entry metadata may be retained for provenance",
+		);
+		expect(forbinDocumentationGenerationGuidance()).toContain("supersedes");
+		expect(forbinDocumentationGenerationGuidance()).toContain(
+			"never mutate the superseded audit record",
+		);
+		expect(forbinDocumentationRequiredProposalGuidance()).toContain(
+			"{version:1,taskId,generation,classifications",
+		);
+
+		// Documentation-generation guidance and the loop final-phase section stay
+		// free of controller-identity and command-name coupling so later loop
+		// entry normalization can reuse the same behavior.
+		for (const guidance of [
+			forbinDocumentationGenerationGuidance(),
+			forbinDocumentationReclassificationGuidance(),
+			forbinDocumentationDeferralGuidance(),
+			forbinDocumentationReviewPreservationGuidance(),
+			forbinDocumentationRequiredProposalGuidance(),
+			forbinDocumentationHandoffEnvelopeGuidance(),
+			forbinDocumentationImpactCompactGuidance(),
+			forbinNormalDocumentationHandoffGuidance(),
+		]) {
+			expect(guidance).not.toContain("gb-forbin-loop");
+			expect(guidance).not.toContain("/forbin-loop");
+		}
+		const finalPhaseSection = loop.slice(
+			loop.indexOf("Final-phase durable-documentation handoff policy:"),
+			loop.indexOf("Progress reporting:"),
+		);
+		expect(finalPhaseSection).not.toContain("gb-forbin-loop");
+		expect(finalPhaseSection).not.toContain("/forbin-loop");
+		expect(scribe).toContain("loop-mode handoff");
+		expect(scribe).not.toContain("Forbin-loop handoff");
+		expect(forbin).toContain("never a controller identity");
+
+		// Stale evidence triggers at most one fresh read-only classification for
+		// the current generation; unchanged inputs cannot oscillate; hard
+		// blockers are retained.
+		expect(forbinDocumentationReclassificationGuidance()).toContain(
+			"at most one fresh read-only classification",
+		);
+		expect(forbinDocumentationReclassificationGuidance()).toContain(
+			"instead of an immediate block",
+		);
+		expect(forbinDocumentationReclassificationGuidance()).toContain(
+			"never classified again",
+		);
+		expect(forbinDocumentationReclassificationGuidance()).toContain(
+			"unchanged inputs cannot cause repeated classification or oscillation",
+		);
+		expect(forbinDocumentationReclassificationGuidance()).toContain(
+			"still-contradictory evidence remains `blocked`",
+		);
+		expect(loop).toContain("at most one fresh read-only classification");
+
+		// Remediation refresh asserts both transition outcomes distinctly:
+		// durable drift to no drift drops the superseded proposal and proceeds
+		// without a Scribe handoff, while no drift to exact durable drift
+		// attaches/carries the fresh bounded proposal; both supersede without
+		// mutating the prior audit record.
+		expect(runner).toContain(
+			"refreshes the classification and proposal against its corrected state",
+		);
+		expect(runner).toContain(
+			"durable drift refreshed to `no-durable-drift` drops the superseded proposal and needs no Scribe handoff",
+		);
+		expect(runner).toContain(
+			"`no-durable-drift` refreshed to exact durable drift attaches the fresh bounded proposal",
+		);
+		expect(loop).toContain(
+			"durable drift refreshed to `no-durable-drift` drops the superseded proposal so the gate proceeds directly to `finalize-task`",
+		);
+		expect(loop).toContain(
+			"`no-durable-drift` refreshed to exact durable drift carries the fresh bounded proposal",
+		);
+		expect(runner).toContain(
+			"superseding the prior proposal without mutating its audit record",
+		);
+		expect(remediation).toContain("supersedes the prior proposal");
+		expect(loop).toContain(
+			"superseding the prior proposal without mutating its audit record",
+		);
+
+		// Deferral: only aggregate/cross-task/milestone drift to a named owner,
+		// sibling dedup with provenance, owner consumption, retained blockers.
+		expect(forbinDocumentationDeferralGuidance()).toContain(
+			"aggregate, cross-task, or milestone-level",
+		);
+		expect(forbinDocumentationDeferralGuidance()).toContain(
+			"named parent, root, or milestone owner",
+		);
+		expect(forbinDocumentationDeferralGuidance()).toContain(
+			"deduplicated at the owner",
+		);
+		expect(forbinDocumentationDeferralGuidance()).toContain("provenance");
+		expect(forbinDocumentationDeferralGuidance()).toContain(
+			"consumes, discharges, or routes every inherited deferred obligation",
+		);
+		expect(forbinDocumentationDeferralGuidance()).toContain("orphaned");
+		expect(loop).toContain("deduplicates sibling obligations by output");
+		expect(runner).toContain("structured deferred obligations");
+
+		// Milestone-deferral contract regression: parent/root owners are
+		// validated in the queue or lineage, milestone owners through fresh
+		// milestone/task metadata rereads, and milestone-routed obligations
+		// keep final-report provenance.
+		expect(forbinDocumentationDeferralGuidance()).toContain("queue or lineage");
+		expect(forbinDocumentationDeferralGuidance()).toContain(
+			"fresh milestone/task metadata rereads",
+		);
+		expect(loop).toContain(
+			"validates a named parent or root owner by its presence in the queue or lineage and a named milestone owner through fresh milestone/task metadata rereads",
+		);
+		expect(loop).toContain(
+			"the final loop report carries every milestone-routed obligation",
+		);
+
+		// Task-local required documentation is never deferrable.
+		for (const required of [
+			"acceptance criteria",
+			"downstream task",
+			"established prerequisite decision",
+			"managed AGENTS.md guidance",
+		]) {
+			expect(forbinDocumentationDeferralGuidance()).toContain(required);
+			expect(runner).toContain(required);
+		}
+
+		// Parent reconciliation carries obligations without consuming them.
+		expect(runner).toContain(
+			"Carry every child-deferred structured documentation obligation forward",
+		);
+
+		// Reclassification and documentation-only updates preserve a passed
+		// implementation review; implementation-meaning changes invalidate it.
+		expect(forbinDocumentationReviewPreservationGuidance()).toContain(
+			"preserve a passed implementation review",
+		);
+		expect(forbinDocumentationReviewPreservationGuidance()).toContain(
+			"invalidates the relevant review evidence",
+		);
+		expect(remediation).toContain("preserve a passed implementation review");
+		expect(remediation).toContain("invalidates the relevant review evidence");
 	});
 
 	it("states delegation as mechanical triggers on the first screen with direct execution as default", () => {
@@ -3915,7 +4233,7 @@ describe("forbin templates", () => {
 			"a slice has failed twice, or a decision is irreversible",
 		);
 		expect(forbin).toContain(
-			"`gb-builder`: only inside an explicit parallel wave (via the `gb-parallel-waves` skill) or `/forbin-loop`",
+			"`gb-builder`: only inside an explicit parallel wave (via the `gb-parallel-waves` skill) or loop mode",
 		);
 		expect(forbin).toContain(
 			"test design, reproduction, repair, coverage analysis, or isolation is non-trivial enough to justify handoff",
@@ -3956,18 +4274,17 @@ describe("forbin templates", () => {
 			expect(template).toContain(
 				"existing coverage or another verification method",
 			);
-			expect(template).toContain(
-				"straightforward local regression tests directly",
-			);
-			expect(template).toContain(
-				"test design, reproduction, repair, coverage analysis, or isolation",
-			);
 		}
+		expect(forbin).toContain("straightforward local regression tests directly");
+		expect(forbin).toContain(
+			"test design, reproduction, repair, coverage analysis, or isolation",
+		);
+		expect(runner).toContain("Write all regression tests directly");
 	});
 
 	it("defines guarded direct UI configuration and loop resumption", () => {
 		const forbin = forbinAgentTemplate();
-		const loop = gbForbinLoopTemplate();
+		const loop = gbForbinLoopSkillTemplate();
 		const runner = gbTaskRunnerTemplate();
 
 		expect(forbin).toContain(
@@ -4152,12 +4469,45 @@ describe("forbin templates", () => {
 		expect(tester).toContain("Do not create Backlog tasks, commit, or push");
 	});
 
-	it("keeps the forbin-loop controller contract", () => {
-		const controller = gbForbinLoopTemplate();
-		const runner = gbTaskRunnerTemplate();
-		const command = forbinLoopCommandTemplate();
+	it("recognizes only authorized primary-Forbin loop entries", () => {
+		const forbin = forbinAgentTemplate();
+		const skill = gbForbinLoopSkillTemplate();
 
-		expect(command).toContain("agent: gb-forbin-loop");
+		expect(forbin).toContain("exactly three current-user execution forms");
+		expect(forbin).toContain(
+			"Correction-plus-resume is not a loop-mode entry form",
+		);
+		expect(forbin).not.toContain("fourth entry");
+		expect(forbin).toContain("the `/loop` command with its arguments");
+		expect(forbin).toContain("unambiguous instruction to execute named tasks");
+		expect(forbin).toContain("standalone ordered chain");
+		expect(forbin).toContain("dotted subtask IDs such as TASK-12.3 are valid");
+		for (const rejected of [
+			"mere mention of loops",
+			"quoted or code-form examples",
+			"hypothetical chains",
+			"multiple unordered task IDs",
+			"ambiguous continuation language",
+			"malformed arrows",
+			"duplicate or self-linked IDs",
+			"dependency-incompatible order",
+		])
+			expect(forbin).toContain(rejected);
+		expect(forbin).toContain("load the managed `gb-forbin-loop` skill");
+		expect(skill).toContain("Ordinary single-task Forbin never loads it");
+		expect(skill).toContain(
+			"one-use continuation of the unchanged original queue",
+		);
+		expect(forbin).toContain("exact ordered requested root IDs");
+		expect(forbin).toContain("one explicit authorization and queue envelope");
+	});
+
+	it("keeps the primary-Forbin loop-mode controller contract", () => {
+		const controller = gbForbinLoopSkillTemplate();
+		const runner = gbTaskRunnerTemplate();
+		const command = loopCommandTemplate();
+
+		expect(command).toContain("agent: forbin");
 		expect(command).toContain("subtask: false");
 		expect(command).toContain("Request: $ARGUMENTS");
 		expect(command).not.toContain("Split policy:");
@@ -4175,15 +4525,15 @@ describe("forbin templates", () => {
 		expectSections(gbForbinRemediationSkillTemplate(), [
 			"Review trigger model",
 		]);
-		expect(controller).toContain('task:\n    "*": deny');
-		expect(controller).toContain("gb-task-runner: allow");
-		expect(controller).toContain("gb-reviewer: allow");
+		expect(templateFrontmatter(controller)).not.toContain("permission:");
+		expect(forbinAgentTemplate()).toContain("gb-task-runner: allow");
+		expect(forbinAgentTemplate()).toContain("gb-reviewer: allow");
 		expect(controller).toContain("Initial loop mode is serial-only");
 		expect(controller).toContain(
 			"skip every downstream task that depends on it",
 		);
 		expect(controller).toContain(
-			"Do not silently fall back to a primary `forbin` worker",
+			"Do not silently fall back to executing queue tasks in this controller context",
 		);
 		expect(controller).toContain(
 			"Do not spawn `gb-task-runner` with shell commands",
@@ -4208,7 +4558,7 @@ describe("forbin templates", () => {
 	});
 
 	it("runs requested loops without worktree state tracking", async () => {
-		const controller = gbForbinLoopTemplate();
+		const controller = gbForbinLoopSkillTemplate();
 		const runner = gbTaskRunnerTemplate();
 
 		for (const template of [controller, runner]) {
@@ -4228,7 +4578,7 @@ describe("forbin templates", () => {
 	});
 
 	it("defines bounded dynamic splitting, exhaustive results, and fan-in safety", async () => {
-		const controller = gbForbinLoopTemplate();
+		const controller = gbForbinLoopSkillTemplate();
 		const runner = gbTaskRunnerTemplate();
 		const reviser = gbSplitReviserTemplate();
 		const remediationSkill = gbForbinRemediationSkillTemplate();
@@ -4357,7 +4707,7 @@ describe("forbin templates", () => {
 		expect(controller).toContain(
 			"generated-task usage and final queue/dependency implications",
 		);
-		expect(controller).toContain("gb-split-reviser: allow");
+		expect(forbinAgentTemplate()).toContain("gb-split-reviser: allow");
 		expect(templateFrontmatter(reviser)).toContain('permission:\n  "*": deny');
 		expect(templateFrontmatter(reviser)).not.toContain("  edit:");
 		expect(templateFrontmatter(reviser)).not.toContain("  task:");
@@ -4545,7 +4895,7 @@ describe("forbin templates", () => {
 		expect(skill).toContain('reviewMode:"auto"|"ask"|"off"');
 		expect(skill).toContain('basis:"no-trigger"|"user-declined"|"policy-off"');
 		expect(skill).toContain("no `review` field or synthetic reviewer verdict");
-		const controller = gbForbinLoopTemplate();
+		const controller = gbForbinLoopSkillTemplate();
 		expect(controller).toContain("auto with no trigger");
 		expect(controller).toContain("ask with explicit user decline");
 		expect(controller).toContain("off by policy");
@@ -4637,7 +4987,7 @@ describe("forbin templates", () => {
 
 	it("keeps test review selective and value-focused", () => {
 		const forbin = forbinAgentTemplate();
-		const controller = gbForbinLoopTemplate();
+		const controller = gbForbinLoopSkillTemplate();
 		const reviewer = gbReviewerTemplate();
 		const tester = gbTesterTemplate();
 
@@ -4734,7 +5084,7 @@ describe("forbin templates", () => {
 		for (const template of subagentTemplates(TACTICAL_WORKER_NAMES)) {
 			expect(template).not.toContain("\nGit workflow:\n");
 		}
-		expect(gbForbinLoopTemplate()).not.toContain("\nGit workflow:\n");
+		expect(gbForbinLoopSkillTemplate()).not.toContain("\nGit workflow:\n");
 	});
 
 	it("keeps gb-ui-check opt-in as the canonical agent-browser contract", () => {
@@ -4912,15 +5262,16 @@ describe("forbin templates", () => {
 			"gb-tester: allow",
 		]) {
 			expect(forbin).toContain(worker);
-			expect(runner).toContain(worker);
+			expect(runner).not.toContain(worker);
 		}
 		expect(forbin).toContain("scribe: allow");
-		expect(forbin).toContain("gb-forbin-loop: allow");
+		expect(forbin).not.toContain("gb-forbin-loop: allow");
+		expect(forbin).toContain("gb-task-runner: allow");
 		expect(forbin).toContain("gb-reviewer: allow");
 		expect(runner).not.toContain("gb-reviewer: allow");
 		expect(runner).not.toContain("scribe: allow");
 		expect(runner).toContain("Do not invoke Scribe from loop workers");
-		for (const template of [forbin, runner]) {
+		for (const template of [runner]) {
 			expect(template).toContain('task:\n    "*": deny');
 			expect(template).not.toContain("icculus: allow");
 			expect(template).not.toContain("forbin: allow");
@@ -5510,14 +5861,16 @@ describe("initCommand", () => {
 		const agentsGuidance = await readFile(join(cwd, "AGENTS.md"), "utf8");
 		expect(agentsGuidance).toContain("ghostbox:start forbin");
 		expect(agentsGuidance).toContain(
-			"forbin runs one existing task unless /forbin-loop",
+			"forbin runs one task unless entered through /loop",
 		);
 		expect(agentsGuidance).toContain(
-			"/forbin-loop uses fresh-worker dependency-aware serial queues",
+			"Loop mode uses fresh-worker serial queues",
 		);
 		expect(agentsGuidance).toContain(forbinSplitPolicyCompactGuidance());
-		expect(agentsGuidance).toContain("preserve unrelated changes");
-		expect(agentsGuidance).toContain("a fresh parent reconciles criteria");
+		expect(agentsGuidance).toContain("Preserve unrelated changes");
+		expect(agentsGuidance).toContain(
+			"a fresh parent reconciles generated children",
+		);
 	});
 
 	it("refreshes existing model policy only when explicitly requested", async () => {

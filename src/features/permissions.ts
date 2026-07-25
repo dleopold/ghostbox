@@ -265,15 +265,6 @@ export const DEFAULT_DENY_READ_ONLY_BASH_PERMISSIONS = `    "*": deny
 ${READ_ONLY_SHELL_COMMANDS}
 ${READ_ONLY_COMMAND_MUTATION_DENIES}`;
 
-export const FORBIN_LOOP_CONTROLLER_BASH_PERMISSIONS = `    "*": deny
-${READ_ONLY_SHELL_COMMANDS}
-    "gb loop validate-manifest": allow
-    "gb loop validate-manifest *": allow
-    "gb loop evaluate-remediation": allow
-    "gb loop evaluate-remediation *": allow
-    "gb loop validate-resume --input *": allow
-${READ_ONLY_COMMAND_MUTATION_DENIES}`;
-
 type BacklogWriter =
 	| "none"
 	| "task-planning"

@@ -44,24 +44,46 @@ export const FORBIN_DOCUMENTATION_IMPACT = {
 	],
 } as const;
 
+export const FORBIN_DOCUMENTATION_GENERATION = {
+	inputs: ["implementation", "task", "dependencies", "documentation-baseline"],
+	maxFreshClassificationsPerGeneration: 1,
+	deferralOwners: ["parent", "root", "milestone"],
+} as const;
+
 export function forbinDocumentationImpactGuidance(): string {
 	return "Documentation-impact classification: `source-generated-sync` covers source templates, source/generated artifacts, README, and tests; source/generated sync stays implementation-owned and never goes to Scribe. `durable-doc-drift`, `durable-decision-drift`, and `managed-agents-drift` respectively mean stale Backlog docs, a missing/obsolete durable decision, or stale compact managed AGENTS.md project guidance; one handoff may name one or more exact durable classifications and bounded outputs. `no-durable-drift` keeps the default one-line final note and milestone `/map-repo` suggestion.";
 }
 
 export function forbinDocumentationImpactCompactGuidance(): string {
-	return "Docs: `source-generated-sync` stays task-owned; exact durable doc/decision/managed-AGENTS drift auto-routes one bounded final-phase Scribe subagent with no extra prompt; `no-durable-drift` keeps the note + milestone `/map-repo`.";
+	return "Docs: `source-generated-sync` stays task-owned; classification binds the latest effective generation, never controller identity/entry form; stale evidence gets one fresh read-only reclassification; exact durable drift auto-routes one bounded final-phase Scribe, no extra prompt; aggregate drift defers to named parent/root/milestone owner; `no-durable-drift` keeps the note + milestone `/map-repo`.";
+}
+
+export function forbinDocumentationGenerationGuidance(): string {
+	return "Generation binding: every documentation classification and `documentation-required` proposal binds to the latest effective task generation — the current implementation state (exact changed paths and focused verification evidence), a fresh task reread, the dependency snapshot, and the documentation baseline of every named durable output. Classification never binds to a controller identity, agent name, command spelling, or entry form; entry metadata may be retained for provenance but cannot alter classification, recognize triggers, reinterpret root order, or grant authorization. Remediation or another material change to any generation input supersedes the earlier classification and proposal; report the supersession as new evidence and never mutate the superseded audit record.";
+}
+
+export function forbinDocumentationReclassificationGuidance(): string {
+	return "Stale-evidence handling: at the final-phase gate, fresh rereads compare the carried classification against the current generation. A matching generation proceeds without reclassification. A stale or contradictory classification triggers at most one fresh read-only classification for the current generation instead of an immediate block; a cleanly established fresh classification proceeds, while ambiguous, owner-decision-dependent, unsafe, or still-contradictory evidence remains `blocked`. A generation already freshly classified with unchanged inputs is never classified again, so unchanged inputs cannot cause repeated classification or oscillation.";
+}
+
+export function forbinDocumentationDeferralGuidance(): string {
+	return "Deferral: only aggregate, cross-task, or milestone-level durable drift may defer, and only to a named parent, root, or milestone owner through a structured obligation recording the exact outputs, durable classifications, evidence, origin task, and owner. A parent or root owner is validated by its presence in the queue or lineage, and a milestone owner through fresh milestone/task metadata rereads; an owner that fails validation leaves the obligation blocking. Sibling obligations naming the same output are deduplicated at the owner into one obligation that retains every origin's provenance. Documentation remains task-local and non-deferrable when acceptance criteria require it, a downstream task needs it, it records an established prerequisite decision, or it corrects managed AGENTS.md guidance needed for correct subsequent execution. Parent or root finalization consumes, discharges, or routes every inherited deferred obligation; orphaned, ambiguous, owner-decision-dependent, broadened, unsafe, or exhausted-Scribe obligations remain blocking.";
+}
+
+export function forbinDocumentationReviewPreservationGuidance(): string {
+	return "Review preservation: documentation reclassification and bounded documentation-only Scribe updates preserve a passed implementation review and never require re-review. Any product, source, generated artifact, test, acceptance-meaning, or verification change invalidates the relevant review evidence and requires fresh review before finalization.";
 }
 
 export function forbinDocumentationHandoffEnvelopeGuidance(): string {
-	return "Exact final-phase documentation handoff: dispatch the unchanged `documentation-required` proposal itself after fresh task, dependency, and approval-record rereads. It needs no additional user authorization or wrapper. Any proposal-field change requires a fresh worker proposal; the handoff grants documentation scope only, never decision-making or implementation authority.";
+	return "Exact final-phase documentation handoff: dispatch the unchanged `documentation-required` proposal itself after fresh task, dependency, and approval-record rereads confirm it still binds the current generation. It needs no additional user authorization or wrapper. Any proposal-field change requires a fresh worker proposal; the handoff grants documentation scope only, never decision-making or implementation authority.";
 }
 
 export function forbinDocumentationRequiredProposalGuidance(): string {
-	return "Exact final-phase `documentation-required` proposal: `{version:1,taskId,classifications,impact,evidence,requestedOutputs,taskDependencySnapshot}`. `classifications` is a non-empty unique subset of the three durable classifications, each bound to exact bounded outputs. It contains no authorization field: a hidden worker reports established documentation impact and never interviews the user, makes a project decision, or broadens scope.";
+	return "Exact final-phase `documentation-required` proposal: `{version:1,taskId,generation,classifications,impact,evidence,requestedOutputs,taskDependencySnapshot}`. `generation` names the effective-generation evidence the classification binds to: implementation state, task reread, dependency snapshot, and documentation baseline. `classifications` is a non-empty unique subset of the three durable classifications, each bound to exact bounded outputs. It contains no authorization field: a hidden worker reports established documentation impact and never interviews the user, makes a project decision, or broadens scope.";
 }
 
 export function forbinNormalDocumentationHandoffGuidance(): string {
-	return "Normal Forbin uses `{version:1,taskId,classifications,evidence,requestedOutputs}` for one bounded final-phase Scribe handoff after implementation and verification. It requires a non-empty unique subset of durable classifications and exact outputs/evidence, but no additional permission prompt. Unavailable Scribe, ambiguous or broadened scope, an unresolved owner decision, or unsafe evidence leaves the task blocked and unfinished. After Scribe, re-read every changed durable output before task finalization.";
+	return "Normal Forbin uses `{version:1,taskId,generation,classifications,evidence,requestedOutputs,taskDependencySnapshot}` for one bounded final-phase Scribe handoff after implementation and verification. It requires a non-empty unique subset of durable classifications and exact outputs/evidence, but no additional permission prompt. Classification binds the latest effective generation — implementation state, task reread, dependency snapshot, and documentation baseline — never a controller identity, command spelling, or entry form; superseded classifications are recorded as new evidence without mutating the prior record. Unavailable Scribe, ambiguous or broadened scope, an unresolved owner decision, or unsafe evidence leaves the task blocked and unfinished. After Scribe, re-read every changed durable output before task finalization.";
 }
 
 export function forbinManifestV1EnvelopeExample(): string {
