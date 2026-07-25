@@ -48,3 +48,9 @@ Final effective generation adds duplicate legacy steward coverage, so every sele
 
 Final validation: independent review passed with no findings; duplicate retirement regression 1/1, test/init.test.ts 202/202, pnpm check, pnpm typecheck, pnpm test 419/419, pnpm build, and git diff --check passed. One bounded Scribe handoff updated and reread doc-1, doc-3, doc-4, and AGENTS.md exactly as approved. Documentation drift: no remaining task-local durable drift after synchronization. Recommend milestone-level /map-repo after parent TASK-78 completes.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Completed integrated portable AGENTS.md regression and contract synchronization: initialization retires every exact duplicate operational block idempotently while preserving project and foreign content; explicit /map-repo and bounded finalization contracts are covered; README and generated workflow artifacts are synchronized; and doc-1, doc-3, doc-4, and AGENTS.md were updated through one reviewed bounded Scribe handoff. Independent review passed with no findings. Verified by duplicate regression 1/1, init tests 202/202, full tests 419/419, pnpm check, pnpm typecheck, pnpm build, and git diff --check. Documentation drift: no remaining task-local durable drift; recommend milestone-level /map-repo after TASK-78 completes.
+<!-- SECTION:FINAL_SUMMARY:END -->
