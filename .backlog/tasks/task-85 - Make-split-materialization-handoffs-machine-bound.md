@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 21:18'
-updated_date: '2026-07-25 21:21'
+updated_date: '2026-07-25 21:29'
 labels:
   - forbin
   - loop
@@ -49,3 +49,9 @@ Fix the remaining end-to-end split materialization brittleness exposed by the la
 <!-- SECTION:PLAN:BEGIN -->
 Preflight: ready (non-light). The corrective scope is coherent across the split lifecycle support command, controller/materializer policy templates, generated artifacts, and focused regressions. 1. Reproduce the TASK-79 contradiction with the exact valid manifest/lifecycle generation and identify every model-mediated reconstruction boundary. 2. Add a versioned canonical materialization-bundle contract that mechanically binds the complete lifecycle input, validator result, authorization, token, provenance, and expected helper result to one stable digest and supports opaque shared transport without worker semantic reconstruction. 3. Validate bundle identity, freshness, and exact helper output before writes; classify unchanged pre-write transport mismatch as one controller-fixable recovery while retaining terminal state drift, malformed/digest mismatch, missing source, semantic/safety uncertainty, and partial/conflicting writes. 4. Update controller, task-runner, recovery policy, CLI wiring, and focused regression coverage; synchronize source-generated Forbin artifacts and bounded public/durable guidance. Test disposition: add dedicated bundle tests and update lifecycle/template regressions because a new executable support contract is introduced. 5. Run focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; then complete required review/documentation/finalization gates and record whether TASK-79 is separately retryable.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Read-only pre-implementation review confirmed the failure is transport, not manifest semantics: controller and worker currently reconstruct large lifecycle JSON through prompts, while the helper has no bundle identity or exact-input evidence. Repository mapping found the bounded surface in forbin-split-lifecycle, loop CLI wiring, recovery policy, Forbin/task-runner templates, generated artifacts, and focused lifecycle/recovery/init tests. High-risk critique rejected inline JSON plus a digest as detection-only; the mechanism that actually removes reconstruction is a CLI-owned opaque temporary bundle referenced by receipt and digest, with lifecycle evaluation consuming the artifact directly. This requires an explicit policy decision that narrowly scoped ephemeral transport files are permitted while controller repository, Backlog, implementation, and materialization writes remain forbidden.
+<!-- SECTION:NOTES:END -->
