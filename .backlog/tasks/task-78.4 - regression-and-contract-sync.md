@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:09'
-updated_date: '2026-07-25 16:25'
+updated_date: '2026-07-25 16:32'
 labels: []
 dependencies:
   - TASK-78.1
@@ -45,4 +45,6 @@ Full verification passed after one transient signal-cleanup retry: pnpm check; p
 Remediation pass 1 addressed finding task-78.4-duplicate-retired-block-idempotence only. src/features/agents.ts now globally unwraps every selected retired project wrapper and repeatedly removes every selected retired operational block; test/init.test.ts covers duplicate project/backlog/forbin/scribe blocks and a byte-identical second init. Passed: focused duplicate regression; pnpm vitest run test/init.test.ts (202 passed); pnpm check; pnpm typecheck; pnpm test (419 passed); pnpm build; git diff --check. Coverage classification: update — the existing managed-block integration test is the precise regression boundary. Remaining risk: independent re-review must validate all prior task criteria and preserved integrated source/generated/README changes.
 
 Final effective generation adds duplicate legacy steward coverage, so every selected retired operational block type plus duplicate project wrappers is exercised. Final rerun passed: focused duplicate regression (1/1); pnpm vitest run test/init.test.ts (202/202); pnpm check; pnpm typecheck; pnpm test (419/419); pnpm build; git diff --check.
+
+Final validation: independent review passed with no findings; duplicate retirement regression 1/1, test/init.test.ts 202/202, pnpm check, pnpm typecheck, pnpm test 419/419, pnpm build, and git diff --check passed. One bounded Scribe handoff updated and reread doc-1, doc-3, doc-4, and AGENTS.md exactly as approved. Documentation drift: no remaining task-local durable drift after synchronization. Recommend milestone-level /map-repo after parent TASK-78 completes.
 <!-- SECTION:NOTES:END -->
