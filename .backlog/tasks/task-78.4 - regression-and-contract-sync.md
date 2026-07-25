@@ -1,0 +1,28 @@
+---
+id: TASK-78.4
+title: regression-and-contract-sync
+status: To Do
+assignee: []
+created_date: '2026-07-25 15:09'
+labels: []
+dependencies:
+  - TASK-78.1
+  - TASK-78.2
+  - TASK-78.3
+parent_task_id: TASK-78
+ordinal: 99000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; splitDepth=1; manifestChildId=regression-and-contract-sync. Outcome: Add integrated regression coverage and synchronize README, generated artifacts, and durable workflow context with the portable whole-file AGENTS.md contract, including idempotence and final drift guidance. Exclusive parent criteria: 9, 10, 11, 12. Scope exclusions: Do not redesign the previously implemented init, map-repo, or finalization behaviors. Do not create unrelated Backlog tasks or documents. Verification: Run focused init/template tests. Run pnpm check. Run pnpm typecheck. Run pnpm test. Run pnpm build. Run git diff --check.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Repeated initialization and repeated /map-repo reconciliation against unchanged evidence are idempotent
+- [ ] #2 Automated tests cover absent and existing files, mixed human and foreign-managed content, retired managed-block migration, verified stale or duplicate guidance, unresolved contradictions, bounded automatic handoffs, and repeated reconciliation
+- [ ] #3 README, affected generated artifacts, and durable workflow context are reconciled with the shared whole-file AGENTS.md contract
+- [ ] #4 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
+<!-- AC:END -->
