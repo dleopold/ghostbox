@@ -34,7 +34,7 @@ A TASK-79 loop run stopped when an otherwise criterion-complete split proposal l
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A manifest whose executionOrder contains every declared child exactly once plus the exact immediate parent exactly once, and no other entries, is classified as mechanically revision-eligible rather than terminal when its child order is dependency-safe or can be corrected under the existing canonical-order policy
-- [ ] #2 The computed correction removes only the immediate parent from executionOrder, retains every child exactly once, and preserves the valid parent fan-in entry in resultingQueue
+- [x] #2 The computed correction removes only the immediate parent from executionOrder, retains every child exactly once, and preserves the valid parent fan-in entry in resultingQueue
 - [ ] #3 The corrected envelope passes the normal fresh validation, authorization, generated-task budget, materialization, and queue-recomputation gates within existing retry limits
 - [ ] #4 Unknown entries, missing or duplicate children, duplicate parent entries, wrong lineage, cycles, ambiguous ordering, stale state, threshold failures, semantic uncertainty, scope expansion, and unsafe conditions remain terminal or owner-gated under existing policy
 - [ ] #5 Regression coverage reproduces the exact TASK-79 manifest failure and proves bounded continuation, while negative cases prove no broadened correction authority or writes before authorization
