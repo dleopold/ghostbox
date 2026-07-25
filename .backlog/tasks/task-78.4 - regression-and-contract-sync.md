@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:09'
-updated_date: '2026-07-25 16:04'
+updated_date: '2026-07-25 16:05'
 labels: []
 dependencies:
   - TASK-78.1
@@ -43,4 +43,6 @@ Integrated portable AGENTS.md contract coverage and synchronized README plus man
 Full verification passed after one transient signal-cleanup retry: pnpm check; pnpm typecheck; pnpm test (419 passed); pnpm build; git diff --check. Fresh rereads confirm TASK-78.1/.2/.3 are Done. Durable baseline establishes task-local durable-doc-drift (doc-1/doc-3/doc-4 stale managed-block wording) and managed-agents-drift (root AGENTS.md retains retired project/backlog/forbin/scribe blocks); source/generated sync is complete. Proposed bounded final-phase outputs will update only those exact stale facts and retire only those exact root markers while preserving project content.
 
 Remediation pass 1 addressed finding task-78.4-duplicate-retired-block-idempotence only. src/features/agents.ts now globally unwraps every selected retired project wrapper and repeatedly removes every selected retired operational block; test/init.test.ts covers duplicate project/backlog/forbin/scribe blocks and a byte-identical second init. Passed: focused duplicate regression; pnpm vitest run test/init.test.ts (202 passed); pnpm check; pnpm typecheck; pnpm test (419 passed); pnpm build; git diff --check. Coverage classification: update — the existing managed-block integration test is the precise regression boundary. Remaining risk: independent re-review must validate all prior task criteria and preserved integrated source/generated/README changes.
+
+Final effective generation adds duplicate legacy steward coverage, so every selected retired operational block type plus duplicate project wrappers is exercised. Final rerun passed: focused duplicate regression (1/1); pnpm vitest run test/init.test.ts (202/202); pnpm check; pnpm typecheck; pnpm test (419/419); pnpm build; git diff --check.
 <!-- SECTION:NOTES:END -->
