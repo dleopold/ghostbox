@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:09'
-updated_date: '2026-07-25 15:52'
+updated_date: '2026-07-25 15:55'
 labels: []
 dependencies:
   - TASK-78.1
@@ -34,3 +34,9 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 <!-- SECTION:PLAN:BEGIN -->
 1. Extend integrated init/template contracts for idempotent retirement plus evidence-bound whole-file /map-repo reconciliation and bounded finalization, preserving completed child behavior. 2. Synchronize affected managed .opencode artifacts and README with the established portable AGENTS.md contract. 3. Run focused and full verification, capture criteria evidence, reread task/dependencies/docs baseline, and return the current generation-bound durable-drift proposal without writing Backlog docs.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Integrated portable AGENTS.md contract coverage and synchronized README plus managed Scribe/Forbin/task-runner/map-repo artifacts. Added repeatable evidence-bound reconciliation assertions covering preservation, stale/duplicate/contradictory guidance, unresolved ownership, idempotent no-op behavior, and outcome reporting. Focused verification: pnpm vitest run test/init.test.ts (202 passed); known checked-in .opencode/agent/forbin.md synchronization failure is resolved. Coverage classification: update — existing init/template integration tests are the correct regression boundary for generated workflow contracts.
+<!-- SECTION:NOTES:END -->
