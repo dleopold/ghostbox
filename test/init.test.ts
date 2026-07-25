@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import {
 	mkdir,
 	mkdtemp,
@@ -28,6 +29,7 @@ import {
 	modelTuiCompletionMessage,
 	optionWindow,
 	renderModelTui,
+	runModelTuiSession,
 	updateModelTuiState,
 } from "../src/commands/model-tui.js";
 import {
@@ -776,7 +778,7 @@ describe("model TUI", () => {
 		]);
 	});
 
-	it("parses verbose variant metadata only when every exact model entry is valid", () => {
+	it("retains valid verbose variant metadata when another model entry is malformed", () => {
 		const output = [
 			"openai/gpt-5.5",
 			'{"variants":{"high":{},"low":{}}}',
@@ -791,7 +793,74 @@ describe("model TUI", () => {
 			parseOpencodeModelMetadataOutput(
 				`${output}\nopenai/gpt-5.4-mini\nnot-json`,
 			),
-		).toBeNull();
+		).toEqual({
+			"anthropic/claude-sonnet-4-6": [],
+			"openai/gpt-5.5": ["high", "low"],
+		});
+	});
+
+	it("recovers complete verbose metadata with a bounded retry", async () => {
+		const calls: string[][] = [];
+		const output = [
+			"openai/gpt-5.5",
+			'{"variants":{"high":{}}}',
+			"anthropic/claude-sonnet-4-6",
+			'{"variants":{}}',
+		].join("\n");
+		const result = await discoverOpencodeModelOptions(async (args = []) => {
+			calls.push([...args]);
+			return {
+				stdout:
+					calls.length === 1
+						? "openai/gpt-5.5\nanthropic/claude-sonnet-4-6\n"
+						: output,
+			};
+		});
+
+		expect(calls).toEqual([
+			["models", "--verbose"],
+			["models", "--verbose"],
+		]);
+		expect(result).toEqual({
+			models: ["anthropic/claude-sonnet-4-6", "openai/gpt-5.5"],
+			variantsByModel: {
+				"anthropic/claude-sonnet-4-6": [],
+				"openai/gpt-5.5": ["high"],
+			},
+			message: "Loaded variant metadata for 2 models from OpenCode.",
+		});
+	});
+
+	it("recovers verbose metadata after a transient discovery error", async () => {
+		const calls: string[][] = [];
+		const result = await discoverOpencodeModelOptions(async (args = []) => {
+			calls.push([...args]);
+			if (calls.length === 1) throw new Error("starting");
+			return { stdout: 'openai/gpt-5.5\n{"variants":{"high":{}}}\n' };
+		});
+
+		expect(calls).toEqual([
+			["models", "--verbose"],
+			["models", "--verbose"],
+		]);
+		expect(result.variantsByModel).toEqual({ "openai/gpt-5.5": ["high"] });
+	});
+
+	it("reports partial metadata without treating unverified models as unsupported", async () => {
+		const result = await discoverOpencodeModelOptions(async () => ({
+			stdout: [
+				"openai/verified",
+				'{"variants":{"high":{}}}',
+				"openai/unverified",
+				"not-json",
+			].join("\n"),
+		}));
+		expect(result).toEqual({
+			models: ["openai/unverified", "openai/verified"],
+			variantsByModel: { "openai/verified": ["high"] },
+			message:
+				"Loaded variant metadata for 1 of 2 models from OpenCode; remaining model compatibility is unverified.",
+		});
 	});
 
 	it("discovers opencode model options without requiring opencode in tests", async () => {
@@ -821,7 +890,11 @@ describe("model TUI", () => {
 			message:
 				"Loaded 1 model option from OpenCode; variant compatibility is unavailable.",
 		});
-		expect(calls).toEqual([["models", "--verbose"], ["models"]]);
+		expect(calls).toEqual([
+			["models", "--verbose"],
+			["models", "--verbose"],
+			["models"],
+		]);
 	});
 
 	it("falls back clearly when opencode model discovery fails", async () => {
@@ -1014,6 +1087,25 @@ describe("model TUI", () => {
 		expect(unavailable.message).toContain("compatibility is unverified");
 	});
 
+	it("keeps locally configured models selectable when variant metadata is unavailable", () => {
+		let state = createModelTuiState([
+			{
+				name: "gb-scout",
+				kind: "agent",
+				mode: "subagent",
+				model: "local/configured",
+				source: "config",
+			},
+		]);
+		state = updateModelTuiState(state, "", { name: "return" });
+		state = updateModelTuiState(state, "", { name: "return" });
+		state = updateModelTuiState(state, "", { name: "return" });
+
+		expect(state.mode).toBe("table");
+		expect(modelChangesFromState(state)).toEqual([]);
+		expect(renderModelTui(state, 120)).toContain("metadata unavailable");
+	});
+
 	it("uses no-variant metadata directly and resets variant drafts", () => {
 		let state = createModelTuiState(
 			[
@@ -1189,7 +1281,7 @@ describe("model TUI", () => {
 		const compatibilityCases: Array<[Record<string, string[]> | null, string]> =
 			[
 				[null, "metadata unavailable"],
-				[{ "openai/other": ["high"] }, "unknown model"],
+				[{ "openai/other": ["high"] }, "metadata unverified"],
 				[{ "openai/model": [] }, "no variants"],
 				[{ "openai/model": ["high"] }, "unsupported variant"],
 			];
@@ -1387,6 +1479,158 @@ describe("model TUI", () => {
 
 		expect(output).toContain("Agent / effective model");
 		expect(output).toContain("No matching providers");
+	});
+
+	it("re-renders current state on resize and cleans terminal listeners", async () => {
+		class Input extends EventEmitter {
+			isTTY = true;
+			rawMode: boolean[] = [];
+			resumes = 0;
+			pauses = 0;
+
+			setRawMode(enabled: boolean): void {
+				this.rawMode.push(enabled);
+			}
+
+			resume(): void {
+				this.resumes += 1;
+			}
+
+			pause(): void {
+				this.pauses += 1;
+			}
+		}
+		class Output extends EventEmitter {
+			columns = 120;
+			writes: string[] = [];
+
+			write(value: string): void {
+				this.writes.push(value);
+			}
+		}
+		const input = new Input();
+		const output = new Output();
+		let state = createModelTuiState([
+			{
+				name: "default",
+				kind: "default",
+				mode: "primary",
+				model: "openai/initial",
+				source: "system",
+			},
+		]);
+		state = {
+			...updateModelTuiState(state, "", { name: "return" }),
+			providerFilter: "open",
+			draftModels: { "default:default": "openai/draft" },
+		};
+		const runtime = {
+			input,
+			output,
+			initializeInput: vi.fn(),
+			applyChanges: vi.fn(),
+		};
+		const run = runModelTuiSession("/unused", state, runtime);
+
+		expect(input.listenerCount("keypress")).toBe(1);
+		expect(output.listenerCount("resize")).toBe(1);
+		output.columns = 40;
+		output.emit("resize");
+		output.columns = 120;
+		output.emit("resize");
+		const rendered = output.writes.join("");
+		expect(rendered).toContain("Select provider");
+		expect(rendered).toContain("Filter: open");
+		expect(rendered).toContain("openai/draft");
+		expect(rendered).toContain("Agent / effective model");
+		expect(rendered).toContain("Compatibility");
+
+		input.emit("keypress", "q", { name: "q" });
+		input.emit("keypress", "q", { name: "q" });
+		await run;
+		expect(input.listenerCount("keypress")).toBe(0);
+		expect(output.listenerCount("resize")).toBe(0);
+		expect(input.rawMode).toEqual([true, false]);
+		expect(input.pauses).toBe(1);
+		expect(output.writes).toContain("\x1b[?1049l");
+	});
+
+	it("cleans terminal listeners after save errors", async () => {
+		class Input extends EventEmitter {
+			isTTY = true;
+			setRawMode(): void {}
+			resume(): void {}
+			pause(): void {}
+		}
+		class Output extends EventEmitter {
+			write(): void {}
+		}
+		const input = new Input();
+		const output = new Output();
+		const initial = createModelTuiState([
+			{
+				name: "default",
+				kind: "default",
+				mode: "primary",
+				model: "openai/initial",
+				source: "system",
+			},
+		]);
+		const state = {
+			...initial,
+			draftModels: { "default:default": "openai/draft" },
+		};
+		const run = runModelTuiSession("/unused", state, {
+			input,
+			output,
+			initializeInput: vi.fn(),
+			applyChanges: async () => {
+				throw new Error("write failed");
+			},
+		});
+
+		input.emit("keypress", "s", { name: "s" });
+		await expect(run).rejects.toThrow("write failed");
+		expect(input.listenerCount("keypress")).toBe(0);
+		expect(output.listenerCount("resize")).toBe(0);
+	});
+
+	it("cleans terminal listeners after saving", async () => {
+		class Input extends EventEmitter {
+			isTTY = true;
+			setRawMode(): void {}
+			resume(): void {}
+			pause(): void {}
+		}
+		class Output extends EventEmitter {
+			write(): void {}
+		}
+		const input = new Input();
+		const output = new Output();
+		const initial = createModelTuiState([
+			{
+				name: "default",
+				kind: "default",
+				mode: "primary",
+				model: "openai/initial",
+				source: "system",
+			},
+		]);
+		const applyChanges = vi.fn(async () => ({
+			message: "Saved 1 model change.",
+			restartRequired: true,
+		}));
+		const run = runModelTuiSession(
+			"/unused",
+			{ ...initial, draftModels: { "default:default": "openai/draft" } },
+			{ input, output, initializeInput: vi.fn(), applyChanges },
+		);
+
+		input.emit("keypress", "s", { name: "s" });
+		await run;
+		expect(applyChanges).toHaveBeenCalledOnce();
+		expect(input.listenerCount("keypress")).toBe(0);
+		expect(output.listenerCount("resize")).toBe(0);
 	});
 
 	it("applies TUI model changes through the shared config layer", async () => {

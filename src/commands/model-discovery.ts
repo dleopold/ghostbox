@@ -13,35 +13,36 @@ export type OpencodeModelsRunner = (
 	args?: readonly string[],
 ) => Promise<{ stdout: string }>;
 
+const MAX_VERBOSE_DISCOVERY_ATTEMPTS = 2;
+
 export async function discoverOpencodeModelOptions(
 	runOpencodeModels: OpencodeModelsRunner = defaultOpencodeModelsRunner,
 ): Promise<OpencodeModelDiscoveryResult> {
-	try {
-		let stdout: string;
+	let lastVerboseResult: OpencodeModelDiscoveryResult | null = null;
+	for (
+		let attempt = 0;
+		attempt < MAX_VERBOSE_DISCOVERY_ATTEMPTS;
+		attempt += 1
+	) {
 		try {
-			({ stdout } = await runOpencodeModels(["models", "--verbose"]));
+			const { stdout } = await runOpencodeModels(["models", "--verbose"]);
+			const metadata = parseOpencodeModelMetadataOutput(stdout);
+			const models = mergeModels(
+				parseOpencodeModelsOutput(stdout),
+				metadata ? Object.keys(metadata) : [],
+			);
+			lastVerboseResult = discoveryResult(models, metadata);
+			if (metadata !== null && Object.keys(metadata).length === models.length) {
+				return lastVerboseResult;
+			}
 		} catch {
-			({ stdout } = await runOpencodeModels(["models"]));
+			// A transient verbose failure can recover during this bounded discovery.
 		}
-		const metadata = parseOpencodeModelMetadataOutput(stdout);
-		const models = metadata
-			? Object.keys(metadata).sort()
-			: parseOpencodeModelsOutput(stdout);
-		if (models.length === 0) {
-			return {
-				models,
-				variantsByModel: metadata,
-				message:
-					"No OpenCode model metadata was discovered; using local model values. Variant compatibility cannot be verified.",
-			};
-		}
-		return {
-			models,
-			variantsByModel: metadata,
-			message: metadata
-				? `Loaded variant metadata for ${models.length} model${models.length === 1 ? "" : "s"} from OpenCode.`
-				: `Loaded ${models.length} model option${models.length === 1 ? "" : "s"} from OpenCode; variant compatibility is unavailable.`,
-		};
+	}
+	if (lastVerboseResult) return lastVerboseResult;
+	try {
+		const { stdout } = await runOpencodeModels(["models"]);
+		return discoveryResult(parseOpencodeModelsOutput(stdout), null);
 	} catch (error) {
 		return {
 			models: [],
@@ -51,32 +52,63 @@ export async function discoverOpencodeModelOptions(
 	}
 }
 
-/** Returns null when OpenCode did not provide parseable verbose metadata. */
+function discoveryResult(
+	models: string[],
+	metadata: Record<string, string[]> | null,
+): OpencodeModelDiscoveryResult {
+	if (models.length === 0) {
+		return {
+			models,
+			variantsByModel: metadata,
+			message:
+				"No OpenCode model metadata was discovered; using local model values. Variant compatibility cannot be verified.",
+		};
+	}
+	if (metadata === null) {
+		return {
+			models,
+			variantsByModel: null,
+			message: `Loaded ${models.length} model option${models.length === 1 ? "" : "s"} from OpenCode; variant compatibility is unavailable.`,
+		};
+	}
+	const verified = Object.keys(metadata).length;
+	return {
+		models,
+		variantsByModel: metadata,
+		message:
+			verified === models.length
+				? `Loaded variant metadata for ${models.length} model${models.length === 1 ? "" : "s"} from OpenCode.`
+				: `Loaded variant metadata for ${verified} of ${models.length} models from OpenCode; remaining model compatibility is unverified.`,
+	};
+}
+
+function mergeModels(...modelLists: string[][]): string[] {
+	return [...new Set(modelLists.flat())].sort();
+}
+
+/** Returns null when OpenCode did not provide any parseable verbose metadata. */
 export function parseOpencodeModelMetadataOutput(
 	output: string,
 ): Record<string, string[]> | null {
 	const metadata: Record<string, string[]> = {};
 	const lines = output.split(/\r?\n/);
-	let found = false;
 	for (let index = 0; index < lines.length; index += 1) {
 		const model = stripAnsi(lines[index]).trim();
 		if (!/^[^/\s]+\/.+\S$/.test(model) || /\s/.test(model)) continue;
 		const json = readJsonObject(lines, index + 1);
-		if (!json) return null;
+		if (!json) continue;
 		try {
 			const parsed: unknown = JSON.parse(json.value);
 			if (!isPlainObject(parsed) || !isPlainObject(parsed.variants)) {
-				return null;
+				continue;
 			}
 			metadata[model] = Object.keys(parsed.variants).sort();
-			found = true;
 			index = json.end;
 		} catch {
-			// A changed OpenCode display format is unavailable metadata, not an error.
-			return null;
+			// A changed entry format leaves that model unverified, not the whole catalog.
 		}
 	}
-	return found ? metadata : null;
+	return Object.keys(metadata).length > 0 ? metadata : null;
 }
 
 export function parseOpencodeModelsOutput(output: string): string[] {

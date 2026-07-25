@@ -523,10 +523,11 @@ describe("scoped agent-browser operations and application ownership", () => {
 				);
 			}),
 		]);
+		const exit = once(child, "exit");
 		child.kill("SIGTERM");
 		await delay(50);
 		child.kill("SIGTERM");
-		const [code, signal] = await once(child, "exit");
+		const [code, signal] = await exit;
 
 		expect({ code, signal }).toEqual({ code: null, signal: "SIGTERM" });
 		await expect(lstat(cleaned)).resolves.toBeDefined();

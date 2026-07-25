@@ -46,61 +46,122 @@ interface Keypress {
 	ctrl?: boolean;
 }
 
+export interface ModelTuiInput {
+	isTTY?: boolean;
+	setRawMode?(enabled: boolean): void;
+	resume(): void;
+	pause(): void;
+	on(event: "keypress", listener: (input: string, key: Keypress) => void): void;
+	removeListener(
+		event: "keypress",
+		listener: (input: string, key: Keypress) => void,
+	): void;
+}
+
+export interface ModelTuiOutput {
+	columns?: number;
+	write(value: string): void;
+	on(event: "resize", listener: () => void): void;
+	removeListener(event: "resize", listener: () => void): void;
+}
+
+export interface ModelTuiRuntime {
+	input: ModelTuiInput;
+	output: ModelTuiOutput;
+	initializeInput(input: ModelTuiInput): void;
+	applyChanges(
+		cwd: string,
+		changes: ModelChange[],
+	): Promise<ModelCommandResult>;
+}
+
 export async function runModelTui(cwd: string): Promise<void> {
 	const rows = await listModelTableRows(cwd);
 	const discovered = await discoverOpencodeModelOptions();
-	let state = createModelTuiState(
-		rows,
-		discovered.models,
-		discovered.message,
-		discovered.variantsByModel,
+	return runModelTuiSession(
+		cwd,
+		createModelTuiState(
+			rows,
+			discovered.models,
+			discovered.message,
+			discovered.variantsByModel,
+		),
 	);
-	const stdin = process.stdin;
-	const stdout = process.stdout;
-	emitKeypressEvents(stdin);
-	if (stdin.isTTY) {
-		stdin.setRawMode(true);
-	}
-	stdin.resume();
+}
+
+export async function runModelTuiSession(
+	cwd: string,
+	initialState: ModelTuiState,
+	runtime: ModelTuiRuntime = defaultModelTuiRuntime(),
+): Promise<void> {
+	let state = initialState;
+	const { input, output } = runtime;
 
 	const render = () => {
-		stdout.write("\x1b[?1049h\x1b[2J\x1b[H");
-		stdout.write(renderModelTui(state, stdout.columns ?? 100));
+		output.write("\x1b[2J\x1b[H");
+		output.write(renderModelTui(state, output.columns ?? 100));
 	};
 
 	let completionMessage: string | null = null;
+	let rawModeEnabled = false;
+	let resumed = false;
+	let alternateScreenEnabled = false;
+	let resolveCompletion: (() => void) | null = null;
+	let rejectCompletion: ((error: unknown) => void) | null = null;
+	const onResize = () => render();
+	const onKeypress = async (inputValue: string, key: Keypress = {}) => {
+		try {
+			state = updateModelTuiState(state, inputValue, key);
+			if (state.saved) {
+				const result = await runtime.applyChanges(
+					cwd,
+					modelChangesFromState(state),
+				);
+				completionMessage = modelTuiCompletionMessage(result);
+				state = { ...state, mode: "done", message: completionMessage };
+			}
+			render();
+			if (state.mode === "done") resolveCompletion?.();
+		} catch (error) {
+			rejectCompletion?.(error);
+		}
+	};
 	try {
+		runtime.initializeInput(input);
+		if (input.isTTY) {
+			input.setRawMode?.(true);
+			rawModeEnabled = true;
+		}
+		input.resume();
+		resumed = true;
+		output.write("\x1b[?1049h");
+		alternateScreenEnabled = true;
+		input.on("keypress", onKeypress);
+		output.on("resize", onResize);
 		render();
 		await new Promise<void>((resolve, reject) => {
-			const onKeypress = async (input: string, key: Keypress = {}) => {
-				try {
-					state = updateModelTuiState(state, input, key);
-					if (state.saved) {
-						const result = await applyModelChanges(
-							cwd,
-							modelChangesFromState(state),
-						);
-						completionMessage = modelTuiCompletionMessage(result);
-						state = { ...state, mode: "done", message: completionMessage };
-					}
-					render();
-					if (state.mode === "done") {
-						resolve();
-					}
-				} catch (error) {
-					reject(error);
-				}
-			};
-			stdin.on("keypress", onKeypress);
+			resolveCompletion = resolve;
+			rejectCompletion = reject;
 		});
 	} finally {
-		if (stdin.isTTY) {
-			stdin.setRawMode(false);
-		}
-		stdin.pause();
-		stdout.write("\x1b[?1049l");
-		if (completionMessage) stdout.write(`${completionMessage}\n`);
+		input.removeListener("keypress", onKeypress);
+		output.removeListener("resize", onResize);
+		if (rawModeEnabled) input.setRawMode?.(false);
+		if (resumed) input.pause();
+		if (alternateScreenEnabled) output.write("\x1b[?1049l");
+		if (completionMessage) output.write(`${completionMessage}\n`);
 	}
+}
+
+function defaultModelTuiRuntime(): ModelTuiRuntime {
+	const input = process.stdin;
+	return {
+		input,
+		output: process.stdout,
+		initializeInput: (stream) =>
+			emitKeypressEvents(stream as NodeJS.ReadStream),
+		applyChanges: applyModelChanges,
+	};
 }
 
 export function modelTuiCompletionMessage(result: ModelCommandResult): string {
@@ -498,8 +559,8 @@ function selectModel(state: ModelTuiState, model: string): ModelTuiState {
 		const variants = state.variantsByModel[model];
 		if (variants === undefined) {
 			return {
-				...state,
-				message: `Unknown model ${model}; OpenCode metadata cannot verify a variant.`,
+				...setSelectedRowModel(state, model, null),
+				message: `Set ${row.name} to ${model} without a variant; OpenCode metadata is unverified for this model. Press s to save or q to quit without saving.`,
 			};
 		}
 		if (variants.length > 0) {
@@ -747,7 +808,7 @@ function variantCompatibilityLabel(
 	if (row.kind !== "agent") return "not applicable";
 	if (state.variantsByModel === null) return "metadata unavailable";
 	if (model === null || state.variantsByModel[model] === undefined)
-		return "unknown model";
+		return "metadata unverified";
 	const variants = state.variantsByModel[model];
 	if (variants.length === 0) return "no variants";
 	if (variant !== null && !variants.includes(variant))
