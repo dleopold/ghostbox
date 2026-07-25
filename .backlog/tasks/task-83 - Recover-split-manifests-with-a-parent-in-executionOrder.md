@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 18:15'
-updated_date: '2026-07-25 18:38'
+updated_date: '2026-07-25 18:39'
 labels:
   - forbin
   - loop
@@ -40,7 +40,7 @@ A TASK-79 loop run stopped when an otherwise criterion-complete split proposal l
 - [x] #5 Regression coverage reproduces the exact TASK-79 manifest failure and proves bounded continuation, while negative cases prove no broadened correction authority or writes before authorization
 - [x] #6 Canonical policy sources, controller and reviser templates, generated artifacts, tests, README, and durable workflow or risk context are synchronized where the corrected contract changes them
 - [x] #7 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass
-- [ ] #8 Finalization records the correction eligibility, retained terminal safeguards, validation evidence, and a one-line documentation-drift assessment
+- [x] #8 Finalization records the correction eligibility, retained terminal safeguards, validation evidence, and a one-line documentation-drift assessment
 <!-- AC:END -->
 
 ## Implementation Plan
