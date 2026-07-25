@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 02:02'
-updated_date: '2026-07-25 02:11'
+updated_date: '2026-07-25 02:12'
 labels: []
 dependencies: []
 references:
@@ -24,7 +24,7 @@ Remove the Ghostbox active-process model override workflow introduced by TASK-12
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The tools init target no longer installs or advertises the gb-model-router plugin, its session override tools, or the /gb-models command.
+- [x] #1 The tools init target no longer installs or advertises the gb-model-router plugin, its session override tools, or the /gb-models command.
 - [ ] #2 Re-running initialization removes existing Ghostbox-managed gb-model-router and /gb-models artifacts, while preserving unmanaged files at the same paths and reporting any ownership conflict safely.
 - [ ] #3 Stale Ghostbox-provided permissions or configuration entries for gb_models_list, gb_model_set_session, and gb_model_clear_session are removed without changing unrelated OpenCode configuration.
 - [ ] #4 Active-session override source code, generated artifacts, and obsolete tests are removed or replaced with regression coverage for conservative cleanup, idempotence, and unmanaged-file preservation.
