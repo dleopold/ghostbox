@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-24 22:07'
-updated_date: '2026-07-25 04:31'
+updated_date: '2026-07-25 04:58'
 labels:
   - forbin
   - loop
@@ -67,4 +67,6 @@ Make primary Forbin the sole in-session controller for dependency-aware loop exe
 
 <!-- SECTION:NOTES:BEGIN -->
 Resumed the partial migration. Replaced stale loop-agent/command test assumptions with primary-Forbin plus lazy-skill coverage; added positive/negative entry recognition, managed/unmanaged retirement, model-policy migration/preservation, permission-depth boundaries, prompt budgets, and generated synchronization assertions. Regenerated forbin artifacts: /loop and gb-forbin-loop skill added; managed /forbin-loop command and gb-forbin-loop agent removed; opencode model policy migrated to primary forbin. Focused forbin tests (57) and resume tests (22) pass; typecheck passes. Coverage disposition: update existing workflow tests and add focused migration/recognition regressions because public workflow, permissions, and generated artifacts changed.
+
+Final validation: focused Forbin/permission suite passed (61 tests); resume suite passed (22 tests); pnpm check, pnpm typecheck, pnpm test (402/402), pnpm build, and git diff --check passed. Independent review required two bounded remediation rounds: clarified correction-plus-resume as a non-entry same-session continuation, closed direct/wrapped/path-qualified OpenCode depth-2 routes for gb-task-runner while preserving pnpm scripts, and preserved/rejected non-object Forbin model config. Final fresh reviewer verdict: pass, zero findings. One automatic bounded Scribe handoff updated doc-1, doc-3, and doc-4; rereads confirm primary Forbin, /loop, three normalized entries, and same-session continuation terminology. Direct UI check not requested.
 <!-- SECTION:NOTES:END -->
