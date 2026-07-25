@@ -56,3 +56,9 @@ Implemented narrow execution-order.has-immediate-parent detection and correction
 
 Final validation: pnpm vitest run test/forbin-manifest.test.ts (47 passed); pnpm vitest run test/init.test.ts -t 'forbin templates' (53 passed, 149 skipped); pnpm check; pnpm typecheck; pnpm test (443 passed); pnpm build; and git diff --check all passed. Fresh corrected-envelope and CLI no-write regressions passed. Documentation impact: source-generated-sync plus durable-doc-drift; source templates/generated artifacts/README/tests were synchronized directly, and one bounded Scribe handoff updated and reread doc-3 and doc-4. No durable decision or managed AGENTS.md drift remains.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added bounded recovery for split manifests that list every child plus the exact immediate parent in executionOrder. The validator now emits a distinct revision-eligible defect only when it can return an exact correction: dependency-safe child order is retained while the parent alone is removed, or the existing canonical policy corrects a dependency-invalid order; resultingQueue fan-in remains intact. Unknown, incomplete, duplicate, wrong-lineage, cyclic, ambiguous, stale, threshold, semantic, scope, and unsafe cases remain terminal or gated. Added validator and CLI no-write regressions, synchronized policy/templates/generated artifacts/README, and updated durable workflow/risk docs. Verified with focused tests, pnpm check, pnpm typecheck, all 443 tests, pnpm build, and git diff --check.
+<!-- SECTION:FINAL_SUMMARY:END -->
