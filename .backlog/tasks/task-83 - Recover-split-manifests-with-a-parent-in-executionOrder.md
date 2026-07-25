@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 18:15'
-updated_date: '2026-07-25 18:25'
+updated_date: '2026-07-25 18:28'
 labels:
   - forbin
   - loop
@@ -42,3 +42,9 @@ A TASK-79 loop run stopped when an otherwise criterion-complete split proposal l
 - [ ] #7 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass
 - [ ] #8 Finalization records the correction eligibility, retained terminal safeguards, validation evidence, and a one-line documentation-drift assessment
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Extend split-manifest validation with a narrow immediate-parent-in-executionOrder shape that produces an exact child-only canonical correction while preserving resultingQueue fan-in. 2. Add focused positive and fail-closed regression coverage, including policy, lineage, duplicates, unknown/missing entries, cycles, ambiguity, and authorization/write boundaries already enforced by the loop contract. 3. Synchronize canonical policy prose, controller/reviser source templates, generated artifacts, README, and exact durable workflow/risk context. 4. Run focused manifest/template tests, regenerate managed Forbin artifacts, then run pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check before finalization.
+<!-- SECTION:PLAN:END -->
