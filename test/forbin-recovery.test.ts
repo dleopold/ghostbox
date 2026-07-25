@@ -3,8 +3,10 @@ import {
 	FORBIN_LOOP_WORKER_RESULTS,
 	FORBIN_RECOVERY_POLICY,
 	FORBIN_RECOVERY_TRANSITIONS,
+	evaluateForbinHandoffAssemblyScenario,
 	forbinRecoveryDispositionGuidance,
 } from "../src/features/forbin-policy.js";
+import type { ForbinHandoffAssemblyScenario } from "../src/features/forbin-policy.js";
 
 describe("Forbin loop recovery transition matrix", () => {
 	it("binds every controller transition to its exact disposition and budget", () => {
@@ -25,6 +27,7 @@ describe("Forbin loop recovery transition matrix", () => {
 				2,
 				"preserves",
 			],
+			"handoff.no-write-assembly-retry": ["automatic-recovery", 1, "barrier"],
 			"documentation.stale-classification-reclassification": [
 				"automatic-recovery",
 				1,
@@ -57,6 +60,13 @@ describe("Forbin loop recovery transition matrix", () => {
 		expect(Object.keys(FORBIN_RECOVERY_TRANSITIONS)).toEqual(
 			Object.keys(expected),
 		);
+		expect(
+			FORBIN_RECOVERY_TRANSITIONS["handoff.no-write-assembly-retry"],
+		).toMatchObject({
+			disposition: "automatic-recovery",
+			maxAttempts: 1,
+			downstream: "barrier",
+		});
 		for (const [key, [disposition, maxAttempts, downstream]] of Object.entries(
 			expected,
 		)) {
@@ -67,6 +77,38 @@ describe("Forbin loop recovery transition matrix", () => {
 			});
 			expect(FORBIN_RECOVERY_TRANSITIONS[key].cause).not.toBe("");
 		}
+	});
+
+	it("exhaustively enumerates automatic-recovery transitions in generated guidance", () => {
+		const expectedAutomaticRecoveryKeys = [
+			"split.same-child-criterion-dedup",
+			"split.canonical-order-correction",
+			"split.queue-recomputation",
+			"helper.transient-invocation-retry",
+			"handoff.no-write-assembly-retry",
+			"documentation.stale-classification-reclassification",
+			"remediation.disjoint-subset-repair",
+		];
+		const actualAutomaticRecoveryKeys = Object.entries(
+			FORBIN_RECOVERY_TRANSITIONS,
+		)
+			.filter(
+				([, transition]) => transition.disposition === "automatic-recovery",
+			)
+			.map(([key]) => key);
+
+		expect(actualAutomaticRecoveryKeys).toEqual(expectedAutomaticRecoveryKeys);
+		const guidance = forbinRecoveryDispositionGuidance();
+		for (const phrase of [
+			"same-child criterion dedup",
+			"validator-computed canonical order correction",
+			"queue recomputation",
+			"byte-identical retry of a transient helper invocation",
+			"handoff.no-write-assembly-retry",
+			"fresh read-only documentation reclassification",
+			"bounded repair of a disjoint eligible subset",
+		])
+			expect(guidance).toContain(phrase);
 	});
 
 	it("covers every non-done worker result with a pause, recovery, or terminal transition", () => {
@@ -96,6 +138,131 @@ describe("Forbin loop recovery transition matrix", () => {
 			FORBIN_RECOVERY_TRANSITIONS["split.queue-recomputation"].cause,
 		).toContain("once per new materialized generation");
 	});
+
+	it("allows only the complete no-write assembly case and retains generic terminal blockers", () => {
+		const assembly =
+			FORBIN_RECOVERY_TRANSITIONS["handoff.no-write-assembly-retry"];
+		expect(assembly).toMatchObject({
+			disposition: "automatic-recovery",
+			maxAttempts: 1,
+			downstream: "barrier",
+		});
+		for (const requiredEvidence of [
+			"fail-closed no-write response",
+			"unchanged task, dependency, repository, and canonical-record state",
+			"exact available canonical records",
+		])
+			expect(assembly.cause).toContain(requiredEvidence);
+		for (const terminalBlocker of [
+			"partial writes",
+			"changed state",
+			"semantic or ownership uncertainty",
+			"unsafe scope",
+			"stale approval",
+			"missing canonical records",
+			"repeated assembly failure",
+		])
+			expect(assembly.cause).toContain(terminalBlocker);
+		expect(assembly.cause).toContain("worker.terminal-results");
+	});
+
+	const recoverableScenario: ForbinHandoffAssemblyScenario = {
+		phase: "review",
+		workerResult: "handoff-assembly-no-write",
+		omittedRecord: "documentation-proposal",
+		canonicalRecordId: "proposal:g1",
+		workerReportedMissingRecordId: "proposal:g1",
+		canonicalRecordAvailable: true,
+		writesOccurred: false,
+		taskUnchanged: true,
+		dependenciesUnchanged: true,
+		repositoryUnchanged: true,
+		approvalUnchanged: true,
+		generationUnchanged: true,
+		semanticCertain: true,
+		ownershipCertain: true,
+		safeScope: true,
+		priorRetries: 0,
+		freshWorker: true,
+		retryResult: "documentation-completed",
+		outputReread: true,
+	};
+
+	it.each([
+		{
+			name: "proposal omitted during review",
+			scenario: recoverableScenario,
+		},
+		{
+			name: "remediation envelope omitted during proposal correction",
+			scenario: {
+				...recoverableScenario,
+				phase: "documentation-proposal-correction" as const,
+				omittedRecord: "remediation-envelope" as const,
+				canonicalRecordId: "remediation:g1",
+				workerReportedMissingRecordId: "remediation:g1",
+			},
+		},
+	])("recovers the complete $name lifecycle", ({ scenario }) => {
+		expect(evaluateForbinHandoffAssemblyScenario(scenario)).toEqual({
+			transition: "handoff.no-write-assembly-retry",
+			disposition: "automatic-recovery",
+			redispatch: true,
+			retryAttempt: "1/1",
+			nextStep: "finalize-task",
+		});
+	});
+
+	it.each([
+		["generic blocked response", { workerResult: "blocked" as const }],
+		["partial write", { writesOccurred: true }],
+		["task drift", { taskUnchanged: false }],
+		["dependency drift", { dependenciesUnchanged: false }],
+		["repository drift", { repositoryUnchanged: false }],
+		["stale approval", { approvalUnchanged: false }],
+		["generation drift", { generationUnchanged: false }],
+		["missing canonical record", { canonicalRecordAvailable: false }],
+		["mismatched record identity", { workerReportedMissingRecordId: "other" }],
+		["semantic uncertainty", { semanticCertain: false }],
+		["ownership uncertainty", { ownershipCertain: false }],
+		["unsafe scope", { safeScope: false }],
+		["repeated assembly failure", { priorRetries: 1 }],
+		["non-fresh retry worker", { freshWorker: false }],
+	])("keeps %s terminal", (_name, mutation) => {
+		expect(
+			evaluateForbinHandoffAssemblyScenario({
+				...recoverableScenario,
+				...mutation,
+			}),
+		).toEqual({
+			transition: "worker.terminal-results",
+			disposition: "terminal-stop",
+			redispatch: false,
+			retryAttempt: null,
+			nextStep: "stop",
+		});
+	});
+
+	it.each([
+		["failed retry", { retryResult: "blocked" as const }],
+		["missing output reread", { outputReread: false }],
+	])(
+		"records the consumed one-time redispatch before %s stops",
+		(_name, mutation) => {
+			expect(
+				evaluateForbinHandoffAssemblyScenario({
+					...recoverableScenario,
+					...mutation,
+				}),
+			).toEqual({
+				transition: "worker.terminal-results",
+				disposition: "terminal-stop",
+				redispatch: true,
+				retryAttempt: "1/1",
+				nextStep: "stop",
+			});
+		},
+	);
 
 	it("retains entry boundaries, approval renewal, owner barriers, and hard stops", () => {
 		expect(

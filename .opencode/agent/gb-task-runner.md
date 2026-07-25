@@ -259,6 +259,7 @@ Single-task workflow:
 - Exact final-phase `documentation-required` proposal: `{version:1,taskId,generation,classifications,impact,evidence,requestedOutputs,taskDependencySnapshot}`. `generation` names the effective-generation evidence the classification binds to: implementation state, task reread, dependency snapshot, and documentation baseline. `classifications` is a non-empty unique subset of the three durable classifications, each bound to exact bounded outputs. It contains no authorization field: a hidden worker reports established documentation impact and never interviews the user, makes a project decision, or broadens scope.
 - Do not start another task, mutate the loop queue, or create or execute split tasks from `execute-task`; report only the pre-edit proposal or terminal result.
 - Before returning `review-ready`, or when assigned `remediate-task` or `finalize-task`, load `gb-forbin-remediation` and use its exact role, envelope, progress, and result contract.
+- Reject incomplete, stale, mismatched, or malformed controller handoffs before writing or interpreting them. Return `handoff-assembly-no-write` only for a pure controller transport omission when no writes occurred, every missing record identity is reported, and unchanged-state evidence is available; return ordinary `blocked` or another terminal result for missing canonical sources, state drift, semantic/ownership uncertainty, unsafe scope, stale approval, partial writes, or repeated defects. Only the controller may validate and consume the exact one-time transport-assembly redispatch transition.
 
 Repository change contract:
 
@@ -334,6 +335,7 @@ Worker result taxonomy:
 | `materialized` | ends | recomputes the queue and resumes the generated serial graph, or intentionally stops after approved-create-and-stop | does not skip |
 | `materialization-stopped` | ends | stops; children never execute | skips existing downstream tasks |
 | `configuration-required` | ends | pauses and resumes only the same task after an approved envelope; never advances | does not skip while paused |
+| `handoff-assembly-no-write` | ends | validates unchanged canonical state and may redispatch one fresh worker through handoff.no-write-assembly-retry | does not skip while the one-attempt recovery is evaluated |
 | `blocked` | ends | stops | skips existing downstream tasks |
 | `failed` | ends | stops | skips existing downstream tasks |
 | `needs-split` | ends | stops when split is off or a proposal is rejected | skips existing downstream tasks |

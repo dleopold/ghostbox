@@ -26,6 +26,7 @@ Worker result taxonomy:
 | `materialized` | ends | recomputes the queue and resumes the generated serial graph, or intentionally stops after approved-create-and-stop | does not skip |
 | `materialization-stopped` | ends | stops; children never execute | skips existing downstream tasks |
 | `configuration-required` | ends | pauses and resumes only the same task after an approved envelope; never advances | does not skip while paused |
+| `handoff-assembly-no-write` | ends | validates unchanged canonical state and may redispatch one fresh worker through handoff.no-write-assembly-retry | does not skip while the one-attempt recovery is evaluated |
 | `blocked` | ends | stops | skips existing downstream tasks |
 | `failed` | ends | stops | skips existing downstream tasks |
 | `needs-split` | ends | stops when split is off or a proposal is rejected | skips existing downstream tasks |
@@ -38,6 +39,7 @@ Exact remediation envelope v1 (no extra or renamed keys; only `repairMode` may b
 - `taskId` is non-empty; `acceptanceCriteria` is the task's exact criterion IDs. `outcome` is `passed` or `must-fix`; passed has no findings and must-fix has one or more. `mapping` has exactly one non-empty `criterion` (one task criterion) xor `policy` (established policy).
 - Findings are concrete and stably keyed across re-reviews. Their exact stable fields are `key`, `evidence`, `mapping`, `correction`, `scope`, `paths`, `verification`, `comparison`, `remediationPasses`, and `ownerDecisionDomains`. `scope` is `owned` or `expanded`; `paths` is a non-empty array of canonical repository-relative POSIX paths the correction may touch, with no absolute paths, aliases, traversal, backslashes, or trailing separators; `comparison` is `new`, `narrowed`, `unchanged`, or `regressed`; `remediationPasses` is a non-negative integer; `ownerDecisionDomains` is the exact policy-domain list. Evidence states path, behavior, command output, diff, or criterion/policy basis; do not infer missing evidence.
 - Preserve the controller-provided evaluator action, approval envelope, attempt/history fields, and review result exactly. Return malformed, missing, stale, mismatched, or uncertain envelopes as non-done; do not repair, reinterpret, or authorize them.
+- A documentation-proposal-only correction is not remediation and never permits a worker to reconstruct omitted controller records. The controller alone keeps canonical envelope custody, validates a complete role handoff before dispatch, and may make only its one visible no-write transport-assembly redispatch when unchanged state and every exact canonical record are available; stale approval, semantic/ownership uncertainty, partial writes, changed state, missing records, and repeated assembly failure remain non-recoverable.
 
 Mixed finding batches and subset repair:
 

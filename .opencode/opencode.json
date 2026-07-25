@@ -63,7 +63,8 @@
 			"variant": "high"
 		},
 		"gb-task-runner": {
-			"model": "opencode-go/kimi-k2.7-code"
+			"model": "openai/gpt-5.6-terra",
+			"variant": "medium"
 		},
 		"gb-tester": {
 			"model": "openai/gpt-5.6-terra",

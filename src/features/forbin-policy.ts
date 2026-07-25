@@ -62,6 +62,36 @@ export interface ForbinRecoveryTransition {
 	cause: string;
 }
 
+export interface ForbinHandoffAssemblyScenario {
+	phase: "review" | "documentation-proposal-correction";
+	workerResult: "handoff-assembly-no-write" | "blocked";
+	omittedRecord: "documentation-proposal" | "remediation-envelope";
+	canonicalRecordId: string;
+	workerReportedMissingRecordId: string;
+	canonicalRecordAvailable: boolean;
+	writesOccurred: boolean;
+	taskUnchanged: boolean;
+	dependenciesUnchanged: boolean;
+	repositoryUnchanged: boolean;
+	approvalUnchanged: boolean;
+	generationUnchanged: boolean;
+	semanticCertain: boolean;
+	ownershipCertain: boolean;
+	safeScope: boolean;
+	priorRetries: number;
+	freshWorker: boolean;
+	retryResult: "documentation-completed" | "blocked";
+	outputReread: boolean;
+}
+
+export interface ForbinHandoffAssemblyEvaluation {
+	transition: "handoff.no-write-assembly-retry" | "worker.terminal-results";
+	disposition: "automatic-recovery" | "terminal-stop";
+	redispatch: boolean;
+	retryAttempt: "1/1" | null;
+	nextStep: "finalize-task" | "stop";
+}
+
 export const FORBIN_RECOVERY_TRANSITIONS: Record<
 	string,
 	ForbinRecoveryTransition
@@ -97,6 +127,14 @@ export const FORBIN_RECOVERY_TRANSITIONS: Record<
 		covers: [],
 		cause:
 			"A pure read-only deterministic helper failed transiently or returned malformed output; one byte-identical retry with no intervening state change is permitted.",
+	},
+	"handoff.no-write-assembly-retry": {
+		disposition: "automatic-recovery",
+		maxAttempts: 1,
+		downstream: "barrier",
+		covers: ["handoff-assembly-no-write"],
+		cause:
+			"One visible fresh-worker redispatch may repair only an incomplete controller-assembled transport envelope after a fail-closed no-write response, unchanged task, dependency, repository, and canonical-record state, and exact available canonical records are independently confirmed; partial writes, changed state, semantic or ownership uncertainty, unsafe scope, stale approval, missing canonical records, and repeated assembly failure stay terminal under worker.terminal-results.",
 	},
 	"documentation.stale-classification-reclassification": {
 		disposition: "automatic-recovery",
@@ -203,6 +241,58 @@ export const FORBIN_RECOVERY_TRANSITIONS: Record<
 			"Trigger recognition, ordered-chain grammar and validation, entry authorization, and root-order normalization are pre-queue boundaries that are never retried or reinterpreted.",
 	},
 };
+
+export function evaluateForbinHandoffAssemblyScenario(
+	scenario: ForbinHandoffAssemblyScenario,
+): ForbinHandoffAssemblyEvaluation {
+	const eligibleForRedispatch =
+		scenario.workerResult === "handoff-assembly-no-write" &&
+		scenario.canonicalRecordAvailable &&
+		scenario.canonicalRecordId !== "" &&
+		scenario.workerReportedMissingRecordId === scenario.canonicalRecordId &&
+		!scenario.writesOccurred &&
+		scenario.taskUnchanged &&
+		scenario.dependenciesUnchanged &&
+		scenario.repositoryUnchanged &&
+		scenario.approvalUnchanged &&
+		scenario.generationUnchanged &&
+		scenario.semanticCertain &&
+		scenario.ownershipCertain &&
+		scenario.safeScope &&
+		scenario.priorRetries === 0 &&
+		scenario.freshWorker;
+
+	if (!eligibleForRedispatch) {
+		return {
+			transition: "worker.terminal-results",
+			disposition: "terminal-stop",
+			redispatch: false,
+			retryAttempt: null,
+			nextStep: "stop",
+		};
+	}
+
+	if (
+		scenario.retryResult !== "documentation-completed" ||
+		!scenario.outputReread
+	) {
+		return {
+			transition: "worker.terminal-results",
+			disposition: "terminal-stop",
+			redispatch: true,
+			retryAttempt: "1/1",
+			nextStep: "stop",
+		};
+	}
+
+	return {
+		transition: "handoff.no-write-assembly-retry",
+		disposition: "automatic-recovery",
+		redispatch: true,
+		retryAttempt: "1/1",
+		nextStep: "finalize-task",
+	};
+}
 
 export const FORBIN_DOCUMENTATION_IMPACT = {
 	classifications: [
@@ -330,6 +420,11 @@ export const FORBIN_LOOP_WORKER_RESULTS = {
 			"pauses and resumes only the same task after an approved envelope; never advances",
 		downstream: "does not skip while paused",
 	},
+	"handoff-assembly-no-write": {
+		controller:
+			"validates unchanged canonical state and may redispatch one fresh worker through handoff.no-write-assembly-retry",
+		downstream: "does not skip while the one-attempt recovery is evaluated",
+	},
 	blocked: {
 		controller: "stops",
 		downstream: "skips existing downstream tasks",
@@ -363,7 +458,7 @@ export function forbinSplitPolicyCompactGuidance(): string {
 }
 
 export function forbinWorkerResultCompactGuidance(): string {
-	return "`review-ready` stays In Progress through review/remediation or bypass, final-phase `documentation-required` auto-routes bounded Scribe, then `finalize-task`; repair=bounded|ask|off and owner gates stop. Load lazy `gb-forbin-remediation`. `materialized` recomputes/resumes; `configuration-required` pauses/resumes that task; `split-proposed` pauses for validation; other non-done results stop/skip downstream.";
+	return "`review-ready` stays In Progress through review/remediation or bypass, final-phase `documentation-required` auto-routes bounded Scribe, then `finalize-task`; repair=bounded|ask|off and owner gates stop. Load lazy `gb-forbin-remediation`. `materialized` recomputes/resumes; `configuration-required` pauses/resumes that task; `split-proposed` pauses for validation; cause-qualified `handoff-assembly-no-write` alone enters the one-attempt assembly recovery; other non-done results stop/skip downstream.";
 }
 
 export function forbinWorkerResultTaxonomy(): string {
@@ -384,7 +479,7 @@ export function forbinRecoveryDispositionGuidance(): string {
 		"Bounded recovery dispositions:",
 		"",
 		`- Every non-done controller or worker transition has exactly one documented disposition: ${FORBIN_RECOVERY_POLICY.dispositions.map((disposition) => `\`${disposition}\``).join(", ")}. Progress and final reports expose the disposition, cause, attempts, and downstream implications, and dispositions apply identically to every normalized entry (\`/loop\`, explicit loop-mode instruction, ordered chain, and correction-plus-resume).`,
-		"- `automatic-recovery` is limited to side-effect-free or exactly bounded mechanically deterministic operations keyed to the material input generation; it never repeats on unchanged inputs and never conceals oscillation or no-progress defects. Its only instances are same-child criterion dedup and validator-computed canonical order correction inside the shared per-parent revision budget, queue recomputation after an exact `materialized` re-read, one fresh read-only documentation reclassification per unchanged generation, and bounded repair of a disjoint eligible subset of a mixed review-finding batch.",
+		"- `automatic-recovery` is limited to side-effect-free or exactly bounded mechanically deterministic operations keyed to the material input generation; it never repeats on unchanged inputs and never conceals oscillation or no-progress defects. Its only instances are same-child criterion dedup and validator-computed canonical order correction inside the shared per-parent revision budget, queue recomputation after an exact `materialized` re-read, one byte-identical retry of a transient helper invocation, one visible fresh-worker `handoff.no-write-assembly-retry` after an incomplete controller transport envelope and unchanged-state rereads, one fresh read-only documentation reclassification per unchanged generation, and bounded repair of a disjoint eligible subset of a mixed review-finding batch.",
 		`- Pure read-only deterministic helpers (${FORBIN_RECOVERY_POLICY.helpers.map((helper) => `\`${helper}\``).join(", ")}) permit at most one retry of a transient invocation or malformed-output failure with byte-identical input and no intervening state change; repeated, changed, or semantically invalid results fail visibly.`,
 		"- A split execution-order defect is mechanically corrected only when the validator computes exactly one scope-preserving acyclic order from the dependency graph plus the canonical children-declaration-order tie-break: `executionOrder` and `resultingQueue` list each child exactly once, the graph is acyclic, and no dependency-unconstrained pair is inverted against declaration order. Ambiguous ownership, multiple semantically meaningful orders, cycles, changed state, or scope expansion remain terminal.",
 		"- A mixed review-finding batch may automatically repair an independently owned eligible subset only when scope, exact changed paths, criterion or policy mappings, and focused verification are disjoint from every owner-required or ineligible finding; unresolved findings remain paused and prevent finalization, and uncertain coupling retains whole-batch blocking.",

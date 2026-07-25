@@ -4137,6 +4137,32 @@ describe("forbin templates", () => {
 		);
 		expect(loop).toContain("at most one fresh read-only classification");
 
+		// Controller assembly defects are recoverable only once, after a
+		// fail-closed no-write worker response and unchanged-state rereads.
+		expect(loop).toContain(
+			"implementation review and final-phase documentation-proposal validation as separate lifecycle stages",
+		);
+		expect(loop).toContain("complete canonical remediation envelope");
+		expect(loop).toContain("before launch or authorization consumption");
+		expect(loop).toContain("handoff.no-write-assembly-retry");
+		expect(loop).toContain("`handoff-assembly-no-write`");
+		expect(loop).toContain("that distinct result alone is covered");
+		expect(loop).toContain("Generic `blocked` remains terminal");
+		expect(loop).toContain("at most one visible fresh-worker redispatch");
+		expect(loop).toContain("never reinterpret semantics");
+		expect(loop).toContain(
+			"byte-identical retry of a transient helper invocation",
+		);
+		expect(loop).toContain(
+			"one visible fresh-worker `handoff.no-write-assembly-retry`",
+		);
+		expect(forbin).toContain("Before a loop worker or Scribe dispatch");
+		expect(forbin).toContain("repeated assembly failure remain terminal");
+		expect(runner).toContain("Return `handoff-assembly-no-write` only");
+		expect(runner).toContain("return ordinary `blocked`");
+		expect(runner).toContain("Only the controller may validate and consume");
+		expect(remediation).toContain("canonical envelope custody");
+
 		// Remediation refresh asserts both transition outcomes distinctly:
 		// durable drift to no drift drops the superseded proposal and proceeds
 		// without a Scribe handoff, while no drift to exact durable drift
@@ -4815,7 +4841,7 @@ describe("forbin templates", () => {
 		expect(forbinWorkerResultCompactGuidance()).not.toContain(
 			"worktree-attribution-review",
 		);
-		expect(agentsGuidance).toContain(forbinWorkerResultCompactGuidance());
+		expect(agentsGuidance).not.toContain(forbinWorkerResultCompactGuidance());
 		expect(agentsGuidance).not.toContain(
 			"non-done stops serial work and propagates skips",
 		);
