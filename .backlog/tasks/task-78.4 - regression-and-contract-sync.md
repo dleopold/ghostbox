@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:09'
-updated_date: '2026-07-25 16:05'
+updated_date: '2026-07-25 16:25'
 labels: []
 dependencies:
   - TASK-78.1
@@ -32,7 +32,7 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Correct the approved duplicate-retired-block finding only by consuming every selected project wrapper and operational block occurrence in one agents-guidance pass while retaining project bodies and unrelated content. 2. Add duplicate-block and byte-identical second-run coverage in the existing managed-block integration tests. 3. Run the exact approved verification set, append remediation evidence, reread task/dependencies/documentation baselines, and return a fresh generation-bound classification without writing durable outputs.
+1. Bind a corrected exact documentation-required proposal to the unchanged verified implementation generation and fresh task, dependency, doc-1/doc-3/doc-4, and AGENTS.md baselines. 2. Obtain independent review of the aggregate implementation evidence and exact proposal; resolve only bounded documentation-proposal issues without changing source or tests. 3. Dispatch one fresh bounded Scribe handoff for doc-1, doc-3, doc-4, and AGENTS.md, then re-read every output. 4. Follow task-finalization guidance, verify criteria #1-#4 against implementation, review, documentation, and validation evidence, record the final drift note, and move TASK-78.4 to Done.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
