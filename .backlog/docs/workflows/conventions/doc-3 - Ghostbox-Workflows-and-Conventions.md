@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-25 02:10'
+updated_date: '2026-07-25 03:39'
 tags:
   - ghostbox
   - workflows
@@ -45,7 +45,13 @@ At most two revision attempts are allowed per parent. Re-read task, queue, and a
 
 Correction-plus-resume is a narrow same-conversation current-user authorization for one named corrective task and one fresh loop-controller dispatch. It binds an exact ordered original queue and effective review, split, and repair modes. The correction must be Done and its finalization evidence reread. Fresh entry validates the envelope and rereads requested roots, dependency closure, statuses, parent and child relationships, approval records, and options before reconstructing the queue. The first controller invocation consumes authorization regardless of outcome and creates no generic retry or restart authority.
 
-Documentation impact is source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, or no-durable-drift. Source and generated work stays task-owned. Every review-ready result carries current documentation evidence, and remediation refreshes it before re-review. Only after review passes or a legitimate bypass exists does the loop controller enter documentation-required and automatically dispatch one bounded fresh Scribe without another permission prompt. Normal Forbin applies the same finalization gate. The immutable proposal is dispatched only after fresh task, dependency, review or finalization, and approval-record rereads. Scribe changes only named outputs, records only established facts or decisions, and cannot resolve owner decisions. After Scribe, reread affected durable outputs and finalization evidence. Dispatch finalize-task only when the unchanged finalization envelope still matches. Documentation never resumes implementation.
+Documentation impact is source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, or no-durable-drift. Source and generated work stays task-owned. Each classification and final-phase documentation-required proposal binds the latest effective generation: implementation state (changed paths and focused verification), a fresh task reread, the dependency snapshot, and the documentation baseline for every named output. It is independent of controller identity, agent name, command spelling, and entry form; entry metadata is provenance only. A material change supersedes prior classification and proposal without mutating its audit record.
+
+At the final-phase gate, rereads compare carried evidence with the current generation. Matching evidence proceeds; stale or contradictory evidence gets at most one fresh read-only reclassification for that unchanged generation. Clean evidence then proceeds, while ambiguous, owner-decision-dependent, unsafe, or still-contradictory evidence blocks. An unchanged generation cannot be repeatedly classified or oscillate.
+
+Only aggregate, cross-task, or milestone-level drift may defer through a structured obligation naming exact outputs, classifications, evidence, origin, and a parent, root, or milestone owner. Validate a parent or root against queue or lineage and a milestone against fresh metadata rereads. Deduplicate sibling obligations for one output while retaining all origin provenance. Acceptance-criterion documentation, downstream-needed guidance, established prerequisite decisions, and managed AGENTS.md corrections needed for subsequent execution remain task-local and non-deferrable. A parent or root must consume, discharge with fresh evidence, or route every inherited obligation; orphaned, invalid, ambiguous, broadened, unsafe, owner-decision-dependent, or exhausted-Scribe obligations block finalization.
+
+Only after passed review or a legitimate bypass does the final-phase gate route one exact bounded Scribe handoff; no-durable-drift proceeds to finalization. Documentation reclassification and bounded documentation-only Scribe updates preserve a passed implementation review. Any product, source, generated artifact, test, acceptance-meaning, or verification change invalidates relevant review evidence and requires fresh review. Scribe changes only named outputs, records only established facts or decisions, and cannot resolve owner decisions. After Scribe, reread affected durable outputs and finalization evidence. Dispatch finalize-task only when the unchanged finalization envelope still matches. Documentation never resumes implementation.
 
 ## Other Workflow Constraints
 
@@ -53,7 +59,7 @@ Scribe curates durable docs for compact, high-density, non-derivable value. Cons
 
 ## Suggested Search Terms And Freshness
 
-Search for concrete overlapping edit, changed paths, correction-plus-resume, split-manifest revision, revisionClassification, revisionEligible, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, split reviser, replacement validation, splitMode=ask approval-only, documentation-required, review-ready documentation evidence, final-phase Scribe handoff, Direct UI Check Configuration, and map-repo.
+Search for concrete overlapping edit, changed paths, correction-plus-resume, split-manifest revision, revisionClassification, revisionEligible, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, split reviser, replacement validation, splitMode=ask approval-only, documentation generation, fresh read-only reclassification, structured deferred obligation, review preservation, documentation-required, Direct UI Check Configuration, and map-repo.
 
 ## Evidence
 
