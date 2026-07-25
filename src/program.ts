@@ -6,6 +6,11 @@ import {
 } from "./commands/agent-browser-preflight.js";
 import { validateAgentBrowserResultInput } from "./commands/agent-browser-result.js";
 import { validateForbinManifestInput } from "./commands/forbin-manifest.js";
+import {
+	cleanupForbinMaterializationBundleReceiptInput,
+	evaluateForbinMaterializationBundleReceiptInput,
+	prepareForbinMaterializationBundleInput,
+} from "./commands/forbin-materialization-bundle.js";
 import { evaluateForbinRemediationInput } from "./commands/forbin-remediation.js";
 import { validateForbinResumeInput } from "./commands/forbin-resume.js";
 import { evaluateForbinSplitLifecycleInput } from "./commands/forbin-split-lifecycle.js";
@@ -257,6 +262,46 @@ export function createProgram() {
 			console.log(JSON.stringify(evaluation));
 			if (!evaluation.valid || evaluation.action === "stop")
 				process.exitCode = 1;
+		});
+
+	loop
+		.command("prepare-materialization")
+		.description(
+			"create a private canonical Forbin split-materialization bundle",
+		)
+		.option("--input <json>", "complete version-1 preparation envelope")
+		.action(async (options: { input?: string }) => {
+			const preparation = await prepareForbinMaterializationBundleInput(
+				options.input ?? "",
+			);
+			console.log(JSON.stringify(preparation));
+			if (!preparation.valid) process.exitCode = 1;
+		});
+
+	loop
+		.command("evaluate-materialization")
+		.description(
+			"evaluate a canonical Forbin materialization bundle by opaque receipt",
+		)
+		.option("--receipt <json>", "version-1 opaque bundle receipt")
+		.action(async (options: { receipt?: string }) => {
+			const evaluation = await evaluateForbinMaterializationBundleReceiptInput(
+				options.receipt ?? "",
+			);
+			console.log(JSON.stringify(evaluation));
+			if (!evaluation.valid) process.exitCode = 1;
+		});
+
+	loop
+		.command("cleanup-materialization")
+		.description("remove one exact owned Forbin materialization bundle")
+		.option("--receipt <json>", "version-1 opaque bundle receipt")
+		.action(async (options: { receipt?: string }) => {
+			const cleanup = await cleanupForbinMaterializationBundleReceiptInput(
+				options.receipt ?? "",
+			);
+			console.log(JSON.stringify(cleanup));
+			if (!cleanup.valid) process.exitCode = 1;
 		});
 
 	loop

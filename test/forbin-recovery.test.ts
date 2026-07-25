@@ -134,6 +134,9 @@ describe("Forbin loop recovery transition matrix", () => {
 	});
 
 	it("keeps helper retries and generation-bound recovery finite", () => {
+		expect(FORBIN_RECOVERY_POLICY.helpers).toContain(
+			"gb loop evaluate-materialization",
+		);
 		expect(
 			FORBIN_RECOVERY_TRANSITIONS["helper.transient-invocation-retry"],
 		).toMatchObject({
@@ -162,6 +165,8 @@ describe("Forbin loop recovery transition matrix", () => {
 			"fail-closed no-write response",
 			"unchanged task, dependency, repository, and canonical-record state",
 			"exact available canonical records",
+			"only the same retained opaque receipt may be resent",
+			"canonical bundle is never reissued or reconstructed",
 		])
 			expect(assembly.cause).toContain(requiredEvidence);
 		for (const terminalBlocker of [
@@ -221,6 +226,50 @@ describe("Forbin loop recovery transition matrix", () => {
 			redispatch: true,
 			retryAttempt: "1/1",
 			nextStep: "finalize-task",
+		});
+	});
+
+	const recoverableMaterializationScenario: ForbinHandoffAssemblyScenario = {
+		...recoverableScenario,
+		phase: "materialization",
+		omittedRecord: "materialization-receipt",
+		canonicalRecordId: "receipt:bundle-1:digest-1",
+		workerReportedMissingRecordId: "receipt:bundle-1:digest-1",
+		bundleAvailable: true,
+		retryRecordId: "receipt:bundle-1:digest-1",
+		retryResult: "materialized",
+	};
+
+	it("mechanically recovers one unchanged omitted materialization receipt", () => {
+		expect(
+			evaluateForbinHandoffAssemblyScenario(recoverableMaterializationScenario),
+		).toEqual({
+			transition: "handoff.no-write-assembly-retry",
+			disposition: "automatic-recovery",
+			redispatch: true,
+			retryAttempt: "1/1",
+			nextStep: "resume-materialization",
+		});
+	});
+
+	it.each([
+		["changed receipt", { retryRecordId: "receipt:bundle-2:digest-2" }],
+		["unavailable bundle", { bundleAvailable: false }],
+		["write before recovery", { writesOccurred: true }],
+		["relevant task drift", { taskUnchanged: false }],
+		["second recovery", { priorRetries: 1 }],
+	] as const)("keeps materialization %s terminal", (_name, mutation) => {
+		expect(
+			evaluateForbinHandoffAssemblyScenario({
+				...recoverableMaterializationScenario,
+				...mutation,
+			}),
+		).toEqual({
+			transition: "worker.terminal-results",
+			disposition: "terminal-stop",
+			redispatch: false,
+			retryAttempt: null,
+			nextStep: "stop",
 		});
 	});
 

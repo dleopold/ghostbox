@@ -4642,8 +4642,6 @@ describe("forbin templates", () => {
 			"utf8",
 		);
 		const canonicalEnvelope = forbinManifestV1EnvelopeExample();
-		const canonicalAuthorizationKinds =
-			"`automatic`, `approved-and-run`, or `approved-create-and-stop`";
 
 		for (const mode of policy.modes.map((mode) => `\`split=${mode}\``)) {
 			expect(controller).toContain(mode);
@@ -4687,7 +4685,7 @@ describe("forbin templates", () => {
 		expect(controller).toContain(
 			"The controller remains implementation- and Backlog-write-free",
 		);
-		expect(controller).toContain("one write-boundary attempt token");
+		expect(controller).toContain("attemptToken");
 		expect(controller).toContain(
 			"exactly re-read controller-handled `materialized` result",
 		);
@@ -4698,16 +4696,21 @@ describe("forbin templates", () => {
 			"After any visible approval and immediately before materialization dispatch",
 		);
 		expect(controller).toContain(
-			"exact expected/current relevant-state envelopes",
+			"gb loop prepare-materialization --input <exact-v1-json>",
+		);
+		expect(controller).toContain("/tmp/opencode/ghostbox/forbin-handoffs/");
+		expect(controller).toContain("only that exact compact receipt");
+		expect(controller).toContain(
+			"Do not copy, summarize, wrap, or reconstruct the manifest",
 		);
 		expect(controller).toContain(
-			`one canonical authorization kind: ${canonicalAuthorizationKinds}`,
+			"gb loop evaluate-materialization --receipt <exact-receipt-json>",
+		);
+		expect(controller).toContain(
+			"gb loop cleanup-materialization --receipt <exact-receipt-json>",
 		);
 		expect(runner).toContain(
-			`one canonical authorization kind (${canonicalAuthorizationKinds})`,
-		);
-		expect(controller).toContain(
-			"complete approved authorization envelope: the exact approved manifest envelope and its exact approved validator policy result",
+			"The receipt contains only `version`, `kind`, `bundleId`, `bundleDigest`, `taskId`, and `attemptToken`",
 		);
 		expect(controller).toContain(
 			"`automatic` and `approved-and-run` then dispatch each child",
@@ -4824,15 +4827,16 @@ describe("forbin templates", () => {
 			"atomically setting `--parent` and applicable `--depends-on`",
 		);
 		expect(runner).toContain("explicit root/immediate-parent lineage");
-		expect(runner).toContain("exact expected/current relevant-state envelopes");
 		expect(runner).toContain("first `backlog task create`");
 		expect(runner).toContain("complete exact set");
 		expect(runner).toContain("continues through relationship rereads");
-		expect(runner).toContain("exact controller-validated evidence");
 		expect(runner).toContain(
-			"require exact equality with the approved envelope",
+			"run only `gb loop evaluate-materialization --receipt <exact-receipt-json>`",
 		);
-		expect(runner).toContain("exact approved validator policy result");
+		expect(runner).toContain("exact helper input/result digests");
+		expect(runner).toContain("derived materialization plan");
+		expect(runner).toContain("Never request a replacement bundle");
+		expect(runner).toContain("do not request, accept, copy, summarize");
 		expect(runner).toContain("split=off` is disabled and never materializes");
 		expect(runner).toContain("A child summary alone is insufficient");
 		expect(forbinSplitPolicyModes()).toContain(`split=${policy.defaultMode}`);
@@ -4883,7 +4887,7 @@ describe("forbin templates", () => {
 		expect(readme.replace(/^ {2}/gm, "")).toContain(canonicalEnvelope);
 		expect(readme).toContain("split=off` is disabled/ineligible");
 		expect(readme).toContain(
-			"byte-for-byte equality with the approved envelope",
+			"worker receives only the resulting opaque receipt",
 		);
 		expect(readme).toContain(
 			"`automatic`, `approved-and-run`, and `approved-create-and-stop`",
