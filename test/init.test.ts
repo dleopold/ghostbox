@@ -4784,7 +4784,13 @@ describe("forbin templates", () => {
 			"`children[].criteria` is exclusive delegated ownership",
 		);
 		expect(controller).toContain(
-			"every other ordering defect remains terminal",
+			"Every other ordering defect remains terminal",
+		);
+		expect(controller).toContain(
+			"remove one exact immediate-parent entry from an otherwise complete dependency-safe child order",
+		);
+		expect(reviser).toContain(
+			"correction may only remove one exact immediate-parent entry",
 		);
 		expect(controller).toContain(
 			"split=off`, do not present, authorize, or materialize",

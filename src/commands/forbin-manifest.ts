@@ -270,11 +270,30 @@ export function validateForbinManifest(
 		errors,
 	);
 	const executionOrderSet = new Set(executionOrder);
-	if (
-		executionOrderSet.size !== executionOrder.length ||
-		executionOrder.length !== childIdSet.size ||
-		[...childIdSet].some((id) => !executionOrderSet.has(id))
-	) {
+	const immediateParentTaskId = lineage?.immediateParentTaskId;
+	const hasSingleImmediateParentEntry =
+		typeof immediateParentTaskId === "string" &&
+		!childIdSet.has(immediateParentTaskId) &&
+		executionOrder.length === childIds.length + 1 &&
+		executionOrderSet.size === executionOrder.length &&
+		executionOrderSet.has(immediateParentTaskId) &&
+		[...childIdSet].every((id) => executionOrderSet.has(id));
+	const childExecutionOrder = hasSingleImmediateParentEntry
+		? executionOrder.filter((id) => id !== immediateParentTaskId)
+		: executionOrder;
+	const hasCompleteChildExecutionOrder =
+		executionOrderSet.size === executionOrder.length &&
+		executionOrder.length === childIdSet.size &&
+		[...childIdSet].every((id) => executionOrderSet.has(id));
+	if (hasSingleImmediateParentEntry) {
+		errors.push(
+			issue(
+				"execution-order.has-immediate-parent",
+				"executionOrder",
+				"executionOrder must omit the immediate parent fan-in task.",
+			),
+		);
+	} else if (!hasCompleteChildExecutionOrder) {
 		errors.push(
 			issue(
 				"execution-order.incomplete",
@@ -282,8 +301,11 @@ export function validateForbinManifest(
 				"executionOrder must list every child exactly once.",
 			),
 		);
-	} else {
-		const position = new Map(executionOrder.map((id, index) => [id, index]));
+	}
+	if (hasSingleImmediateParentEntry || hasCompleteChildExecutionOrder) {
+		const position = new Map(
+			childExecutionOrder.map((id, index) => [id, index]),
+		);
 		for (const [childId, dependsOn] of dependencies) {
 			for (const dependency of dependsOn) {
 				const childPosition = position.get(childId);
@@ -355,8 +377,9 @@ export function validateForbinManifest(
 	const orderCorrection = computeCanonicalOrderCorrection(
 		childIds,
 		dependencies,
-		executionOrder,
+		childExecutionOrder,
 		resultingQueue,
+		hasSingleImmediateParentEntry,
 	);
 	return result(errors, policyFailures, projected, orderCorrection);
 }
@@ -366,6 +389,7 @@ function computeCanonicalOrderCorrection(
 	dependencies: Map<string, string[]>,
 	executionOrder: string[],
 	resultingQueue: string[],
+	removeImmediateParent: boolean,
 ): ForbinOrderCorrection | null {
 	const childIdSet = new Set(childIds);
 	if (
@@ -379,6 +403,19 @@ function computeCanonicalOrderCorrection(
 	for (const id of childIds)
 		if (resultingQueue.filter((entry) => entry === id).length !== 1)
 			return null;
+	const dependencySafe = [...dependencies].every(([childId, dependsOn]) => {
+		const childPosition = executionOrder.indexOf(childId);
+		return dependsOn.every(
+			(dependency) =>
+				!dependencies.has(dependency) ||
+				executionOrder.indexOf(dependency) < childPosition,
+		);
+	});
+	if (removeImmediateParent && dependencySafe)
+		return {
+			executionOrder: [...executionOrder],
+			resultingQueue: [...resultingQueue],
+		};
 	const declarationIndex = new Map(
 		childIds.map((id, index) => [id, index] as const),
 	);
@@ -467,8 +504,10 @@ function result(
 								error.code as never,
 							) &&
 							!(
-								error.code === "execution-order.dependency" &&
-								orderCorrection !== null
+								[
+									"execution-order.dependency",
+									"execution-order.has-immediate-parent",
+								].includes(error.code) && orderCorrection !== null
 							),
 					),
 					...policyFailures.filter(

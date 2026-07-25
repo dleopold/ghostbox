@@ -383,6 +383,152 @@ describe("Forbin split-manifest validator", () => {
 		});
 	});
 
+	it("removes the exact immediate parent from a dependency-safe execution order", () => {
+		const rejected = {
+			...validManifest(),
+			executionOrder: ["one", "two", "TASK-1"],
+		};
+		const result = validateForbinManifest(rejected);
+		expect(result).toMatchObject({
+			valid: false,
+			automaticEligible: false,
+			revisionClassification: "eligible",
+			revisionEligible: true,
+			revisionBlockers: [],
+			errors: [
+				{
+					code: "execution-order.has-immediate-parent",
+					path: "executionOrder",
+				},
+			],
+			orderCorrection: {
+				executionOrder: ["one", "two"],
+				resultingQueue: ["one", "two", "TASK-1"],
+			},
+		});
+		const corrected = validateForbinManifest({
+			...rejected,
+			...result.orderCorrection,
+		});
+		expect(corrected).toMatchObject({
+			valid: true,
+			automaticEligible: true,
+			revisionClassification: "not-needed",
+			orderCorrection: null,
+		});
+
+		const independent = manifestWithChildren(2);
+		const nonCanonicalButSafe = validateForbinManifest({
+			...independent,
+			executionOrder: ["child-2", "child-1", "TASK-1"],
+			resultingQueue: ["child-2", "child-1", "TASK-1"],
+		});
+		expect(nonCanonicalButSafe.orderCorrection).toEqual({
+			executionOrder: ["child-2", "child-1"],
+			resultingQueue: ["child-2", "child-1", "TASK-1"],
+		});
+		expect(nonCanonicalButSafe.revisionClassification).toBe("eligible");
+	});
+
+	it("removes the immediate parent while applying an existing canonical order correction", () => {
+		const result = validateForbinManifest({
+			...validManifest(),
+			executionOrder: ["two", "one", "TASK-1"],
+			resultingQueue: ["before", "two", "middle", "one", "TASK-1"],
+		});
+		expect(result.errors.map((issue) => issue.code)).toEqual([
+			"execution-order.has-immediate-parent",
+			"execution-order.dependency",
+		]);
+		expect(result).toMatchObject({
+			revisionClassification: "eligible",
+			revisionEligible: true,
+			revisionBlockers: [],
+			orderCorrection: {
+				executionOrder: ["one", "two"],
+				resultingQueue: ["before", "one", "middle", "two", "TASK-1"],
+			},
+		});
+	});
+
+	it("keeps parent-entry recovery fail-closed for malformed or unsafe shapes", () => {
+		const cases = [
+			["missing child", ["one", "TASK-1"]],
+			["duplicate child", ["one", "one", "two", "TASK-1"]],
+			["duplicate parent", ["one", "two", "TASK-1", "TASK-1"]],
+			["unknown entry", ["one", "two", "other", "TASK-1"]],
+		] as const;
+		for (const [_name, executionOrder] of cases) {
+			const result = validateForbinManifest({
+				...validManifest(),
+				executionOrder,
+			});
+			expect(result.errors.map((issue) => issue.code)).toContain(
+				"execution-order.incomplete",
+			);
+			expect(result).toMatchObject({
+				revisionClassification: "terminal",
+				revisionEligible: false,
+				orderCorrection: null,
+			});
+		}
+
+		const wrongLineage = validateForbinManifest({
+			...validManifest(),
+			lineage: { rootTaskId: "TASK-1", immediateParentTaskId: "TASK-2" },
+			executionOrder: ["one", "two", "TASK-1"],
+		});
+		expect(wrongLineage).toMatchObject({
+			revisionClassification: "terminal",
+			revisionEligible: false,
+			orderCorrection: null,
+		});
+	});
+
+	it("retains cycle, ambiguity, and policy gates for parent-entry recovery", () => {
+		const cyclic = validateForbinManifest({
+			...validManifest(),
+			children: [
+				{ ...validManifest().children[0], dependsOn: ["two"] },
+				validManifest().children[1],
+			],
+			executionOrder: ["one", "two", "TASK-1"],
+		});
+		expect(cyclic.revisionBlockers.map((issue) => issue.code)).toContain(
+			"dependency.cycle",
+		);
+		expect(cyclic).toMatchObject({
+			revisionClassification: "terminal",
+			orderCorrection: null,
+		});
+
+		const independent = manifestWithChildren(3);
+		const dependencyInvalid = validateForbinManifest({
+			...independent,
+			children: [
+				{ ...independent.children[0], dependsOn: ["child-3"] },
+				independent.children[1],
+				independent.children[2],
+			],
+			executionOrder: ["child-1", "child-2", "child-3", "TASK-1"],
+		});
+		expect(dependencyInvalid).toMatchObject({
+			revisionClassification: "terminal",
+			revisionEligible: false,
+			orderCorrection: null,
+		});
+
+		const overBudget = validateForbinManifest({
+			...validManifest(),
+			invocationGeneratedTaskUsage: 11,
+			executionOrder: ["one", "two", "TASK-1"],
+		});
+		expect(overBudget.revisionBlockers.map((issue) => issue.code)).toContain(
+			"invocation-budget.exceeded",
+		);
+		expect(overBudget.revisionClassification).toBe("terminal");
+	});
+
 	it("keeps incomplete and dependency-unconstrained ordering ambiguous", () => {
 		const incomplete = validateForbinManifest({
 			...validManifest(),
@@ -545,9 +691,30 @@ describe("Forbin split-manifest validator", () => {
 				valid: true,
 			});
 			process.exitCode = undefined;
-			await runCli(["node", "gb", "loop", "validate-manifest", "--input", "{"]);
+			await runCli([
+				"node",
+				"gb",
+				"loop",
+				"validate-manifest",
+				"--input",
+				JSON.stringify({
+					...validManifest(),
+					executionOrder: ["one", "two", "TASK-1"],
+				}),
+			]);
 			expect(process.exitCode).toBe(1);
 			expect(JSON.parse(output.mock.calls[1][0] as string)).toMatchObject({
+				revisionClassification: "eligible",
+				orderCorrection: {
+					executionOrder: ["one", "two"],
+					resultingQueue: ["one", "two", "TASK-1"],
+				},
+			});
+			expect(await readdir(directory)).toEqual([]);
+			process.exitCode = undefined;
+			await runCli(["node", "gb", "loop", "validate-manifest", "--input", "{"]);
+			expect(process.exitCode).toBe(1);
+			expect(JSON.parse(output.mock.calls[2][0] as string)).toMatchObject({
 				valid: false,
 			});
 			expect(await readdir(directory)).toEqual([]);
