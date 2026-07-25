@@ -1,7 +1,7 @@
 ---
 id: TASK-78.4
 title: regression-and-contract-sync
-status: In Progress
+status: Done
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:09'
