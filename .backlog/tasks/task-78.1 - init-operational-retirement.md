@@ -37,3 +37,9 @@ Retired selected Ghostbox Backlog/Forbin/Scribe (including legacy steward) AGENT
 
 Final validation: pnpm vitest run test/init.test.ts (200 passed); pnpm typecheck, pnpm check, and git diff --check passed. Documentation drift: no durable drift; source-generated sync is implementation-owned. Recommend milestone-level /map-repo after TASK-78 completes.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Retired selected Ghostbox operational AGENTS.md blocks while preserving native and foreign content; verified focused init coverage (200 passed), typecheck, Biome check, and diff check.
+<!-- SECTION:FINAL_SUMMARY:END -->
