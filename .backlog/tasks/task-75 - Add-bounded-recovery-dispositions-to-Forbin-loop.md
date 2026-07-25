@@ -1,10 +1,11 @@
 ---
 id: TASK-75
 title: Add bounded recovery dispositions to Forbin loop mode
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@gb-task-runner'
 created_date: '2026-07-24 23:24'
-updated_date: '2026-07-25 01:21'
+updated_date: '2026-07-25 05:03'
 labels:
   - forbin
   - loop
