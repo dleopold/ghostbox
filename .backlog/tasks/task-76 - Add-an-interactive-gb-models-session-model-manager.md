@@ -62,3 +62,9 @@ Classified ready: bounded tools-feature template/install change with synchronize
 
 Final validation: pnpm check passed; pnpm typecheck passed; pnpm build passed; pnpm test passed with 399 tests after one unrelated agent-browser SIGTERM cleanup timing failure passed both in focused isolation and on the full-suite rerun. The /gb-models tools-feature tests cover table/scope/action/fallback/failure prompt content, exact installed-template synchronization, installation, managed refresh and repeated idempotent installation, and unmanaged-command refusal.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added a managed /gb-models OpenCode command through the tools init target. The conversational workflow lists configured, observed, and temporary agent model assignments; supports repeated set, clear, and safe cancellation; prefers native question prompts with a text fallback; refreshes active router state after successful changes; and handles unavailable metadata, tools, and invalid inputs without false success. Synchronized the source template and repository-installed command, documented temporary versus persistent model settings in README, and added installation, idempotence, ownership-safety, synchronization, content, and failure-path tests. Verified with pnpm check, pnpm typecheck, pnpm test (399 passed on final run), and pnpm build.\n\nDocumentation drift: source-generated-sync completed for the command template, installed artifact, README, and tests; no durable Backlog documentation, decision, or managed AGENTS drift remains.
+<!-- SECTION:FINAL_SUMMARY:END -->
