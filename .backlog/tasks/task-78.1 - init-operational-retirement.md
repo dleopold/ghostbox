@@ -1,0 +1,23 @@
+---
+id: TASK-78.1
+title: init-operational-retirement
+status: To Do
+assignee: []
+created_date: '2026-07-25 15:08'
+labels: []
+dependencies: []
+parent_task_id: TASK-78
+ordinal: 96000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; splitDepth=1; manifestChildId=init-operational-retirement. Outcome: Stop init from adding retired Backlog, Forbin, and Scribe operational AGENTS.md blocks; safely remove only exact retired managed blocks and migrate useful repo-native project guidance. Exclusive parent criteria: 1, 2. Scope exclusions: Do not implement map-repo whole-file reconciliation. Do not change finalization handoff policy. Do not update README or durable workflow documentation. Verification: Run focused init guidance migration and idempotence tests.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 New initialization does not add Ghostbox Backlog, Forbin, or Scribe operational blocks to root AGENTS.md
+- [ ] #2 Rerunning initialization removes only exact retired Ghostbox-managed operational blocks and safely migrates useful repo-native content from the former managed project block into the shared document
+<!-- AC:END -->
