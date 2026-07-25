@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:08'
-updated_date: '2026-07-25 15:10'
+updated_date: '2026-07-25 15:14'
 labels: []
 dependencies: []
 parent_task_id: TASK-78
@@ -29,3 +29,9 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 <!-- SECTION:PLAN:BEGIN -->
 1. Replace retired Backlog, Forbin, and Scribe root AGENTS.md injection with exact-block retirement while retaining project-native guidance migration. 2. Add focused absent/existing/mixed-content and repeated-init coverage. 3. Run focused migration/idempotence verification.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Retired selected Ghostbox Backlog/Forbin/Scribe (including legacy steward) AGENTS blocks, unwraps the former project block, and preserves foreign/default guidance. Verified: pnpm vitest run test/init.test.ts (200 passed); pnpm typecheck; pnpm check.
+<!-- SECTION:NOTES:END -->
