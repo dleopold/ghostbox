@@ -51,7 +51,10 @@ export async function removeManagedTemplate(
 	return true;
 }
 
-function isManagedTemplate(content: string, managedMarker: string): boolean {
+export function isManagedTemplate(
+	content: string,
+	managedMarker: string,
+): boolean {
 	return (
 		isLegacyManagedTemplate(content, managedMarker) ||
 		isFrontmatterManagedTemplate(content, managedMarker)

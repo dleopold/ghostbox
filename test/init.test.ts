@@ -105,13 +105,6 @@ import {
 } from "../src/features/icculus.js";
 import { applyModelPolicy } from "../src/features/model-policy.js";
 import {
-	clearSessionOverride,
-	modelRouterPluginTemplate,
-	parseModelRef,
-	setSessionOverride,
-	validateModelRefAgainstCatalog,
-} from "../src/features/model-router.js";
-import {
 	EXECUTION_BASH_GUARDRAIL_GUIDANCE,
 	EXECUTION_BASH_PERMISSIONS,
 } from "../src/features/permissions.js";
@@ -121,9 +114,9 @@ import {
 	scribeAgentTemplate,
 } from "../src/features/scribe.js";
 import {
-	gbModelsCommandTemplate,
 	ghostboxMcpTools,
 	installTools,
+	removeRetiredModelRouterToolPermissions,
 	standardAgentTaskPolicy,
 	upsertOpencodeMcpConfig,
 	withStandardAgentTaskPolicy,
@@ -1658,58 +1651,6 @@ describe("model TUI", () => {
 	});
 });
 
-describe("model router plugin", () => {
-	it("parses provider/model references", () => {
-		expect(parseModelRef("openai/gpt-5.5")).toEqual({
-			providerID: "openai",
-			modelID: "gpt-5.5",
-		});
-		expect(() => parseModelRef("gpt-5.5")).toThrow("Invalid model");
-	});
-
-	it("validates model references against provider catalog data", () => {
-		expect(
-			validateModelRefAgainstCatalog("openai/gpt-5.5", {
-				providers: [{ id: "openai", models: { "gpt-5.5": {} } }],
-			}),
-		).toEqual({ providerID: "openai", modelID: "gpt-5.5" });
-		expect(() =>
-			validateModelRefAgainstCatalog("anthropic/claude", {
-				providers: [{ id: "openai", models: { "gpt-5.5": {} } }],
-			}),
-		).toThrow("Unknown provider");
-		expect(() =>
-			validateModelRefAgainstCatalog("openai/unknown", {
-				providers: [{ id: "openai", models: { "gpt-5.5": {} } }],
-			}),
-		).toThrow("Unknown model");
-	});
-
-	it("sets and clears temporary override state without persistent config", () => {
-		const state = setSessionOverride(
-			{ overrides: {} },
-			"gb-scout",
-			"openai/gpt-5.4-mini",
-		);
-		expect(state.overrides["gb-scout"]).toBe("openai/gpt-5.4-mini");
-		expect(clearSessionOverride(state, "gb-scout")).toEqual({ overrides: {} });
-	});
-
-	it("generates a managed opencode plugin with model tools and hooks", () => {
-		const template = modelRouterPluginTemplate();
-
-		expect(template).toContain("<!-- ghostbox:managed model-router -->");
-		expect(template).toContain("gb_models_list");
-		expect(template).toContain("gb_model_set_session");
-		expect(template).toContain("gb_model_clear_session");
-		expect(template).toContain("(await client.config.providers()).data");
-		expect(template).not.toContain("client.app.providers()");
-		expect(template).toContain('"chat.message"');
-		expect(template).toContain('"chat.params"');
-		expect(template).toContain("does not edit .opencode/opencode.json");
-	});
-});
-
 describe("managed blocks", () => {
 	it("appends a new block without changing existing content", () => {
 		expect(
@@ -2050,130 +1991,97 @@ describe("icculus templates", () => {
 });
 
 describe("tools feature", () => {
-	it("installs managed model router plugin and gb-models command", async () => {
+	it("removes only enabled retired model-router tool permissions", () => {
+		expect(
+			removeRetiredModelRouterToolPermissions({
+				agent: {
+					"gb-scout": {
+						tools: {
+							gb_models_list: true,
+							gb_model_set_session: true,
+							gb_model_clear_session: true,
+							question: true,
+						},
+					},
+					custom: {
+						tools: { gb_models_list: false, user_tool: true },
+					},
+				},
+			}),
+		).toEqual({
+			agent: {
+				"gb-scout": { tools: { question: true } },
+				custom: { tools: { gb_models_list: false, user_tool: true } },
+			},
+		});
+	});
+
+	it("installs Context7 and task policy without model-router artifacts", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 
 		await installTools(cwd);
 
-		const plugin = await readFile(
-			join(cwd, ".opencode", "plugin", "gb-model-router.ts"),
-			"utf8",
-		);
-		const command = await readFile(
-			join(cwd, ".opencode", "command", "gb-models.md"),
-			"utf8",
-		);
 		const config = JSON.parse(
 			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
 		);
-		expect(plugin).toContain("<!-- ghostbox:managed model-router -->");
-		expect(plugin).toContain("gb_model_set_session");
-		expect(plugin).toContain("Use gb model for persistent repo defaults");
-		expect(command).toBe(gbModelsCommandTemplate());
-		expectManagedFrontmatter(command, "tools");
+		await expect(
+			readFile(join(cwd, ".opencode", "plugin", "gb-model-router.ts"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
+		await expect(
+			readFile(join(cwd, ".opencode", "command", "gb-models.md"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
 		expect(config.mcp).toEqual(ghostboxMcpTools());
 		expect(config.mcp).not.toHaveProperty("playwright");
 		expect(config.mcp).not.toHaveProperty("agent-browser");
 	});
 
-	it("defines the complete conversational gb-models workflow", () => {
-		const command = gbModelsCommandTemplate();
-
-		expect(command).toContain("gb_models_list");
-		expect(command).toContain(
-			"Agent, Configured model, Observed model, Temporary override",
-		);
-		expect(command).toContain("current OpenCode process");
-		expect(command).toContain("shared by all conversations");
-		expect(command).toContain("disappear when the process exits");
-		expect(command).toContain("Set override, Clear override, and Done");
-		expect(command).toContain("native `question` tool");
-		expect(command).toContain("normal conversational text");
-		expect(command).toContain("gb_model_set_session");
-		expect(command).toContain("gb_model_clear_session");
-		expect(command).toContain("immediately call `gb_models_list` again");
-		expect(command).toContain("do not require rerunning `/gb-models`");
-		expect(command).toContain("unknown provider, unknown model, unknown agent");
-		expect(command).toContain(
-			"missing tool, denied call, or failed application",
-		);
-		expect(command).toContain("without claiming success");
-		expect(command).toContain("metadata is unavailable or empty");
-		expect(command).toContain("provider metadata could not be loaded");
-		expect(command).toContain("identify it as unknown");
-		expect(command).toContain("has no temporary override in the table");
-		expect(command).toContain("do not change `.opencode/opencode.json`");
-		expect(command).toContain("Persistent settings belong to `gb model`");
-	});
-
-	it("installs gb-models idempotently and refreshes managed content", async () => {
+	it("removes managed retired model-router artifacts idempotently", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
-		const path = join(cwd, ".opencode", "command", "gb-models.md");
+		const plugin = join(cwd, ".opencode", "plugin", "gb-model-router.ts");
+		const command = join(cwd, ".opencode", "command", "gb-models.md");
 
-		await installTools(cwd);
-		await writeFile(path, "---\nghostbox:\n  managed: tools\n---\nold", "utf8");
-		await installTools(cwd);
-		await installTools(cwd);
-
-		await expect(readFile(path, "utf8")).resolves.toBe(
-			gbModelsCommandTemplate(),
-		);
-	});
-
-	it("does not overwrite an unmanaged gb-models command", async () => {
-		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
-		tempDirs.push(cwd);
-		const path = join(cwd, ".opencode", "command", "gb-models.md");
-		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
-		await writeFile(path, "user command", "utf8");
-
-		await expect(installTools(cwd)).rejects.toThrow(
-			"Refusing to overwrite unmanaged file",
-		);
-		await expect(readFile(path, "utf8")).resolves.toBe("user command");
-	});
-
-	it("keeps the repository-installed gb-models command synchronized", async () => {
-		await expect(
-			readFile(
-				join(process.cwd(), ".opencode", "command", "gb-models.md"),
-				"utf8",
-			),
-		).resolves.toBe(gbModelsCommandTemplate());
-	});
-
-	it("refreshes managed model router plugin content", async () => {
-		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
-		tempDirs.push(cwd);
 		await mkdir(join(cwd, ".opencode", "plugin"), { recursive: true });
+		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
 		await writeFile(
-			join(cwd, ".opencode", "plugin", "gb-model-router.ts"),
+			plugin,
 			"<!-- ghostbox:managed model-router -->\nold",
 			"utf8",
 		);
-
-		await installTools(cwd);
-
-		await expect(
-			readFile(join(cwd, ".opencode", "plugin", "gb-model-router.ts"), "utf8"),
-		).resolves.toContain("gb_models_list");
-	});
-
-	it("does not overwrite unmanaged model router plugin files", async () => {
-		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
-		tempDirs.push(cwd);
-		await mkdir(join(cwd, ".opencode", "plugin"), { recursive: true });
 		await writeFile(
-			join(cwd, ".opencode", "plugin", "gb-model-router.ts"),
-			"export default async () => ({})",
+			command,
+			"---\nghostbox:\n  managed: tools\n---\nold",
 			"utf8",
 		);
+		await installTools(cwd);
+		await installTools(cwd);
+
+		await expect(readFile(plugin, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		await expect(readFile(command, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+	});
+
+	it("preserves unmanaged retired model-router artifacts and reports the conflict", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const plugin = join(cwd, ".opencode", "plugin", "gb-model-router.ts");
+		const command = join(cwd, ".opencode", "command", "gb-models.md");
+		await mkdir(join(cwd, ".opencode", "plugin"), { recursive: true });
+		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
+		await writeFile(plugin, "export default async () => ({})", "utf8");
+		await writeFile(command, "user command", "utf8");
 
 		await expect(installTools(cwd)).rejects.toThrow(
-			"Refusing to overwrite unmanaged file",
+			"Refusing to remove unmanaged retired model-router artifact",
 		);
+		await expect(readFile(plugin, "utf8")).resolves.toBe(
+			"export default async () => ({})",
+		);
+		await expect(readFile(command, "utf8")).resolves.toBe("user command");
 	});
 
 	it("creates opencode MCP config with Context7 but no browser MCP", async () => {
