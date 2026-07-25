@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:08'
-updated_date: '2026-07-25 15:20'
+updated_date: '2026-07-25 15:24'
 labels: []
 dependencies: []
 parent_task_id: TASK-78
@@ -32,3 +32,9 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 <!-- SECTION:PLAN:BEGIN -->
 1. Inspect the current Scribe and /map-repo templates plus existing contract tests, preserving TASK-78.1 work. 2. Replace managed-project-block-only AGENTS guidance with explicit, evidence-bound whole-file reconciliation and bounded finalization safeguards. 3. Add focused template assertions for preservation, ambiguity reporting, concise repo-native guidance, idempotence, and no forbidden operational instructions. 4. Run focused Scribe/init tests and static checks; record evidence.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented evidence-bound complete AGENTS.md reconciliation in the Scribe /map-repo template, preserving verified human and exact foreign-managed content, limiting changes to evidenced stale/duplicate/contradictory/misplaced guidance, failing safely on ambiguity, and requiring outcome reporting. Added focused template contract assertions. Verified: pnpm vitest run test/init.test.ts (200 passed); pnpm check; pnpm typecheck; git diff --check.
+<!-- SECTION:NOTES:END -->
