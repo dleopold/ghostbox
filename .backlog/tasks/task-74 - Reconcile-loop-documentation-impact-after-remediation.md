@@ -1,10 +1,11 @@
 ---
 id: TASK-74
 title: Reconcile loop-mode documentation impact after remediation
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@gb-task-runner'
 created_date: '2026-07-24 23:23'
-updated_date: '2026-07-25 01:21'
+updated_date: '2026-07-25 02:15'
 labels:
   - forbin
   - loop
