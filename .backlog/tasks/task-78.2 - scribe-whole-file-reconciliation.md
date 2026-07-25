@@ -44,3 +44,9 @@ Remediation attempt 1: resolved map-repo-explicit-invocation-not-propagated by m
 
 Final validation: fresh passed re-review with no findings; pnpm vitest run test/init.test.ts (200 passed), pnpm check, pnpm typecheck, and git diff --check passed. Documentation drift: no durable drift; recommend /map-repo at the next milestone.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented evidence-bound /map-repo whole-file AGENTS.md reconciliation. Fresh re-review passed without findings; verified by 200 focused init tests, pnpm check, pnpm typecheck, and git diff --check. Documentation drift: no durable drift; recommend /map-repo at the next milestone.
+<!-- SECTION:FINAL_SUMMARY:END -->
