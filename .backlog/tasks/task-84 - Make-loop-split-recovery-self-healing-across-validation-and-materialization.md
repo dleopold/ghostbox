@@ -1,9 +1,11 @@
 ---
 id: TASK-84
 title: Make loop split recovery self-healing across validation and materialization
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-25 19:02'
+updated_date: '2026-07-25 19:13'
 labels:
   - forbin
   - loop
