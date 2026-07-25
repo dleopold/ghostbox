@@ -21,7 +21,7 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 New initialization does not add Ghostbox Backlog, Forbin, or Scribe operational blocks to root AGENTS.md
-- [ ] #2 Rerunning initialization removes only exact retired Ghostbox-managed operational blocks and safely migrates useful repo-native content from the former managed project block into the shared document
+- [x] #2 Rerunning initialization removes only exact retired Ghostbox-managed operational blocks and safely migrates useful repo-native content from the former managed project block into the shared document
 <!-- AC:END -->
 
 ## Implementation Plan
