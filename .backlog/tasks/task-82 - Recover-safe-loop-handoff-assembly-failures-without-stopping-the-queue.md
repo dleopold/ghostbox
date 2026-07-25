@@ -43,3 +43,9 @@ A Forbin loop can currently stop permanently when the root controller omits an o
 - [ ] #8 Source templates, generated Forbin/task-runner/remediation/loop artifacts, README, and durable workflow/risk context document the distinction between recoverable no-write assembly failures and genuine semantic blockers.
 - [ ] #9 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Map the loop-controller, worker, remediation, and documentation handoff contracts against TASK-82 recovery criteria. 2. Add fail-closed pre-dispatch and one-retry transport-assembly guidance while preserving semantic and state blockers. 3. Update focused template regressions and implementation-owned generated/README/durable workflow-risk context. 4. Run focused tests, full required checks, build, and diff validation; collect review evidence without finalizing.
+<!-- SECTION:PLAN:END -->
