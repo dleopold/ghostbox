@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-25 14:45'
+updated_date: '2026-07-25 16:31'
 tags:
   - ghostbox
   - glossary
@@ -68,7 +68,7 @@ Mitigation: safe stale approval pauses for renewed exact approval; declined, cha
 
 Stale documentation evidence can route obsolete work, repeatedly reclassify unchanged state, or make classification depend on a retired controller or entry form. Deferral can strand aggregate obligations, silently discard sibling provenance, or let a child defer documentation it must complete. Documentation-only edits can be mistaken for implementation changes, or implementation-meaning changes can incorrectly retain a passed review.
 
-Mitigation: bind every classification and proposal to implementation state and verification, a fresh task reread, dependency snapshot, and named-output documentation baseline. Material changes supersede prior evidence without altering its audit record. At the final-phase gate, permit one fresh read-only reclassification only for stale or contradictory evidence; unchanged inputs cannot retry. Defer only aggregate, cross-task, or milestone drift through a structured obligation to a validated parent, root, or milestone owner; parent/root lineage or queue membership and milestone metadata are reread, same-output siblings deduplicate with provenance, and failed validation blocks. Acceptance-criterion, downstream-needed, established prerequisite-decision, and execution-critical managed AGENTS.md guidance remain task-local. Parent or root finalization must consume, discharge, or safely route inherited obligations; orphaned, ambiguous, broadened, unsafe, owner-decision-dependent, or exhausted-Scribe obligations block. Reclassification and bounded documentation-only Scribe updates retain passed implementation review; product, source, generated-artifact, test, acceptance-meaning, or verification changes invalidate it and require fresh review.
+Mitigation: bind every classification and proposal to implementation state and verification, a fresh task reread, dependency snapshot, and named-output documentation baseline. Material changes supersede prior evidence without altering its audit record. At the final-phase gate, permit one fresh read-only reclassification only for stale or contradictory evidence; unchanged inputs cannot retry. Defer only aggregate, cross-task, or milestone drift through a structured obligation to a validated parent, root, or milestone owner; parent/root lineage or queue membership and milestone metadata are reread, same-output siblings deduplicate with provenance, and failed validation blocks. Acceptance-criterion, downstream-needed, established prerequisite-decision, and execution-critical AGENTS.md guidance remain task-local. Parent or root finalization must consume, discharge, or safely route inherited obligations; orphaned, ambiguous, broadened, unsafe, owner-decision-dependent, or exhausted-Scribe obligations block. Reclassification and bounded documentation-only Scribe updates retain passed implementation review; product, source, generated-artifact, test, acceptance-meaning, or verification changes invalidate it and require fresh review.
 
 ### Remediation, Resume, And Documentation Scope
 
