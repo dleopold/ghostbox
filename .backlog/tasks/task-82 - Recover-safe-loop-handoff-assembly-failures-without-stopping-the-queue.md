@@ -1,7 +1,7 @@
 ---
 id: TASK-82
 title: Recover safe loop handoff assembly failures without stopping the queue
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-25 16:24'
