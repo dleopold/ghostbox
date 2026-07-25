@@ -3,7 +3,7 @@ id: doc-1
 title: Ghostbox Core Goal
 type: readme
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-25 04:57'
+updated_date: '2026-07-25 16:30'
 tags:
   - ghostbox
   - core-goal
@@ -53,7 +53,7 @@ core goal, gb init targets, optional CodeGraph, map-repo, Direct UI Check Config
 
 ## Open Questions And Freshness Notes
 
-- /map-repo superseded the former /init-gb split in TASK-50 and now reconciles durable docs plus the managed AGENTS.md project block when evidence warrants a change.
+- /map-repo superseded the former /init-gb split in TASK-50 and, when verified evidence warrants it, may reconcile durable docs and the complete portable AGENTS.md.
 - TASK-49 added interview-backed direct-check defaults; TASK-51 added explicit whole-suite curation through the existing gb-tester.
 - No durable architecture decision is required for these workflow contracts; their source of truth is the generated template code and task acceptance evidence.
 
