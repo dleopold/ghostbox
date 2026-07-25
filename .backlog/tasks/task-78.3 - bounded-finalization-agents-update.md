@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:09'
-updated_date: '2026-07-25 15:44'
+updated_date: '2026-07-25 15:50'
 labels: []
 dependencies: []
 parent_task_id: TASK-78
@@ -20,7 +20,7 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Automatic task-finalization Scribe handoffs may make only the exact bounded factual AGENTS.md update authorized by the current handoff and cannot perform unrelated whole-file cleanup or restructuring
+- [x] #1 Automatic task-finalization Scribe handoffs may make only the exact bounded factual AGENTS.md update authorized by the current handoff and cannot perform unrelated whole-file cleanup or restructuring
 <!-- AC:END -->
 
 ## Implementation Plan
