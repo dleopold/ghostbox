@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-24 03:45'
+updated_date: '2026-07-25 02:10'
 tags:
   - ghostbox
   - workflows
@@ -49,7 +49,7 @@ Documentation impact is source-generated-sync, durable-doc-drift, durable-decisi
 
 ## Other Workflow Constraints
 
-Scribe curates durable docs for compact, high-density, non-derivable value. Consolidate or prune before adding, cite rather than duplicate code-owned facts, and exclude task narration, generic advice, and exhaustive inventories. Direct UI checks are explicit opt-in only. After approved configuration and task-specific inputs, run non-mutating agent-browser compatibility diagnostics. Unsupported tooling blocks without repair. Passed results require validated outcome-linked evidence and verified cleanup. curate-tests is explicit approval-gated whole-suite curation. map-repo is the sole durable-context refresh. Repo maps and architecture docs are explicit-request-only. Model defaults live in .opencode/opencode.json and active-session overrides are in-memory only.
+Scribe curates durable docs for compact, high-density, non-derivable value. Consolidate or prune before adding, cite rather than duplicate code-owned facts, and exclude task narration, generic advice, and exhaustive inventories. Direct UI checks are explicit opt-in only. After approved configuration and task-specific inputs, run non-mutating agent-browser compatibility diagnostics. Unsupported tooling blocks without repair. Passed results require validated outcome-linked evidence and verified cleanup. curate-tests is explicit approval-gated whole-suite curation. map-repo is the sole durable-context refresh. Repo maps and architecture docs are explicit-request-only. Model defaults live in .opencode/opencode.json; persistent changes require an OpenCode restart before affecting running sessions.
 
 ## Suggested Search Terms And Freshness
 
