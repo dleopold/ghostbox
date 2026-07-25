@@ -23,3 +23,9 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 - [ ] #1 New initialization does not add Ghostbox Backlog, Forbin, or Scribe operational blocks to root AGENTS.md
 - [ ] #2 Rerunning initialization removes only exact retired Ghostbox-managed operational blocks and safely migrates useful repo-native content from the former managed project block into the shared document
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Replace retired Backlog, Forbin, and Scribe root AGENTS.md injection with exact-block retirement while retaining project-native guidance migration. 2. Add focused absent/existing/mixed-content and repeated-init coverage. 3. Run focused migration/idempotence verification.
+<!-- SECTION:PLAN:END -->
