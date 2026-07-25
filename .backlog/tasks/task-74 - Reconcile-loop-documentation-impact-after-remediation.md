@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-24 23:23'
-updated_date: '2026-07-25 02:20'
+updated_date: '2026-07-25 03:32'
 labels:
   - forbin
   - loop
@@ -55,3 +55,9 @@ Prevent loop finalization from stopping on documentation-impact evidence that re
 <!-- SECTION:PLAN:BEGIN -->
 1. Preflight: classify task (ready - single coherent documentation-classification subsystem) and inspect current contract in forbin-policy.ts, forbin.ts, scribe.ts, README, compact guidance. 2. Add generation-bound documentation classification policy to forbin-policy.ts: effective-generation inputs (implementation state, task reread, dependency snapshot, documentation baseline), controller-identity/entry-form independence, supersession without audit mutation, at-most-one fresh read-only reclassification with oscillation defense, structured deferral to named parent/root/milestone with sibling dedup and non-deferrable task-local cases, review preservation for reclassification/doc-only updates. 3. Wire the policy into forbin.ts loop controller final-phase gate, gb-task-runner proposal/classification duties, parent reconciliation obligation consumption, and gb-forbin-remediation skill; keep text free of controller-identity/command-name coupling. 4. Make scribe.ts handoff wording entry-form agnostic. 5. Sync README and compact AGENTS guidance. 6. Add focused template tests for AC9 scenarios in test/init.test.ts. 7. Regenerate managed forbin/scribe/agents artifacts; run pnpm check, typecheck, test, build, git diff --check; return review-ready.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Remediation pass 1 (automatic-repair, bounded): TASK74-GENERATION-DEPENDENCY-CONTRACT — normal Forbin handoff envelope now carries taskDependencySnapshot and binds all four generation inputs; Scribe receiver requires the same four inputs and rejects dependency-snapshot omission. TASK74-MILESTONE-OWNER-VALIDATION — deferral policy and loop controller validate parent/root owners in queue or lineage and milestone owners through fresh milestone/task metadata rereads; failed validation leaves the obligation blocking; final-report milestone provenance retained. TASK74-DIRECTIONAL-TEST-COVERAGE — distinct assertions for durable-drift-to-no-drift (proposal dropped, no handoff) and no-drift-to-durable (fresh bounded proposal attached/carried) in runner and loop templates, plus dependency and milestone contract regression assertions. Changed: src/features/forbin-policy.ts, src/features/forbin.ts, src/features/scribe.ts, test/init.test.ts; regenerated .opencode/agent/forbin.md, gb-forbin-loop.md, gb-task-runner.md, scribe.md. Incidental .opencode/opencode.json model-variant sync from init regeneration restored as out of scope. Verification: focused vitest cases pass; pnpm check, typecheck, test (393 passed), build, git diff --check all pass. Documentation classification refreshed: source-generated-sync (implementation-owned, synced) and no-durable-drift; suggest /map-repo after the milestone. Returned review-ready for independent re-review.
+<!-- SECTION:NOTES:END -->
