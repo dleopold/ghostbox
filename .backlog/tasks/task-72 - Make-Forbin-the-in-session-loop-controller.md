@@ -40,7 +40,7 @@ Make primary Forbin the sole in-session controller for dependency-aware loop exe
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `/loop` is the sole managed slash command for loop execution, targets primary `forbin` with `subtask: false`, requires the managed loop-mode skill before queue work, and never dispatches or impersonates a separate `gb-forbin-loop` controller.
+- [x] #1 `/loop` is the sole managed slash command for loop execution, targets primary `forbin` with `subtask: false`, requires the managed loop-mode skill before queue work, and never dispatches or impersonates a separate `gb-forbin-loop` controller.
 - [ ] #2 Primary Forbin enters the same loop mode from exactly three current-user execution forms: `/loop` with its arguments, an unambiguous instruction to execute named tasks in loop mode, or a standalone ordered chain of valid Backlog task IDs using `->`, including valid dotted subtask IDs.
 - [ ] #3 Mere mention of loop mode, quoted or code-form examples, hypothetical chains, multiple unordered task IDs, ordinary single-task requests, ambiguous continuation language, malformed arrows, duplicate or self-linked IDs, unknown tasks, cycles, and dependency-incompatible order do not start queue work; ambiguity pauses for owner clarification rather than inferring authority.
 - [ ] #4 Every accepted entry is normalized before work into the exact ordered requested root IDs and effective review, split, and repair options; dependency expansion preserves root intent without bypassing prerequisites, widening scope, or treating chain order as authority to override Backlog state.
