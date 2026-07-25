@@ -1,9 +1,11 @@
 ---
 id: TASK-82
 title: Recover safe loop handoff assembly failures without stopping the queue
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@gb-task-runner'
 created_date: '2026-07-25 16:24'
+updated_date: '2026-07-25 17:18'
 labels:
   - forbin
   - loop
