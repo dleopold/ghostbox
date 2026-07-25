@@ -43,5 +43,9 @@ Install a managed OpenCode slash command that presents configured, observed, and
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Add a managed gb-models command template to the tools feature and install it beside the existing model-router plugin using managed-template safety.\n2. Encode the conversational list/set/clear/cancel/repeat workflow, native-question fallback, temporary process scope, refresh behavior, and actionable failure handling in the command prompt.\n3. Synchronize the repository-installed command and update README guidance to distinguish live temporary overrides from persistent gb model settings.\n4. Add regression tests for template content, tools-target installation and refresh, idempotence, unmanaged-command refusal, and source/installed synchronization. Coverage choice: add, because the new managed artifact and safety behavior need direct regression defense.\n5. Run focused tests, then pnpm check, pnpm typecheck, pnpm test, and pnpm build.
+1. Add a managed gb-models command template to the tools feature and install it beside the existing model-router plugin using managed-template safety.
+2. Encode the conversational list/set/clear/cancel/repeat workflow, native-question fallback, temporary process scope, refresh behavior, and actionable failure handling in the command prompt.
+3. Synchronize the repository-installed command and update README guidance to distinguish live temporary overrides from persistent gb model settings.
+4. Add regression tests for template content, tools-target installation and refresh, idempotence, unmanaged-command refusal, and source/installed synchronization. Coverage choice: add, because the new managed artifact and safety behavior need direct regression defense.
+5. Run focused tests, then pnpm check, pnpm typecheck, pnpm test, and pnpm build.
 <!-- SECTION:PLAN:END -->
