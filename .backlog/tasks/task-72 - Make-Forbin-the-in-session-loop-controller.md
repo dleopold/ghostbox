@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-24 22:07'
-updated_date: '2026-07-25 03:43'
+updated_date: '2026-07-25 03:54'
 labels:
   - forbin
   - loop
@@ -56,3 +56,9 @@ Make primary Forbin the sole in-session controller for dependency-aware loop exe
 <!-- DOD:BEGIN -->
 - [ ] #1 Final summary records the in-session controller and permission model, managed-agent and model-policy migration results, verification evidence, and a one-line documentation-drift assessment; use normal Backlog finalization without archiving and recommend /map-repo after the milestone.
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Preflight: ready (single coherent loop-controller relocation subsystem). 2. permissions.ts: remove obsolete FORBIN_LOOP_CONTROLLER_BASH_PERMISSIONS. 3. forbin.ts: replace gbForbinLoopTemplate with managed loop-mode skill template (.opencode/skills/gb-forbin-loop/SKILL.md) carrying the full controller contract; replace forbin-loop command with /loop command (agent: forbin, subtask: false, requires loop-mode skill); retire managed agent/gb-forbin-loop.md and command/forbin-loop.md via staleManagedFiles preserving unmanaged files; update forbinAgentTemplate (task permissions swap gb-forbin-loop for gb-task-runner+gb-split-reviser, compact three-form entry recognition + negative cases + normalization envelope + same-session correction-plus-resume, /loop terminology, stay within body budget); gb-task-runner loses all subagent routes (AC7). 4. model-policy.ts: drop gb-forbin-loop policy; conservative legacy migration to forbin (preserve existing forbin choices and customized legacy config, remove redundant policy-only entry). 5. agents.ts compact FORBIN_GUIDANCE to /loop terminology. 6. README sync (4 spots). 7. test/init.test.ts: update 18 forbin-loop references, template/install lists, permission boundary tests, add AC10 focused coverage (routing, lazy skill, NL recognition, chains, normalization, same-session resume, retirement, migration, budgets, generated sync, no depth-2 routes). 8. Regenerate .opencode artifacts via init. 9. Verify: focused vitest, pnpm check, typecheck, test, build, git diff --check; return review-ready.
+<!-- SECTION:PLAN:END -->
