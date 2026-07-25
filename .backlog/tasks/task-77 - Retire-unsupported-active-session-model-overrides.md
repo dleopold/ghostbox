@@ -48,4 +48,6 @@ Remove the Ghostbox active-process model override workflow introduced by TASK-12
 
 <!-- SECTION:NOTES:BEGIN -->
 Removed the nonfunctional router template, generated plugin, and /gb-models command. The tools target now preflights retired artifacts, deletes only managed copies, refuses unmanaged collisions with an actionable error, and removes only enabled legacy model-router tool entries while preserving other configuration. Replaced obsolete router tests with managed-cleanup, idempotence, ownership-conflict, configuration-preservation, and persistent-model coverage; focused tests passed (16).
+
+Final-phase Scribe handoff updated durable doc-1, doc-3, and the managed AGENTS.md project block; each was re-read and now documents persistent repo model settings with OpenCode restart activation only. Full verification passed: pnpm check, pnpm typecheck, pnpm test (392 tests), pnpm build, and git diff --check.
 <!-- SECTION:NOTES:END -->
