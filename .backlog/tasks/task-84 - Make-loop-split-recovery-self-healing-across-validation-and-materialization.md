@@ -44,7 +44,7 @@ Correct the brittle Forbin split lifecycle exposed while executing TASK-79 after
 - [x] #7 Generated children have deterministic split provenance or an equivalent idempotent identity that allows exact inspection and safe continuation after known materialization state without duplicating tasks.
 - [x] #8 Regression coverage reproduces the TASK-79 failure with unrelated active TASK-37 and TASK-58, no-write envelope correction, bounded proposal revision, stale relevant state, partial-write refusal, repeated failure, and successful queue continuation.
 - [x] #9 Source policy, controller and worker templates, generated artifacts, README, compact guidance, and durable workflow and risk context consistently document the corrected self-healing boundary.
-- [ ] #10 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization records remaining non-healable cases and a one-line documentation-drift assessment.
+- [x] #10 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization records remaining non-healable cases and a one-line documentation-drift assessment.
 <!-- AC:END -->
 
 ## Implementation Plan
