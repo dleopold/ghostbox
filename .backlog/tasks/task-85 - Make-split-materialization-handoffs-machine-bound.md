@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 21:18'
-updated_date: '2026-07-25 22:33'
+updated_date: '2026-07-25 22:43'
 labels:
   - forbin
   - loop
@@ -64,4 +64,6 @@ Strengthened the contract after focused review: preparation and receipt objects 
 Independent review verdict: must-fix. Findings: (1) a revision replacement could yield original plan semantics paired with replacement provenance; (2) materialization receipt omission recovery existed only in generated prose rather than the executable recovery scenario; (3) root/ancestor symlink checks and cleanup same-file guarantees were incomplete. Finalization is blocked pending bounded remediation, focused/full verification, and fresh re-review.
 
 Remediated all three must-fix findings. Effective-manifest identity: materialization preparation now rejects any revision-bearing lifecycle input and evaluation requires direct manifest provenance to equal helper provenance. Executable recovery: the handoff scenario now models materialization receipt omission, exact retained retry identity, bundle availability, unchanged/no-write evidence, one retry, successful materialized continuation, and terminal changed-receipt, unavailable, drift, write, and repeated cases. Filesystem safety: preparation/evaluation/cleanup require a realpath-equal, symlink-free, current-user-owned private root; bundles are opened O_NOFOLLOW and checked by file descriptor identity; cleanup atomically renames to a private tombstone, verifies the same inode, restores mismatches when possible, and never deletes a replacement. Added replacement-manifest, root replacement, symlinked ancestor, non-private root, and cleanup replacement regressions. Focused remediation verification passed: 260/260, pnpm check, pnpm typecheck, and git diff --check.
+
+Second review narrowed the remaining blocker to root hierarchy creation/substitution. Remediated with directory-file-descriptor anchoring: root components are traversed one at a time from / using O_DIRECTORY|O_NOFOLLOW; missing components are created only relative to an already opened verified parent, so symlinked ancestors receive no mkdir side effect. Bundle create/read/rename/remove use /proc/self/fd anchored paths; root path identity is rechecked around writes/reads/cleanup, and replacement hierarchies are never touched. Added no-side-effect ancestor rejection and root replacement tests for preparation, evaluation, and cleanup. Focused verification passed 262/262; full pnpm test passed 479/479; pnpm check, pnpm typecheck, pnpm build, and git diff --check passed. A second anchored runtime prepare/evaluate/cleanup proof returned identical helper digests, action=proceed, and removed the owned bundle.
 <!-- SECTION:NOTES:END -->
