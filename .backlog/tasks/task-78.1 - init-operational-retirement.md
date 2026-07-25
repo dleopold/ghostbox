@@ -34,4 +34,6 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 
 <!-- SECTION:NOTES:BEGIN -->
 Retired selected Ghostbox Backlog/Forbin/Scribe (including legacy steward) AGENTS blocks, unwraps the former project block, and preserves foreign/default guidance. Verified: pnpm vitest run test/init.test.ts (200 passed); pnpm typecheck; pnpm check.
+
+Final validation: pnpm vitest run test/init.test.ts (200 passed); pnpm typecheck, pnpm check, and git diff --check passed. Documentation drift: no durable drift; source-generated sync is implementation-owned. Recommend milestone-level /map-repo after TASK-78 completes.
 <!-- SECTION:NOTES:END -->
