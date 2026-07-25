@@ -22,6 +22,12 @@ describe("Forbin loop recovery transition matrix", () => {
 				"preserves",
 			],
 			"split.queue-recomputation": ["automatic-recovery", null, "preserves"],
+			"split.prewrite-controller-repair": ["automatic-recovery", 1, "barrier"],
+			"split.known-materialization-continuation": [
+				"automatic-recovery",
+				1,
+				"barrier",
+			],
 			"helper.transient-invocation-retry": [
 				"automatic-recovery",
 				2,
@@ -55,6 +61,7 @@ describe("Forbin loop recovery transition matrix", () => {
 				"preserves",
 			],
 			"worker.terminal-results": ["terminal-stop", null, "skips"],
+			"split.relevant-state-or-write-stop": ["terminal-stop", null, "skips"],
 			"prequeue.entry-boundaries": ["terminal-stop", null, "skips"],
 		} as const;
 		expect(Object.keys(FORBIN_RECOVERY_TRANSITIONS)).toEqual(
@@ -84,6 +91,8 @@ describe("Forbin loop recovery transition matrix", () => {
 			"split.same-child-criterion-dedup",
 			"split.canonical-order-correction",
 			"split.queue-recomputation",
+			"split.prewrite-controller-repair",
+			"split.known-materialization-continuation",
 			"helper.transient-invocation-retry",
 			"handoff.no-write-assembly-retry",
 			"documentation.stale-classification-reclassification",
@@ -103,6 +112,8 @@ describe("Forbin loop recovery transition matrix", () => {
 			"same-child criterion dedup",
 			"validator-computed canonical order correction",
 			"queue recomputation",
+			"pre-write controller repair",
+			"known-materialization continuation",
 			"byte-identical retry of a transient helper invocation",
 			"handoff.no-write-assembly-retry",
 			"fresh read-only documentation reclassification",

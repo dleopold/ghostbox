@@ -1,4 +1,7 @@
-import { FORBIN_SPLIT_POLICY } from "../features/forbin-policy.js";
+import {
+	FORBIN_SPLIT_POLICY,
+	type ForbinSplitIssueDisposition,
+} from "../features/forbin-policy.js";
 
 export const FORBIN_MANIFEST_VERSION = 1;
 
@@ -6,6 +9,10 @@ export interface ManifestValidationIssue {
 	code: string;
 	path: string;
 	message: string;
+}
+
+export interface ManifestLifecycleIssue extends ManifestValidationIssue {
+	disposition: ForbinSplitIssueDisposition;
 }
 
 export interface ForbinOrderCorrection {
@@ -24,6 +31,7 @@ export interface ManifestValidationResult {
 	projectedGeneratedTaskUsage: number | null;
 	errors: ManifestValidationIssue[];
 	policyFailures: ManifestValidationIssue[];
+	issues: ManifestLifecycleIssue[];
 	limitations: string[];
 }
 
@@ -515,6 +523,23 @@ function result(
 					),
 				];
 	const revisionEligible = errors.length > 0 && revisionBlockers.length === 0;
+	const issues: ManifestLifecycleIssue[] = [
+		...errors.map((error) => ({
+			...error,
+			disposition: (revisionEligible
+				? "split-reviser-fixable"
+				: "terminal") as ForbinSplitIssueDisposition,
+		})),
+		...policyFailures.map((failure) => ({
+			...failure,
+			disposition: (failure.code === "split-mode.requires-approval" ||
+			failure.code === "split-depth.requires-approval" ||
+			failure.code === "child-count.exceeded" ||
+			failure.code === "invocation-budget.exceeded"
+				? "owner-required"
+				: "terminal") as ForbinSplitIssueDisposition,
+		})),
+	];
 	return {
 		version: FORBIN_MANIFEST_VERSION,
 		valid: errors.length === 0,
@@ -531,6 +556,7 @@ function result(
 		projectedGeneratedTaskUsage,
 		errors,
 		policyFailures,
+		issues,
 		limitations: LIMITATIONS,
 	};
 }

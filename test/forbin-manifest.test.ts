@@ -86,6 +86,28 @@ describe("Forbin split-manifest validator", () => {
 		});
 	});
 
+	it("reports every failure with an explicit split-lifecycle disposition", () => {
+		const revisable = validManifest();
+		revisable.children[0].criteria = ["1", "1"];
+		expect(validateForbinManifest(revisable).issues).toContainEqual(
+			expect.objectContaining({
+				code: "criterion.duplicate-within-child",
+				disposition: "split-reviser-fixable",
+			}),
+		);
+		expect(
+			validateForbinManifest({ ...validManifest(), splitMode: "ask" }).issues,
+		).toContainEqual(
+			expect.objectContaining({
+				code: "split-mode.requires-approval",
+				disposition: "owner-required",
+			}),
+		);
+		expect(
+			validateForbinManifest({}).issues.every((entry) => entry.disposition),
+		).toBe(true);
+	});
+
 	it("accepts the canonical v1 envelope example", () => {
 		expect(
 			validateForbinManifest(JSON.parse(forbinManifestV1EnvelopeExample())),

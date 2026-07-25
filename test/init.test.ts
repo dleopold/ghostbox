@@ -3045,6 +3045,7 @@ describe("forbin templates", () => {
 		const controllerPermissions = templateFrontmatter(forbinAgentTemplate());
 		for (const command of [
 			"gb loop validate-manifest --input '{}'",
+			"gb loop evaluate-split-lifecycle --input '{}'",
 			"gb loop evaluate-remediation --input '{}'",
 			"gb loop validate-resume --input '{}'",
 		]) {
@@ -4686,7 +4687,7 @@ describe("forbin templates", () => {
 		expect(controller).toContain(
 			"The controller remains implementation- and Backlog-write-free",
 		);
-		expect(controller).toContain("one-attempt token");
+		expect(controller).toContain("one write-boundary attempt token");
 		expect(controller).toContain(
 			"exactly re-read controller-handled `materialized` result",
 		);
@@ -4697,7 +4698,7 @@ describe("forbin templates", () => {
 			"After any visible approval and immediately before materialization dispatch",
 		);
 		expect(controller).toContain(
-			"exact expected snapshot of the parent, prerequisites, dependencies, and active queue tasks",
+			"exact expected/current relevant-state envelopes",
 		);
 		expect(controller).toContain(
 			`one canonical authorization kind: ${canonicalAuthorizationKinds}`,
@@ -4729,6 +4730,15 @@ describe("forbin templates", () => {
 		expect(controller).toContain(
 			"gb loop validate-manifest --input <exact-json-envelope>",
 		);
+		expect(controller).toContain(
+			"gb loop evaluate-split-lifecycle --input <exact-v1-json>",
+		);
+		expect(controller).toContain("controller-fixable");
+		expect(controller).toContain("split-reviser-fixable");
+		expect(controller).toContain("owner-required");
+		expect(controller).toContain("unrelated active tasks");
+		expect(controller).toContain("write boundary");
+		expect(controller).toContain("deterministic child provenance");
 		for (const template of [controller, runner]) {
 			expect(template).toContain(canonicalEnvelope);
 			expect(template).toContain("invocationGeneratedTaskUsage");
@@ -4745,13 +4755,11 @@ describe("forbin templates", () => {
 		);
 		expect(controller).toContain('`revisionClassification: "eligible"`');
 		expect(controller).toContain(
-			"A fresh reviser receives the rejected manifest",
+			"A `split-reviser-fixable` result dispatches one fresh reviser",
 		);
+		expect(controller).toContain("fully revalidated as a new exact envelope");
 		expect(controller).toContain(
-			"every replacement is revalidated before ordinary authorization",
-		);
-		expect(controller).toContain(
-			"semantic ambiguity, owner decisions, scope expansion, unsafe operations, stale state",
+			"Equivalent failures, no progress, malformed evidence, ambiguity, scope expansion, unsafe operations, stale relevant state",
 		);
 		expect(controller).toContain(
 			"validator errors and revision classification",
@@ -4765,7 +4773,9 @@ describe("forbin templates", () => {
 		expect(templateFrontmatter(reviser)).not.toContain("  task:");
 		expect(templateFrontmatter(reviser)).not.toContain("  bash:");
 		expect(templateFrontmatter(reviser)).not.toContain("  tools:");
-		expect(reviser).toContain("exact validator result/errors");
+		expect(reviser).toContain(
+			"exact validator result/issues with dispositions",
+		);
 		expect(reviser).not.toContain("accepted worktree evidence");
 		expect(reviser).toContain("`replacement` or `revision-stopped`");
 		expect(reviser).toContain(
@@ -4814,13 +4824,13 @@ describe("forbin templates", () => {
 			"atomically setting `--parent` and applicable `--depends-on`",
 		);
 		expect(runner).toContain("explicit root/immediate-parent lineage");
-		expect(runner).toContain("exact expected parent/queue snapshot");
+		expect(runner).toContain("exact expected/current relevant-state envelopes");
+		expect(runner).toContain("first `backlog task create`");
+		expect(runner).toContain("complete exact set");
+		expect(runner).toContain("continues through relationship rereads");
+		expect(runner).toContain("exact controller-validated evidence");
 		expect(runner).toContain(
-			"exact successful child and relationship rereads are sufficient",
-		);
-		expect(runner).toContain("using the exact controller-validated envelope");
-		expect(runner).toContain(
-			"byte-for-byte equality with the approved envelope",
+			"require exact equality with the approved envelope",
 		);
 		expect(runner).toContain("exact approved validator policy result");
 		expect(runner).toContain("split=off` is disabled and never materializes");
@@ -4865,6 +4875,11 @@ describe("forbin templates", () => {
 		]) {
 			expect(readme).toContain(expected);
 		}
+		expect(readme).toContain(
+			"gb loop evaluate-split-lifecycle --input '<json>'",
+		);
+		expect(readme).toContain("excluding unrelated active tasks");
+		expect(readme).toContain("first child-creation write boundary");
 		expect(readme.replace(/^ {2}/gm, "")).toContain(canonicalEnvelope);
 		expect(readme).toContain("split=off` is disabled/ineligible");
 		expect(readme).toContain(

@@ -8,6 +8,7 @@ import { validateAgentBrowserResultInput } from "./commands/agent-browser-result
 import { validateForbinManifestInput } from "./commands/forbin-manifest.js";
 import { evaluateForbinRemediationInput } from "./commands/forbin-remediation.js";
 import { validateForbinResumeInput } from "./commands/forbin-resume.js";
+import { evaluateForbinSplitLifecycleInput } from "./commands/forbin-split-lifecycle.js";
 import { type InitOptions, initCommand } from "./commands/init.js";
 import { discoverOpencodeModelOptions } from "./commands/model-discovery.js";
 import { runModelTui } from "./commands/model-tui.js";
@@ -240,6 +241,22 @@ export function createProgram() {
 			const validation = validateForbinManifestInput(options.input ?? "");
 			console.log(JSON.stringify(validation));
 			if (!validation.valid) process.exitCode = 1;
+		});
+
+	loop
+		.command("evaluate-split-lifecycle")
+		.description(
+			"evaluate versioned Forbin split recovery and materialization preflight evidence",
+		)
+		.option(
+			"--input <json>",
+			"single JSON envelope; no files, stdin, or repository state are read",
+		)
+		.action((options: { input?: string }) => {
+			const evaluation = evaluateForbinSplitLifecycleInput(options.input ?? "");
+			console.log(JSON.stringify(evaluation));
+			if (!evaluation.valid || evaluation.action === "stop")
+				process.exitCode = 1;
 		});
 
 	loop

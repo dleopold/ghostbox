@@ -45,11 +45,22 @@ export const FORBIN_RECOVERY_POLICY = {
 	canonicalOrderTieBreak: "children-declaration-order",
 	helpers: [
 		"gb loop validate-manifest",
+		"gb loop evaluate-split-lifecycle",
 		"gb loop evaluate-remediation",
 		"gb loop validate-resume",
 		"gb ui-check validate-result",
 	],
 } as const;
+
+export const FORBIN_SPLIT_ISSUE_DISPOSITIONS = [
+	"controller-fixable",
+	"split-reviser-fixable",
+	"owner-required",
+	"terminal",
+] as const;
+
+export type ForbinSplitIssueDisposition =
+	(typeof FORBIN_SPLIT_ISSUE_DISPOSITIONS)[number];
 
 export type ForbinRecoveryDisposition =
 	(typeof FORBIN_RECOVERY_POLICY.dispositions)[number];
@@ -119,6 +130,22 @@ export const FORBIN_RECOVERY_TRANSITIONS: Record<
 		covers: ["materialized"],
 		cause:
 			"An exactly re-read materialized result deterministically recomputes the queue once per new materialized generation.",
+	},
+	"split.prewrite-controller-repair": {
+		disposition: "automatic-recovery",
+		maxAttempts: 1,
+		downstream: "barrier",
+		covers: [],
+		cause:
+			"One deterministic controller transport or snapshot defect may be repaired before the write boundary when the canonical relevant-state digest is unchanged and no writes occurred.",
+	},
+	"split.known-materialization-continuation": {
+		disposition: "automatic-recovery",
+		maxAttempts: 1,
+		downstream: "barrier",
+		covers: [],
+		cause:
+			"Exact generated-child provenance permits inspection and continuation from a fully known materialized state without creating duplicate tasks.",
 	},
 	"helper.transient-invocation-retry": {
 		disposition: "automatic-recovery",
@@ -231,6 +258,14 @@ export const FORBIN_RECOVERY_TRANSITIONS: Record<
 		],
 		cause:
 			"Non-done worker terminal results and retained hard stops stop the loop path and propagate existing downstream skips.",
+	},
+	"split.relevant-state-or-write-stop": {
+		disposition: "terminal-stop",
+		maxAttempts: null,
+		downstream: "skips",
+		covers: [],
+		cause:
+			"Relevant parent, lineage, prerequisite, generated-child, or downstream-barrier drift and partial, mismatched, or conflicting writes stop without automatic retry; unrelated active tasks are excluded from freshness.",
 	},
 	"prequeue.entry-boundaries": {
 		disposition: "terminal-stop",
@@ -479,13 +514,13 @@ export function forbinRecoveryDispositionGuidance(): string {
 		"Bounded recovery dispositions:",
 		"",
 		`- Every non-done controller or worker transition has exactly one documented disposition: ${FORBIN_RECOVERY_POLICY.dispositions.map((disposition) => `\`${disposition}\``).join(", ")}. Progress and final reports expose the disposition, cause, attempts, and downstream implications, and dispositions apply identically to every normalized entry (\`/loop\`, explicit loop-mode instruction, ordered chain, and correction-plus-resume).`,
-		"- `automatic-recovery` is limited to side-effect-free or exactly bounded mechanically deterministic operations keyed to the material input generation; it never repeats on unchanged inputs and never conceals oscillation or no-progress defects. Its only instances are same-child criterion dedup and validator-computed canonical order correction inside the shared per-parent revision budget, queue recomputation after an exact `materialized` re-read, one byte-identical retry of a transient helper invocation, one visible fresh-worker `handoff.no-write-assembly-retry` after an incomplete controller transport envelope and unchanged-state rereads, one fresh read-only documentation reclassification per unchanged generation, and bounded repair of a disjoint eligible subset of a mixed review-finding batch.",
+		"- `automatic-recovery` is limited to side-effect-free or exactly bounded mechanically deterministic operations keyed to the material input generation; it never repeats on unchanged inputs and never conceals oscillation or no-progress defects. Its only instances are same-child criterion dedup and validator-computed canonical order correction inside the shared per-parent revision budget, queue recomputation after an exact `materialized` re-read, one pre-write controller repair after the relevant-state digest remains unchanged, one known-materialization continuation after exact child-provenance inspection, one byte-identical retry of a transient helper invocation, one visible fresh-worker `handoff.no-write-assembly-retry` after an incomplete controller transport envelope and unchanged-state rereads, one fresh read-only documentation reclassification per unchanged generation, and bounded repair of a disjoint eligible subset of a mixed review-finding batch.",
 		`- Pure read-only deterministic helpers (${FORBIN_RECOVERY_POLICY.helpers.map((helper) => `\`${helper}\``).join(", ")}) permit at most one retry of a transient invocation or malformed-output failure with byte-identical input and no intervening state change; repeated, changed, or semantically invalid results fail visibly.`,
 		"- A split execution-order defect is mechanically corrected only when the validator can remove one exact immediate-parent entry from an otherwise complete dependency-safe child order, or computes exactly one scope-preserving acyclic child order from the dependency graph plus the canonical children-declaration-order tie-break. Every child remains listed exactly once, the valid parent fan-in in `resultingQueue` is preserved, and unknown, missing, duplicate, ambiguous, cyclic, stale, unsafe, or scope-expanding shapes remain terminal.",
 		"- A mixed review-finding batch may automatically repair an independently owned eligible subset only when scope, exact changed paths, criterion or policy mappings, and focused verification are disjoint from every owner-required or ineligible finding; unresolved findings remain paused and prevent finalization, and uncertain coupling retains whole-batch blocking.",
 		"- `pause-resume` covers split-proposal validation and approval, the review/remediation pipeline barrier and its approval gates, `configuration-required`, the final-phase `documentation-required` gate, and stale approval evidence while state remains safe and the proposal can be regenerated. A stale-approval pause seeks a renewed exact approval and does not immediately propagate downstream skips; declined approval, changed scope, unsafe evidence, or missing owner authority remains blocking.",
 		"- `owner-deferral` covers owner-required or ineligible review findings that survive any disjoint subset repair, which defer to the named owner and prevent finalization until resolved, and structured deferred documentation obligations owned by a validated named parent, root, or milestone.",
-		"- `terminal-stop` retains every hard stop unchanged: concrete worktree overlap, destructive or unsafe operations, failed required verification, unsatisfied dependencies, unresolved owner decisions, ambiguous scope, required incompatible UI tooling, partial or mismatched Backlog writes, exhausted bounded budgets, and unavailable required ownership.",
+		"- `terminal-stop` retains every hard stop unchanged: relevant parent, lineage, prerequisite, generated-child, or downstream-barrier drift; concrete worktree overlap; destructive or unsafe operations; failed required verification; unsatisfied dependencies; unresolved owner decisions; ambiguous scope; required incompatible UI tooling; partial, conflicting, or mismatched Backlog writes; exhausted bounded budgets; and unavailable required ownership. Unrelated active tasks are not relevant-state freshness inputs.",
 		"- Trigger recognition, ordered-chain grammar and validation, entry authorization, and root-order normalization are pre-queue boundaries, never recoverable transitions: loop mode never retries natural-language interpretation, repairs a malformed chain, reorders explicit roots, or converts ambiguity into execution authority.",
 	].join("\n");
 }
