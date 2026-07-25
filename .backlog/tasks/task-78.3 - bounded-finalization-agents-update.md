@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:09'
-updated_date: '2026-07-25 15:36'
+updated_date: '2026-07-25 15:42'
 labels: []
 dependencies: []
 parent_task_id: TASK-78
@@ -26,7 +26,7 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Preserve TASK-78.1/.2 changes while locating the Scribe final-phase handoff contract. 2. Constrain only automatic task-finalization AGENTS.md updates to exact factual requested output, explicitly excluding whole-file reconciliation and unrelated cleanup. 3. Add focused template assertions and run Scribe/Forbin regression and static verification.
+1. Correct only the finalization sender and managed-agents-drift/deferral wording to require the exact bounded AGENTS.md requestedOutputs update while retaining managed-agents-drift and /map-repo behavior. 2. Add focused sender/receiver agreement assertions. 3. Run the named Vitest, typecheck, check, and diff validation; record remediation evidence for re-review.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
