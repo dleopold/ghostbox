@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-25 04:57'
+updated_date: '2026-07-25 14:44'
 tags:
   - ghostbox
   - workflows
@@ -27,15 +27,17 @@ User-facing init changes align target types, registry, defaults, Commander help,
 
 ## Forbin Safety Contracts
 
-Forbin is single-task by default. In requested loop mode, primary Forbin is the sole serial controller. Loop mode accepts exactly three normalized current-user execution forms: /loop with its arguments; an unambiguous instruction to execute named tasks in loop mode; or a standalone ordered chain of valid Backlog task IDs joined by ->, including dotted subtasks. Each accepted form becomes one explicit authorization and queue envelope before work. A requested loop may start with uncommitted changes and preserves unrelated paths without reset, stash, clean, revert, overwrite, ownership claims, or implicit commits. Workers report exact changed paths. Stop when repository evidence shows a concrete overlap or conflict with the assigned task, or when verification, task or dependency state, scope, or required approval is unsafe or unresolved. The controller has no implementation, Backlog-write, commit, or push authority.
+Forbin is single-task by default. In requested loop mode, primary Forbin is the sole serial controller. Loop mode accepts exactly three normalized current-user execution forms: /loop with its arguments; an unambiguous instruction to execute named tasks in loop mode; or a standalone ordered chain of valid Backlog task IDs joined by ->, including dotted subtasks. Each accepted form becomes one explicit authorization and queue envelope before work. TASK-72 trigger recognition, chain validation, entry authorization, and root-order normalization are pre-queue boundaries: they are never retried, repaired, or reinterpreted. A requested loop may start with uncommitted changes and preserves unrelated paths without reset, stash, clean, revert, overwrite, ownership claims, or implicit commits. Workers report exact changed paths. The controller has no implementation, Backlog-write, commit, or push authority.
 
-review-ready keeps the task In Progress as a serial barrier. repair=bounded is default, repair=ask requires approval, and repair=off forbids remediation. Eligible repair has a 12-pass task cap and a four-unresolved-pass-per-finding cap. It stops for no progress, regression, or owner decisions. The lifecycle is fresh remediate-task, independent re-review, then controller-authorized finalize-task.
+Every non-done transition has one disposition: generation-keyed bounded automatic recovery; visible pause/resume; named-owner deferral; or terminal stop. Automatic work is side-effect-free or exactly bounded, cannot repeat on unchanged material input, and exposes cause, attempts, and downstream effects. Pure deterministic read-only helpers may retry once only with byte-identical input and no intervening state change; repeated, changed, malformed, or semantically invalid results stop visibly. Safe stale approval pauses for renewed exact approval without immediate downstream skips; declined, changed, unsafe, or authority-missing approval blocks. Retained hard stops include concrete worktree overlap, destructive or unsafe operations, failed required verification, unsatisfied dependencies, unresolved owner decisions, ambiguous or expanded scope, incompatible required UI tooling, partial or mismatched Backlog writes, exhausted budgets, and unavailable ownership.
+
+review-ready keeps the task In Progress as a serial barrier. repair=bounded is default, repair=ask requires approval, and repair=off forbids remediation. Eligible repair has a 12-pass task cap and a four-unresolved-pass-per-finding cap. A mixed review batch may repair only an independently owned eligible subset whose paths, criteria, and focused verification are disjoint from every blocked finding; uncertain coupling stays whole-batch blocked, and blocked findings remain paused and prevent finalization. The lifecycle is fresh remediate-task, independent re-review, then controller-authorized finalize-task.
 
 ## Bounded Split-Manifest Revision
 
-A rejected v1 manifest is deterministically not-needed, eligible, or terminal. Child criteria are exclusive delegated ownership of parent criteria. Contributions belong in outcomes, dependencies, verification, and parent reconciliation, not duplicate cross-child criterion mappings. The sole eligible mechanical correction is meaning-preserving duplicate criterion-ID deduplication within one child.
+A rejected v1 manifest is deterministically not-needed, eligible, or terminal. Child criteria are exclusive delegated ownership of parent criteria. Contributions belong in outcomes, dependencies, verification, and parent reconciliation, not duplicate cross-child criterion mappings. Meaning-preserving duplicate criterion-ID deduplication within one child is eligible. An execution-order defect is eligible only when dependencies and children declaration order determine one scope-preserving acyclic canonical order; the correction may not alter the child set or introduce unconstrained inversions. Cross-child multiply-mapped criteria, ambiguous ownership or ordering, cycles, stale or changed state, and scope expansion remain terminal.
 
-Cross-child multiply-mapped criteria and invalid execution ordering are terminal without an explicit owner or canonical-order rule. Other non-allowlisted errors are terminal, as are child-count or invocation-usage limits, splitMode=off, excessive depth, semantic or unsafe ambiguity, scope expansion, owner decisions, and stale task, queue, or approval state. splitMode=ask remains approval-only after a valid correction. A correction never makes materialization automatic.
+Other non-allowlisted errors are terminal, as are child-count or invocation-usage limits, splitMode=off, excessive depth, semantic or unsafe ambiguity, owner decisions, and stale task, queue, or approval state. splitMode=ask remains approval-only after a valid correction. A correction never makes materialization automatic.
 
 For one eligible rejected parent, the controller gives a fresh language-only split reviser the immutable rejected manifest, validator result, lineage, queue and dependency context, depth, usage, and attempt state. The exact OpenCode permission wildcard denies all tools, without exceptions. It returns only a replacement v1 manifest or a conservative terminal result. It cannot edit implementation or Backlog files, create or materialize tasks, mutate the queue, interview, commit, or push.
 
@@ -59,10 +61,10 @@ Scribe curates durable docs for compact, high-density, non-derivable value. Cons
 
 ## Suggested Search Terms And Freshness
 
-Search for concrete overlapping edit, changed paths, correction-plus-resume, split-manifest revision, revisionClassification, revisionEligible, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, split reviser, replacement validation, splitMode=ask approval-only, documentation generation, fresh read-only reclassification, structured deferred obligation, review preservation, documentation-required, Direct UI Check Configuration, and map-repo.
+Search for concrete overlapping edit, changed paths, bounded recovery disposition, unchanged-input defense, helper retry, stale approval renewal, split-manifest revision, canonical order correction, disjoint subset repair, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, split reviser, replacement validation, splitMode=ask approval-only, documentation generation, fresh read-only reclassification, structured deferred obligation, review preservation, documentation-required, Direct UI Check Configuration, and map-repo.
 
 ## Evidence
 
 - Current loop contract: src/features/forbin.ts, src/features/forbin-policy.ts, src/features/permissions.ts, src/program.ts, and src/features/agents.ts.
-- Validator and regression coverage: src/commands/forbin-manifest.ts, src/commands/forbin-resume.ts, test/forbin-manifest.test.ts, and test/init.test.ts.
+- Validator and regression coverage: src/commands/forbin-manifest.ts, src/commands/forbin-remediation.ts, src/commands/forbin-resume.ts, test/forbin-manifest.test.ts, test/forbin-recovery.test.ts, and test/init.test.ts.
 - Published contract: README.md, AGENTS.md, and regenerated .opencode agent templates.
