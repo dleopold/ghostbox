@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-25 19:34'
+updated_date: '2026-07-25 22:51'
 tags:
   - ghostbox
   - glossary
@@ -27,6 +27,10 @@ tags:
 - Split issue disposition: one explicit classification on every lifecycle issue: controller-fixable, split-reviser-fixable, owner-required, or terminal. A code without exactly one disposition cannot authorize recovery.
 - Write-boundary consumption: materialization authorization is consumed only when the write boundary is crossed. Pre-write failures leave it available; partial, conflicting, and mismatched writes remain terminal and cannot be automatically retried.
 - Child provenance: deterministic identity derived from a manifest child and its lineage. An exact completed generated-child set may be inspected for known-state continuation without duplication; absent or mismatched provenance is terminal.
+- Canonical materialization bundle: a versioned canonical byte record containing the complete lifecycle input, validator result, authorization, attempt, provenance, and expected result; a worker consumes it without semantic reconstruction.
+- Opaque materialization receipt: the strict six-field identifier and digest binding for one canonical materialization bundle; it is the only materialization transport given to a worker.
+- Receipt-only recovery: one unchanged no-write recovery may resend only the same retained receipt. It cannot construct a replacement receipt, reconstruct bundle semantics, renew authorization, or cross the write boundary.
+- Fixed private bundle storage: canonical bundles exist only beneath /tmp/opencode/ghostbox/forbin-handoffs, whose directory-fd-anchored, symlink-free traversal and operations require current-user-owned private storage and artifact identity checks.
 - Generation-keyed automatic recovery: side-effect-free or exactly bounded mechanical action tied to material input generation; unchanged input cannot repeat it or conceal oscillation/no progress.
 - No-write assembly retry: one visible fresh-worker redispatch for an incomplete controller-assembled transport envelope, only after a fail-closed no-write response and exact rereads prove unchanged task, dependency, repository, and canonical-record state. It cannot reconstruct semantics, renew approval, repair writes, or repeat.
 - Canonical handoff custody: controller retention and pre-dispatch validation of the complete role-appropriate remediation/evaluator action, review or bypass result, immutable documentation proposal, generation evidence, and task/dependency snapshot.
@@ -65,6 +69,8 @@ Treating any non-done state as permission for invisible retries, semantic owners
 
 Mitigation: assign every non-done transition exactly one bounded recovery, pause/resume, named-owner deferral, or terminal-stop disposition. Key automatic action to material input generation and stop unchanged-input repetition. A no-write incomplete controller assembly may receive one visible fresh worker only after exact unchanged task, dependency, repository, and canonical-record rereads; it restores omitted available transport records without semantic reinterpretation. Split evaluation uses only parent, lineage, prerequisites, generated children, and downstream barriers for freshness, not unrelated active tasks. At most one unchanged pre-write transport/snapshot repair is allowed; it is not a retry after the write boundary. Consume write authority only at that boundary. Provenance permits only exact known-state continuation, never duplicate creation. Stale relevant state, ambiguity, unsafe or scope-expanded evidence, owner decisions, partial/conflicting/mismatched writes, repeated or equivalent failures, and exhausted repair or revision budgets remain non-healable stops. Split and remediation safeguards remain unchanged: only same-child duplicate-ID deduplication and uniquely determined canonical order are revision-eligible. An execution order with every child once plus its exact immediate parent once may remove only that parent when dependency-safe, retaining the parent in resultingQueue; dependency-invalid child order uses only existing canonical policy and then fresh validation and ordinary gates. Incomplete, duplicate, unknown, wrong-lineage, cyclic, ambiguous, stale/changed, threshold, unsafe, or scope-expanding cases remain terminal. A mixed batch repairs only a paths/criteria/focused-verification-disjoint eligible subset; blocked findings stay paused and prevent finalization, while uncertain coupling blocks all repair.
 
+Machine-bound transport is a separate hard-stop boundary: malformed, missing, symlinked, non-private, identity- or digest-mismatched bundles or receipts, mismatched derived helper evidence, and any write-boundary evidence are terminal. Directory-fd anchored fixed private storage prevents arbitrary-path transport and symlink substitution; only a retained identical receipt can support the one no-write recovery.
+
 ### Approval, Pre-Queue, And Hard-Stop Boundaries
 
 Stale approval can be misread as authority to skip downstream work, and trigger ambiguity or an invalid root chain can be misread as authority to enter or reorder the queue. Recovery can weaken established safety stops.
@@ -96,6 +102,6 @@ Search for split lifecycle evaluator, relevant-state digest, controller-fixable,
 ## Evidence
 
 - Current loop contract: src/features/forbin.ts, src/features/forbin-policy.ts, src/features/permissions.ts, src/program.ts, and src/features/agents.ts.
-- Split lifecycle evaluator and validator: src/commands/forbin-split-lifecycle.ts and src/commands/forbin-manifest.ts.
-- Validator and regression coverage: test/forbin-split-lifecycle.test.ts, test/forbin-manifest.test.ts, test/forbin-recovery.test.ts, and test/init.test.ts.
+- Split lifecycle evaluator, validator, and materialization bundle transport: src/commands/forbin-split-lifecycle.ts, src/commands/forbin-manifest.ts, and src/commands/forbin-materialization-bundle.ts.
+- Validator and regression coverage: test/forbin-split-lifecycle.test.ts, test/forbin-manifest.test.ts, test/forbin-recovery.test.ts, test/forbin-materialization-bundle.test.ts, and test/init.test.ts.
 - Published contract: README.md, AGENTS.md, and regenerated .opencode agent templates.
