@@ -1,10 +1,11 @@
 ---
 id: TASK-78
 title: Keep shared AGENTS.md guidance portable
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@gb-task-runner'
 created_date: '2026-07-25 05:02'
-updated_date: '2026-07-25 14:54'
+updated_date: '2026-07-25 15:05'
 labels: []
 dependencies: []
 ordinal: 92000
