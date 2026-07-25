@@ -47,10 +47,7 @@ import {
 	unsetAgentModel,
 	unsetAgentVariant,
 } from "../src/commands/model.js";
-import {
-	ensureAgentGuidance,
-	removeDefaultBacklogGuidelines,
-} from "../src/features/agents.js";
+import { ensureAgentGuidance } from "../src/features/agents.js";
 import {
 	backlogAutoCommitArgs,
 	backlogInitArgs,
@@ -1756,38 +1753,77 @@ describe("managed blocks", () => {
 		);
 	});
 
-	it("removes the default Backlog AGENTS block without touching surrounding content", () => {
-		const content = [
-			"before",
-			"<!-- BACKLOG.MD GUIDELINES START -->",
-			"default backlog instructions",
-			"<!-- BACKLOG.MD GUIDELINES END -->",
-			"after",
-		].join("\n");
-
-		expect(removeDefaultBacklogGuidelines(content)).toBe("before\nafter");
-	});
-
-	it("refreshes existing Ghostbox AGENTS managed blocks", async () => {
+	it("retires duplicate selected operational blocks and unwraps every project block in one byte-idempotent pass", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		await writeFile(
 			join(cwd, "AGENTS.md"),
 			[
-				"# Existing",
+				"# Human guidance",
+				"<!-- foreign:start preserve -->",
+				"Foreign guidance",
+				"<!-- foreign:end preserve -->",
+				"<!-- ghostbox:start project -->",
+				"## Native project guidance",
+				"Use the repository's verification command.",
+				"<!-- ghostbox:end project -->",
+				"<!-- ghostbox:start project -->",
+				"## Native project guidance",
+				"Use the repository's verification command.",
+				"<!-- ghostbox:end project -->",
 				"<!-- ghostbox:start backlog -->",
 				"old backlog guidance",
 				"<!-- ghostbox:end backlog -->",
+				"<!-- ghostbox:start backlog -->",
+				"old backlog guidance",
+				"<!-- ghostbox:end backlog -->",
+				"<!-- ghostbox:start forbin -->",
+				"old forbin guidance",
+				"<!-- ghostbox:end forbin -->",
+				"<!-- ghostbox:start forbin -->",
+				"old forbin guidance",
+				"<!-- ghostbox:end forbin -->",
+				"<!-- ghostbox:start scribe -->",
+				"old scribe guidance",
+				"<!-- ghostbox:end scribe -->",
+				"<!-- ghostbox:start steward -->",
+				"old steward guidance",
+				"<!-- ghostbox:end steward -->",
+				"<!-- ghostbox:start steward -->",
+				"old steward guidance",
+				"<!-- ghostbox:end steward -->",
+				"<!-- ghostbox:start scribe -->",
+				"old scribe guidance",
+				"<!-- ghostbox:end scribe -->",
+				"<!-- BACKLOG.MD GUIDELINES START -->",
+				"Foreign default guidance",
+				"<!-- BACKLOG.MD GUIDELINES END -->",
 			].join("\n"),
 			"utf8",
 		);
 
-		await ensureAgentGuidance(cwd, ["backlog"]);
+		await ensureAgentGuidance(cwd, ["backlog", "forbin", "scribe"]);
 
 		const agents = await readFile(join(cwd, "AGENTS.md"), "utf8");
+		expect(agents).toContain("# Human guidance");
+		expect(agents).toContain("Foreign guidance");
+		expect(agents).toContain("## Native project guidance");
+		expect(agents).toContain("Use the repository's verification command.");
+		expect(agents.match(/## Native project guidance/g)).toHaveLength(2);
+		expect(
+			agents.match(/Use the repository's verification command\./g),
+		).toHaveLength(2);
+		expect(agents).toContain("Foreign default guidance");
+		expect(agents).not.toMatch(
+			/ghostbox:(?:start|end) (?:project|backlog|forbin|scribe)/,
+		);
 		expect(agents).not.toContain("old backlog guidance");
-		expect(agents).toContain("ghostbox:start backlog");
-		expectBacklogContextLookup(agents);
+		expect(agents).not.toContain("old forbin guidance");
+		expect(agents).not.toContain("old scribe guidance");
+		expect(agents).not.toContain("old steward guidance");
+
+		await ensureAgentGuidance(cwd, ["backlog", "forbin", "scribe"]);
+		expect(await readFile(join(cwd, "AGENTS.md"), "utf8")).toBe(agents);
 	});
 
 	it("removes old Ghostbox CodeGraph AGENTS guidance", async () => {
@@ -1812,7 +1848,7 @@ describe("managed blocks", () => {
 		);
 	});
 
-	it("migrates old steward AGENTS guidance to scribe", async () => {
+	it("retires the old steward operational block without creating scribe guidance", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		await writeFile(
@@ -1830,9 +1866,8 @@ describe("managed blocks", () => {
 
 		const agents = await readFile(join(cwd, "AGENTS.md"), "utf8");
 		expect(agents).not.toContain("ghostbox:start steward");
-		expect(agents).toContain("ghostbox:start scribe");
-		expect(agents).toContain("project charter reviews");
-		expect(agents).not.toContain("grilling plans");
+		expect(agents).not.toContain("project charter reviews");
+		expect(agents).not.toContain("ghostbox:start scribe");
 	});
 });
 
@@ -2820,30 +2855,17 @@ describe("forbin templates", () => {
 		);
 	});
 
-	it("writes direct UI-check guidance into a managed AGENTS.md block", async () => {
+	it("does not create AGENTS.md for a new forbin installation", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 
 		await ensureAgentGuidance(cwd, ["forbin"]);
 
-		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
-			"Direct UI checks are opt-in only when the user/task requires browser/UI validation",
-		);
-		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
-			"normal Forbin interviews, the visible controller approves, and a fresh worker persists values",
-		);
-		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
-			"/curate-tests opens gb-tester",
-		);
-		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
-			"Commit commands relay result only; then stop",
-		);
-		const guidance = await readFile(join(cwd, "AGENTS.md"), "utf8");
-		expect(guidance).toContain(forbinWorkerResultCompactGuidance());
-		expect(guidance).not.toContain(
-			"non-done stops serial work and propagates skips",
-		);
-		expect(guidance.length).toBeLessThan(2000);
+		await expect(
+			readFile(join(cwd, "AGENTS.md"), "utf8"),
+		).rejects.toMatchObject({
+			code: "ENOENT",
+		});
 	});
 
 	it("removes managed stale forbin command shims", async () => {
@@ -4182,7 +4204,7 @@ describe("forbin templates", () => {
 			"acceptance criteria",
 			"downstream task",
 			"established prerequisite decision",
-			"managed AGENTS.md guidance",
+			"exact bounded `AGENTS.md` update named in `requestedOutputs`",
 		]) {
 			expect(forbinDocumentationDeferralGuidance()).toContain(required);
 			expect(runner).toContain(required);
@@ -5537,7 +5559,7 @@ describe("scribe templates", () => {
 			"Quality bar",
 			"Approval gates",
 			"AGENTS.md rules for /map-repo",
-			"Recommended AGENTS.md project block shape",
+			"Recommended AGENTS.md shape",
 			"Command workflows",
 			"/map-repo write sequence",
 			"When finished, report",
@@ -5701,7 +5723,7 @@ describe("scribe templates", () => {
 			"Never create implementation tasks unless explicitly requested",
 		);
 		expect(template).toContain(
-			"Edit `AGENTS.md` only within the Ghostbox managed project block",
+			"Only an explicit `/map-repo` may create or reconcile the complete `AGENTS.md`",
 		);
 		expect(template).toContain("If the request says `dry run` or `dry-run`");
 		expect(template).toContain('"sudo *": deny');
@@ -5719,12 +5741,13 @@ describe("scribe templates", () => {
 		const scribe = scribeAgentTemplate();
 
 		expect(mapRepo).toContain("agent: scribe");
+		expect(mapRepo).toContain("This is an explicit invocation of `/map-repo`");
 		expect(mapRepo).toContain("Request: $ARGUMENTS");
 		expect(mapRepo).not.toContain("sole Scribe context refresh");
 		expectBodyLineBudget(mapRepo, 3);
 		expect(scribe).toContain("sole repository context refresh");
 		expect(scribe).toContain(
-			"then update the `AGENTS.md` managed project block only",
+			"then create or reconcile the complete `AGENTS.md` only when verified evidence warrants it",
 		);
 		expect(scribe).toContain(
 			"For /map-repo dry run or dry-run, do not write files",
@@ -5733,21 +5756,71 @@ describe("scribe templates", () => {
 		expect(mapRepo).not.toContain("/init-gb");
 	});
 
-	it("merges map-repo documentation and managed AGENTS semantics", () => {
+	it("defines evidence-bound whole-file AGENTS reconciliation", () => {
 		const template = scribeAgentTemplate();
 
 		expect(template).toContain(
 			"Reconcile evidence once for both durable docs and compact agent guidance",
 		);
 		expect(template).toContain(
-			"Update the `AGENTS.md` managed project block only",
+			"Only an explicit `/map-repo` may create or reconcile the complete `AGENTS.md`",
+		);
+		expect(template).toContain(
+			"Preserve verified current human-authored guidance",
+		);
+		expect(template).toContain(
+			"Preserve explicitly foreign-managed sections exactly",
+		);
+		expect(template).toContain(
+			"evidence shows it is stale, duplicated, contradictory, or misplaced",
+		);
+		expect(template).toContain(
+			"ambiguous ownership, conflicting authorities, or unresolved owner decisions must leave the content unchanged and fail safely",
+		);
+		expect(template).toContain(
+			"Do not require or add Ghostbox markers for ordinary project guidance",
+		);
+		expect(template).toContain(
+			"Material removals, policy changes, unresolved contradictions, and content declined",
 		);
 		expect(template).toContain("do not write files, docs, tasks, or decisions");
-		expect(template).toContain(
-			"proposed `AGENTS.md` managed project block changes",
-		);
+		expect(template).toContain("proposed `AGENTS.md` changes");
 		expect(template).toContain(
 			"Generate a repo-map or architecture doc only when the user explicitly asks",
+		);
+		expect(template).not.toContain("`gb instructions");
+	});
+
+	it("keeps portable AGENTS reconciliation repeatable and bounded", () => {
+		const template = scribeAgentTemplate();
+
+		for (const contract of [
+			"Inspect the complete existing file and gather repository and durable-context evidence before editing",
+			"Preserve verified current human-authored guidance",
+			"Preserve explicitly foreign-managed sections exactly",
+			"stale, duplicated, contradictory, or misplaced",
+			"ambiguous ownership, conflicting authorities, or unresolved owner decisions must leave the content unchanged and fail safely",
+			"Do not update `AGENTS.md` when the complete file already reflects the verified evidence",
+			"Material removals, policy changes, unresolved contradictions, and content declined",
+		]) {
+			expect(template).toContain(contract);
+		}
+	});
+
+	it("bounds automatic task-finalization AGENTS updates", () => {
+		const sender = gbForbinLoopSkillTemplate();
+		const scribe = scribeAgentTemplate();
+
+		for (const contract of [
+			"exact bounded `AGENTS.md` update named in `requestedOutputs`",
+			"For an automatic task-finalization handoff that names `AGENTS.md`, make only its exact authorized factual update",
+			"it is not `/map-repo`, so do not reconcile, clean up, restructure, or otherwise change unrelated parts of the complete file",
+		]) {
+			expect(sender).toContain(contract);
+			expect(scribe).toContain(contract);
+		}
+		expect(scribe).toContain(
+			"If the requested output or factual update is not exact, return `blocked` without writing",
 		);
 	});
 });
@@ -5831,7 +5904,7 @@ describe("initCommand", () => {
 		expect(config.agent.designer).toBeUndefined();
 	});
 
-	it("installs forbin and patches AGENTS.md for selected forbin target", async () => {
+	it("installs forbin without adding AGENTS.md guidance", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const runCommand = vi.fn().mockResolvedValue(undefined);
@@ -5863,19 +5936,11 @@ describe("initCommand", () => {
 			model: "openai/gpt-5.6-luna",
 			variant: "low",
 		});
-		const agentsGuidance = await readFile(join(cwd, "AGENTS.md"), "utf8");
-		expect(agentsGuidance).toContain("ghostbox:start forbin");
-		expect(agentsGuidance).toContain(
-			"forbin runs one task unless entered through /loop",
-		);
-		expect(agentsGuidance).toContain(
-			"Loop mode uses fresh-worker serial queues",
-		);
-		expect(agentsGuidance).toContain(forbinSplitPolicyCompactGuidance());
-		expect(agentsGuidance).toContain("Preserve unrelated changes");
-		expect(agentsGuidance).toContain(
-			"a fresh parent reconciles generated children",
-		);
+		await expect(
+			readFile(join(cwd, "AGENTS.md"), "utf8"),
+		).rejects.toMatchObject({
+			code: "ENOENT",
+		});
 	});
 
 	it("refreshes existing model policy only when explicitly requested", async () => {
@@ -5915,7 +5980,7 @@ describe("initCommand", () => {
 		});
 	});
 
-	it("installs scribe and patches AGENTS.md for selected scribe target", async () => {
+	it("installs scribe without adding AGENTS.md guidance", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const runCommand = vi.fn().mockResolvedValue(undefined);
@@ -5936,12 +6001,14 @@ describe("initCommand", () => {
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "scribe.md"), "utf8"),
 		).resolves.toContain("You are Scribe");
-		await expect(readFile(join(cwd, "AGENTS.md"), "utf8")).resolves.toContain(
-			"ghostbox:start scribe",
-		);
+		await expect(
+			readFile(join(cwd, "AGENTS.md"), "utf8"),
+		).rejects.toMatchObject({
+			code: "ENOENT",
+		});
 	});
 
-	it("installs Ghostbox Backlog guidance and removes the default Backlog block", async () => {
+	it("preserves existing non-Ghostbox Backlog guidance", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		await writeFile(
@@ -5967,10 +6034,11 @@ describe("initCommand", () => {
 		});
 
 		const agents = await readFile(join(cwd, "AGENTS.md"), "utf8");
-		expect(agents).not.toContain("BACKLOG.MD GUIDELINES START");
-		expect(agents).toContain("ghostbox:start backlog");
-		expectBacklogContextLookup(agents);
-		expect(agents).toContain("Do not create or edit Backlog tasks");
+		expect(agents).toContain("BACKLOG.MD GUIDELINES START");
+		expect(agents).toContain(
+			"For every user request in this project, run `backlog instructions overview`",
+		);
+		expect(agents).not.toContain("ghostbox:start backlog");
 	});
 
 	it("preserves Backlog auto-commit by default", async () => {

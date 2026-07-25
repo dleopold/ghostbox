@@ -1,39 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { InitTarget } from "../commands/init.js";
-import {
-	removeManagedBlock,
-	upsertManagedBlock,
-} from "../lib/managed-block.js";
-import {
-	BACKLOG_DIRECT_COMMAND_GUIDANCE,
-	BACKLOG_DOC_LIST_OR_READ_GUIDANCE,
-	BACKLOG_DURABLE_SEARCH_GUIDANCE,
-	BACKLOG_RAW_FALLBACK_GUIDANCE,
-} from "./backlog-guidance.js";
-import {
-	forbinDocumentationImpactCompactGuidance,
-	forbinRecoveryCompactGuidance,
-	forbinSplitPolicyCompactGuidance,
-	forbinWorkerResultCompactGuidance,
-} from "./forbin-policy.js";
-
-const BACKLOG_GUIDANCE = `When project or task context is relevant, use Backlog as read-only context before editing:
-
-- Run \`backlog instructions overview\` when the request mentions tasks, plans, repo docs, decisions, architecture, workflows, or prior project context.
-- ${BACKLOG_DURABLE_SEARCH_GUIDANCE}
-- ${BACKLOG_DOC_LIST_OR_READ_GUIDANCE}
-- Read explicit tasks with \`backlog task view <task-id> --plain\`.
-- ${BACKLOG_DIRECT_COMMAND_GUIDANCE}
-- ${BACKLOG_RAW_FALLBACK_GUIDANCE}
-- Never modify \`.backlog/**/*.md\` directly; Backlog writes must go through the CLI.
-- Ghostbox leaves Backlog.md \`autoCommit\` unchanged by default; visible \`.backlog\` diffs are expected in normal agent workflows until the normal commit step.
-- Do not create or edit Backlog tasks, docs, or decisions in normal plan/build flow unless the user explicitly asks or an exact bounded Forbin final-phase Scribe handoff applies; use icculus for task planning and Scribe for repo docs/decisions.
-- Treat Scribe dry-run output, including \`/map-repo dry run\`, as advisory only; do not convert it into Backlog tasks, docs, or implementation unless the user explicitly approves that next step.
-- If Backlog docs conflict with code, treat code as current, mention the stale doc risk, and suggest Scribe if durable docs should be updated.`;
-const FORBIN_GUIDANCE = `Use icculus to plan; forbin runs one task unless entered through /loop, an explicit loop-mode instruction, or an ordered TASK-1 -> TASK-2 chain. Primary forbin is the sole loop controller and lazily loads gb-forbin-loop. Loop mode uses fresh-worker serial queues with downstream skips; split=bounded|ask|off and repair=bounded|ask|off. Preserve unrelated changes; a fresh parent reconciles generated children. ${forbinSplitPolicyCompactGuidance()} ${forbinRecoveryCompactGuidance()} Direct UI checks are opt-in only when the user/task requires browser/UI validation; normal Forbin interviews, the visible controller approves, and a fresh worker persists values; passed checks need evidence and cleanup. ${forbinDocumentationImpactCompactGuidance()} ${forbinWorkerResultCompactGuidance()} /curate-tests opens gb-tester in approval-gated mode. Commit commands relay result only; then stop.`;
-const SCRIBE_GUIDANCE =
-	"Use Scribe directly or through /map-repo for high-density, non-derivable repo knowledge, project charter reviews, the compact managed AGENTS.md project block, and the lazily created canonical Project UI Style Guide. /map-repo is the single context-refresh command. Prefer pruning or consolidation over accumulation; omit facts easily recovered from code. Keep AGENTS.md operational; put durable repo knowledge in Backlog docs and decisions through the Backlog CLI.";
+import { removeManagedBlock } from "../lib/managed-block.js";
 
 export async function ensureAgentGuidance(
 	cwd: string,
@@ -50,32 +18,16 @@ export async function ensureAgentGuidance(
 	}
 
 	let next = content;
-	if (targets.includes("backlog")) {
-		next = removeDefaultBacklogGuidelines(next);
-	}
 	if (targets.includes("codegraph")) {
 		next = removeManagedBlock(next, "codegraph");
 	}
-	if (
-		targets.includes("backlog") &&
-		(hasManagedBlock(next, "backlog") || !hasBacklogGuidance(next))
-	) {
-		next = upsertManagedBlock(next, "backlog", BACKLOG_GUIDANCE);
+	if (targets.some((target) => RETIRED_OPERATIONAL_TARGETS.has(target))) {
+		next = unwrapManagedBlock(next, "project");
 	}
-	if (
-		targets.includes("forbin") &&
-		(hasManagedBlock(next, "forbin") || !hasForbinGuidance(next))
-	) {
-		next = upsertManagedBlock(next, "forbin", FORBIN_GUIDANCE);
-	}
-	if (
-		targets.includes("scribe") &&
-		(hasManagedBlock(next, "scribe") ||
-			hasManagedBlock(next, "steward") ||
-			!hasScribeGuidance(next))
-	) {
-		next = removeManagedBlock(next, "steward");
-		next = upsertManagedBlock(next, "scribe", SCRIBE_GUIDANCE);
+	for (const name of RETIRED_OPERATIONAL_BLOCKS) {
+		if (targets.includes(name.target)) {
+			next = removeAllManagedBlocks(next, name.block);
+		}
 	}
 
 	if (next !== content) {
@@ -83,35 +35,42 @@ export async function ensureAgentGuidance(
 	}
 }
 
-export function hasBacklogGuidance(content: string): boolean {
-	return (
-		/ghostbox:start backlog/.test(content) ||
-		(/backlog search "<topic>" --plain/.test(content) &&
-			/backlog doc list --plain/.test(content))
+const RETIRED_OPERATIONAL_TARGETS = new Set<InitTarget>([
+	"backlog",
+	"forbin",
+	"scribe",
+]);
+const RETIRED_OPERATIONAL_BLOCKS: ReadonlyArray<{
+	target: InitTarget;
+	block: string;
+}> = [
+	{ target: "backlog", block: "backlog" },
+	{ target: "forbin", block: "forbin" },
+	{ target: "scribe", block: "scribe" },
+	{ target: "scribe", block: "steward" },
+];
+
+function unwrapManagedBlock(content: string, name: string): string {
+	const start = `<!-- ghostbox:start ${name} -->`;
+	const end = `<!-- ghostbox:end ${name} -->`;
+	const pattern = new RegExp(
+		`${escapeRegExp(start)}([\\s\\S]*?)${escapeRegExp(end)}`,
+		"g",
 	);
+	return content.replace(pattern, "$1");
 }
 
-export function hasForbinGuidance(content: string): boolean {
-	return (
-		/\bforbin\b/i.test(content) &&
-		/gb-ui-(?:check|debug)|UI debugging/i.test(content) &&
-		/split=bounded/.test(content)
-	);
+function removeAllManagedBlocks(content: string, name: string): string {
+	let next = content;
+	while (true) {
+		const removed = removeManagedBlock(next, name);
+		if (removed === next) {
+			return next;
+		}
+		next = removed;
+	}
 }
 
-export function hasScribeGuidance(content: string): boolean {
-	return (
-		/\bScribe\b/i.test(content) && /Backlog docs and decisions/i.test(content)
-	);
-}
-
-function hasManagedBlock(content: string, name: string): boolean {
-	return new RegExp(`<!-- ghostbox:start ${name} -->`).test(content);
-}
-
-export function removeDefaultBacklogGuidelines(content: string): string {
-	return content.replace(
-		/\n?<!-- BACKLOG\.MD GUIDELINES START -->[\s\S]*?<!-- BACKLOG\.MD GUIDELINES END -->\n?/,
-		content.startsWith("<!-- BACKLOG.MD GUIDELINES START -->") ? "" : "\n",
-	);
+function escapeRegExp(value: string): string {
+	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

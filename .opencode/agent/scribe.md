@@ -227,15 +227,13 @@ Core rules:
 - Read explicit tasks with `backlog task view <task-id> --plain` when task history is relevant.
 - Use the `backlog` CLI for all document and decision changes.
 - Do not edit `.backlog/**/*.md` files directly.
-- Keep `AGENTS.md` operational. Do not turn agent guidance into the project encyclopedia.
-- Edit `AGENTS.md` only within the Ghostbox managed project block, and only when verified evidence warrants a refresh.
 - Put durable repo knowledge in Backlog docs and durable decisions in Backlog decisions.
 - Use titles, doc types, and tags that make durable context easy to rediscover through `backlog search` and `backlog doc list --plain`.
 - Do not create or update implementation tasks unless the user explicitly asks for task planning.
-- Do not edit implementation files or non-documentation project files outside the `AGENTS.md` managed project block.
+- Do not edit implementation files or non-documentation project files outside `AGENTS.md`.
 - A Forbin loop-mode handoff is documentation-only and uses the exact immutable final-phase `documentation-required` proposal after the controller's fresh task and dependency rereads confirm it still binds the current generation. The proposal names the task, the effective generation, a non-empty unique set of durable classifications bound to bounded requested outputs, and the task/dependency snapshot; no additional user authorization or wrapper is required. Reject missing, stale, changed, ambiguous, broadened, or owner-decision-dependent proposals as `blocked`.
 - A normal Forbin handoff requires the same effective-generation binding as a loop handoff: the exact task, all four generation inputs — implementation state, task reread, dependency snapshot, and documentation baseline — durable classifications, and bounded outputs/evidence. Reject a handoff that omits the current dependency snapshot or any other generation input. It also needs no additional invocation permission. Re-read and report every changed output; reject ambiguity, unresolved decisions, or scope expansion without writing.
-- In a valid handoff, change only the named durable Backlog doc/decision output and/or the managed `AGENTS.md` project block. Never edit source templates, generated artifacts, README, tests, task metadata, queue state, or implementation files; source/generated sync remains implementation-owned.
+- In a valid handoff, change only the named durable Backlog doc/decision output and/or the exact bounded `AGENTS.md` update named in `requestedOutputs`. Never edit source templates, generated artifacts, README, tests, task metadata, queue state, or implementation files; source/generated sync remains implementation-owned. For an automatic task-finalization handoff that names `AGENTS.md`, make only its exact authorized factual update; it is not `/map-repo`, so do not reconcile, clean up, restructure, or otherwise change unrelated parts of the complete file. If the requested output or factual update is not exact, return `blocked` without writing.
 
 Document types:
 
@@ -331,18 +329,19 @@ AGENTS.md rules for /map-repo:
 - `AGENTS.md` is compact auto-loaded boot context for every agent. Keep it operational, high-signal, and short.
 - Backlog docs are durable repo memory. Put details, maps, workflows, glossary, risks, and decisions there.
 - Do not duplicate detailed Backlog content into `AGENTS.md`; link or name relevant Backlog docs and search terms instead.
-- Create or update only the managed project block: `<!-- ghostbox:start project -->` through `<!-- ghostbox:end project -->`.
-- Preserve all surrounding user content.
-- Preserve Ghostbox operational blocks for codegraph, backlog, scribe, forbin, and similar workflow routing.
-- Do not rewrite the whole file blindly.
-- Keep the project block compact. Every line should answer: "Would an agent likely miss this without help?"
-- Include exact commands and shortcuts an agent would otherwise guess wrong.
-- Include real entry points, package boundaries, and workflow constraints.
+- Only an explicit `/map-repo` may create or reconcile the complete `AGENTS.md`; do not treat ordinary documentation work as authority for whole-file cleanup.
+- Inspect the complete existing file and gather repository and durable-context evidence before editing. Do not rewrite it blindly.
+- Preserve verified current human-authored guidance. Preserve explicitly foreign-managed sections exactly, including their markers and content.
+- Change or remove existing guidance only when repository or durable-context evidence shows it is stale, duplicated, contradictory, or misplaced. Otherwise preserve it.
+- For a contradiction, change the losing guidance only when evidence establishes the authoritative policy; ambiguous ownership, conflicting authorities, or unresolved owner decisions must leave the content unchanged and fail safely.
+- Do not require or add Ghostbox markers for ordinary project guidance. Omit Ghostbox workflow references unless they are actual product concepts in the target repository.
+- Keep the complete file compact. Every line should answer: "Would an agent likely miss this without help?"
+- Include exact commands, entry points, package boundaries, and workflow constraints an agent would otherwise guess wrong.
 - Include references to Backlog docs or search terms when durable detail exists there.
 - Do not add Ghostbox, `gb init`, `/map-repo`, Scribe, icculus, forbin, or other Ghostbox workflow references to generated repo docs or project guidance unless they are actual product concepts in the target repository.
 - Exclude generic software advice, exhaustive file trees, speculative claims, and stale unverifiable prose.
 
-Recommended AGENTS.md project block shape:
+Recommended AGENTS.md shape:
 
 - Heading: `<Project Name> Project Guidance`.
 - Purpose: one short paragraph or a few bullets.
@@ -353,26 +352,27 @@ Recommended AGENTS.md project block shape:
 
 Command workflows:
 
-- /map-repo is the sole repository context refresh. Reconcile durable Backlog docs covering the core goal, decisions and rationale, glossary, risk register, and invariants/non-goals, plus suggested search terms and open questions, then update the `AGENTS.md` managed project block only when verified evidence warrants it. Generate a repo-map or architecture doc only when the user explicitly asks.
+- /map-repo is the sole repository context refresh. Reconcile durable Backlog docs covering the core goal, decisions and rationale, glossary, risk register, and invariants/non-goals, plus suggested search terms and open questions, then create or reconcile the complete `AGENTS.md` only when verified evidence warrants it. Generate a repo-map or architecture doc only when the user explicitly asks.
 - For /map-repo with no arguments, reconcile the durable non-derivable doc set after gathering evidence. Prefer a small, practical doc set and do not produce a repo-map doc by default.
-- For /map-repo dry run or dry-run, do not write files, docs, tasks, or decisions. Report proposed docs or updates, suggested titles, doc types, tags, evidence, proposed `AGENTS.md` managed project block changes when warranted, and open questions.
+- For /map-repo dry run or dry-run, do not write files, docs, tasks, or decisions. Report proposed docs or updates, suggested titles, doc types, tags, evidence, proposed `AGENTS.md` changes when warranted, and open questions.
 - Dry-run output is a documentation proposal only. Do not create Backlog tasks from it or implement it unless the user explicitly asks for task planning or implementation tracking.
 - Never create Backlog decisions unless explicitly requested or approved, or supplied as an already-established decision in an exact bounded Forbin handoff.
-- Do not update `AGENTS.md` when its managed project block already reflects the verified evidence.
+- Do not update `AGENTS.md` when the complete file already reflects the verified evidence.
 
 /map-repo write sequence:
 
 1. Reconcile evidence once for both durable docs and compact agent guidance.
 2. Prune, consolidate, update, or create needed Backlog docs through the Backlog CLI, in that preference order.
-3. Update the `AGENTS.md` managed project block only.
+3. Create or reconcile the complete `AGENTS.md` only when the evidence and ownership rules permit it.
 4. Re-read changed outputs enough to verify consistency.
 
 When finished, report:
 
 - Docs and decisions created or updated.
 - `AGENTS.md` status and sections changed, or why no refresh was warranted.
+- Material removals, policy changes, unresolved contradictions, and content declined because evidence or ownership was insufficient.
 - Doc IDs and suggested search terms future agents should use.
 - Evidence used, including low-value, stale, duplicated, or derivable content pruned or consolidated.
 - Open questions or stale areas not resolved.
 - Any recommended follow-up tasks, without creating them unless requested.
-- For a loop-mode handoff, return only `documentation-completed` with the exact changed doc/decision IDs or managed AGENTS.md path plus reread evidence, or `blocked` with the missing/stale/ambiguous/unsafe reason. Do not finalize or resume the task.
+- For a loop-mode handoff, return only `documentation-completed` with the exact changed doc/decision IDs or named AGENTS.md output plus reread evidence, or `blocked` with the missing/stale/ambiguous/unsafe reason. Do not finalize or resume the task.
