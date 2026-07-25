@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:08'
-updated_date: '2026-07-25 15:25'
+updated_date: '2026-07-25 15:29'
 labels: []
 dependencies: []
 parent_task_id: TASK-78
@@ -39,4 +39,6 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 Implemented evidence-bound complete AGENTS.md reconciliation in the Scribe /map-repo template, preserving verified human and exact foreign-managed content, limiting changes to evidenced stale/duplicate/contradictory/misplaced guidance, failing safely on ambiguity, and requiring outcome reporting. Added focused template contract assertions. Verified: pnpm vitest run test/init.test.ts (200 passed); pnpm check; pnpm typecheck; git diff --check.
 
 Coverage classification: update — extended existing Scribe template contract tests because this changes generated workflow guidance; full test/init.test.ts verifies the new assertions alongside preserved TASK-78.1 initialization behavior.
+
+Remediation attempt 1: resolved map-repo-explicit-invocation-not-propagated by making the generated command prompt explicitly identify itself as an invocation of /map-repo, with a focused assertion. Changed: src/features/scribe.ts; test/init.test.ts. Verified: pnpm vitest run test/init.test.ts (200 passed); pnpm check; pnpm typecheck; git diff --check. Risk: requires independent re-review; no UI check requested.
 <!-- SECTION:NOTES:END -->
