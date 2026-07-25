@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 16:24'
-updated_date: '2026-07-25 17:55'
+updated_date: '2026-07-25 17:59'
 labels:
   - forbin
   - loop
@@ -64,4 +64,6 @@ Implemented controller-only no-write handoff assembly recovery: canonical envelo
 Remediation pass 1 addressed task82-recovery-disposition-conflict, task82-regression-scenarios-not-covered, and task82-primary-forbin-artifact-omitted. Added the exhaustive one-attempt no-write assembly transition, positive/terminal scenario coverage, and primary Forbin template/generated-artifact synchronization. Passed focused Vitest, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; task remains In Progress for independent re-review.
 
 Remediation pass 2 addressed task82-recovery-disposition-conflict and task82-regression-scenarios-not-covered. The source and generated loop guidance now exhaustively enumerate the cause-specific no-write assembly retry alongside every automatic-recovery transition; table-driven lifecycle coverage asserts successful one-attempt recovery plus terminal partial-write, repeated-assembly-failure, and missing-canonical-record variants. Passed focused Vitest (213/213), pnpm check, pnpm typecheck, pnpm test (425/425), pnpm build, and git diff --check. Documentation classification refreshed: source-generated-sync only; task remains In Progress for independent re-review.
+
+Direct corrective pass resolved the normalized-result and causal-coverage residuals. Added distinct handoff-assembly-no-write routing exclusively to handoff.no-write-assembly-retry while retaining generic blocked terminal handling; added executable lifecycle evaluation for both omitted-proposal/remediation cases, exact unchanged/canonical prerequisites, one fresh retry, documentation completion/output reread, and terminal disqualifiers. Regenerated managed Forbin artifacts. Verification passed: focused tests 227/227, pnpm check, pnpm typecheck, pnpm test 439/439, pnpm build, and git diff --check. The first two init attempts with --force were rejected as argument parsing errors and made no changes; plain selected-target init succeeded. Documentation classification: source-generated-sync only; durable doc-3/doc-4 updates from the prior pass remain current, with no remaining durable drift.
 <!-- SECTION:NOTES:END -->
