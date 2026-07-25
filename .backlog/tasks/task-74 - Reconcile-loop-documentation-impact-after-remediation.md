@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-24 23:23'
-updated_date: '2026-07-25 03:32'
+updated_date: '2026-07-25 03:41'
 labels:
   - forbin
   - loop
@@ -33,16 +33,16 @@ Prevent loop finalization from stopping on documentation-impact evidence that re
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A documentation proposal is bound to the effective implementation, task, dependency, and documentation baseline generation rather than a controller identity or command spelling; remediation or another material input change supersedes stale proposals without mutating their audit record.
-- [ ] #2 A stale or contradictory documentation proposal triggers at most one fresh read-only classification for the current generation instead of immediately blocking finalization; unchanged inputs cannot cause repeated classification or oscillation.
-- [ ] #3 Current `no-durable-drift` proceeds to finalization, while exact bounded task-local durable drift automatically routes through one fresh Scribe handoff and verifies the named outputs before finalization.
-- [ ] #4 Aggregate, cross-task, or milestone-level documentation drift may be deferred without blocking a child only when a named parent, root, or milestone owns a structured obligation; sibling obligations for the same output are deduplicated without losing provenance.
-- [ ] #5 Documentation remains task-local and non-deferrable when required by acceptance criteria, needed by a downstream task, recording an established prerequisite decision, or correcting managed `AGENTS.md` guidance needed for correct subsequent execution.
-- [ ] #6 Parent or root finalization consumes, discharges, or routes every inherited deferred obligation; orphaned, ambiguous, owner-decision-dependent, broadened, unsafe, or exhausted-Scribe obligations remain blocking.
-- [ ] #7 Documentation reclassification and bounded documentation-only updates preserve a passed implementation review; any product, source, generated artifact, test, acceptance meaning, or verification change invalidates the relevant review evidence.
-- [ ] #8 Classification and finalization are entry-form agnostic and remain reusable when TASK-72 normalizes `/loop`, explicit loop-mode, ordered-chain, and correction-plus-resume entries; entry metadata may be retained for provenance but cannot alter classification, recognize triggers, reinterpret root order, or grant authorization.
-- [ ] #9 Focused tests cover remediation from durable drift to no drift, no drift to exact durable drift, deferred child drift, sibling deduplication, downstream-required documentation, orphaned obligations, same-generation oscillation defense, retained hard blockers, and controller-identity-independent classification without duplicating TASK-72 trigger tests.
-- [ ] #10 Source templates, generated Forbin and Scribe artifacts, README, compact managed guidance, and durable workflow and risk documentation avoid coupling documentation generation to a retired controller identity or command name; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
+- [x] #1 A documentation proposal is bound to the effective implementation, task, dependency, and documentation baseline generation rather than a controller identity or command spelling; remediation or another material input change supersedes stale proposals without mutating their audit record.
+- [x] #2 A stale or contradictory documentation proposal triggers at most one fresh read-only classification for the current generation instead of immediately blocking finalization; unchanged inputs cannot cause repeated classification or oscillation.
+- [x] #3 Current `no-durable-drift` proceeds to finalization, while exact bounded task-local durable drift automatically routes through one fresh Scribe handoff and verifies the named outputs before finalization.
+- [x] #4 Aggregate, cross-task, or milestone-level documentation drift may be deferred without blocking a child only when a named parent, root, or milestone owns a structured obligation; sibling obligations for the same output are deduplicated without losing provenance.
+- [x] #5 Documentation remains task-local and non-deferrable when required by acceptance criteria, needed by a downstream task, recording an established prerequisite decision, or correcting managed `AGENTS.md` guidance needed for correct subsequent execution.
+- [x] #6 Parent or root finalization consumes, discharges, or routes every inherited deferred obligation; orphaned, ambiguous, owner-decision-dependent, broadened, unsafe, or exhausted-Scribe obligations remain blocking.
+- [x] #7 Documentation reclassification and bounded documentation-only updates preserve a passed implementation review; any product, source, generated artifact, test, acceptance meaning, or verification change invalidates the relevant review evidence.
+- [x] #8 Classification and finalization are entry-form agnostic and remain reusable when TASK-72 normalizes `/loop`, explicit loop-mode, ordered-chain, and correction-plus-resume entries; entry metadata may be retained for provenance but cannot alter classification, recognize triggers, reinterpret root order, or grant authorization.
+- [x] #9 Focused tests cover remediation from durable drift to no drift, no drift to exact durable drift, deferred child drift, sibling deduplication, downstream-required documentation, orphaned obligations, same-generation oscillation defense, retained hard blockers, and controller-identity-independent classification without duplicating TASK-72 trigger tests.
+- [x] #10 Source templates, generated Forbin and Scribe artifacts, README, compact managed guidance, and durable workflow and risk documentation avoid coupling documentation generation to a retired controller identity or command name; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
 <!-- AC:END -->
 
 ## Definition of Done
