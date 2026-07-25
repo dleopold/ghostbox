@@ -11,6 +11,11 @@ dependencies: []
 references:
   - 'https://opencode.ai/docs/commands/'
   - 'https://opencode.ai/docs/plugins/'
+modified_files:
+  - src/features/tools.ts
+  - .opencode/command/gb-models.md
+  - test/init.test.ts
+  - README.md
 type: feature
 ordinal: 90000
 ---
