@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-25 18:36'
+updated_date: '2026-07-25 19:33'
 tags:
   - ghostbox
   - workflows
@@ -35,7 +35,11 @@ Implementation review and final-phase documentation-proposal validation are dist
 
 review-ready keeps the task In Progress as a serial barrier. repair=bounded is default, repair=ask requires approval, and repair=off forbids remediation. Eligible repair has a 12-pass task cap and a four-unresolved-pass-per-finding cap. A mixed review batch may repair only an independently owned eligible subset whose paths, criteria, and focused verification are disjoint from every blocked finding; uncertain coupling stays whole-batch blocked, and blocked findings remain paused and prevent finalization. The lifecycle is fresh remediate-task, independent re-review, then controller-authorized finalize-task.
 
-## Bounded Split-Manifest Revision
+## Bounded Split Lifecycle And Manifest Revision
+
+The gb loop evaluate-split-lifecycle helper is a pure, read-only gate. Every lifecycle issue has a machine-readable code and exactly one disposition: controller-fixable, split-reviser-fixable, owner-required, or terminal. Its relevant-state digest contains only the parent, lineage, prerequisites, generated children, and downstream dependency barriers; unrelated active tasks are intentionally excluded. A changed relevant digest is fail-closed. When that digest is unchanged and no write occurred, the controller may make exactly one deterministic repair of an omitted transport or snapshot field; repeated, written, semantic, ownership, unsafe, or ambiguous preflights stop rather than depending on worker-selected wording.
+
+A materialization attempt consumes authorization only at the write boundary. Pre-write failures leave it unconsumed; partial, conflicting, or mismatched writes are never retried. Deterministic per-child provenance binds a manifest child and its lineage, so an exact known generated-child set after a completed boundary can be inspected and continued without duplicate creation; missing or mismatched provenance stops. A revision worker receives the exact rejected manifest and disposition-bearing validator evidence, has the bounded per-parent budget, and every replacement is revalidated as a new envelope. Equivalent failure, no progress, stale relevant state, scope expansion, ambiguity, unsafe evidence, owner decisions, and exhaustion remain terminal or blocking.
 
 A rejected v1 manifest is deterministically not-needed, eligible, or terminal. Child criteria are exclusive delegated ownership of parent criteria. Contributions belong in outcomes, dependencies, verification, and parent reconciliation, not duplicate cross-child criterion mappings. Meaning-preserving duplicate criterion-ID deduplication within one child is eligible. An execution-order defect is eligible only when dependencies and children declaration order determine one scope-preserving acyclic canonical order; the correction may not alter the child set or introduce unconstrained inversions. The narrow immediate-parent shape is eligible only when executionOrder contains every declared child exactly once plus the exact immediate parent exactly once and no other entry: retain a dependency-safe child order while removing only the parent. If that child order is dependency-invalid, correction remains limited to the existing canonical child-order policy. Every correction retains every child exactly once and preserves the valid parent fan-in in resultingQueue. Cross-child multiply-mapped criteria, incomplete or ambiguous ordering, cycles, wrong lineage, stale or changed state, and scope expansion remain terminal.
 
@@ -63,10 +67,11 @@ Scribe curates durable docs for compact, high-density, non-derivable value. Cons
 
 ## Suggested Search Terms And Freshness
 
-Search for concrete overlapping edit, changed paths, bounded recovery disposition, no-write assembly retry, canonical handoff custody, unchanged-state reread, helper retry, stale approval renewal, split-manifest revision, canonical order correction, disjoint subset repair, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, split reviser, replacement validation, splitMode=ask approval-only, documentation generation, fresh read-only reclassification, structured deferred obligation, review preservation, documentation-required, Direct UI Check Configuration, and map-repo.
+Search for concrete overlapping edit, changed paths, bounded recovery disposition, no-write assembly retry, canonical handoff custody, unchanged-state reread, helper retry, stale approval renewal, split lifecycle evaluator, relevant-state digest, controller-fixable, split-reviser-fixable, write-boundary consumption, child provenance, split-manifest revision, canonical order correction, disjoint subset repair, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, split reviser, replacement validation, splitMode=ask approval-only, documentation generation, fresh read-only reclassification, structured deferred obligation, review preservation, documentation-required, Direct UI Check Configuration, and map-repo.
 
 ## Evidence
 
 - Current loop contract: src/features/forbin.ts, src/features/forbin-policy.ts, src/features/permissions.ts, src/program.ts, and src/features/agents.ts.
-- Validator and regression coverage: src/commands/forbin-manifest.ts, src/commands/forbin-remediation.ts, src/commands/forbin-resume.ts, test/forbin-manifest.test.ts, test/forbin-recovery.test.ts, and test/init.test.ts.
+- Split lifecycle evaluator and validator: src/commands/forbin-split-lifecycle.ts and src/commands/forbin-manifest.ts.
+- Validator and regression coverage: src/commands/forbin-remediation.ts, src/commands/forbin-resume.ts, test/forbin-split-lifecycle.test.ts, test/forbin-manifest.test.ts, test/forbin-recovery.test.ts, and test/init.test.ts.
 - Published contract: README.md, AGENTS.md, and regenerated .opencode agent templates.
