@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-25 14:44'
+updated_date: '2026-07-25 16:30'
 tags:
   - ghostbox
   - workflows
@@ -23,7 +23,7 @@ Use pnpm with pnpm 9.15.9 and Node >=20. Normal verification is pnpm check, pnpm
 
 ## Init Target Contract
 
-User-facing init changes align target types, registry, defaults, Commander help, source templates, regenerated .opencode artifacts, test/init.test.ts, README, durable docs, and managed AGENTS guidance. Default targets are codegraph, backlog, tools, frontend, icculus, forbin, and scribe. CodeGraph is optional. Backlog is the only selected target with external command preflight. Generated workflows are sourced in src/features, retain managed ownership metadata, and do not overwrite unmanaged files.
+User-facing init changes align target types, registry, defaults, Commander help, source templates, regenerated .opencode artifacts, test/init.test.ts, README, durable docs, and root AGENTS.md guidance. Default targets are codegraph, backlog, tools, frontend, icculus, forbin, and scribe. CodeGraph is optional. Backlog is the only selected target with external command preflight. Generated workflows are sourced in src/features, retain managed ownership metadata, and do not overwrite unmanaged files.
 
 ## Forbin Safety Contracts
 
@@ -51,7 +51,7 @@ Documentation impact is source-generated-sync, durable-doc-drift, durable-decisi
 
 At the final-phase gate, rereads compare carried evidence with the current generation. Matching evidence proceeds; stale or contradictory evidence gets at most one fresh read-only reclassification for that unchanged generation. Clean evidence then proceeds, while ambiguous, owner-decision-dependent, unsafe, or still-contradictory evidence blocks. An unchanged generation cannot be repeatedly classified or oscillate.
 
-Only aggregate, cross-task, or milestone-level drift may defer through a structured obligation naming exact outputs, classifications, evidence, origin, and a parent, root, or milestone owner. Validate a parent or root against queue or lineage and a milestone against fresh metadata rereads. Deduplicate sibling obligations for one output while retaining all origin provenance. Acceptance-criterion documentation, downstream-needed guidance, established prerequisite decisions, and managed AGENTS.md corrections needed for subsequent execution remain task-local and non-deferrable. A parent or root must consume, discharge with fresh evidence, or route every inherited obligation; orphaned, invalid, ambiguous, broadened, unsafe, owner-decision-dependent, or exhausted-Scribe obligations block finalization.
+Only aggregate, cross-task, or milestone-level drift may defer through a structured obligation naming exact outputs, classifications, evidence, origin, and a parent, root, or milestone owner. Validate a parent or root against queue or lineage and a milestone against fresh metadata rereads. Deduplicate sibling obligations for one output while retaining all origin provenance. Acceptance-criterion documentation, downstream-needed guidance, established prerequisite decisions, and execution-critical AGENTS.md corrections needed for subsequent execution remain task-local and non-deferrable. A parent or root must consume, discharge with fresh evidence, or route every inherited obligation; orphaned, invalid, ambiguous, broadened, unsafe, owner-decision-dependent, or exhausted-Scribe obligations block finalization.
 
 Only after passed review or a legitimate bypass does the final-phase gate route one exact bounded Scribe handoff; no-durable-drift proceeds to finalization. Documentation reclassification and bounded documentation-only Scribe updates preserve a passed implementation review. Any product, source, generated artifact, test, acceptance-meaning, or verification change invalidates relevant review evidence and requires fresh review. Scribe changes only named outputs, records only established facts or decisions, and cannot resolve owner decisions. After Scribe, reread affected durable outputs and finalization evidence. Dispatch finalize-task only when the unchanged finalization envelope still matches. Documentation never resumes implementation.
 
