@@ -1,9 +1,11 @@
 ---
 id: TASK-83
 title: Recover split manifests with a parent in executionOrder
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-25 18:15'
+updated_date: '2026-07-25 18:25'
 labels:
   - forbin
   - loop
