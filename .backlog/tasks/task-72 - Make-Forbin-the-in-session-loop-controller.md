@@ -54,7 +54,7 @@ Make primary Forbin the sole in-session controller for dependency-aware loop exe
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Final summary records the in-session controller and permission model, managed-agent and model-policy migration results, verification evidence, and a one-line documentation-drift assessment; use normal Backlog finalization without archiving and recommend /map-repo after the milestone.
+- [x] #1 Final summary records the in-session controller and permission model, managed-agent and model-policy migration results, verification evidence, and a one-line documentation-drift assessment; use normal Backlog finalization without archiving and recommend /map-repo after the milestone.
 <!-- DOD:END -->
 
 ## Implementation Plan
