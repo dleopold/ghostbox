@@ -25,7 +25,7 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 <!-- AC:BEGIN -->
 - [x] #1 Repeated initialization and repeated /map-repo reconciliation against unchanged evidence are idempotent
 - [x] #2 Automated tests cover absent and existing files, mixed human and foreign-managed content, retired managed-block migration, verified stale or duplicate guidance, unresolved contradictions, bounded automatic handoffs, and repeated reconciliation
-- [ ] #3 README, affected generated artifacts, and durable workflow context are reconciled with the shared whole-file AGENTS.md contract
+- [x] #3 README, affected generated artifacts, and durable workflow context are reconciled with the shared whole-file AGENTS.md contract
 - [ ] #4 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
 <!-- AC:END -->
 
