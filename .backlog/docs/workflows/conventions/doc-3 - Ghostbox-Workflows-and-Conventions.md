@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-25 03:39'
+updated_date: '2026-07-25 04:57'
 tags:
   - ghostbox
   - workflows
@@ -27,7 +27,7 @@ User-facing init changes align target types, registry, defaults, Commander help,
 
 ## Forbin Safety Contracts
 
-Forbin is single-task by default. forbin-loop is serial. A requested loop may start with uncommitted changes and preserves unrelated paths without reset, stash, clean, revert, overwrite, ownership claims, or implicit commits. Workers report exact changed paths. Stop when repository evidence shows a concrete overlap or conflict with the assigned task, or when verification, task or dependency state, scope, or required approval is unsafe or unresolved. The controller has no implementation, Backlog-write, commit, or push authority.
+Forbin is single-task by default. In requested loop mode, primary Forbin is the sole serial controller. Loop mode accepts exactly three normalized current-user execution forms: /loop with its arguments; an unambiguous instruction to execute named tasks in loop mode; or a standalone ordered chain of valid Backlog task IDs joined by ->, including dotted subtasks. Each accepted form becomes one explicit authorization and queue envelope before work. A requested loop may start with uncommitted changes and preserves unrelated paths without reset, stash, clean, revert, overwrite, ownership claims, or implicit commits. Workers report exact changed paths. Stop when repository evidence shows a concrete overlap or conflict with the assigned task, or when verification, task or dependency state, scope, or required approval is unsafe or unresolved. The controller has no implementation, Backlog-write, commit, or push authority.
 
 review-ready keeps the task In Progress as a serial barrier. repair=bounded is default, repair=ask requires approval, and repair=off forbids remediation. Eligible repair has a 12-pass task cap and a four-unresolved-pass-per-finding cap. It stops for no progress, regression, or owner decisions. The lifecycle is fresh remediate-task, independent re-review, then controller-authorized finalize-task.
 
@@ -43,7 +43,7 @@ At most two revision attempts are allowed per parent. Re-read task, queue, and a
 
 ## Correction-Plus-Resume And Documentation Handoffs
 
-Correction-plus-resume is a narrow same-conversation current-user authorization for one named corrective task and one fresh loop-controller dispatch. It binds an exact ordered original queue and effective review, split, and repair modes. The correction must be Done and its finalization evidence reread. Fresh entry validates the envelope and rereads requested roots, dependency closure, statuses, parent and child relationships, approval records, and options before reconstructing the queue. The first controller invocation consumes authorization regardless of outcome and creates no generic retry or restart authority.
+Correction-plus-resume is a narrow same-conversation current-user authorization for one named corrective task and one same-root-session continuation of the unchanged original queue. It binds an exact ordered original queue and effective review, split, and repair modes. The correction must be Done and its finalization evidence reread. Before the same-session continuation, validate the unchanged envelope and reread requested roots, dependency closure, statuses, parent and child relationships, approval records, and options before reconstructing the queue. The first loop-mode transition consumes authorization regardless of outcome and creates no generic retry or restart authority; it never spawns or impersonates a separate controller.
 
 Documentation impact is source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, or no-durable-drift. Source and generated work stays task-owned. Each classification and final-phase documentation-required proposal binds the latest effective generation: implementation state (changed paths and focused verification), a fresh task reread, the dependency snapshot, and the documentation baseline for every named output. It is independent of controller identity, agent name, command spelling, and entry form; entry metadata is provenance only. A material change supersedes prior classification and proposal without mutating its audit record.
 
