@@ -47,7 +47,7 @@ Prevent loop finalization from stopping on documentation-impact evidence that re
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Final summary reports superseded proposal handling, immediate and deferred documentation outcomes, Scribe dispatch count, verification evidence, and a one-line documentation-drift assessment; recommend `/map-repo` after the completed milestone.
+- [x] #1 Final summary reports superseded proposal handling, immediate and deferred documentation outcomes, Scribe dispatch count, verification evidence, and a one-line documentation-drift assessment; recommend `/map-repo` after the completed milestone.
 <!-- DOD:END -->
 
 ## Implementation Plan
