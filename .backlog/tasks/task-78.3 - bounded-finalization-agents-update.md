@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:09'
-updated_date: '2026-07-25 15:34'
+updated_date: '2026-07-25 15:35'
 labels: []
 dependencies: []
 parent_task_id: TASK-78
@@ -22,3 +22,9 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 <!-- AC:BEGIN -->
 - [ ] #1 Automatic task-finalization Scribe handoffs may make only the exact bounded factual AGENTS.md update authorized by the current handoff and cannot perform unrelated whole-file cleanup or restructuring
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Preserve TASK-78.1/.2 changes while locating the Scribe final-phase handoff contract. 2. Constrain only automatic task-finalization AGENTS.md updates to exact factual requested output, explicitly excluding whole-file reconciliation and unrelated cleanup. 3. Add focused template assertions and run Scribe/Forbin regression and static verification.
+<!-- SECTION:PLAN:END -->
