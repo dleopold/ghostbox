@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:08'
-updated_date: '2026-07-25 15:14'
+updated_date: '2026-07-25 15:18'
 labels: []
 dependencies: []
 parent_task_id: TASK-78
@@ -20,7 +20,7 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 New initialization does not add Ghostbox Backlog, Forbin, or Scribe operational blocks to root AGENTS.md
+- [x] #1 New initialization does not add Ghostbox Backlog, Forbin, or Scribe operational blocks to root AGENTS.md
 - [ ] #2 Rerunning initialization removes only exact retired Ghostbox-managed operational blocks and safely migrates useful repo-native content from the former managed project block into the shared document
 <!-- AC:END -->
 
