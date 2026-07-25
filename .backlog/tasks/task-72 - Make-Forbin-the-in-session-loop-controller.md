@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-24 22:07'
-updated_date: '2026-07-25 04:59'
+updated_date: '2026-07-25 05:00'
 labels:
   - forbin
   - loop
@@ -49,7 +49,7 @@ Make primary Forbin the sole in-session controller for dependency-aware loop exe
 - [x] #7 Root Forbin owns every loop-related depth-1 dispatch and has only the required worker routes; gb-task-runner cannot invoke subagents, gb-builder remains a separate root-only implementation-slice worker for explicit parallel waves, and no generated workflow instructs or permits a depth-2 worker path.
 - [x] #8 The managed `/forbin-loop` command and `gb-forbin-loop` agent are removed safely while unmanaged files at either path are preserved; obsolete controller-only model policy is conservatively migrated to Forbin when needed or removed when redundant, existing Forbin choices are preserved, customized legacy configuration is not overwritten, and repeated initialization is idempotent.
 - [x] #9 Queue identity and dependency reconstruction, serial execution, split validation and bounded revision, review and remediation, final-phase documentation routing, direct UI-check opt-in and evidence, task finalization, downstream skips, unrelated-change preservation, and commit or push restrictions behave identically for every normalized loop entry.
-- [ ] #10 Focused tests cover `/loop` routing and lazy skill loading, positive and negative natural-language recognition, valid and invalid ordered chains, normalization and authorization, same-session correction-plus-resume, permission boundaries, managed command and agent retirement, model-policy migration, prompt budgets, generated synchronization, and absence of depth-2 routes; source templates, generated artifacts, README, compact guidance, and durable docs use primary Forbin loop-mode terminology; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
+- [x] #10 Focused tests cover `/loop` routing and lazy skill loading, positive and negative natural-language recognition, valid and invalid ordered chains, normalization and authorization, same-session correction-plus-resume, permission boundaries, managed command and agent retirement, model-policy migration, prompt budgets, generated synchronization, and absence of depth-2 routes; source templates, generated artifacts, README, compact guidance, and durable docs use primary Forbin loop-mode terminology; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
 <!-- AC:END -->
 
 ## Definition of Done
