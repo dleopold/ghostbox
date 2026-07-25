@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 18:15'
-updated_date: '2026-07-25 18:28'
+updated_date: '2026-07-25 18:33'
 labels:
   - forbin
   - loop
@@ -48,3 +48,9 @@ A TASK-79 loop run stopped when an otherwise criterion-complete split proposal l
 <!-- SECTION:PLAN:BEGIN -->
 1. Extend split-manifest validation with a narrow immediate-parent-in-executionOrder shape that produces an exact child-only canonical correction while preserving resultingQueue fan-in. 2. Add focused positive and fail-closed regression coverage, including policy, lineage, duplicates, unknown/missing entries, cycles, ambiguity, and authorization/write boundaries already enforced by the loop contract. 3. Synchronize canonical policy prose, controller/reviser source templates, generated artifacts, README, and exact durable workflow/risk context. 4. Run focused manifest/template tests, regenerate managed Forbin artifacts, then run pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check before finalization.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented narrow execution-order.has-immediate-parent detection and correction. Dependency-safe child order is retained while only the parent is removed; dependency-invalid child order still uses the existing canonical correction, and resultingQueue fan-in is preserved. Added validator/CLI regressions for fresh corrected-envelope validation, no-write behavior, duplicates, missing/unknown entries, wrong lineage, cycles, ambiguous ordering, and policy overages. Coverage choice: update, because the validator contract and fail-closed boundary changed. Focused manifest tests, template tests, typecheck, and pnpm check pass; managed Forbin artifacts were regenerated from source.
+<!-- SECTION:NOTES:END -->
