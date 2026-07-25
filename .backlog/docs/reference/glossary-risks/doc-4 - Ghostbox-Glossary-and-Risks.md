@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-24 03:45'
+updated_date: '2026-07-25 03:39'
 tags:
   - ghostbox
   - glossary
@@ -30,8 +30,10 @@ tags:
 - Replacement revalidation: validation of a returned replacement as a new exact envelope before ordinary authorization or approval presentation. Validity alone does not materialize children or mutate the queue.
 - Revision attempt budget: maximum two fresh revision attempts per parent. Exhaustion, exact or equivalent error, no corrective progress, stale state, or other terminal evidence stops the lifecycle.
 - review-ready: serial barrier that keeps the task In Progress through review and remediation. It carries current documentation evidence, refreshed after remediation, for the later finalization gate.
-- Documentation-impact classification: source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, or no-durable-drift. Exact durable drift triggers one bounded fresh Scribe handoff during finalization without another permission prompt.
-- documentation-required: controller transition entered only after passed review or a legitimate bypass and before finalize-task. It pauses the same task while fresh Scribe handles the unchanged bounded proposal. Implementation workers never return this status.
+- Documentation-impact classification: source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, or no-durable-drift. A durable classification binds its effective generation: implementation state and verification, fresh task reread, dependency snapshot, and documentation baseline of named outputs; it is independent of controller identity and entry form.
+- Fresh read-only reclassification: the single permitted final-phase response to stale or contradictory classification evidence for an unchanged effective generation. Matching evidence needs none; a second attempt for unchanged inputs is prohibited to prevent oscillation.
+- Structured deferred obligation: aggregate, cross-task, or milestone-level durable drift assigned to a validated named parent, root, or milestone owner with exact outputs, classifications, evidence, and origin provenance. Same-output sibling obligations deduplicate without discarding origins.
+- documentation-required: finalization transition entered only after passed review or a legitimate bypass and before finalize-task. It pauses the same task while fresh Scribe handles the unchanged bounded proposal. Implementation workers never return this status.
 - Unchanged finalization envelope: reviewed or bypassed finalization evidence that must still match after Scribe rereads before finalize-task can run.
 - Correction-plus-resume: exact same-conversation authorization for one corrective task and one fresh controller dispatch, with ordered original roots and effective modes. It grants no generic restart or retry authority.
 - Direct UI check: task- or user-requested explicit opt-in lifecycle. Configuration evidence never authorizes browser launch. Passed requires outcome-linked evidence and verified owned-resource cleanup.
@@ -50,9 +52,15 @@ Treating invalid split manifests as authority to choose semantic ownership, cont
 
 Mitigation: treat child criteria as exclusive delegated ownership. Permit only same-child duplicate-ID deduplication. Treat cross-child mappings and ordering defects as terminal without their respective explicit rule. Keep malformed, non-allowlisted, threshold, disabled, excessive-depth, semantic, unsafe, scope-expanding, owner-gated, stale, and changed-state evidence terminal. splitMode=ask stays approval-only. Send the exact rejected immutable envelope only to a fresh language-only reviser with no tool permissions. Reread task, queue, and approvals before dispatch and after return. Cap attempts at two, stop on equivalent failures or no progress, and revalidate a replacement before normal authorization or materialization.
 
-### Remediation, Resume, And Documentation Authority
+### Generation-Bound Documentation Authority
 
-Review remediation can broaden scope or self-certify. A correction request can be misread as generic loop restart authority. Automatic Scribe delegation can be misread as authority to make unresolved decisions, broaden outputs, document pre-review state, or accumulate derivable and low-value prose.
+Stale documentation evidence can route obsolete work, repeatedly reclassify unchanged state, or make classification depend on a retired controller or entry form. Deferral can strand aggregate obligations, silently discard sibling provenance, or let a child defer documentation it must complete. Documentation-only edits can be mistaken for implementation changes, or implementation-meaning changes can incorrectly retain a passed review.
+
+Mitigation: bind every classification and proposal to implementation state and verification, a fresh task reread, dependency snapshot, and named-output documentation baseline. Material changes supersede prior evidence without altering its audit record. At the final-phase gate, permit one fresh read-only reclassification only for stale or contradictory evidence; unchanged inputs cannot retry. Defer only aggregate, cross-task, or milestone drift through a structured obligation to a validated parent, root, or milestone owner; parent/root lineage or queue membership and milestone metadata are reread, same-output siblings deduplicate with provenance, and failed validation blocks. Acceptance-criterion, downstream-needed, established prerequisite-decision, and execution-critical managed AGENTS.md guidance remain task-local. Parent or root finalization must consume, discharge, or safely route inherited obligations; orphaned, ambiguous, broadened, unsafe, owner-decision-dependent, or exhausted-Scribe obligations block. Reclassification and bounded documentation-only Scribe updates retain passed implementation review; product, source, generated-artifact, test, acceptance-meaning, or verification changes invalidate it and require fresh review.
+
+### Remediation, Resume, And Documentation Scope
+
+Review remediation can broaden scope or self-certify. A correction request can be misread as generic loop restart authority. Scribe delegation can be misread as authority to make unresolved decisions, broaden outputs, document pre-review state, or accumulate derivable and low-value prose.
 
 Mitigation: review-ready remains a serial barrier. Bounded remediation has fixed budgets, owner gates, fresh workers, and independent re-review. Correction-plus-resume binds one corrective task, exact ordered roots and modes, finalization rereads, and a first-dispatch consumption rule. Workers carry and refresh documentation evidence but never invoke Scribe or return documentation-required. Only a passed review or legitimate bypass opens the bounded permission-free handoff before finalize-task. Scribe changes only named outputs, records only decisions already established outside Scribe, blocks unresolved owner choices, curates for compact non-derivable value, and returns reread evidence. Finalize only when the same finalization envelope still matches the reread evidence. Documentation never resumes implementation.
 
@@ -64,7 +72,7 @@ Mitigation: direct UI checks remain explicit opt-in and blocked on incomplete ap
 
 ## Suggested Search Terms And Freshness
 
-Search for concrete overlapping edit, changed paths, correction-plus-resume, split-manifest revision, revisionClassification, revisionEligible, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, canonical execution order, split reviser, replacement validation, splitMode=ask approval-only, review-ready documentation evidence, documentation-required, final-phase Scribe handoff, durable documentation density, Direct UI Check Configuration, and worker scope.
+Search for concrete overlapping edit, changed paths, correction-plus-resume, split-manifest revision, revisionClassification, revisionEligible, exclusive delegated ownership, same-child duplicate criterion deduplication, cross-child multiply-mapped terminal, canonical execution order, split reviser, replacement validation, splitMode=ask approval-only, documentation generation, fresh read-only reclassification, structured deferred obligation, review preservation, documentation-required, durable documentation density, Direct UI Check Configuration, and worker scope.
 
 ## Evidence
 
