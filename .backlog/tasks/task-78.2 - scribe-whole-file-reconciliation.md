@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:08'
-updated_date: '2026-07-25 15:19'
+updated_date: '2026-07-25 15:20'
 labels: []
 dependencies: []
 parent_task_id: TASK-78
@@ -26,3 +26,9 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 - [ ] #4 AGENTS.md remains concise, operational, and repo-native, while detailed rationale, glossary, risks, decisions, and other durable non-boot context remain in Backlog documents or decisions
 - [ ] #5 Ghostbox markers are not required for ordinary project guidance, Ghostbox workflow references are omitted unless they are actual product concepts, and no gb instructions command is introduced by this task
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Inspect the current Scribe and /map-repo templates plus existing contract tests, preserving TASK-78.1 work. 2. Replace managed-project-block-only AGENTS guidance with explicit, evidence-bound whole-file reconciliation and bounded finalization safeguards. 3. Add focused template assertions for preservation, ambiguity reporting, concise repo-native guidance, idempotence, and no forbidden operational instructions. 4. Run focused Scribe/init tests and static checks; record evidence.
+<!-- SECTION:PLAN:END -->
