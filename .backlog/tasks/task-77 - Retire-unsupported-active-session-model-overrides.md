@@ -29,7 +29,7 @@ Remove the Ghostbox active-process model override workflow introduced by TASK-12
 - [x] #3 Stale Ghostbox-provided permissions or configuration entries for gb_models_list, gb_model_set_session, and gb_model_clear_session are removed without changing unrelated OpenCode configuration.
 - [x] #4 Active-session override source code, generated artifacts, and obsolete tests are removed or replaced with regression coverage for conservative cleanup, idempotence, and unmanaged-file preservation.
 - [x] #5 Persistent gb model CLI and TUI behavior remains available, continues to write repository model settings, and clearly requires an OpenCode restart before changes affect running sessions.
-- [ ] #6 README, managed project guidance, and any affected durable model-workflow documentation no longer claim that temporary live model overrides are supported.
+- [x] #6 README, managed project guidance, and any affected durable model-workflow documentation no longer claim that temporary live model overrides are supported.
 - [ ] #7 Focused init and model tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
 <!-- AC:END -->
 
