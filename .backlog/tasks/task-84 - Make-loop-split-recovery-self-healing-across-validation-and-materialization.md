@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 19:02'
-updated_date: '2026-07-25 19:16'
+updated_date: '2026-07-25 19:29'
 labels:
   - forbin
   - loop
@@ -52,3 +52,9 @@ Correct the brittle Forbin split lifecycle exposed while executing TASK-79 after
 <!-- SECTION:PLAN:BEGIN -->
 Preflight: ready (non-light). The defect is broad but coherent within the existing loop split policy, pure support-command evaluators, managed Forbin templates, generated artifacts, and their focused regressions; execute serially in one context. 1. Define a versioned split-lifecycle preflight/evaluation contract with machine-readable issue codes and controller-fixable, split-reviser-fixable, owner-required, or terminal dispositions; bind freshness to canonical relevant parent/lineage/prerequisite/generated-child/downstream-barrier evidence rather than all active tasks. 2. Implement deterministic relevant-state digesting, one no-write controller repair, bounded reviser routing with exact rejected manifest/validator evidence and progress checks, write-boundary attempt consumption, and deterministic child provenance/idempotent inspection while retaining stale-state, ambiguity, safety, partial-write, conflict, and exhausted-budget stops. 3. Wire the pure evaluator into gb loop support commands and update manifest/recovery policy guidance without introducing Backlog I/O or hidden write authority. 4. Update controller, split-reviser, and task-runner source templates plus focused lifecycle/manifest/init regressions covering TASK-79 with unrelated TASK-37/TASK-58, successful correction/continuation, stale relevant state, bounded revision, partial writes, repeated failures, and known materialization continuation. 5. Regenerate managed Forbin artifacts; synchronize README, compact AGENTS guidance, and established durable doc-3/doc-4 facts through the required bounded documentation handoff. 6. Run focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; obtain blocker-focused review if required before finalization.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented the core self-healing split lifecycle. Added a pure versioned gb loop evaluate-split-lifecycle helper with stable relevant-state digests excluding unrelated active tasks, machine issue codes and controller-fixable/split-reviser-fixable/owner-required/terminal dispositions, one deterministic no-write controller repair, exact bounded revision evidence and replacement revalidation, semantic/owner/safety/no-progress/equivalent/exhaustion gates, write-boundary authorization consumption, partial/conflict/mismatch refusal, and deterministic child provenance for known-state continuation. Manifest validation now emits disposition-enriched issues. Updated recovery policy, CLI wiring, controller/reviser/materializer templates, README, generated Forbin artifacts, and focused regressions including TASK-79 with unrelated TASK-37/TASK-58. Test disposition: add a dedicated lifecycle suite and update manifest/recovery/template suites because a new executable support contract and generated workflow behavior are introduced. Focused verification passes: 290 tests, pnpm check, pnpm typecheck, and git diff --check.
+<!-- SECTION:NOTES:END -->
