@@ -4,6 +4,7 @@ title: Keep shared AGENTS.md guidance portable
 status: To Do
 assignee: []
 created_date: '2026-07-25 05:02'
+updated_date: '2026-07-25 14:54'
 labels: []
 dependencies: []
 ordinal: 92000
@@ -12,19 +13,21 @@ ordinal: 92000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Ghostbox initialization no longer injects Backlog, Forbin, or Scribe operational policy into the shared root AGENTS.md. Scribe retains bounded ownership of a portable, repo-native project-guidance block, while specialized Ghostbox artifacts remain self-contained. Preserve the repository invariant that unmanaged and foreign-managed content is user-owned. Relevant current surfaces include src/features/agents.ts, src/features/scribe.ts, test/init.test.ts, README.md, AGENTS.md, and generated .opencode artifacts. Existing unrelated worktree changes must be preserved.
+Ghostbox initialization no longer injects Backlog, Forbin, or Scribe operational policy into the shared root AGENTS.md. AGENTS.md becomes one portable, repo-native collaboration document rather than a Ghostbox-owned project block. During an explicit /map-repo workflow, Scribe may create or reconcile the complete file using verified repository and Backlog evidence, following the native OpenCode /init model while applying the distinction between compact auto-loaded guidance and durable Backlog context. Automatic task-finalization handoffs remain narrowly scoped. Preserve foreign-managed ownership and existing unrelated worktree changes.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 New initialization does not add Ghostbox Backlog, Forbin, or Scribe operational blocks to root AGENTS.md
-- [ ] #2 Rerunning initialization removes only exact retired Ghostbox-managed operational blocks while preserving unmanaged and foreign-managed content exactly
-- [ ] #3 Scribe may inspect the complete AGENTS.md for context but can modify only the explicitly marked portable project-guidance block
-- [ ] #4 Ambiguous, duplicated, or malformed ownership markers fail safely with a diagnostic rather than triggering whole-file reconstruction
-- [ ] #5 The portable project block remains repo-native and its Ghostbox markers serve only as bounded ownership metadata
-- [ ] #6 Specialized Ghostbox agents, commands, and skills remain self-contained, and no gb instructions command is introduced by this task
-- [ ] #7 Initialization is idempotent after migration
-- [ ] #8 Automated tests cover new files, mixed human and foreign-managed content, exact managed-block migration, malformed ownership markers, and repeated initialization
-- [ ] #9 README, affected generated artifacts, and durable workflow context are reconciled with the portable AGENTS.md contract
-- [ ] #10 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
+- [ ] #2 Rerunning initialization removes only exact retired Ghostbox-managed operational blocks and safely migrates useful repo-native content from the former managed project block into the shared document
+- [ ] #3 An explicitly invoked /map-repo may create or reconcile the complete AGENTS.md rather than being limited to a Ghostbox managed project block
+- [ ] #4 Whole-file reconciliation preserves verified current human-authored guidance, preserves foreign-managed sections exactly, and changes or removes existing guidance only when repository or durable-context evidence shows it is stale, duplicated, contradictory, or misplaced
+- [ ] #5 Scribe reports material removals, policy changes, unresolved contradictions, and content it declined to reconcile; ambiguous ownership or unresolved owner decisions fail safely rather than being silently resolved
+- [ ] #6 Automatic task-finalization Scribe handoffs may make only the exact bounded factual AGENTS.md update authorized by the current handoff and cannot perform unrelated whole-file cleanup or restructuring
+- [ ] #7 AGENTS.md remains concise, operational, and repo-native, while detailed rationale, glossary, risks, decisions, and other durable non-boot context remain in Backlog documents or decisions
+- [ ] #8 Ghostbox markers are not required for ordinary project guidance, Ghostbox workflow references are omitted unless they are actual product concepts, and no gb instructions command is introduced by this task
+- [ ] #9 Repeated initialization and repeated /map-repo reconciliation against unchanged evidence are idempotent
+- [ ] #10 Automated tests cover absent and existing files, mixed human and foreign-managed content, retired managed-block migration, verified stale or duplicate guidance, unresolved contradictions, bounded automatic handoffs, and repeated reconciliation
+- [ ] #11 README, affected generated artifacts, and durable workflow context are reconciled with the shared whole-file AGENTS.md contract
+- [ ] #12 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
 <!-- AC:END -->
