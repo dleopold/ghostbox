@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 15:09'
-updated_date: '2026-07-25 16:32'
+updated_date: '2026-07-25 16:33'
 labels: []
 dependencies:
   - TASK-78.1
@@ -23,7 +23,7 @@ Split manifest lineage: rootTaskId=TASK-78; immediateParentTaskId=TASK-78; split
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Repeated initialization and repeated /map-repo reconciliation against unchanged evidence are idempotent
+- [x] #1 Repeated initialization and repeated /map-repo reconciliation against unchanged evidence are idempotent
 - [ ] #2 Automated tests cover absent and existing files, mixed human and foreign-managed content, retired managed-block migration, verified stale or duplicate guidance, unresolved contradictions, bounded automatic handoffs, and repeated reconciliation
 - [ ] #3 README, affected generated artifacts, and durable workflow context are reconciled with the shared whole-file AGENTS.md contract
 - [ ] #4 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
