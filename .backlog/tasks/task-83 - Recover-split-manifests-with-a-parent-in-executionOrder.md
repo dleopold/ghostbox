@@ -1,0 +1,42 @@
+---
+id: TASK-83
+title: Recover split manifests with a parent in executionOrder
+status: To Do
+assignee: []
+created_date: '2026-07-25 18:15'
+labels:
+  - forbin
+  - loop
+  - split
+  - recovery
+  - validation
+dependencies: []
+references:
+  - TASK-71
+  - TASK-75
+  - TASK-79
+  - src/commands/forbin-manifest.ts
+  - src/features/forbin.ts
+  - test/forbin-manifest.test.ts
+priority: high
+type: bug
+ordinal: 101000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+A TASK-79 loop run stopped when an otherwise criterion-complete split proposal listed every generated child followed by the immediate parent in executionOrder. The parent correctly belonged in resultingQueue but not executionOrder. The deterministic validator returned execution-order.incomplete with no orderCorrection and classified the defect terminal, even though removing the exact immediate-parent entry was mechanically unambiguous and required no product, scope, ownership, safety, or queue decision. Extend bounded split self-repair to recognize this narrow shape, revalidate it, and continue without weakening existing fail-closed boundaries. This corrective task is intended to unblock an explicitly authorized same-session continuation of the unchanged TASK-79 -> TASK-80 -> TASK-81 queue after the correction is Done.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A manifest whose executionOrder contains every declared child exactly once plus the exact immediate parent exactly once, and no other entries, is classified as mechanically revision-eligible rather than terminal when its child order is dependency-safe or can be corrected under the existing canonical-order policy
+- [ ] #2 The computed correction removes only the immediate parent from executionOrder, retains every child exactly once, and preserves the valid parent fan-in entry in resultingQueue
+- [ ] #3 The corrected envelope passes the normal fresh validation, authorization, generated-task budget, materialization, and queue-recomputation gates within existing retry limits
+- [ ] #4 Unknown entries, missing or duplicate children, duplicate parent entries, wrong lineage, cycles, ambiguous ordering, stale state, threshold failures, semantic uncertainty, scope expansion, and unsafe conditions remain terminal or owner-gated under existing policy
+- [ ] #5 Regression coverage reproduces the exact TASK-79 manifest failure and proves bounded continuation, while negative cases prove no broadened correction authority or writes before authorization
+- [ ] #6 Canonical policy sources, controller and reviser templates, generated artifacts, tests, README, and durable workflow or risk context are synchronized where the corrected contract changes them
+- [ ] #7 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass
+- [ ] #8 Finalization records the correction eligibility, retained terminal safeguards, validation evidence, and a one-line documentation-drift assessment
+<!-- AC:END -->
