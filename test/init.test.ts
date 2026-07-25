@@ -121,6 +121,7 @@ import {
 	scribeAgentTemplate,
 } from "../src/features/scribe.js";
 import {
+	gbModelsCommandTemplate,
 	ghostboxMcpTools,
 	installTools,
 	standardAgentTaskPolicy,
@@ -2049,7 +2050,7 @@ describe("icculus templates", () => {
 });
 
 describe("tools feature", () => {
-	it("installs managed opencode model router plugin", async () => {
+	it("installs managed model router plugin and gb-models command", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 
@@ -2059,15 +2060,88 @@ describe("tools feature", () => {
 			join(cwd, ".opencode", "plugin", "gb-model-router.ts"),
 			"utf8",
 		);
+		const command = await readFile(
+			join(cwd, ".opencode", "command", "gb-models.md"),
+			"utf8",
+		);
 		const config = JSON.parse(
 			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
 		);
 		expect(plugin).toContain("<!-- ghostbox:managed model-router -->");
 		expect(plugin).toContain("gb_model_set_session");
 		expect(plugin).toContain("Use gb model for persistent repo defaults");
+		expect(command).toBe(gbModelsCommandTemplate());
+		expectManagedFrontmatter(command, "tools");
 		expect(config.mcp).toEqual(ghostboxMcpTools());
 		expect(config.mcp).not.toHaveProperty("playwright");
 		expect(config.mcp).not.toHaveProperty("agent-browser");
+	});
+
+	it("defines the complete conversational gb-models workflow", () => {
+		const command = gbModelsCommandTemplate();
+
+		expect(command).toContain("gb_models_list");
+		expect(command).toContain(
+			"Agent, Configured model, Observed model, Temporary override",
+		);
+		expect(command).toContain("current OpenCode process");
+		expect(command).toContain("shared by all conversations");
+		expect(command).toContain("disappear when the process exits");
+		expect(command).toContain("Set override, Clear override, and Done");
+		expect(command).toContain("native `question` tool");
+		expect(command).toContain("normal conversational text");
+		expect(command).toContain("gb_model_set_session");
+		expect(command).toContain("gb_model_clear_session");
+		expect(command).toContain("immediately call `gb_models_list` again");
+		expect(command).toContain("do not require rerunning `/gb-models`");
+		expect(command).toContain("unknown provider, unknown model, unknown agent");
+		expect(command).toContain(
+			"missing tool, denied call, or failed application",
+		);
+		expect(command).toContain("without claiming success");
+		expect(command).toContain("metadata is unavailable or empty");
+		expect(command).toContain("provider metadata could not be loaded");
+		expect(command).toContain("identify it as unknown");
+		expect(command).toContain("has no temporary override in the table");
+		expect(command).toContain("do not change `.opencode/opencode.json`");
+		expect(command).toContain("Persistent settings belong to `gb model`");
+	});
+
+	it("installs gb-models idempotently and refreshes managed content", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "command", "gb-models.md");
+
+		await installTools(cwd);
+		await writeFile(path, "---\nghostbox:\n  managed: tools\n---\nold", "utf8");
+		await installTools(cwd);
+		await installTools(cwd);
+
+		await expect(readFile(path, "utf8")).resolves.toBe(
+			gbModelsCommandTemplate(),
+		);
+	});
+
+	it("does not overwrite an unmanaged gb-models command", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "command", "gb-models.md");
+		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
+		await writeFile(path, "user command", "utf8");
+
+		await expect(installTools(cwd)).rejects.toThrow(
+			"Refusing to overwrite unmanaged file",
+		);
+		await expect(readFile(path, "utf8")).resolves.toBe("user command");
+	});
+
+	it("keeps the repository-installed gb-models command synchronized", async () => {
+		await expect(
+			readFile(
+				join(process.cwd(), ".opencode", "command", "gb-models.md"),
+				"utf8",
+			),
+		).resolves.toBe(gbModelsCommandTemplate());
 	});
 
 	it("refreshes managed model router plugin content", async () => {
