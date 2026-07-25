@@ -1,10 +1,11 @@
 ---
 id: TASK-72
 title: Make Forbin the sole loop-mode controller
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@gb-task-runner'
 created_date: '2026-07-24 22:07'
-updated_date: '2026-07-25 01:20'
+updated_date: '2026-07-25 03:43'
 labels:
   - forbin
   - loop
