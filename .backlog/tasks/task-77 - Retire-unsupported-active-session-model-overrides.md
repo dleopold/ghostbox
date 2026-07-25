@@ -1,9 +1,11 @@
 ---
 id: TASK-77
 title: Retire unsupported active-session model overrides
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-25 02:02'
+updated_date: '2026-07-25 02:03'
 labels: []
 dependencies: []
 references:
