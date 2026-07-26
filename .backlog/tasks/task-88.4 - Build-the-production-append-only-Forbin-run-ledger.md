@@ -38,7 +38,7 @@ Implement the production durable custody layer for the TASK-88.3 protocol under 
 - [x] #2 Each durable mutation strictly appends versioned canonical evidence to one run journal, commits effect intent before external I/O, detects torn, truncated, reordered, forked, corrupt, or unsupported-version history, and never rewrites accepted history as a clean state.
 - [x] #3 Durability behavior is defined and tested for process crash before and after the write boundary, application restart, machine reboot assumptions, routine temporary cleanup, and move or rename of the same working tree; a new clone cannot silently resume old runs.
 - [x] #4 Manual recovery starts read-only and can add only an evidence-bound append-only disposition; missing or corrupt history blocks mechanically relevant or ambiguous work without globally blocking proven unrelated work.
-- [ ] #5 The implementation uses simple files with no database, broker, service, persisted graph, global registry, second authoritative index, automatic import or merge, backup, or cross-machine resume.
+- [x] #5 The implementation uses simple files with no database, broker, service, persisted graph, global registry, second authoritative index, automatic import or merge, backup, or cross-machine resume.
 - [ ] #6 Crash-injection and filesystem tests cover intent durability, torn tails, exact append prefixes, concurrent append rejection at the store boundary, unsafe roots, ignore behavior, relocation, and unsupported journal versions; required project checks pass.
 - [ ] #7 Finalization records a one-line documentation-drift assessment and does not run map-repo before the TASK-88 milestone is complete.
 <!-- AC:END -->
