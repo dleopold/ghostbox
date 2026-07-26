@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 05:56'
-updated_date: '2026-07-26 14:01'
+updated_date: '2026-07-26 14:02'
 labels:
   - forbin
   - loop
@@ -38,7 +38,7 @@ Establish the two foundations required before TASK-88 can be decomposed safely: 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A compatibility-gated host adapter uses documented OpenCode server or SDK contracts to validate the installed host and requested role before launch, create exactly one fresh role-scoped session, correlate durable operation identity with session and message evidence, observe completion, request cancellation, and reconcile through supported reads after stream or client interruption
+- [x] #1 A compatibility-gated host adapter uses documented OpenCode server or SDK contracts to validate the installed host and requested role before launch, create exactly one fresh role-scoped session, correlate durable operation identity with session and message evidence, observe completion, request cancellation, and reconcile through supported reads after stream or client interruption
 - [ ] #2 The host proof records launch and acknowledgement boundaries explicitly and treats missing results, unproven cancellation, outstanding write-capable work, host mismatch, stale observations, and ambiguous recovery as fail-closed outcomes that cannot be automatically redispatched
 - [ ] #3 A versioned typed run, event, effect, and observation model captures immutable ordered roots and effective modes, generation and effect identity, active phase, authorization and write-boundary state, worker lifecycle, retry or no-progress accounting, pauses, cleanup, and terminal outcomes without giving worker output transition authority
 - [ ] #4 A deterministic reducer and canonical serializer prove that replaying the same accepted events yields byte-identical state and next effects, while duplicate, stale, out-of-order, mismatched, or schema-invalid observations fail closed
