@@ -1,7 +1,7 @@
 ---
 id: TASK-79.1
 title: global-profile-core
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-07-26 01:50'
 updated_date: '2026-07-26 04:37'
