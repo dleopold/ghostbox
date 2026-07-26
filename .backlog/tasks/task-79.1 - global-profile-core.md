@@ -4,7 +4,7 @@ title: global-profile-core
 status: In Progress
 assignee: []
 created_date: '2026-07-26 01:50'
-updated_date: '2026-07-26 01:53'
+updated_date: '2026-07-26 01:54'
 labels: []
 dependencies:
   - TASK-78
@@ -40,3 +40,9 @@ Verification expectations:
 - [ ] #4 Parent criterion #6: repository-specific Backlog, CodeGraph, AGENTS.md, UI-check, and overrides excluded.
 - [ ] #5 Parent criterion #8: restart guidance after global configuration-time changes.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Add a focused global-profile command and ownership/version manifest using only global OpenCode profile paths. 2. Reuse existing complete managed agent, command, and skill templates to install global artifacts and universal global defaults while excluding repository-specific features. 3. Add conservative managed-file operations for idempotent install, upgrade, and removal without overwriting unmanaged files. 4. Run focused command/template verification plus static checks and record criterion evidence.
+<!-- SECTION:PLAN:END -->
