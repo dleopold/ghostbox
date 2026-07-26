@@ -1,9 +1,10 @@
 ---
 id: TASK-79.1
 title: global-profile-core
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-07-26 01:50'
+updated_date: '2026-07-26 01:53'
 labels: []
 dependencies:
   - TASK-78
