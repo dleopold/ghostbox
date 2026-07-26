@@ -42,3 +42,9 @@ Turn the TASK-88.1 OpenCode host proof into the production typed effect executor
 - [ ] #6 Focused fake-host and disposable lifecycle tests cover direct-child creation, cross-session resume binding, compatibility failure, lost acknowledgements, cancellation races, malformed results, stale identities, and exact one-worker serial behavior; required project checks pass without a default live model call.
 - [ ] #7 Finalization records a one-line documentation-drift assessment and defers map-repo until TASK-88 completion.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Revalidate the host prototype and production executor boundary against decision-1.\n2. Implement direct-child, identity-bound compatibility/effect/result safeguards in the focused host module.\n3. Add focused fake/disposable lifecycle coverage for the required failure and serial cases.\n4. Run focused and project verification; collect criterion evidence.
+<!-- SECTION:PLAN:END -->
