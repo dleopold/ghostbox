@@ -1,0 +1,49 @@
+---
+id: TASK-88.2
+title: Formalize the minimal production control-plane contract
+status: To Do
+assignee: []
+created_date: '2026-07-26 14:33'
+labels:
+  - forbin
+  - loop
+  - architecture
+  - kiss
+  - owner-decision
+dependencies:
+  - TASK-88.1
+references:
+  - TASK-88
+  - TASK-88.1
+  - src/commands/forbin-run-protocol.ts
+  - src/commands/forbin-run-store.ts
+  - src/commands/opencode-worker-host.ts
+documentation:
+  - doc-3
+  - doc-4
+parent_task_id: TASK-88
+priority: high
+type: spike
+ordinal: 113000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Before any production controller implementation or further TASK-88 decomposition, work visibly and interactively with the owner to define the smallest control-plane contract that solves the demonstrated failures. Resolve one upstream decision at a time, requirements before mechanisms, and treat a negative decision such as not required as valid when paired with a concrete activation trigger. TASK-88.1 is evidence only and does not approve its prototype host, journal, storage root, lease model, event granularity, or component boundaries for production. Preserve text chat as the flexible clarification and approval interface, Backlog as task-plan and progress authority, and Git as repository-state authority unless the owner explicitly approves a narrower change. The outcome is one concise owner-approved contract and activation map sufficient for Icculus to create only the implementation tasks that are actually justified. Do not implement code, select technology prematurely, or create implementation children from this task.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The visible interview resolves and records explicit owner approval for source-of-truth boundaries during current, transition, and final operation across text chat, Backlog, Git, and any controller-owned state
+- [ ] #2 After source-of-truth approval, the interview resolves write authority, the condition for any authority cutover, who may authorize rollback, and which state must never be reconstructed from chat; no cutover is implied by TASK-88.1
+- [ ] #3 After authority approval, the contract classifies candidate state as owner-authored, externally authoritative, derived, or transient and identifies only the minimum safety-critical facts that require machine custody
+- [ ] #4 After state boundaries are approved, the owner decides runtime and server ownership plus permitted controller and writer topology; a new daemon, server, multi-writer model, failover path, or background service is not assumed
+- [ ] #5 Lease, locking, or fencing is selected only if the approved writer topology requires it; otherwise the contract records not required plus the exact future condition that would activate reconsideration
+- [ ] #6 Durability and recovery requirements are approved before storage mechanics, explicitly distinguishing process crash, application restart, machine reboot, temporary-file cleanup, repository relocation, and manual recovery; only then is the smallest acceptable storage mechanism or no-persistence decision recorded
+- [ ] #7 Retention, cleanup, deletion, observability, and operator-inspection requirements are either explicitly approved or marked not applicable with concrete activation triggers; the prototype temporary path establishes no production default
+- [ ] #8 Every checkpoint is decided sequentially in the visible conversation, records alternatives and tradeoffs with the recommended minimal option first, and returns to the earliest affected checkpoint when a later answer contradicts an earlier decision; unresolved production-blocking choices keep the task unfinished
+- [ ] #9 The approved contract follows KISS: every activated component, persisted field, contract, recovery path, and lifecycle mechanism maps to a named observed failure or parent acceptance criterion, considers an existing simpler authority or mechanism first, and rejects speculative generality and duplicated sources of truth
+- [ ] #10 The final output lists activated and explicitly non-activated implementation branches, unresolved research needs, source-of-truth ownership, and simplicity constraints for later task creation; it creates no implementation tasks and performs no implementation
+- [ ] #11 Finalization records the approved contract in the Backlog task, classifies documentation impact, routes only established non-derivable facts through a bounded Scribe handoff when required, and recommends returning to Icculus for evidence-based implementation decomposition
+<!-- AC:END -->
