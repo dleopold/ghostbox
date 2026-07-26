@@ -4,7 +4,7 @@ title: global-profile-core
 status: In Progress
 assignee: []
 created_date: '2026-07-26 01:50'
-updated_date: '2026-07-26 01:54'
+updated_date: '2026-07-26 01:57'
 labels: []
 dependencies:
   - TASK-78
@@ -46,3 +46,9 @@ Verification expectations:
 <!-- SECTION:PLAN:BEGIN -->
 1. Add a focused global-profile command and ownership/version manifest using only global OpenCode profile paths. 2. Reuse existing complete managed agent, command, and skill templates to install global artifacts and universal global defaults while excluding repository-specific features. 3. Add conservative managed-file operations for idempotent install, upgrade, and removal without overwriting unmanaged files. 4. Run focused command/template verification plus static checks and record criterion evidence.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented the global-profile install/remove command with a versioned artifact-hash ownership manifest, complete reusable agent/command/skill templates, conservative unmanaged-collision and changed-artifact refusal, and restart guidance. Added focused install/idempotence/removal coverage; verified pnpm check, pnpm typecheck, pnpm vitest run test/global-profile.test.ts, and pnpm build.
+<!-- SECTION:NOTES:END -->
