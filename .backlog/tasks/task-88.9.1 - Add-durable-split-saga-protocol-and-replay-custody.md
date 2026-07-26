@@ -1,9 +1,11 @@
 ---
 id: TASK-88.9.1
 title: Add durable split-saga protocol and replay custody
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-26 23:43'
+updated_date: '2026-07-26 23:48'
 labels:
   - forbin
   - loop
