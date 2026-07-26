@@ -1,7 +1,7 @@
 ---
 id: TASK-88.7
 title: Compile fresh Forbin execution graphs and relevant-overlap evidence
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:02'
