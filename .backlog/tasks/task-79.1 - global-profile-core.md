@@ -4,7 +4,7 @@ title: global-profile-core
 status: In Progress
 assignee: []
 created_date: '2026-07-26 01:50'
-updated_date: '2026-07-26 02:29'
+updated_date: '2026-07-26 02:31'
 labels: []
 dependencies:
   - TASK-78
@@ -51,4 +51,6 @@ Verification expectations:
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented the global-profile install/remove command with a versioned artifact-hash ownership manifest, complete reusable agent/command/skill templates, conservative unmanaged-collision and changed-artifact refusal, and restart guidance. Added focused install/idempotence/removal coverage; verified pnpm check, pnpm typecheck, pnpm vitest run test/global-profile.test.ts, and pnpm build.
+
+Remediation pass 1 addressed global-profile-default-path-xdg, global-profile-manifest-duplicate-paths, and global-profile-symlink-boundary in src/commands/global-profile.ts, src/program.ts, and test/global-profile.test.ts. Added XDG empty/relative, CLI help, duplicate-manifest, valid removal, and install/remove symlink-boundary coverage. Passed pnpm vitest run test/global-profile.test.ts, pnpm check, pnpm typecheck, pnpm test (486 tests), pnpm build, and git diff --check. Task remains In Progress for independent re-review.
 <!-- SECTION:NOTES:END -->
