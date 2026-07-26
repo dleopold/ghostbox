@@ -1,9 +1,11 @@
 ---
 id: TASK-88.3
 title: Define the production Forbin run protocol and authority contracts
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-26 16:01'
+updated_date: '2026-07-26 16:25'
 labels:
   - forbin
   - loop
