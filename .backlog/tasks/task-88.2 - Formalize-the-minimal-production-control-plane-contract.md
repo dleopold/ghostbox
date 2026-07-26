@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 14:33'
-updated_date: '2026-07-26 15:32'
+updated_date: '2026-07-26 15:37'
 labels:
   - forbin
   - loop
@@ -72,4 +72,6 @@ Owner-approved Checkpoint 3 revision — fresh graph, continuous safety history 
 Checkpoint 4 owner decision — worker session parentage approved. Each newly launched role-scoped worker is created as a direct child of the active main Forbin OpenCode session so the owner can navigate to and inspect progress/output. Parenthood is hierarchy/visibility only and must not transfer or authorize use of parent conversation context; every worker remains fresh and receives only its canonical bounded handoff, while the executable controller retains transition authority. Use per-invocation active-parent binding: after cross-session resume, existing workers remain under the original Forbin session and new workers attach to the currently active Forbin session. No reparenting is assumed or required; the journal retains worker session identities as evidence.
 
 Owner-approved Checkpoint 4 — runtime/server/controller/writer topology (visible approval: yes). The production controller is an explicitly invoked foreground gb process for a fresh loop or named resume; it is not a daemon or background scheduler. It uses a compatibility-gated externally owned OpenCode server and owns only sessions it creates, not server installation, startup, upgrade, restart, or termination. Permit one active controller per repository and one write-capable worker/effect at a time; implementation, review, remediation, documentation, and finalization remain serial, with read-only inspection allowed concurrently. The controller writes only its execution ledger and invokes existing scoped writers. Workers use the separately approved direct-child/per-invocation parent binding. Controller-managed or per-run servers, background services, multiple controllers, parallel writers, and failover are not activated.
+
+Owner-approved Checkpoint 5 — crash-releasing process ownership; leases/fencing not activated (visible approval: yes). Exclusive repository control belongs only to the live foreground controller process and must be released automatically by the operating system when that process exits, crashes, or is terminated. OpenCode sessions, workers, runs, journals, and stale filesystem markers never retain the repository lock. Loss/cancellation of the launching Forbin invocation must stop controller transition authority and release ownership. A successor may then start and inspect prior journals. Released ownership does not erase possible prior effects: unresolved evidence blocks only mechanically relevant or ambiguous overlapping work, not unrelated new work or the whole repository. Distributed leases, heartbeat renewal, fencing, failover, and cross-machine/shared-filesystem control remain non-activated; reconsider only if writer authority can outlive process ownership or automatic/multi-host takeover is introduced.
 <!-- SECTION:NOTES:END -->
