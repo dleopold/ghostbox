@@ -1,9 +1,11 @@
 ---
 id: TASK-88.5
 title: Add repository process ownership and run inspection controls
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-26 16:02'
+updated_date: '2026-07-26 19:58'
 labels:
   - forbin
   - loop
