@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 02:56'
-updated_date: '2026-07-26 02:56'
+updated_date: '2026-07-26 03:02'
 labels:
   - forbin
   - loop
@@ -50,4 +50,6 @@ The Forbin loop remains too brittle for autonomous work. During TASK-79, a remed
 
 <!-- SECTION:PLAN:BEGIN -->
 1. Map the current remediation evaluator, handoff-assembly recovery, controller templates, generated artifacts, tests, and durable contracts against the two TASK-79 failure traces. 2. Define one versioned evidence-driven self-correction contract that canonicalizes transition-local history, classifies deterministic pre-authorization defects as controller-fixable, permits one unchanged-state correction, and preserves every semantic, owner, safety, write, staleness, repetition, and budget hard stop. 3. Implement the pure CLI/policy support and synchronize root controller, worker/remediation templates, generated managed artifacts, and runtime routing without weakening serial, UI-check, split, review, documentation, or git boundaries. 4. Add regressions for both TASK-79 failures and all required refusal cases, then update README and durable workflow/risk context with established behavior. 5. Run focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; complete required review/documentation finalization gates.
+
+6. Use evaluate-remediation v2 with prior-review key snapshots to derive completed passes, immediately prior keys, transition-local resolutions, progress, novelty streak, and per-finding pass counts; retain v1 compatibility and classify the exact cumulative-resolution defect as one controller-fixable retry with explicit unchanged/no-write evidence. 7. Replace boolean/status-only handoff recovery with typed transport-omission evidence, canonical record digests, baseline/current state digests, and explicit write-boundary/authorization state so a qualified generic blocked result can normalize safely while prose-only blocked remains terminal.
 <!-- SECTION:PLAN:END -->
