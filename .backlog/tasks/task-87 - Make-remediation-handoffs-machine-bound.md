@@ -68,3 +68,9 @@ User explicitly declined optional gb-reviewer invocation and instructed finaliza
 
 Final documentation gate completed: fresh Scribe updated and reread doc-3 and doc-4 only with the remediation receipt lifecycle, glossary, recovery constraints, transport risks, search terms, and evidence. README/source/generated sync was already implementation-owned. Post-documentation git diff --check passed. Documentation drift: no remaining durable drift; recommend milestone-level /map-repo after TASK-79 resumes and completes.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented machine-bound remediation handoffs: a shared race-safe private bundle store, remediation prepare/evaluate/cleanup CLI lifecycle, task/attempt/authorization/evaluator/plan binding, receipt-only worker prompts, one unchanged no-write same-receipt recovery, and terminal tamper/staleness/write/safety boundaries. Synchronized source templates, generated Forbin artifacts, README, doc-3, and doc-4. Verified focused TASK-87 coverage 264/264, pnpm check, pnpm typecheck, pnpm build, git diff --check, and full tests 511/511 on rerun after one unrelated timing failure passed focused retry. User declined optional independent review. Documentation drift: none remaining; recommend milestone-level /map-repo after TASK-79 completes.
+<!-- SECTION:FINAL_SUMMARY:END -->
