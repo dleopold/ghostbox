@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:01'
-updated_date: '2026-07-26 19:12'
+updated_date: '2026-07-26 19:17'
 labels:
   - forbin
   - loop
@@ -49,6 +49,8 @@ Define the minimal versioned production event, effect, observation, result, and 
 1. Freeze the TASK-88.1 v1 protocol, store, host adapter, and their tests as prototype evidence. Add a separate pure production-v2 protocol module and focused test suite so no v1 journal or consumer is silently reinterpreted and no storage, host, CLI, or cutover occurs. 2. Define exact v2 envelopes for fresh start, named/correction-plus resume, effect intent and observation, typed worker result, owner decision/pause/abort, recovery disposition, cleanup acknowledgement, and terminal outcome. Bind each applicable record to run, run generation, task, role/purpose, effect, and canonical digest-only payload/evidence identity; keep worker prose and Backlog/Git copies out. 3. Implement a deterministic reducer with coarse entry/scheduling/task-work/review/documentation/finalization/terminal stages plus running/owner-paused/recovery-paused/unresolved gates. Derive one serial effect at a time across current Backlog/worktree/history compilation, host lifecycle, split/materialization, review/remediation, documentation, finalization, and receipt cleanup. 4. Enforce fresh current-state compilation and named-resume generation advancement with pending-only refresh. Preserve old completed/partial/uncertain/write-crossed effects, permit only read-only reconciliation referencing unresolved prior effects, consume correction-plus-resume authority on the first resumed transition, and enforce exact recovery/no-progress budgets without replay or prose authority. 5. Add focused production-v2 tests for every transition/authority family, exact schema and identity rejection, correction-plus-resume, split approval, abort, remediation, owner pauses, cleanup, unresolved resume, deterministic byte-identical replay, terminal absorption, and absence of persisted Backlog/Git graphs. Leave v1 compatibility tests unchanged. 6. Verify production-v2 and existing v1 host/store suites, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; classify documentation drift and finalize per Backlog guidance.
 
 7. Review remediation: harden no-write retry proof and stable budgets; reject resume across pending owner gates and preserve unresolved root ancestry; refresh Backlog after each finalized task; enforce same-receipt evaluation/result/cleanup barriers; route aborted/error reconciliation to recovery; validate exact result-code matrices and recovery task bindings; add missing authority/transition regressions, rerun full verification, and obtain fresh re-review.
+
+8. Second-review remediation after oracle critique: deactivate automatic handoff no-write retry in production v2 (retain typed result as terminal-stop evidence only), preserve uncertain/consumed authorization, clean any remediation receipt before terminal recovery without reevaluation, reject touched-task refresh replay, reject resume across every pending recovery state, enforce an exact owner subject/decision/target matrix, replace the unsafe positive retry test with fail-closed coverage, then rerun full verification and fresh re-review.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
