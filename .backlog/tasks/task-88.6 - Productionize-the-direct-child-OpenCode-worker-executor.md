@@ -2,9 +2,10 @@
 id: TASK-88.6
 title: Productionize the direct-child OpenCode worker executor
 status: In Progress
-assignee: []
+assignee:
+  - '@forbin'
 created_date: '2026-07-26 16:02'
-updated_date: '2026-07-26 20:36'
+updated_date: '2026-07-26 20:53'
 labels:
   - forbin
   - loop
@@ -46,7 +47,7 @@ Turn the TASK-88.1 OpenCode host proof into the production typed effect executor
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Preserve the frozen v1 protocol, host, and tests by manually restoring the prior-attempt edits without destructive Git commands. 2. Add a separate production-v2 OpenCode host that consumes only forbin-production-run-protocol.ts contracts, compatibility-gates externally owned server capabilities, and fail-closes exact typed host effects/reconciliation. 3. Migrate focused lifecycle coverage to production-v2 host tests for direct-child identity, cross-session binding, lost acknowledgements, cancellation, malformed results, stale identities, and seriality. 4. Run focused v2 and frozen-v1 verification plus required project checks; collect criterion and documentation evidence for review.
+1. Amend only the production-v2 protocol so durable host effects carry the compatibility attestation, active parent identity, and canonical handoff digest needed by the executor; preserve frozen v1 contracts. 2. Harden the production-v2 OpenCode host to enforce fresh compatibility evidence, pre/post direct-child set reconciliation, exact canonical dispatch bytes, structured assistant errors, and authoritative single-result extraction. 3. Expand focused fake-host lifecycle coverage for stale attestations, parent/child races, altered handoffs, lost acknowledgements, abort/error contradictions, malformed or duplicate results, and exact request counts; add protocol assertions for the new durable bindings. 4. Run focused v2 and frozen-v1 suites, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; then obtain the required independent review before finalization.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
