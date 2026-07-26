@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 05:09'
-updated_date: '2026-07-26 05:36'
+updated_date: '2026-07-26 05:37'
 labels:
   - forbin
   - loop
@@ -61,4 +61,6 @@ Slice 1: extracted canonical private handoff byte creation, verified loading, di
 Slice 2: added remediation-specific prepare/evaluate/cleanup private bundle lifecycle and additive gb loop CLI commands. Receipts bind task, explicit attempt, opaque attempt token, canonical bytes, evaluator input/result digests, authorization kind/evidence, and derived finding plan; receipt evaluation returns the complete machine-consumed input/result/plan. Added v1/v2, automatic/approved, binding, repeat-evaluation, tamper, private-file, cross-kind, symlink, missing-bundle, cleanup-race, and cleanup tests. Coverage classification: add. Verified focused bundle tests 24/24, pnpm check, and pnpm typecheck.
 
 Slices 3-4: updated Forbin controller, loop, task-runner, remediation, recovery-policy, and generated managed artifacts so remediation workers receive only opaque receipts, evaluate them before writes, use derived plans, and permit only one unchanged no-write same-receipt retry. Added prompt-reconstruction terminal regression and expanded lifecycle/security tests, including disjoint subset and stale receipt identity. README now documents prepare/evaluate/cleanup and hard-stop boundaries. Focused init/recovery/remediation bundle verification passes 250/250 with pnpm check and pnpm typecheck. Durable doc-3/doc-4 synchronization remains for the bounded finalization Scribe handoff.
+
+Full validation: pnpm check, pnpm typecheck, pnpm build, and git diff --check passed. The first pnpm test run had one unrelated agent-browser SIGTERM cleanup timing failure; its focused retry passed, and the complete rerun passed 511/511. TASK-87 focused init/recovery/remediation/materialization coverage remains 264/264. Implementation review is pending before the bounded doc-3/doc-4 Scribe handoff and finalization.
 <!-- SECTION:NOTES:END -->
