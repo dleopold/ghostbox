@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 02:56'
-updated_date: '2026-07-26 03:34'
+updated_date: '2026-07-26 03:39'
 labels:
   - forbin
   - loop
@@ -66,4 +66,6 @@ Completed source/template/generated synchronization and full regression coverage
 Independent review requested changes: task86-v1-correction-lacks-canonical-provenance and task86-v2-history-sequence-not-validated. Both are bounded owned correctness/safety findings with no owner-decision domain. Durable doc-3/doc-4 proposal remains pending and must bind the remediated generation.
 
 Review remediation addressed task86-v1-correction-lacks-canonical-provenance and task86-v2-history-sequence-not-validated. Legacy v1 controller correction now requires retained prior-review provenance: every dropped key must occur in an older canonical snapshot and the final snapshot must match immediatelyPriorFindingKeys; arbitrary, stale, or missing provenance stays terminal. V2 now validates the complete chronology, rejects key reappearance after absence and reviews after an empty passed snapshot, and derives budgets only from valid sequences. Added preferred-v2 no-progress and exact 3/4 per-finding and 11/12 task-budget boundaries plus provenance/refusal regressions; synchronized templates, generated artifacts, README, and init assertions. Focused remediation/recovery/init verification passes 284/284 with pnpm check and pnpm typecheck.
+
+Fresh independent implementation re-review passed with both prior findings resolved and no new findings. Final-phase documentation classification remained durable-doc-drift for doc-3 and doc-4 only. The single Scribe handoff failed closed with no writes because its generation evidence listed TASK-86-owned paths but omitted explicit classification of existing unrelated TASK-79 worktree paths (src/program.ts, src/commands/global-profile.ts, test/global-profile.test.ts); doc-3/doc-4 rereads confirm unchanged baselines. TASK-86 remains In Progress and unfinalized. Safe resume requires a fresh explicit request and a new current-generation proposal that names those paths as unrelated preserved state without adding them to documentation scope.
 <!-- SECTION:NOTES:END -->
