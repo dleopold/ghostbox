@@ -1,9 +1,11 @@
 ---
 id: TASK-79.2
 title: conflict-and-precedence-safety
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@gb-task-runner'
 created_date: '2026-07-26 01:50'
+updated_date: '2026-07-26 04:40'
 labels: []
 dependencies:
   - TASK-78
@@ -37,3 +39,9 @@ Verification expectations:
 - [ ] #1 Parent criterion #2: preserve unmanaged global files/configuration, refuse ambiguous ownership/name conflicts, and report diagnostics.
 - [ ] #2 Parent criterion #5: verified global-versus-repository precedence and incompatible-state diagnostics.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Inspect the global-profile ownership and configuration merge interfaces plus focused tests. 2. Add conservative unmanaged configuration/name-collision diagnostics and project-over-global precedence validation without changing profile artifacts. 3. Run focused regression coverage and record criterion evidence.
+<!-- SECTION:PLAN:END -->
