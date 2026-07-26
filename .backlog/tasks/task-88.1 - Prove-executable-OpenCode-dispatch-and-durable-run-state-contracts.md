@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 05:56'
-updated_date: '2026-07-26 05:56'
+updated_date: '2026-07-26 06:01'
 labels:
   - forbin
   - loop
@@ -47,3 +47,9 @@ Establish the two foundations required before TASK-88 can be decomposed safely: 
 - [ ] #7 Focused tests cover successful launch and reconciliation, cancellation, compatibility and role rejection, deterministic replay, concurrent lease rejection, crash boundaries, stale or duplicate observations, and outstanding-effect restart behavior without requiring live network access in the default suite
 - [ ] #8 The final evidence identifies supported and unsupported host guarantees, pins an explicit compatibility policy, and proposes reviewable dependency-ordered TASK-88 follow-up subtasks without creating them automatically
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Add a narrow OpenCode 1.18.5 host contract using injected Node fetch transport and exact runtime decoders for version or OpenAPI compatibility, agent discovery, fresh session creation, client-chosen message identity, asynchronous prompt submission, status and message reconciliation, and abort request evidence; treat HTTP acknowledgements as observations rather than transition authority, forbid automatic resubmission after uncertain dispatch, and make no SDK dependency or production cutover. 2. Define version-1 canonical run, event, effect, observation, and derived-state contracts plus a pure reducer/replay path. Persist immutable roots and modes, repository/role/session/message identities, phases, authorization and write-boundary state, budgets, pause/cleanup/terminal state, and deterministic next effects; reject unknown fields, versions, sequence gaps, duplicate or stale identities, illegal transitions, and snapshot/replay mismatch. 3. Add an independent private run-store prototype under a task-scoped temporary/default root with schema-validated canonical journal documents, atomic temp-write/fsync/rename/directory-fsync commits, exact revision checks, and exclusive private lease tokens. Do not auto-steal stale leases; restart inspection reports outstanding write-capable effects and stale ownership as blocked or indeterminate without redispatch. Leave TASK-87 bundle-store and helper contracts unchanged. 4. Map existing Backlog/worktree observation, split lifecycle, materialization bundle, remediation bundle, review/documentation/finalization, and recovery-policy boundaries into typed future effect descriptors only; do not implement queue advancement or invoke those effects. 5. Add focused reducer/replay, host-adapter, fake-server or injected-transport, store/concurrency, crash-boundary, stale/duplicate observation, cancellation-race, compatibility/role rejection, and outstanding-effect restart tests. Keep live OpenCode/provider exercise opt-in and isolated; default verification uses no external network or model call. 6. Verify focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check. Record exact supported and unsupported guarantees plus an evidence-based dependency-ordered TASK-88 decomposition proposal without creating more tasks.
+<!-- SECTION:PLAN:END -->
