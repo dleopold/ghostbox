@@ -34,7 +34,7 @@ Implement the production durable custody layer for the TASK-88.3 protocol under 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Run journals are stored only beneath a safely validated private .gb/forbin root, remain absent from normal Git status without broad ignore rules, and fail closed on tracked-path, symlink, ownership, or path-collision conflicts.
+- [x] #1 Run journals are stored only beneath a safely validated private .gb/forbin root, remain absent from normal Git status without broad ignore rules, and fail closed on tracked-path, symlink, ownership, or path-collision conflicts.
 - [ ] #2 Each durable mutation strictly appends versioned canonical evidence to one run journal, commits effect intent before external I/O, detects torn, truncated, reordered, forked, corrupt, or unsupported-version history, and never rewrites accepted history as a clean state.
 - [ ] #3 Durability behavior is defined and tested for process crash before and after the write boundary, application restart, machine reboot assumptions, routine temporary cleanup, and move or rename of the same working tree; a new clone cannot silently resume old runs.
 - [ ] #4 Manual recovery starts read-only and can add only an evidence-bound append-only disposition; missing or corrupt history blocks mechanically relevant or ambiguous work without globally blocking proven unrelated work.
