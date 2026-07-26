@@ -34,13 +34,13 @@ Add the repository-scoped operational safety boundary around the production ledg
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Ownership is exclusive for the resolved repository identity rather than a run ID, admits only one live foreground controller, and is released by the operating system on normal exit, error, signal termination, or process crash without stale-marker cleanup.
-- [ ] #2 Loss or cancellation of the launching invocation ends controller transition authority, while released ownership does not erase unresolved prior effects or make them safe to repeat.
-- [ ] #3 Read-only list, show, and validate operations expose run identity, roots, modes, phase, disposition, outstanding effects, overlap blockers, worker and parent session identities, journal integrity, and recovery evidence without acquiring write authority or mutating journals.
-- [ ] #4 Explicit deletion first previews the exact journals and refuses active, blocked, uncertain, unresolved, referenced, corrupt, or non-terminal runs; only terminal reconciled unreferenced journals and proven non-authoritative temporary writes are eligible.
-- [ ] #5 No lease file, heartbeat, fencing token, daemon, background cleanup, automatic takeover, automatic resume, age or size pruning, or worker-session deletion is introduced.
-- [ ] #6 Subprocess and concurrency tests prove repository-wide exclusion, crash release, signal handling, read-only inspection during ownership, linked-worktree behavior, and deletion eligibility; required project checks pass.
-- [ ] #7 Finalization records a one-line documentation-drift assessment and defers map-repo until TASK-88 completion.
+- [x] #1 Ownership is exclusive for the resolved repository identity rather than a run ID, admits only one live foreground controller, and is released by the operating system on normal exit, error, signal termination, or process crash without stale-marker cleanup.
+- [x] #2 Loss or cancellation of the launching invocation ends controller transition authority, while released ownership does not erase unresolved prior effects or make them safe to repeat.
+- [x] #3 Read-only list, show, and validate operations expose run identity, roots, modes, phase, disposition, outstanding effects, overlap blockers, worker and parent session identities, journal integrity, and recovery evidence without acquiring write authority or mutating journals.
+- [x] #4 Explicit deletion first previews the exact journals and refuses active, blocked, uncertain, unresolved, referenced, corrupt, or non-terminal runs; only terminal reconciled unreferenced journals and proven non-authoritative temporary writes are eligible.
+- [x] #5 No lease file, heartbeat, fencing token, daemon, background cleanup, automatic takeover, automatic resume, age or size pruning, or worker-session deletion is introduced.
+- [x] #6 Subprocess and concurrency tests prove repository-wide exclusion, crash release, signal handling, read-only inspection during ownership, linked-worktree behavior, and deletion eligibility; required project checks pass.
+- [x] #7 Finalization records a one-line documentation-drift assessment and defers map-repo until TASK-88 completion.
 <!-- AC:END -->
 
 ## Implementation Plan
