@@ -1,0 +1,43 @@
+---
+id: TASK-88.10
+title: Integrate review and bounded remediation controller phases
+status: To Do
+assignee: []
+created_date: '2026-07-26 16:03'
+labels:
+  - forbin
+  - loop
+  - controller
+  - review
+dependencies:
+  - TASK-88.9
+references:
+  - src/commands/forbin-remediation.ts
+  - src/commands/forbin-remediation-bundle.ts
+  - src/commands/forbin-private-bundle-store.ts
+documentation:
+  - decision-1
+  - doc-3
+  - doc-4
+parent_task_id: TASK-88
+priority: high
+type: enhancement
+ordinal: 121000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Make independent review, bounded remediation, and fresh re-review executable runtime-owned phases after implementation and split fan-in. Preserve current owner gates, TASK-87 machine-bound remediation contracts, serial execution, finding and task budgets, meaning-change invalidation, no-progress and regression stops, and exact private-bundle cleanup. Reviewers and remediation workers remain fresh direct children with bounded typed handoffs; their findings and outputs are evidence, not transition authority. Backlog remains authoritative for corrective task scope and status, Git for changes, and chat for owner decisions. Reuse existing remediation policy and bundle helpers rather than duplicating them. No autonomous scope expansion, parallel remediation, prompt fallback, unbounded retries, automatic owner decisions, or production cutover is in scope.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The controller launches one fresh independent reviewer after implementation fan-in, binds the request and result to exact run, generation, task, review pass, repository observation, and implementation evidence, and rejects stale or self-review evidence.
+- [ ] #2 Must-fix findings route through the existing versioned remediation evaluator and receipt-bound bundle contract with exact budgets, owner gates, allowed files and criteria, and intent-before-write evidence.
+- [ ] #3 Each successful remediation invalidates prior review evidence when implementation meaning changes and requires a fresh independent re-review before progression; serial worker and write-effect guarantees remain intact.
+- [ ] #4 No-progress, repeated equivalent failure, regression, stale or changed relevant state, exhausted budgets, owner uncertainty, unknown writes, malformed findings, and partial bundle outcomes produce explicit fail-closed pauses or terminal dispositions.
+- [ ] #5 Remediation and review cleanup uses exact acknowledged receipts and does not archive tasks, infer owner approval, rewrite Backlog or Git authority, or reconstruct results from chat.
+- [ ] #6 Focused and integration tests cover clean review, findings, bounded repair, fresh re-review, invalidation, reviewer failure, stale evidence, budget exhaustion, no-progress, regression, owner pause, crash boundaries, and cleanup; required project checks pass.
+- [ ] #7 Finalization records a one-line documentation-drift assessment and defers map-repo until TASK-88 completion.
+<!-- AC:END -->
