@@ -36,7 +36,7 @@ Prevent Forbin loop remediation from reconstructing canonical evaluator envelope
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A supported gb loop preparation command validates an exact remediation envelope and evaluator result, writes canonical bytes under the owned private handoff root, and returns a compact identity- and digest-bound receipt
+- [x] #1 A supported gb loop preparation command validates an exact remediation envelope and evaluator result, writes canonical bytes under the owned private handoff root, and returns a compact identity- and digest-bound receipt
 - [ ] #2 A supported receipt evaluation command verifies bundle ownership, permissions, identity, and digests, reruns deterministic remediation evaluation, and returns the exact derived action without reconstructing fields from prompt text
 - [ ] #3 A supported cleanup command removes only the digest-verified owned remediation bundle after controller acknowledgement and never reopens or retries authorization
 - [ ] #4 Remediate-task workers receive only the exact opaque remediation receipt as machine-consumed evidence; controller and worker templates prohibit summarized or reconstructed remediation envelope fields
