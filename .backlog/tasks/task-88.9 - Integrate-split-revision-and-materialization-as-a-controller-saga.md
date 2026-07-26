@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:03'
-updated_date: '2026-07-26 23:32'
+updated_date: '2026-07-26 23:38'
 labels:
   - forbin
   - loop
@@ -44,3 +44,9 @@ Integrate the existing bounded split revision, lifecycle, materialization, and r
 - [ ] #6 Focused and integration tests cover no-split, automatic and approved splitting, manifest revision, stale evidence, first-write authorization consumption, complete and partial child creation, conflicting children, crash at every prepare/write/evaluate/cleanup boundary, and queue recomputation; required project checks pass.
 - [ ] #7 Finalization records a one-line documentation-drift assessment and defers map-repo until TASK-88 completion.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preflight classification: needs-split. The task spans three serial, safety-critical contract migrations that cannot be implemented safely in one focused context: (1) durable protocol/replay custody for exact split proposals, lifecycle evidence, approval kinds, receipts, and write-boundary state; (2) fresh split-reviser/materializer worker routing through the existing host lifecycle without controller Backlog writes or prompt reconstruction; and (3) post-materialization provenance verification, receipt-bound cleanup/recovery, fresh graph recomputation, and the full crash-boundary matrix. Current production-v2 worker results journal only digests, helper/materialization effects are unavailable adapters, ask mode gates before full lifecycle validation, revision has no reviser dispatch, and cleanup can become eligible before exact child rereads. Implementing only local adapters would invert write authority and leave named resume unable to recover exact saga state. No implementation files were edited. Dependency TASK-88.8 is Done; repository and durable contract evidence were inspected. Coverage classification: add/update, because each new durable transition, host decoder shape, provenance gate, and interruption boundary requires protocol and controller regression coverage.
+<!-- SECTION:NOTES:END -->
