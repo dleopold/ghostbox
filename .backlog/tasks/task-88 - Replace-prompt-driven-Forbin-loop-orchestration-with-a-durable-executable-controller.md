@@ -1,0 +1,58 @@
+---
+id: TASK-88
+title: >-
+  Replace prompt-driven Forbin loop orchestration with a durable executable
+  controller
+status: To Do
+assignee: []
+created_date: '2026-07-26 05:42'
+labels:
+  - forbin
+  - loop
+  - architecture
+  - reliability
+dependencies:
+  - TASK-87
+references:
+  - TASK-18
+  - TASK-52
+  - TASK-75
+  - TASK-82
+  - TASK-85
+  - TASK-86
+  - TASK-87
+  - src/features/forbin.ts
+  - src/features/forbin-policy.ts
+  - src/commands/forbin-split-lifecycle.ts
+  - src/commands/forbin-materialization-bundle.ts
+  - src/commands/forbin-remediation.ts
+  - 'https://ghuntley.com/ralph/'
+  - 'https://github.com/SWE-agent/SWE-agent/blob/main/sweagent/agent/agents.py'
+  - >-
+    https://github.com/code-yeongyu/oh-my-openagent/tree/dev/packages/omo-codex/plugin/components/ulw-loop
+priority: high
+type: enhancement
+ordinal: 111000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Eliminate the recurring brittleness caused by primary Forbin reconstructing and advancing loop state through prompt contracts. Introduce a machine-owned, durable control plane that executes authorized ordered Backlog task queues, supports bounded dynamic task splitting as a fail-closed saga, and coordinates review, remediation, documentation, and finalization without making an LLM responsible for transition bookkeeping. Preserve Ghostbox value: explicit current-user authority, exact root order, dependency and parent fan-in semantics, fresh single-task workers, unrelated dirty-worktree preservation, concrete-overlap stops, bounded recovery, independent review, owner decisions, write-boundary authorization, deterministic child provenance, and no automatic repair of partial or conflicting writes. Apply the proven lessons from Ralph-style fresh-context slices, SWE-agent executable steps, and UWL durable state, evidence, no-progress, and restart handling without adopting infinite continuation, completion promises, ambient execution, broad subagent fan-out, or unsafe Git automation. This is a parent architectural task and should be decomposed into reviewable dependent subtasks only after the host-dispatch boundary and durable-state design are proven against the current code. TASK-87 contracts are prerequisites and should be reused rather than replaced speculatively.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A supported host integration proves that executable code can launch, observe, correlate, and cancel exactly one fresh role-scoped OpenCode worker; after cutover the visible Forbin host may execute typed effects but cannot independently choose loop transitions.
+- [ ] #2 A versioned durable run model records immutable ordered roots and effective modes, queue and active phase, dependency and generated-child lineage, run/generation/effect identities, authorization and write-boundary state, retry and no-progress budgets, review/remediation state, pauses, skips, cleanup, and terminal outcomes; replay of the same accepted events produces byte-identical state and next effects.
+- [ ] #3 Atomic persistence, schema validation, single-controller leasing or locking, and restart inspection prevent concurrent dispatch and unsafe replay; crashes with an outstanding or write-capable effect never infer that no write occurred or automatically redispatch from missing results.
+- [ ] #4 Every implementation, split, reconciliation, review, remediation, documentation, and finalization request and result uses a typed versioned contract bound to the exact run, effect, task, role, generation, and canonical payload identity; missing, duplicate, stale, out-of-order, or mismatched observations fail closed without prompt reconstruction.
+- [ ] #5 Ordered multi-root queues preserve explicit root order, dependency expansion, downstream skips, generated-child insertion, parent fan-in barriers, fresh per-task context, and one-active-worker serial execution across interruption and restart.
+- [ ] #6 Dynamic splitting remains pre-edit and bounded, preserves exclusive criterion ownership and acyclic child scope, honors automatic and owner-approved modes, consumes authorization only at the first creation write, reuses current manifest/lifecycle/materialization helpers, continues only from an exact complete known-child provenance set, never rolls back or silently repairs partial or conflicting children, and recomputes the queue only after verified materialization.
+- [ ] #7 Review, bounded remediation, independent re-review, documentation routing, and finalization are runtime-owned phases that retain current owner gates, finding and task budgets, TASK-87 machine-bound remediation contracts, no-progress and regression stops, and review invalidation when implementation meaning changes.
+- [ ] #8 The runtime observes fresh Backlog relationships and statuses, Git/worktree state, worker lifecycle, changed paths, approvals, helper attempts, bundle acknowledgements, and cleanup where technically available instead of accepting controller assertions; unrelated dirty changes remain allowed while concrete overlap, unknown writes, ambiguity, and unsafe scope remain blocking.
+- [ ] #9 A no-write pre-authorization transport or formatting defect may reacquire canonical state and recover only within a small generation-keyed budget, while post-write uncertainty, stale or changed relevant state, semantic or owner uncertainty, repeated equivalent failure, exhausted budgets, and unsafe evidence retain visible fail-closed outcomes.
+- [ ] #10 A read-only shadow mode compares legacy prompt-controller decisions with runtime decisions without dispatching or writing; production cutover has one transition authority, provides an explicit compatibility and rollback policy, preserves supported loop helper command contracts during migration, and never converts an in-flight runtime journal back into prompt-driven state.
+- [ ] #11 Integration and crash-injection tests cover deterministic replay, concurrent-controller rejection, ordered independent tasks, external dependencies, dirty unrelated changes and concrete overlap, every dispatch and acknowledgement boundary, automatic and approved splitting, complete and partial child creation, worker failure and cancellation, no-progress, review and remediation, owner pauses, finalization, restart, and orphaned private-bundle cleanup.
+- [ ] #12 Source templates, generated OpenCode artifacts, README, compact guidance, and durable workflow/risk context describe the executable authority boundary and recovery model consistently; focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass, and finalization records documentation drift and recommends milestone-level /map-repo when appropriate.
+<!-- AC:END -->
