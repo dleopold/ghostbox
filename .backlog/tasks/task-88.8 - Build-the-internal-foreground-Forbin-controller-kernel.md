@@ -1,7 +1,7 @@
 ---
 id: TASK-88.8
 title: Build the internal foreground Forbin controller kernel
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:02'
