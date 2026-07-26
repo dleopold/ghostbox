@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:01'
-updated_date: '2026-07-26 19:41'
+updated_date: '2026-07-26 19:44'
 labels:
   - forbin
   - loop
@@ -42,3 +42,15 @@ Implement the production durable custody layer for the TASK-88.3 protocol under 
 - [ ] #6 Crash-injection and filesystem tests cover intent durability, torn tails, exact append prefixes, concurrent append rejection at the store boundary, unsafe roots, ignore behavior, relocation, and unsupported journal versions; required project checks pass.
 - [ ] #7 Finalization records a one-line documentation-drift assessment and does not run map-repo before the TASK-88 milestone is complete.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Preserve the TASK-88.1 v1 prototype APIs and tests in src/commands/forbin-run-store.ts, then add isolated production-v2 ledger APIs in the same referenced module so no prototype journal is reinterpreted and no controller/CLI cutover occurs. 2. Validate the exact real Git worktree root and narrow ignored .gb/forbin subtree; reject tracked descendants, symlink/collision/ownership/privacy conflicts, and derive a relocation-stable/new-clone-distinct repository identity from filesystem identities of the worktree and Git common directory. 3. Encode each v2 event as one canonical newline-delimited, versioned, digest-chained record; append through a synchronized store boundary with expected-prefix/file-identity checks, one write plus fsync, creation-directory fsync, and explicit pre/post-write crash hooks. 4. Provide read-only inspection/replay receipts and evidence-bound recovery-disposition append through the same immutable-prefix gate; fail closed on missing, malformed, torn, truncated, reordered, forked, unsupported, repository-mismatched, or replay-invalid history. 5. Add the narrow .gb/forbin/ ignore rule and focused filesystem/crash tests for intent durability, exact prefixes, corruption, concurrent append rejection, unsafe roots/tracked paths/ignore behavior, relocation and clone identity, temporary cleanup, reboot assumptions, and unsupported versions while retaining all v1 regression coverage. 6. Run focused suites, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; classify documentation drift and finalize without map-repo.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preflight classification: ready. TASK-88.3 and decision-1 fix the authority and single-file append-only boundary; implementation is high-risk but bounded to the existing store module, its focused tests, and one narrow ignore rule, with v1 prototype behavior retained and no process ownership, dispatch, queue, inspection CLI, retention, database, index, backup, cross-machine resume, or cutover. Encoding/repository research selects canonical NDJSON records chained by record and protocol-event digests, and filesystem dev/inode identities for the real worktree plus Git common directory: this survives rename/move of the same tree and rejects copied/new-clone journals under the documented same-filesystem reboot assumption. Linked worktrees remain distinct by worktree identity without a registry. Coverage classification: add/update because durability and corruption behavior requires direct crash/filesystem regression tests.
+<!-- SECTION:NOTES:END -->
