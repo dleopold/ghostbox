@@ -62,3 +62,9 @@ Implemented src/commands/forbin-execution-graph.ts and test/forbin-execution-gra
 
 Final validation after eligibility-refresh coverage: focused graph tests 18/18, pnpm check, pnpm typecheck, pnpm build, and git diff --check passed. The first fresh full-suite run had one unrelated agent-browser SIGTERM cleanup timing failure; its exact focused rerun passed, and a fresh full-suite rerun passed 618/618. Documentation drift: no-durable-drift — this non-cutover module implements the already documented decision-1/doc-3/doc-4 authority boundary; defer milestone-level /map-repo until TASK-88 completes.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added a non-persisted production execution-graph module with fresh authoritative Backlog and Git observation adapters, canonical task/worktree evidence, deterministic dependency/root/generated-child/fan-in compilation, full eligibility refresh for every accepted scheduling change, pending-only named-resume refresh with effect preservation, and auditable relevant-history/worktree overlap evaluation that excludes only .gb/forbin. Added 18 focused regressions covering observations, ordered roots, prerequisites, generated children, fan-in, skips, refresh reasons, resume preservation, wave metadata, unrelated dirty state, concrete overlap, unknown writes, and ambiguous history. Verified focused 18/18, pnpm check, pnpm typecheck, full tests 618/618 after one unrelated timing-test focused rerun, pnpm build, and git diff --check. Documentation drift: no-durable-drift; defer /map-repo until TASK-88 completes.
+<!-- SECTION:FINAL_SUMMARY:END -->
