@@ -70,6 +70,11 @@ export interface OpencodeProductionCompatibilityAttestation {
 	roleMode: "subagent" | "all";
 }
 
+export interface OpencodeProductionCompatibilityEvidence {
+	attestation: OpencodeProductionCompatibilityAttestation;
+	digest: string;
+}
+
 export interface OpencodeProductionReconciliation {
 	observation: ForbinProductionObservation;
 	outcome:
@@ -119,6 +124,38 @@ export class OpencodeProductionWorkerHost {
 				"Compatibility must bind one exact unqualified v2 host effect.",
 			);
 		}
+		const refreshed = await this.refreshCompatibility(null);
+		if (!refreshed.valid) return refreshed;
+		try {
+			return success(
+				observation(
+					effect,
+					"compatible",
+					null,
+					null,
+					"not-reached",
+					false,
+					refreshed.value.attestation,
+				),
+			);
+		} catch {
+			return blocked(
+				"host.compatibility-unavailable",
+				"Compatibility evidence could not be bound to the effect.",
+			);
+		}
+	}
+
+	/**
+	 * Re-establishes read-only compatibility evidence in a fresh controller
+	 * process. This never creates a session or dispatches a model request.
+	 */
+	async refreshCompatibility(
+		expectedDigest: string | null,
+	): Promise<
+		OpencodeProductionHostResult<OpencodeProductionCompatibilityEvidence>
+	> {
+		this.#compatibilityAttestationDigest = null;
 		try {
 			const health = await this.#json("GET", "/global/health");
 			const agents = await this.#json("GET", "/agent");
@@ -156,19 +193,15 @@ export class OpencodeProductionWorkerHost {
 				role: this.#role,
 				roleMode,
 			};
-			this.#compatibilityAttestationDigest =
-				forbinProductionRunDigest(attestation);
-			return success(
-				observation(
-					effect,
-					"compatible",
-					null,
-					null,
-					"not-reached",
-					false,
-					attestation,
-				),
-			);
+			const digest = forbinProductionRunDigest(attestation);
+			if (expectedDigest !== null && digest !== expectedDigest) {
+				return blocked(
+					"host.compatibility-stale",
+					"Fresh host compatibility no longer matches the durable attestation.",
+				);
+			}
+			this.#compatibilityAttestationDigest = digest;
+			return success({ attestation, digest });
 		} catch {
 			return blocked(
 				"host.compatibility-unavailable",

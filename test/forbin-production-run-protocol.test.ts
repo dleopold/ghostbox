@@ -414,6 +414,10 @@ function appendCleanupAcknowledgement(
 		(item) => item.cleanupEffectId === cleanupEffect.effectId,
 	);
 	if (!pending?.resultDigest) throw new Error("pending cleanup required");
+	const cleanupObservation = replay.state.effects.find(
+		(entry) => entry.effect.effectId === cleanupEffect.effectId,
+	)?.observation;
+	if (!cleanupObservation) throw new Error("cleanup observation required");
 	const acknowledgement: ForbinProductionCleanupAcknowledgement = {
 		version: 2,
 		acknowledgementId: `ack-${events.length + 1}`,
@@ -421,7 +425,7 @@ function appendCleanupAcknowledgement(
 		sourceEffectId: pending.sourceEffectId,
 		cleanupEffectId: cleanupEffect.effectId,
 		resultDigest: pending.resultDigest,
-		rereadDigest: digest({ reread: events.length + 1 }),
+		rereadDigest: cleanupObservation.evidenceDigest,
 		status: "acknowledged",
 	};
 	const previous = events.at(-1) as ForbinProductionRunEvent;
@@ -1009,6 +1013,19 @@ describe("Forbin production run protocol v2", () => {
 			resultCode: "cleanup-removed",
 			receiptDigest,
 		});
+		const mismatched = appendCleanupAcknowledgement(
+			cleanup.events,
+			cleanup.effect,
+		);
+		const mismatchedAck = mismatched.at(-1);
+		if (mismatchedAck?.type !== "cleanup.acknowledged")
+			throw new Error("cleanup acknowledgement required");
+		mismatchedAck.acknowledgement.rereadDigest = digest("wrong-reread");
+		mismatchedAck.payloadDigest = digest(mismatchedAck.acknowledgement);
+		expect(replayForbinProductionRun(mismatched)).toMatchObject({
+			valid: false,
+			issues: [{ code: "cleanup.acknowledgement-invalid" }],
+		});
 		const events = appendCleanupAcknowledgement(cleanup.events, cleanup.effect);
 		const replay = replayForbinProductionRun(events);
 
@@ -1021,6 +1038,85 @@ describe("Forbin production run protocol v2", () => {
 				pendingCleanup: [],
 			},
 			nextEffects: [{ kind: "worker.review", role: "gb-reviewer" }],
+		});
+	});
+
+	it("pauses blocked receipt cleanup and retries it only after named resume", () => {
+		const completed = throughWorkerCompleted();
+		let result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+		);
+		const reviewed = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		result = appendWorkerResult(reviewed.events, reviewed.effect, "must-fix");
+		const receiptDigest = digest("blocked-cleanup-receipt");
+		const prepared = applyEffect(result.events, {
+			outcome: "bundle-prepared",
+			receiptDigest,
+		});
+		const evaluationFailed = applyEffect(prepared.events, {
+			outcome: "blocked",
+			receiptDigest,
+			writeBoundary: "not-reached",
+			writesObserved: false,
+		});
+		const cleanup = applyEffect(evaluationFailed.events, {
+			outcome: "blocked",
+			receiptDigest,
+			writeBoundary: "not-reached",
+			writesObserved: false,
+		});
+		expect(
+			replayForbinProductionRun(
+				appendResume(cleanup.events, "correction-plus-resume"),
+			),
+		).toMatchObject({
+			valid: false,
+			issues: [{ code: "resume.invalid-state" }],
+		});
+		const paused = evaluateAndRecordRecovery(cleanup.events);
+		expect(replayForbinProductionRun(paused)).toMatchObject({
+			valid: true,
+			state: { gate: "recovery-paused", pendingCleanup: [{ ready: true }] },
+			nextEffects: [],
+		});
+		expect(
+			replayForbinProductionRun(appendResume(paused, "correction-plus-resume")),
+		).toMatchObject({
+			valid: false,
+			issues: [{ code: "resume.invalid-state" }],
+		});
+		const resumed = appendResume(paused, "named");
+		expect(replayForbinProductionRun(resumed)).toMatchObject({
+			valid: true,
+			nextEffects: [{ kind: "bundle.cleanup", payload: { receiptDigest } }],
+		});
+		const retriedCleanup = applyEffect(resumed, {
+			outcome: "cleanup-removed",
+			resultCode: "cleanup-removed",
+			receiptDigest,
+		});
+		const acknowledged = appendCleanupAcknowledgement(
+			retriedCleanup.events,
+			retriedCleanup.effect,
+		);
+		expect(replayForbinProductionRun(acknowledged)).toMatchObject({
+			valid: true,
+			nextEffects: [{ kind: "helper.evaluate-recovery" }],
+		});
+		const recovered = evaluateAndRecordRecovery(acknowledged);
+		expect(replayForbinProductionRun(recovered)).toMatchObject({
+			valid: true,
+			state: { awaiting: "termination", pendingCleanup: [] },
+		});
+		expect(
+			replayForbinProductionRun(appendTermination(recovered)),
+		).toMatchObject({
+			valid: true,
+			state: { terminal: { outcome: "blocked", reconciled: true } },
 		});
 	});
 
@@ -1247,7 +1343,7 @@ describe("Forbin production run protocol v2", () => {
 		});
 	});
 
-	it("rejects both resume kinds throughout a required recovery transition", () => {
+	it("resumes only the exact safe boundaries of a required recovery transition", () => {
 		const completed = throughWorkerCompleted();
 		const result = appendWorkerResult(
 			completed.events,
@@ -1260,18 +1356,26 @@ describe("Forbin production run protocol v2", () => {
 			resultCode: "recovery-confirmed",
 		}).events;
 		for (const resumeKind of ["named", "correction-plus-resume"] as const) {
-			for (const recoveryStage of [
-				result.events,
-				withRecoveryIntent,
-				afterRecoveryObservation,
-			]) {
-				expect(
-					replayForbinProductionRun(appendResume(recoveryStage, resumeKind)),
-				).toMatchObject({
-					valid: false,
-					issues: [{ code: "resume.invalid-state" }],
-				});
-			}
+			expect(
+				replayForbinProductionRun(appendResume(result.events, resumeKind)),
+			).toMatchObject({
+				valid: true,
+				nextEffects: [{ kind: "helper.evaluate-recovery" }],
+			});
+			expect(
+				replayForbinProductionRun(appendResume(withRecoveryIntent, resumeKind)),
+			).toMatchObject({
+				valid: false,
+				issues: [{ code: "resume.invalid-state" }],
+			});
+			expect(
+				replayForbinProductionRun(
+					appendResume(afterRecoveryObservation, resumeKind),
+				),
+			).toMatchObject({
+				valid: true,
+				state: { awaiting: "recovery-disposition" },
+			});
 		}
 	});
 

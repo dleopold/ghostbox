@@ -414,6 +414,7 @@ interface ForbinProductionPendingCleanup {
 	ready: boolean;
 	afterCursor: ForbinProductionRunCursor;
 	cleanupEffectId: string | null;
+	suspendedRecovery: ForbinProductionExpectedRecovery | null;
 }
 
 export interface ForbinProductionRunState {
@@ -1094,6 +1095,30 @@ function applyResume(
 	state: ForbinProductionRunState,
 	event: ForbinProductionRunResumedEvent,
 ): [string, string, string] | null {
+	const workerResultGap = recoverableWorkerResultGap(state);
+	const cleanupAcknowledgementGap = recoverableCleanupAcknowledgementGap(state);
+	const recoveryDispositionGap =
+		state.awaiting === "recovery-disposition" &&
+		state.expectedRecovery !== null;
+	const terminationGap =
+		state.awaiting === "termination" && state.pendingTerminal !== null;
+	const cleanupRetryPending =
+		state.gate === "recovery-paused" &&
+		state.pause?.kind === "recovery" &&
+		state.pause.subject === "cleanup.retry-required" &&
+		state.pendingCleanup.some(
+			(item) => item.ready && item.cleanupEffectId !== null,
+		);
+	const cleanupRetryTransition =
+		cleanupRetryPending ||
+		state.expectedRecovery?.transition === "cleanup.retry-required";
+	const cleanupRetryResume =
+		cleanupRetryPending && event.payload.resumeKind === "named";
+	const cleanContinuation =
+		state.gate === "running" &&
+		state.outstandingEffectId === null &&
+		state.unresolvedEffectIds.length === 0 &&
+		state.awaiting === null;
 	const deferredApprovalResume =
 		state.awaiting === "owner-decision" &&
 		state.pause?.kind === "deferred-approval" &&
@@ -1101,13 +1126,22 @@ function applyResume(
 	if (
 		(state.gate === "running" &&
 			state.outstandingEffectId === null &&
-			state.unresolvedEffectIds.length === 0) ||
+			state.unresolvedEffectIds.length === 0 &&
+			!cleanContinuation &&
+			!workerResultGap &&
+			!cleanupAcknowledgementGap &&
+			!recoveryDispositionGap &&
+			!terminationGap) ||
 		(state.awaiting === "owner-decision" && !deferredApprovalResume) ||
-		state.awaiting === "recovery-disposition" ||
-		state.expectedRecovery !== null ||
-		state.awaiting === "worker-result" ||
-		state.awaiting === "cleanup-acknowledgement" ||
-		state.awaiting === "termination" ||
+		(state.awaiting === "recovery-disposition" && !recoveryDispositionGap) ||
+		(state.expectedRecovery !== null &&
+			!recoveryDispositionGap &&
+			!cleanContinuation) ||
+		(state.awaiting === "worker-result" && !workerResultGap) ||
+		(state.awaiting === "cleanup-acknowledgement" &&
+			!cleanupAcknowledgementGap) ||
+		(state.awaiting === "termination" && !terminationGap) ||
+		(cleanupRetryTransition && event.payload.resumeKind !== "named") ||
 		canonicalForbinProductionRunJson(event.payload.requestedTaskIds) !==
 			canonicalForbinProductionRunJson(state.requestedTaskIds) ||
 		canonicalForbinProductionRunJson(event.payload.modes) !==
@@ -1165,6 +1199,7 @@ function applyResume(
 		state.rootUnresolvedEffectId ??
 		newlyUnresolvedEffectId ??
 		state.unresolvedEffectIds[0] ??
+		workerResultGap?.effect.payload.targetEffectId ??
 		null;
 	if (state.outstandingEffectId) {
 		const entry = effectEntry(state, state.outstandingEffectId);
@@ -1193,8 +1228,27 @@ function applyResume(
 	state.externalDigests.materialGeneration =
 		event.payload.materialGenerationDigest;
 	state.externalDigests.pendingStructure = event.payload.pendingStructureDigest;
+	state.externalDigests.backlog = event.payload.pendingStructureDigest;
 	state.resumeTargetEffectId = state.rootUnresolvedEffectId;
-	if (target) {
+	if (cleanupRetryResume) {
+		for (const pending of state.pendingCleanup) {
+			if (pending.ready) pending.cleanupEffectId = null;
+		}
+		state.gate = "running";
+		state.awaiting = null;
+		state.pause = null;
+		state.expectedOwnerDecision = null;
+		state.cursor = "wait";
+	} else if (
+		cleanupAcknowledgementGap ||
+		recoveryDispositionGap ||
+		terminationGap
+	) {
+		state.gate = "running";
+		state.pause = null;
+		state.expectedOwnerDecision = null;
+		state.cursor = "wait";
+	} else if (target) {
 		state.gate = "running";
 		state.awaiting = null;
 		state.pause = null;
@@ -1205,6 +1259,10 @@ function applyResume(
 		)
 			? "reconcile-worker"
 			: "check-history-overlap";
+	} else if (cleanContinuation) {
+		state.gate = "running";
+		state.pause = null;
+		state.expectedOwnerDecision = null;
 	} else if (ownerPauseContinuation) {
 		state.gate = "running";
 		state.awaiting = null;
@@ -1234,6 +1292,28 @@ function applyResume(
 				}
 			: null;
 	return null;
+}
+
+function recoverableWorkerResultGap(state: ForbinProductionRunState) {
+	if (state.awaiting !== "worker-result") return null;
+	const entry = state.effects.at(-1);
+	return entry?.effect.kind === "worker.reconcile" &&
+		entry.status === "observed" &&
+		entry.observation?.outcome === "worker-completed" &&
+		entry.effect.payload.targetEffectId !== null
+		? entry
+		: null;
+}
+
+function recoverableCleanupAcknowledgementGap(state: ForbinProductionRunState) {
+	if (state.awaiting !== "cleanup-acknowledgement") return null;
+	const entry = state.effects.at(-1);
+	return entry?.effect.kind === "bundle.cleanup" &&
+		entry.status === "observed" &&
+		entry.observation?.outcome === "cleanup-removed" &&
+		entry.observation.receiptDigest !== null
+		? entry
+		: null;
 }
 
 function applyIntent(
@@ -1330,6 +1410,94 @@ function applyObservation(
 					: "available";
 		recordTerminalAuthorization(state);
 	}
+	if (
+		entry.effect.kind === "worker.abort" &&
+		failureOutcomes.includes(event.observation.outcome)
+	) {
+		if (event.observation.outcome === "indeterminate") {
+			entry.status = "unresolved";
+			state.unresolvedEffectIds.push(entry.effect.effectId);
+			state.rootUnresolvedEffectId ??=
+				entry.effect.payload.targetEffectId ?? entry.effect.effectId;
+			state.worker.status = "indeterminate";
+		} else {
+			state.worker.status = "running";
+		}
+		state.cursor = "reconcile-worker";
+		return null;
+	}
+	if (
+		entry.effect.kind === "worker.reconcile" &&
+		failureOutcomes.includes(event.observation.outcome)
+	) {
+		entry.status = "unresolved";
+		state.unresolvedEffectIds.push(entry.effect.effectId);
+		state.rootUnresolvedEffectId ??=
+			entry.effect.payload.targetEffectId ?? entry.effect.effectId;
+		state.resumeTargetEffectId = state.rootUnresolvedEffectId;
+		state.gate = "unresolved";
+		state.cursor = "wait";
+		state.worker.status = "indeterminate";
+		return null;
+	}
+	if (
+		["bundle.evaluate-materialization", "bundle.evaluate-remediation"].includes(
+			entry.effect.kind,
+		) &&
+		failureOutcomes.includes(event.observation.outcome) &&
+		event.observation.outcome !== "indeterminate"
+	) {
+		const pending = pendingForReceipt(
+			state,
+			entry.effect.payload.receiptDigest,
+		);
+		if (!pending) return missingReceiptIssue();
+		pending.resultDigest = event.observation.resultDigest;
+		pending.ready = true;
+		pending.afterCursor = "evaluate-recovery";
+		setExpectedRecovery(state, {
+			transition: "receipt-evaluation.fail-closed",
+			disposition: "terminal-stop",
+			inputDigest: event.observation.resultDigest,
+			budgetKey: `receipt-evaluation:${entry.effect.effectId}`,
+			limit: null,
+			downstream: "barrier",
+			nextCursor: null,
+			terminalOutcome:
+				event.observation.outcome === "failed" ? "failed" : "blocked",
+			reasonDigest: event.observation.resultDigest,
+		});
+		pending.suspendedRecovery = state.expectedRecovery
+			? structuredClone(state.expectedRecovery)
+			: null;
+		return null;
+	}
+	if (
+		entry.effect.kind === "bundle.cleanup" &&
+		failureOutcomes.includes(event.observation.outcome) &&
+		event.observation.outcome !== "indeterminate"
+	) {
+		const pending = pendingForReceipt(
+			state,
+			entry.effect.payload.receiptDigest,
+		);
+		if (!pending) return missingReceiptIssue();
+		pending.suspendedRecovery ??= state.expectedRecovery
+			? structuredClone(state.expectedRecovery)
+			: null;
+		setExpectedRecovery(state, {
+			transition: "cleanup.retry-required",
+			disposition: "pause-resume",
+			inputDigest: event.observation.resultDigest,
+			budgetKey: `cleanup:${entry.effect.payload.receiptDigest}`,
+			limit: null,
+			downstream: "barrier",
+			nextCursor: null,
+			terminalOutcome: null,
+			reasonDigest: event.observation.resultDigest,
+		});
+		return null;
+	}
 	if (failureOutcomes.includes(event.observation.outcome)) {
 		if (event.observation.outcome === "indeterminate") {
 			entry.status = "unresolved";
@@ -1341,6 +1509,12 @@ function applyObservation(
 			state.cursor = "wait";
 			state.worker.status = "indeterminate";
 			return null;
+		}
+		if (
+			entry.effect.kind === "worker.dispatch" &&
+			event.observation.writeBoundary === "not-reached"
+		) {
+			state.worker.status = "created";
 		}
 		setExpectedRecovery(state, {
 			transition: "effect.fail-closed",
@@ -1540,6 +1714,7 @@ function applySuccessfulObservation(
 						? "refresh-pending-backlog"
 						: "review-task",
 				cleanupEffectId: null,
+				suspendedRecovery: null,
 			});
 			state.cursor =
 				effect.kind === "bundle.prepare-materialization"
@@ -1846,7 +2021,7 @@ function applyOwnerDecision(
 			state.awaiting !== null ||
 			state.expectedRecovery !== null ||
 			state.pendingCleanup.length > 0 ||
-			["created", "dispatch-planned", "running", "indeterminate"].includes(
+			["dispatch-planned", "running", "indeterminate"].includes(
 				state.worker.status,
 			)
 		) {
@@ -2050,6 +2225,7 @@ function applyCleanupAcknowledgement(
 		!cleanupEntry?.observation ||
 		cleanupEntry.observation.outcome !== "cleanup-removed" ||
 		cleanupEntry.observation.receiptDigest !== ack.receiptDigest ||
+		cleanupEntry.observation.evidenceDigest !== ack.rereadDigest ||
 		event.payloadDigest !== forbinProductionRunDigest(ack) ||
 		event.effectId !== ack.cleanupEffectId ||
 		event.taskId !== state.activeTaskId
@@ -2061,10 +2237,14 @@ function applyCleanupAcknowledgement(
 		];
 	}
 	state.acknowledgementIds.push(ack.acknowledgementId);
+	const suspendedRecovery = pending.suspendedRecovery;
 	state.pendingCleanup = state.pendingCleanup.filter(
 		(item) => item.receiptDigest !== ack.receiptDigest,
 	);
 	state.awaiting = null;
+	if (suspendedRecovery) {
+		state.expectedRecovery = suspendedRecovery;
+	}
 	state.cursor = pending.afterCursor;
 	return null;
 }
@@ -2074,15 +2254,17 @@ function applyTermination(
 	event: ForbinProductionRunTerminatedEvent,
 ): [string, string, string] | null {
 	if (
-		event.outcome === "done" &&
-		(state.outstandingEffectId !== null ||
-			state.unresolvedEffectIds.length > 0 ||
-			state.pendingCleanup.length > 0)
+		state.outstandingEffectId !== null ||
+		state.unresolvedEffectIds.length > 0 ||
+		state.pendingCleanup.length > 0 ||
+		["dispatch-planned", "running", "indeterminate"].includes(
+			state.worker.status,
+		)
 	) {
 		return [
 			"termination.unreconciled-evidence",
 			"event",
-			"A successful run cannot terminate with unresolved effects or cleanup.",
+			"A run cannot terminate with unresolved effects, active worker custody, or cleanup.",
 		];
 	}
 	if (
@@ -2233,7 +2415,7 @@ function resolveTargetEffect(
 			resolvedIds.add(entry.effect.effectId);
 		}
 	}
-	if (!resolvedIds.has(targetEffectId)) return;
+	if (resolvedIds.size === 0) return;
 	state.unresolvedEffectIds = state.unresolvedEffectIds.filter(
 		(id) => !resolvedIds.has(id),
 	);

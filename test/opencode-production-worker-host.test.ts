@@ -303,6 +303,25 @@ describe("production-v2 OpenCode worker host", () => {
 		});
 	});
 
+	it("re-establishes exact read-only compatibility in a fresh controller process", async () => {
+		const original = context(compatibleSteps());
+		const attestationDigest = await preflight(original.worker);
+		const resumed = context([...compatibleSteps(), ...compatibleSteps()]);
+		await expect(
+			resumed.worker.refreshCompatibility(attestationDigest),
+		).resolves.toMatchObject({
+			valid: true,
+			value: { digest: attestationDigest },
+		});
+		await expect(
+			resumed.worker.refreshCompatibility("f".repeat(64)),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "host.compatibility-stale", disposition: "blocked" }],
+		});
+		expect(resumed.transport.requests).toHaveLength(4);
+	});
+
 	it("proves one fresh direct child from exact before/after parent evidence", async () => {
 		const { worker, transport } = context([
 			...compatibleSteps(),
