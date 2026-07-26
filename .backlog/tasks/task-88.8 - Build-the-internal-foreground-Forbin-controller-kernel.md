@@ -44,7 +44,7 @@ Integrate the production protocol, ledger, repository ownership, direct-child wo
 - [x] #5 Unavailable later lifecycle phase adapters stop explicitly at their typed boundary, and the kernel has no prompt-controller fallback, direct Backlog or Git mutation, controller-managed server, background mode, or second source of truth.
 - [x] #6 Integration and subprocess tests cover fresh runs, named resume, repository ownership conflict, interruption at every intent and acknowledgement boundary, worker failure and cancellation, stale observations, retries, no-progress, owner pauses, skips, and unrelated dirty changes; required project checks pass.
 - [x] #7 Finalization records a one-line documentation-drift assessment and defers map-repo until TASK-88 completion.
-- [ ] #8 After each accepted transition that may change eligibility, the kernel obtains the freshly recomputed ready set before selecting another task; a newly unlocked task may be selected before remaining members of an earlier parallel-safe group when no explicit dependency, root-order, fan-in, owner, effect, overlap, or safety barrier prevents it.
+- [x] #8 After each accepted transition that may change eligibility, the kernel obtains the freshly recomputed ready set before selecting another task; a newly unlocked task may be selected before remaining members of an earlier parallel-safe group when no explicit dependency, root-order, fan-in, owner, effect, overlap, or safety barrier prevents it.
 - [ ] #9 When multiple tasks are ready, selection is deterministic and auditable under the approved root-order and tie-break policy, executes exactly one write-capable task at a time, and never treats wave membership itself as a reason to wait for all peers.
 <!-- AC:END -->
 
