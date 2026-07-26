@@ -35,13 +35,13 @@ Turn the TASK-88.1 OpenCode host proof into the production typed effect executor
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Compatibility preflight validates the supported OpenCode version and exact required capabilities and role before creating or dispatching any worker, without installing, starting, restarting, upgrading, or stopping the server.
-- [ ] #2 Session creation requires an explicit active parent-session identity, creates one fresh directory-bound direct child, records parent, worker session, role, and message identities, and rejects parentless, stale, duplicate, mismatched, or reparented evidence.
-- [ ] #3 The executor commits typed intent before create, dispatch, abort, or other non-idempotent host effects and binds every acknowledgement or reconciliation result to the exact durable run, generation, effect, role, session, message, and payload identity.
-- [ ] #4 Lost dispatch or abort acknowledgements remain indeterminate, are never automatically repeated, and reconcile only through supported authoritative host reads; idle status alone is not terminal evidence.
-- [ ] #5 Worker output is decoded through versioned role-specific result contracts and cannot choose transitions, broaden scope, inherit parent conversation context, or bypass controller authorization.
-- [ ] #6 Focused fake-host and disposable lifecycle tests cover direct-child creation, cross-session resume binding, compatibility failure, lost acknowledgements, cancellation races, malformed results, stale identities, and exact one-worker serial behavior; required project checks pass without a default live model call.
-- [ ] #7 Finalization records a one-line documentation-drift assessment and defers map-repo until TASK-88 completion.
+- [x] #1 Compatibility preflight validates the supported OpenCode version and exact required capabilities and role before creating or dispatching any worker, without installing, starting, restarting, upgrading, or stopping the server.
+- [x] #2 Session creation requires an explicit active parent-session identity, creates one fresh directory-bound direct child, records parent, worker session, role, and message identities, and rejects parentless, stale, duplicate, mismatched, or reparented evidence.
+- [x] #3 The executor commits typed intent before create, dispatch, abort, or other non-idempotent host effects and binds every acknowledgement or reconciliation result to the exact durable run, generation, effect, role, session, message, and payload identity.
+- [x] #4 Lost dispatch or abort acknowledgements remain indeterminate, are never automatically repeated, and reconcile only through supported authoritative host reads; idle status alone is not terminal evidence.
+- [x] #5 Worker output is decoded through versioned role-specific result contracts and cannot choose transitions, broaden scope, inherit parent conversation context, or bypass controller authorization.
+- [x] #6 Focused fake-host and disposable lifecycle tests cover direct-child creation, cross-session resume binding, compatibility failure, lost acknowledgements, cancellation races, malformed results, stale identities, and exact one-worker serial behavior; required project checks pass without a default live model call.
+- [x] #7 Finalization records a one-line documentation-drift assessment and defers map-repo until TASK-88 completion.
 <!-- AC:END -->
 
 ## Implementation Plan
