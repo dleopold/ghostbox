@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:02'
-updated_date: '2026-07-26 20:03'
+updated_date: '2026-07-26 20:16'
 labels:
   - forbin
   - loop
@@ -53,4 +53,6 @@ Add the repository-scoped operational safety boundary around the production ledg
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready. The work is safety-critical but bounded to the existing production ledger and protocol surface, one internal CLI command group, and focused tests. No controller dispatch, queue transition, worker lifecycle, cutover, lease, heartbeat, daemon, takeover, resume, or pruning is included. Research rejected PID or stale-file ownership because it violates live-process crash-release semantics. Built-in node:net Linux abstract AF_UNIX ownership, documented since Node 20.8, is kernel-held, repository-identity scoped, leaves no filesystem residue, and releases when process file descriptors close. Unsupported runtime or platform is a fail-closed capability result rather than an inactive fallback branch. Coverage classification: add/update because the new process and destructive-operation boundaries require direct subprocess and filesystem regression defense.
+
+Implemented the focused production control slice in src/commands/forbin-run-store.ts and src/program.ts. Production appends now require an unforgeable live repository ownership handle. Ownership is one Node net.Server bound to a deterministic Linux abstract AF_UNIX name derived from the existing linked-worktree identity, rejects concurrent processes with EADDRINUSE, binds optional AbortSignal cancellation, leaves no PID or filesystem marker, and is kernel-released on termination or crash. Added read-only list and show summaries plus validation CLI output for journal integrity, roots and modes, phase and disposition, effects and overlap evidence, worker and parent identities, receipts, and recovery records. Added exact digest-bound deletion preview and consumption that refuses non-terminal, unreconciled, corrupt, missing, outstanding, overlap-blocked, unexpected-entry, stale, malformed, or actively owned cases, reacquires repository ownership, rereads exact receipts, and removes no worker sessions. Added internal gb loop runs list, show, validate, preview-delete, and delete commands without controller cutover. Coverage classification remains add/update. Focused v1 store, v2 protocol, production ledger, and new subprocess/control suites currently pass 51/51 after typecheck and Biome check.
 <!-- SECTION:NOTES:END -->
