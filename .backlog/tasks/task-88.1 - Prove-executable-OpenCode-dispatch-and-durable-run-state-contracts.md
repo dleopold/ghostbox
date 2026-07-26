@@ -45,7 +45,7 @@ Establish the two foundations required before TASK-88 can be decomposed safely: 
 - [x] #5 An executable durable-store prototype proves schema validation, atomic persistence, single-controller lease rejection, restart inspection, and conservative handling of an outstanding or write-capable effect without inferring that no write occurred
 - [x] #6 The proof maps existing split-lifecycle, materialization, TASK-87 remediation-bundle, recovery-policy, Backlog, and worktree observations into typed future runtime effects without replacing their supported contracts
 - [x] #7 Focused tests cover successful launch and reconciliation, cancellation, compatibility and role rejection, deterministic replay, concurrent lease rejection, crash boundaries, stale or duplicate observations, and outstanding-effect restart behavior without requiring live network access in the default suite
-- [ ] #8 The final evidence identifies supported and unsupported host guarantees, pins an explicit compatibility policy, and proposes reviewable dependency-ordered TASK-88 follow-up subtasks without creating them automatically
+- [x] #8 The final evidence identifies supported and unsupported host guarantees, pins an explicit compatibility policy, and proposes reviewable dependency-ordered TASK-88 follow-up subtasks without creating them automatically
 <!-- AC:END -->
 
 ## Implementation Plan
