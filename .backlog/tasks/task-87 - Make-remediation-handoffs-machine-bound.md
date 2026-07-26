@@ -44,7 +44,7 @@ Prevent Forbin loop remediation from reconstructing canonical evaluator envelope
 - [x] #6 Existing evaluate-remediation input compatibility, remediation history/budget semantics, serial queue behavior, and unrelated worktree preservation remain unchanged
 - [x] #7 Automated tests cover prepare/evaluate/cleanup, v1 and v2 envelopes, private-file and digest enforcement, same-receipt recovery, prompt omission regression, tampering, missing bundle, stale identity, cleanup refusal, and terminal recovery boundaries
 - [x] #8 Source templates, generated Forbin loop/task-runner/remediation artifacts, README, and durable workflow/risk context are synchronized with the machine-bound remediation handoff contract
-- [ ] #9 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization records documentation drift and recommends milestone-level /map-repo when appropriate
+- [x] #9 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization records documentation drift and recommends milestone-level /map-repo when appropriate
 <!-- AC:END -->
 
 ## Implementation Plan
