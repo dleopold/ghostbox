@@ -39,7 +39,7 @@ Define the minimal versioned production event, effect, observation, result, and 
 - [x] #3 Fresh runs compile current Backlog state, while named resumes preserve recorded effects and refresh only untouched pending structure; completed, partial, or uncertain effects cannot be replayed or reinterpreted.
 - [x] #4 Persistable state is limited to normalized authorization, identities, event order and phase, observation digests, intent and outcome uncertainty, write boundaries, worker correlation, budgets, cleanup, and outcomes; queue and relationship evidence does not become a second authoritative Backlog graph.
 - [x] #5 Deterministic replay yields byte-identical derived state and next effects, and rejects malformed, duplicate, stale, out-of-order, mismatched, post-terminal, and authority-invalid inputs with explicit fail-closed dispositions.
-- [ ] #6 Focused tests cover every transition family and authority class, including correction-plus-resume, split approval, abort, remediation decisions, and unresolved effects; required project checks pass.
+- [x] #6 Focused tests cover every transition family and authority class, including correction-plus-resume, split approval, abort, remediation decisions, and unresolved effects; required project checks pass.
 - [ ] #7 Finalization records a one-line documentation-drift assessment and leaves milestone-level map-repo work until the TASK-88 implementation sequence is complete.
 <!-- AC:END -->
 
