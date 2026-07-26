@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:03'
-updated_date: '2026-07-26 23:38'
+updated_date: '2026-07-26 23:44'
 labels:
   - forbin
   - loop
@@ -49,4 +49,6 @@ Integrate the existing bounded split revision, lifecycle, materialization, and r
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: needs-split. The task spans three serial, safety-critical contract migrations that cannot be implemented safely in one focused context: (1) durable protocol/replay custody for exact split proposals, lifecycle evidence, approval kinds, receipts, and write-boundary state; (2) fresh split-reviser/materializer worker routing through the existing host lifecycle without controller Backlog writes or prompt reconstruction; and (3) post-materialization provenance verification, receipt-bound cleanup/recovery, fresh graph recomputation, and the full crash-boundary matrix. Current production-v2 worker results journal only digests, helper/materialization effects are unavailable adapters, ask mode gates before full lifecycle validation, revision has no reviser dispatch, and cleanup can become eligible before exact child rereads. Implementing only local adapters would invert write authority and leave named resume unable to recover exact saga state. No implementation files were edited. Dependency TASK-88.8 is Done; repository and durable contract evidence were inspected. Coverage classification: add/update, because each new durable transition, host decoder shape, provenance gate, and interruption boundary requires protocol and controller regression coverage.
+
+Owner approved the needs-split proposal. Created three serial subtasks: TASK-88.9.1 durable split-saga protocol/replay custody (depends on TASK-88.8); TASK-88.9.2 fresh split-reviser/materializer worker routing (depends on TASK-88.9.1); and TASK-88.9.3 authoritative provenance verification, receipt cleanup/recovery, and fresh queue resumption (depends on TASK-88.9.2). The parent remains the bounded integration objective and is not implemented directly; each child must be executed and finalized separately before parent acceptance can be reconciled.
 <!-- SECTION:NOTES:END -->
