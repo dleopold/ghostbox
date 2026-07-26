@@ -4,7 +4,7 @@ title: global-profile-core
 status: In Progress
 assignee: []
 created_date: '2026-07-26 01:50'
-updated_date: '2026-07-26 02:31'
+updated_date: '2026-07-26 02:36'
 labels: []
 dependencies:
   - TASK-78
@@ -44,7 +44,7 @@ Verification expectations:
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Correct approved XDG default resolution and CLI help. 2. Reject duplicate/incomplete manifests and descendant symlink traversal before global-profile mutation. 3. Add focused regression coverage and run the required verification suite.
+1. Validate existing global-profile ownership metadata, including exact path coverage and recorded artifact hashes, before any install write. 2. Preserve unmanaged-collision and symlink protections while refusing conservative upgrades whose recorded artifacts changed. 3. Add focused no-overwrite regression coverage and run the required verification suite.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
