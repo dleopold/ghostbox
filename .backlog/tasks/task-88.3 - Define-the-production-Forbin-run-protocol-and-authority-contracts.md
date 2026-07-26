@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:01'
-updated_date: '2026-07-26 19:32'
+updated_date: '2026-07-26 19:33'
 labels:
   - forbin
   - loop
@@ -40,7 +40,7 @@ Define the minimal versioned production event, effect, observation, result, and 
 - [x] #4 Persistable state is limited to normalized authorization, identities, event order and phase, observation digests, intent and outcome uncertainty, write boundaries, worker correlation, budgets, cleanup, and outcomes; queue and relationship evidence does not become a second authoritative Backlog graph.
 - [x] #5 Deterministic replay yields byte-identical derived state and next effects, and rejects malformed, duplicate, stale, out-of-order, mismatched, post-terminal, and authority-invalid inputs with explicit fail-closed dispositions.
 - [x] #6 Focused tests cover every transition family and authority class, including correction-plus-resume, split approval, abort, remediation decisions, and unresolved effects; required project checks pass.
-- [ ] #7 Finalization records a one-line documentation-drift assessment and leaves milestone-level map-repo work until the TASK-88 implementation sequence is complete.
+- [x] #7 Finalization records a one-line documentation-drift assessment and leaves milestone-level map-repo work until the TASK-88 implementation sequence is complete.
 <!-- AC:END -->
 
 ## Implementation Plan
