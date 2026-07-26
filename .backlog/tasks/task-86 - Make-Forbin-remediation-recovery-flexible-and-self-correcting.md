@@ -71,3 +71,9 @@ Fresh independent implementation re-review passed with both prior findings resol
 
 Finalization validation: independent implementation re-review passed with no findings after both remediation keys were resolved. Full verification remains pnpm check, pnpm typecheck, focused remediation/recovery/init 284/284, pnpm test 496/496, pnpm build, and git diff --check. Fresh bounded Scribe handoff updated and reread doc-3 and doc-4 only; unrelated TASK-79 paths were explicitly preserved and no source/test/acceptance meaning changed, so passed review remains valid. Documentation drift: no remaining durable drift. Recommend milestone-level /map-repo after the TASK-79 global-profile sequence completes.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Made Forbin remediation continuation flexible and self-correcting without weakening safety. Added event-derived evaluate-remediation v2 chronology and budgets; provenance-gated one-attempt legacy correction; typed digest-bound no-write handoff recovery independent of status wording; synchronized policy, controller/worker templates, generated artifacts, README, doc-3, and doc-4; and covered both TASK-79 regressions plus hard-stop boundaries. Independent review passed after two bounded fixes. Verified with focused 284/284, full 496/496, pnpm check, pnpm typecheck, pnpm build, and git diff --check. Documentation drift: none remains; recommend milestone-level /map-repo after the TASK-79 sequence.
+<!-- SECTION:FINAL_SUMMARY:END -->
