@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 05:09'
-updated_date: '2026-07-26 05:37'
+updated_date: '2026-07-26 05:38'
 labels:
   - forbin
   - loop
@@ -63,4 +63,6 @@ Slice 2: added remediation-specific prepare/evaluate/cleanup private bundle life
 Slices 3-4: updated Forbin controller, loop, task-runner, remediation, recovery-policy, and generated managed artifacts so remediation workers receive only opaque receipts, evaluate them before writes, use derived plans, and permit only one unchanged no-write same-receipt retry. Added prompt-reconstruction terminal regression and expanded lifecycle/security tests, including disjoint subset and stale receipt identity. README now documents prepare/evaluate/cleanup and hard-stop boundaries. Focused init/recovery/remediation bundle verification passes 250/250 with pnpm check and pnpm typecheck. Durable doc-3/doc-4 synchronization remains for the bounded finalization Scribe handoff.
 
 Full validation: pnpm check, pnpm typecheck, pnpm build, and git diff --check passed. The first pnpm test run had one unrelated agent-browser SIGTERM cleanup timing failure; its focused retry passed, and the complete rerun passed 511/511. TASK-87 focused init/recovery/remediation/materialization coverage remains 264/264. Implementation review is pending before the bounded doc-3/doc-4 Scribe handoff and finalization.
+
+User explicitly declined optional gb-reviewer invocation and instructed finalization to proceed. Review bypass basis: review=ask/user-declined. Full implementation and verification evidence remains unchanged.
 <!-- SECTION:NOTES:END -->
