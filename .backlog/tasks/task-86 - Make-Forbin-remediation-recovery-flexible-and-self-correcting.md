@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 02:56'
-updated_date: '2026-07-26 03:39'
+updated_date: '2026-07-26 03:45'
 labels:
   - forbin
   - loop
@@ -34,16 +34,16 @@ The Forbin loop remains too brittle for autonomous work. During TASK-79, a remed
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Deterministic remediation-envelope or history inconsistencies detected before writes or authorization consumption receive a machine-readable controller-fixable classification distinct from policy ineligibility, owner-required decisions, unsafe scope, and terminal state drift.
-- [ ] #2 The controller may perform at most one visible mechanically determined correction and reevaluation when canonical review/remediation records remain available and fresh task, dependency, repository, approval, and generation rereads are unchanged.
-- [ ] #3 Repeated equivalent failures, changed or stale evidence, missing canonical records, semantic reinterpretation, owner or safety uncertainty, partial writes, consumed authorization, and exhausted recovery remain hard stops with downstream implications reported.
-- [ ] #4 Remediation history is constructed or canonicalized from an unambiguous transition model so resolved findings from earlier passes cannot be confused with findings resolved from the immediately prior review.
-- [ ] #5 Safe no-write handoff assembly recovery is based on validated evidence and canonical record identity rather than depending only on a worker choosing one exact status phrase; generic blockers without qualifying evidence remain terminal.
-- [ ] #6 The loop can autonomously continue from the two TASK-79 regressions: an incomplete no-write remediation handoff and a passed-review history envelope containing cumulative older resolved findings.
-- [ ] #7 Source policy, CLI helpers, controller and worker templates, generated managed artifacts, and runtime routing consistently implement the bounded self-correction lifecycle while preserving one-active-worker serial execution.
-- [ ] #8 Focused regression tests cover successful one-attempt correction plus changed-state, missing-record, semantic-ambiguity, owner-required, unsafe, write-crossed, repeated-failure, and budget-exhaustion refusals.
-- [ ] #9 README and durable workflow/risk context document flexible self-correction boundaries, remaining hard stops, and why autonomous loop liveness does not override safety.
-- [ ] #10 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization includes a one-line documentation-drift note and milestone-level /map-repo guidance.
+- [x] #1 Deterministic remediation-envelope or history inconsistencies detected before writes or authorization consumption receive a machine-readable controller-fixable classification distinct from policy ineligibility, owner-required decisions, unsafe scope, and terminal state drift.
+- [x] #2 The controller may perform at most one visible mechanically determined correction and reevaluation when canonical review/remediation records remain available and fresh task, dependency, repository, approval, and generation rereads are unchanged.
+- [x] #3 Repeated equivalent failures, changed or stale evidence, missing canonical records, semantic reinterpretation, owner or safety uncertainty, partial writes, consumed authorization, and exhausted recovery remain hard stops with downstream implications reported.
+- [x] #4 Remediation history is constructed or canonicalized from an unambiguous transition model so resolved findings from earlier passes cannot be confused with findings resolved from the immediately prior review.
+- [x] #5 Safe no-write handoff assembly recovery is based on validated evidence and canonical record identity rather than depending only on a worker choosing one exact status phrase; generic blockers without qualifying evidence remain terminal.
+- [x] #6 The loop can autonomously continue from the two TASK-79 regressions: an incomplete no-write remediation handoff and a passed-review history envelope containing cumulative older resolved findings.
+- [x] #7 Source policy, CLI helpers, controller and worker templates, generated managed artifacts, and runtime routing consistently implement the bounded self-correction lifecycle while preserving one-active-worker serial execution.
+- [x] #8 Focused regression tests cover successful one-attempt correction plus changed-state, missing-record, semantic-ambiguity, owner-required, unsafe, write-crossed, repeated-failure, and budget-exhaustion refusals.
+- [x] #9 README and durable workflow/risk context document flexible self-correction boundaries, remaining hard stops, and why autonomous loop liveness does not override safety.
+- [x] #10 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization includes a one-line documentation-drift note and milestone-level /map-repo guidance.
 <!-- AC:END -->
 
 ## Implementation Plan
