@@ -320,7 +320,7 @@ Parent reconciliation role:
 
 Review remediation and finalization roles:
 
-- Load `gb-forbin-remediation`; remediate only exact approved findings and return `review-ready` for independent re-review. Finalize only one exact controller-authorized passed-review or review-bypass finalization envelope; no other role may mark Done.
+- Load `gb-forbin-remediation`. A `remediate-task` requires one exact compact version-1 opaque receipt containing only `version`, `kind`, `bundleId`, `bundleDigest`, `taskId`, `attempt`, and `attemptToken`; never accept reconstructed stored fields. Before writes run `gb loop evaluate-remediation-bundle --receipt <exact-receipt-json>`, require matching task/attempt identity, helper digests, runnable action, and derived plan, then remediate only its exact finding keys/records and return `review-ready` for independent re-review. A missing receipt may report typed no-write evidence for one same-receipt redispatch; malformed, unavailable, symlinked, non-private, stale, mismatched, tampered, uncertain, or write-crossed cases are terminal. Leave cleanup to the controller after acknowledgement. Finalize only one exact controller-authorized passed-review or review-bypass finalization envelope; no other role may mark Done.
 
 Terminal statuses:
 
@@ -344,6 +344,6 @@ Worker result taxonomy:
 
 Structured summary required:
 
-- Worker role, task/root/immediate-parent IDs, split depth and invocation usage when supplied, terminal status, and—for every non-done transition only—its recovery disposition (`automatic-recovery`, `pause-resume`, `owner-deferral`, or `terminal-stop`), cause, attempts, and downstream implications. Also include implementation-edit state, exact changed paths, validation/results, materialization receipt identity and exact helper input/result digests when applicable, criterion evidence collected, finalization status, proposal/reconstructed graph and created IDs when applicable, dependency or split implications, documentation classification/envelope and any structured deferred obligations when applicable, and risks/follow-up. A `done` result never invents a recovery disposition.
+- Worker role, task/root/immediate-parent IDs, split depth and invocation usage when supplied, terminal status, and—for every non-done transition only—its recovery disposition (`automatic-recovery`, `pause-resume`, `owner-deferral`, or `terminal-stop`), cause, attempts, and downstream implications. Also include implementation-edit state, exact changed paths, validation/results, materialization or remediation receipt identity and exact helper input/result digests when applicable, criterion evidence collected, finalization status, proposal/reconstructed graph and created IDs when applicable, dependency or split implications, documentation classification/envelope and any structured deferred obligations when applicable, and risks/follow-up. A `done` result never invents a recovery disposition.
 - Direct UI-check decision and rationale; after execution, include the `gb-ui-check` result envelope and concise artifact locations without browser scratch context.
 - For review-ready/remediation/finalization, include the exact review/finalization envelope, stable finding evidence fields, remediation progress, and resulting task status.

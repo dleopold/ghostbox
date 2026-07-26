@@ -11,11 +11,17 @@ import {
 	evaluateForbinMaterializationBundleReceiptInput,
 	prepareForbinMaterializationBundleInput,
 } from "./commands/forbin-materialization-bundle.js";
+import {
+	cleanupForbinRemediationBundleReceiptInput,
+	evaluateForbinRemediationBundleReceiptInput,
+	prepareForbinRemediationBundleInput,
+} from "./commands/forbin-remediation-bundle.js";
 import { evaluateForbinRemediationInput } from "./commands/forbin-remediation.js";
 import { validateForbinResumeInput } from "./commands/forbin-resume.js";
 import { evaluateForbinSplitLifecycleInput } from "./commands/forbin-split-lifecycle.js";
 import {
 	defaultGlobalProfileDir,
+	diagnoseGlobalProfilePrecedence,
 	installGlobalProfile,
 	removeGlobalProfile,
 } from "./commands/global-profile.js";
@@ -139,6 +145,32 @@ export function createProgram() {
 				}
 			});
 	}
+
+	globalProfile
+		.command("diagnose")
+		.description(
+			"report documented global-versus-project configuration precedence",
+		)
+		.option(
+			"--config-dir <path>",
+			"OpenCode global configuration directory (defaults to absolute $XDG_CONFIG_HOME/opencode, or ~/.config/opencode when unset or empty)",
+		)
+		.option(
+			"--project-dir <path>",
+			"repository root containing opencode.json; .opencode contains workflow artifacts (defaults to the current directory)",
+		)
+		.action(async (options: { configDir?: string; projectDir?: string }) => {
+			try {
+				const result = await diagnoseGlobalProfilePrecedence(
+					options.configDir ?? defaultGlobalProfileDir(),
+					options.projectDir ?? process.cwd(),
+				);
+				log.info(result.message);
+			} catch (error) {
+				log.error(error instanceof Error ? error.message : String(error));
+				process.exitCode = 1;
+			}
+		});
 
 	model
 		.command("set")
@@ -351,6 +383,44 @@ export function createProgram() {
 			const evaluation = evaluateForbinRemediationInput(options.input ?? "");
 			console.log(JSON.stringify(evaluation));
 			if (!evaluation.valid) process.exitCode = 1;
+		});
+
+	loop
+		.command("prepare-remediation-bundle")
+		.description("create a private canonical Forbin remediation bundle")
+		.option("--input <json>", "complete version-1 preparation envelope")
+		.action(async (options: { input?: string }) => {
+			const preparation = await prepareForbinRemediationBundleInput(
+				options.input ?? "",
+			);
+			console.log(JSON.stringify(preparation));
+			if (!preparation.valid) process.exitCode = 1;
+		});
+
+	loop
+		.command("evaluate-remediation-bundle")
+		.description(
+			"evaluate a canonical Forbin remediation bundle by opaque receipt",
+		)
+		.option("--receipt <json>", "version-1 opaque remediation receipt")
+		.action(async (options: { receipt?: string }) => {
+			const evaluation = await evaluateForbinRemediationBundleReceiptInput(
+				options.receipt ?? "",
+			);
+			console.log(JSON.stringify(evaluation));
+			if (!evaluation.valid) process.exitCode = 1;
+		});
+
+	loop
+		.command("cleanup-remediation-bundle")
+		.description("remove one exact owned Forbin remediation bundle")
+		.option("--receipt <json>", "version-1 opaque remediation receipt")
+		.action(async (options: { receipt?: string }) => {
+			const cleanup = await cleanupForbinRemediationBundleReceiptInput(
+				options.receipt ?? "",
+			);
+			console.log(JSON.stringify(cleanup));
+			if (!cleanup.valid) process.exitCode = 1;
 		});
 
 	loop

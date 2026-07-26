@@ -8,6 +8,7 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { type ParseError, parse } from "jsonc-parser";
 import {
 	commitCommandTemplate,
 	commitPushCommandTemplate,
@@ -54,6 +55,15 @@ export interface GlobalProfileResult {
 	configDir: string;
 	artifacts: number;
 	restartRequired: true;
+	message: string;
+}
+
+export interface GlobalProfilePrecedenceResult {
+	globalConfigPath: string;
+	projectConfigPath: string;
+	configSources: readonly string[];
+	configurationOverrides: readonly string[];
+	artifactOverrides: readonly string[];
 	message: string;
 }
 
@@ -120,6 +130,44 @@ export async function removeGlobalProfile(
 	}
 	await rm(join(root, MANIFEST_PATH));
 	return result("remove", root, manifest.artifacts.length);
+}
+
+/**
+ * Reports OpenCode's documented project-over-global config precedence without
+ * modifying either configuration location. Directory artifact loading remains
+ * a source-derived diagnostic rather than a compatibility promise.
+ */
+export async function diagnoseGlobalProfilePrecedence(
+	configDir: string,
+	projectDir: string,
+): Promise<GlobalProfilePrecedenceResult> {
+	const globalRoot = resolve(configDir);
+	const repositoryRoot = resolve(projectDir);
+	const configSources = await readConfigSources(globalRoot, repositoryRoot);
+	const globalConfigPath = join(globalRoot, "opencode.json");
+	const projectConfigPath = join(repositoryRoot, ".opencode", "opencode.json");
+	const configurationOverrides = configurationOverridePaths(configSources);
+	const artifactOverrides = await sharedProfileArtifactPaths(
+		globalRoot,
+		join(repositoryRoot, ".opencode"),
+	);
+	const details = [
+		configurationOverrides.length > 0
+			? `Project configuration overrides: ${configurationOverrides.join(", ")}.`
+			: "No overlapping global and project configuration values were found.",
+		artifactOverrides.length > 0
+			? `Project same-name artifacts are expected overrides: ${artifactOverrides.join(", ")}. Directory loading order is source-derived and may change upstream.`
+			: "No same-name global and project artifacts were found.",
+	].join(" ");
+
+	return Object.freeze({
+		globalConfigPath,
+		projectConfigPath,
+		configSources: Object.freeze(configSources.map(({ path }) => path)),
+		configurationOverrides: Object.freeze(configurationOverrides),
+		artifactOverrides: Object.freeze(artifactOverrides),
+		message: `OpenCode configuration is documented to deep-merge global then project settings, with later project sources winning. ${details}`,
+	});
 }
 
 export function defaultGlobalProfileDir(
@@ -362,6 +410,143 @@ async function readOptionalFile(path: string): Promise<string | null> {
 		if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
 		throw error;
 	}
+}
+
+interface ConfigSource {
+	path: string;
+	config: Record<string, unknown>;
+}
+
+async function readConfigSources(
+	globalRoot: string,
+	repositoryRoot: string,
+): Promise<ConfigSource[]> {
+	const paths = [
+		...configPaths(globalRoot),
+		...configPaths(repositoryRoot),
+		...configPaths(join(repositoryRoot, ".opencode")),
+	];
+	return (
+		await Promise.all(
+			paths.map(async (path) => {
+				const config = await readConfig(path);
+				return config === null ? null : { path, config };
+			}),
+		)
+	).filter((source): source is ConfigSource => source !== null);
+}
+
+function configPaths(root: string): string[] {
+	return [join(root, "opencode.json"), join(root, "opencode.jsonc")];
+}
+
+async function readConfig(
+	path: string,
+): Promise<Record<string, unknown> | null> {
+	const content = await readOptionalFile(path);
+	if (content === null) return null;
+	const errors: ParseError[] = [];
+	const value: unknown = parse(content, errors, { allowTrailingComma: true });
+	if (errors.length > 0) {
+		throw new Error(
+			`Incompatible OpenCode configuration at ${path}: parse errors are not supported.`,
+		);
+	}
+	if (!isPlainObject(value)) {
+		throw new Error(
+			`Incompatible OpenCode configuration at ${path}: expected a JSON object.`,
+		);
+	}
+	return value;
+}
+
+function configurationOverridePaths(
+	sources: readonly ConfigSource[],
+): string[] {
+	let effectiveConfig: Record<string, unknown> = {};
+	const overrides = new Set<string>();
+	for (const { config } of sources) {
+		for (const path of sharedConfigPaths(effectiveConfig, config)) {
+			overrides.add(path);
+		}
+		effectiveConfig = deepMerge(effectiveConfig, config);
+	}
+	return [...overrides];
+}
+
+function sharedConfigPaths(
+	earlierConfig: Record<string, unknown>,
+	laterConfig: Record<string, unknown>,
+	prefix = "",
+): string[] {
+	return Object.entries(laterConfig).flatMap(([key, laterValue]) => {
+		if (!(key in earlierConfig)) return [];
+		const path = prefix ? `${prefix}.${key}` : key;
+		const earlierValue = earlierConfig[key];
+		if (isPlainObject(earlierValue) && isPlainObject(laterValue)) {
+			return sharedConfigPaths(earlierValue, laterValue, path);
+		}
+		return [path];
+	});
+}
+
+function deepMerge(
+	earlierConfig: Record<string, unknown>,
+	laterConfig: Record<string, unknown>,
+): Record<string, unknown> {
+	return Object.fromEntries(
+		[
+			...new Set([...Object.keys(earlierConfig), ...Object.keys(laterConfig)]),
+		].map((key) => {
+			const earlierValue = earlierConfig[key];
+			const laterValue = laterConfig[key];
+			return [
+				key,
+				isPlainObject(earlierValue) && isPlainObject(laterValue)
+					? deepMerge(earlierValue, laterValue)
+					: laterValue === undefined
+						? earlierValue
+						: laterValue,
+			];
+		}),
+	);
+}
+
+async function sharedProfileArtifactPaths(
+	globalRoot: string,
+	projectRoot: string,
+): Promise<string[]> {
+	const artifacts = globalProfileArtifacts();
+	const shared = await Promise.all(
+		artifacts.map(async ({ path }) => {
+			const aliases = artifactPathAliases(path);
+			return (await hasArtifactAtAnyPath(globalRoot, aliases)) &&
+				(await hasArtifactAtAnyPath(projectRoot, aliases))
+				? path
+				: null;
+		}),
+	);
+	return shared.filter((path): path is string => path !== null);
+}
+
+function artifactPathAliases(path: string): string[] {
+	const [directory, ...rest] = path.split("/");
+	if (directory === "agent") return [path, join("agents", ...rest)];
+	if (directory === "command") return [path, join("commands", ...rest)];
+	return [path];
+}
+
+async function hasArtifactAtAnyPath(
+	root: string,
+	paths: readonly string[],
+): Promise<boolean> {
+	return (
+		await Promise.all(paths.map((path) => readOptionalFile(join(root, path))))
+	).some((content) => content !== null);
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 async function readRequiredFile(path: string): Promise<string> {

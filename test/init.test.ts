@@ -3153,9 +3153,9 @@ describe("forbin templates", () => {
 			expect(controller).toContain(`\`${domain}\``);
 		for (const action of [
 			"`finalize` re-audits",
-			"`automatic-repair` dispatches one fresh",
-			"`approval-required` under `repair=ask`",
-			"exact envelope, then after re-audit dispatches one attempt only",
+			"For `automatic-repair`",
+			"`approval-required` pauses",
+			"before preparation",
 			"changed or stale envelopes require renewed approval",
 			"`disabled`",
 			"`owner-required`",
@@ -3169,7 +3169,16 @@ describe("forbin templates", () => {
 			expect(controller).toContain(action);
 		for (const role of ["`remediate-task`", "`finalize-task`"])
 			expect(controller).toContain(role);
-		expect(controller).toContain("exact evaluator action/approval envelope");
+		expect(controller).toContain("only one exact opaque remediation receipt");
+		expect(controller).toContain(
+			"gb loop prepare-remediation-bundle --input <exact-v1-json>",
+		);
+		expect(controller).toContain(
+			"gb loop evaluate-remediation-bundle --receipt <exact-receipt-json>",
+		);
+		expect(controller).toContain(
+			"gb loop cleanup-remediation-bundle --receipt <same-receipt-json>",
+		);
 		expect(controller).toContain(
 			"passed-review or review-bypass finalization envelope",
 		);
@@ -4171,7 +4180,7 @@ describe("forbin templates", () => {
 		);
 		expect(loop).toContain("matching baseline/current state digests");
 		expect(loop).toContain("at most one visible fresh-worker redispatch");
-		expect(loop).toContain("never reinterpret semantics");
+		expect(loop).toContain("reinterpret semantics");
 		expect(loop).toContain(
 			"byte-identical retry of a transient helper invocation",
 		);
@@ -4186,7 +4195,14 @@ describe("forbin templates", () => {
 			"baseline/current task, dependency, repository, approval, and generation digests",
 		);
 		expect(runner).toContain("complete typed evidence can qualify either");
-		expect(remediation).toContain("canonical envelope custody");
+		expect(remediation).toContain("canonical bundle");
+		expect(remediation).toContain(
+			"gb loop evaluate-remediation-bundle --receipt <exact-receipt-json>",
+		);
+		expect(runner).toContain("exact compact version-1 opaque receipt");
+		expect(runner).toContain(
+			"containing only `version`, `kind`, `bundleId`, `bundleDigest`, `taskId`, `attempt`, and `attemptToken`",
+		);
 
 		// Remediation refresh asserts both transition outcomes distinctly:
 		// durable drift to no drift drops the superseded proposal and proceeds

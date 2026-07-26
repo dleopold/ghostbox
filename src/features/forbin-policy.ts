@@ -48,6 +48,7 @@ export const FORBIN_RECOVERY_POLICY = {
 		"gb loop evaluate-split-lifecycle",
 		"gb loop evaluate-materialization",
 		"gb loop evaluate-remediation",
+		"gb loop evaluate-remediation-bundle",
 		"gb loop validate-resume",
 		"gb ui-check validate-result",
 	],
@@ -85,6 +86,7 @@ export interface ForbinHandoffAssemblyScenario {
 	omittedRecord:
 		| "documentation-proposal"
 		| "remediation-envelope"
+		| "remediation-receipt"
 		| "materialization-receipt";
 	canonicalRecordId: string;
 	canonicalRecordDigest: string;
@@ -193,7 +195,7 @@ export const FORBIN_RECOVERY_TRANSITIONS: Record<
 		downstream: "barrier",
 		covers: ["handoff-assembly-no-write", "blocked"],
 		cause:
-			"One visible fresh-worker redispatch may repair only a typed handoff.transport-omission from handoff-assembly-no-write or generic blocked when omitted and canonical record IDs/digests match, exact records remain available, baseline/current task, dependency, repository, approval, and generation digests match, the write boundary is not reached, no writes are observed, and authorization is unconsumed. For split materialization, only the same retained opaque receipt may be resent and the canonical bundle is never reissued or reconstructed; prose-only blocked, unknown or partial writes, changed state, semantic or ownership uncertainty, unsafe scope, stale approval, missing canonical records, invalid bundle identity or bytes, and repeated assembly failure stay terminal under worker.terminal-results.",
+			"One visible fresh-worker redispatch may repair only a typed handoff.transport-omission from handoff-assembly-no-write or generic blocked when omitted and canonical record IDs/digests match, exact records remain available, baseline/current task, dependency, repository, approval, and generation digests match, the write boundary is not reached, no writes are observed, and authorization is unconsumed. For split materialization and remediation, only the same retained opaque receipt may be resent and the canonical bundle is never reissued or reconstructed; prose-only blocked, unknown or partial writes, changed state, semantic or ownership uncertainty, unsafe scope, stale approval, missing canonical records, invalid bundle identity or bytes, and repeated assembly failure stay terminal under worker.terminal-results.",
 	},
 	"documentation.stale-classification-reclassification": {
 		disposition: "automatic-recovery",
@@ -320,9 +322,12 @@ export const FORBIN_RECOVERY_TRANSITIONS: Record<
 export function evaluateForbinHandoffAssemblyScenario(
 	scenario: ForbinHandoffAssemblyScenario,
 ): ForbinHandoffAssemblyEvaluation {
-	const materializationEvidenceComplete =
-		scenario.phase !== "materialization" ||
-		(scenario.omittedRecord === "materialization-receipt" &&
+	const bundleEvidenceComplete =
+		!["materialization", "remediation"].includes(scenario.phase) ||
+		(scenario.omittedRecord ===
+			(scenario.phase === "materialization"
+				? "materialization-receipt"
+				: "remediation-receipt") &&
 			scenario.bundleAvailable === true &&
 			scenario.retryRecordId === scenario.canonicalRecordId);
 	const qualifiedNoWriteResult =
@@ -354,7 +359,7 @@ export function evaluateForbinHandoffAssemblyScenario(
 		scenario.safeScope &&
 		scenario.priorRetries === 0 &&
 		scenario.freshWorker &&
-		materializationEvidenceComplete;
+		bundleEvidenceComplete;
 
 	if (!eligibleForRedispatch) {
 		return {
@@ -585,7 +590,7 @@ export function forbinRecoveryDispositionGuidance(): string {
 		"Bounded recovery dispositions:",
 		"",
 		`- Every non-done controller or worker transition has exactly one documented disposition: ${FORBIN_RECOVERY_POLICY.dispositions.map((disposition) => `\`${disposition}\``).join(", ")}. Progress and final reports expose the disposition, cause, attempts, and downstream implications, and dispositions apply identically to every normalized entry (\`/loop\`, explicit loop-mode instruction, ordered chain, and correction-plus-resume).`,
-		"- `automatic-recovery` is limited to side-effect-free or exactly bounded mechanically deterministic operations keyed to the material input generation; it never repeats on unchanged inputs and never conceals oscillation or no-progress defects. Its only instances are same-child criterion dedup and validator-computed canonical order correction inside the shared per-parent revision budget, queue recomputation after an exact `materialized` re-read, one pre-write controller repair after the relevant-state digest remains unchanged, one known-materialization continuation after exact child-provenance inspection, one byte-identical retry of a transient helper invocation, one visible fresh-worker `handoff.no-write-assembly-retry` after an incomplete controller transport envelope and unchanged-state rereads (the same retained opaque receipt only for materialization), one fresh read-only documentation reclassification per unchanged generation, bounded repair of a disjoint eligible subset of a mixed review-finding batch, and one mechanically derived remediation-envelope correction after unchanged-state and no-write authorization checks.",
+		"- `automatic-recovery` is limited to side-effect-free or exactly bounded mechanically deterministic operations keyed to the material input generation; it never repeats on unchanged inputs and never conceals oscillation or no-progress defects. Its only instances are same-child criterion dedup and validator-computed canonical order correction inside the shared per-parent revision budget, queue recomputation after an exact `materialized` re-read, one pre-write controller repair after the relevant-state digest remains unchanged, one known-materialization continuation after exact child-provenance inspection, one byte-identical retry of a transient helper invocation, one visible fresh-worker `handoff.no-write-assembly-retry` after an incomplete controller transport envelope and unchanged-state rereads (the same retained opaque receipt only for materialization or remediation), one fresh read-only documentation reclassification per unchanged generation, bounded repair of a disjoint eligible subset of a mixed review-finding batch, and one mechanically derived remediation-envelope correction after unchanged-state and no-write authorization checks.",
 		`- Pure read-only deterministic helpers (${FORBIN_RECOVERY_POLICY.helpers.map((helper) => `\`${helper}\``).join(", ")}) permit at most one retry of a transient invocation or malformed-output failure with byte-identical input and no intervening state change. A semantic result changes only through an explicit machine-readable \`controller-fixable\` correction with exact canonical evidence, one retry, unchanged state, no write boundary, and unconsumed authorization; other semantically invalid, repeated, stale, unsafe, owner-dependent, missing-record, or write-crossed results fail visibly.`,
 		"- A split execution-order defect is mechanically corrected only when the validator can remove one exact immediate-parent entry from an otherwise complete dependency-safe child order, or computes exactly one scope-preserving acyclic child order from the dependency graph plus the canonical children-declaration-order tie-break. Every child remains listed exactly once, the valid parent fan-in in `resultingQueue` is preserved, and unknown, missing, duplicate, ambiguous, cyclic, stale, unsafe, or scope-expanding shapes remain terminal.",
 		"- A mixed review-finding batch may automatically repair an independently owned eligible subset only when scope, exact changed paths, criterion or policy mappings, and focused verification are disjoint from every owner-required or ineligible finding; unresolved findings remain paused and prevent finalization, and uncertain coupling retains whole-batch blocking.",

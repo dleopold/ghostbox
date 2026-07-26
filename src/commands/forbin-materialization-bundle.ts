@@ -1,12 +1,18 @@
-import { createHash, randomBytes } from "node:crypto";
-import { constants } from "node:fs";
-import { lstat, mkdir, open, rename, rm, writeFile } from "node:fs/promises";
-import type { FileHandle } from "node:fs/promises";
-import { join, resolve, sep } from "node:path";
 import {
 	type ManifestValidationResult,
 	validateForbinManifest,
 } from "./forbin-manifest.js";
+import {
+	FORBIN_HANDOFF_BUNDLE_ROOT,
+	type PrivateBundleBinding,
+	type PrivateBundleStoreOptions,
+	canonicalBundleDigest as canonicalDigest,
+	canonicalBundleJson as canonicalJson,
+	createPrivateBundleBytes,
+	isPrivateBundleId,
+	loadPrivateBundleBytes,
+	removePrivateBundleBytes,
+} from "./forbin-private-bundle-store.js";
 import {
 	type ForbinSplitLifecycleResult,
 	evaluateForbinSplitLifecycle,
@@ -14,14 +20,10 @@ import {
 } from "./forbin-split-lifecycle.js";
 
 export const FORBIN_MATERIALIZATION_BUNDLE_VERSION = 1;
-export const FORBIN_MATERIALIZATION_BUNDLE_ROOT =
-	"/tmp/opencode/ghostbox/forbin-handoffs";
+export const FORBIN_MATERIALIZATION_BUNDLE_ROOT = FORBIN_HANDOFF_BUNDLE_ROOT;
 
 const BUNDLE_KIND = "forbin-materialization-bundle";
 const RECEIPT_KIND = "forbin-materialization-receipt";
-const PRIVATE_DIRECTORY_MODE = 0o700;
-const PRIVATE_FILE_MODE = 0o600;
-const BUNDLE_ID_PATTERN = /^[a-f0-9]{32}$/;
 const DIGEST_PATTERN = /^[a-f0-9]{64}$/;
 
 export type ForbinMaterializationAuthorizationKind =
@@ -113,23 +115,7 @@ interface ForbinMaterializationBundle {
 	helperResultDigest: string;
 }
 
-interface BundleOptions {
-	root?: string;
-	bundleId?: string;
-	beforeBundleWrite?: () => Promise<void>;
-	beforeBundleRead?: () => Promise<void>;
-	beforeCleanupRename?: () => Promise<void>;
-}
-
-interface BundleFileIdentity {
-	dev: number;
-	ino: number;
-}
-
-interface OpenedBundleRoot {
-	handle: FileHandle;
-	identity: BundleFileIdentity;
-}
+interface BundleOptions extends PrivateBundleStoreOptions {}
 
 export async function prepareForbinMaterializationBundleInput(
 	input: string,
@@ -215,8 +201,7 @@ export async function prepareForbinMaterializationBundle(
 		);
 	}
 
-	const bundleId = options.bundleId ?? randomBytes(16).toString("hex");
-	if (!BUNDLE_ID_PATTERN.test(bundleId)) {
+	if (options.bundleId !== undefined && !isPrivateBundleId(options.bundleId)) {
 		return preparationFailure(
 			"bundle.id-invalid",
 			"bundleId",
@@ -228,49 +213,25 @@ export async function prepareForbinMaterializationBundle(
 
 	const helperInputDigest = canonicalDigest(parsed.lifecycleInput);
 	const helperResultDigest = canonicalDigest(helperResult);
-	const bundle: ForbinMaterializationBundle = {
-		version: FORBIN_MATERIALIZATION_BUNDLE_VERSION,
-		kind: BUNDLE_KIND,
-		bundleId,
-		taskId: parsed.taskId,
-		attemptToken: parsed.attemptToken,
-		authorization: parsed.authorization,
-		lifecycleInput: parsed.lifecycleInput,
-		helperInputDigest,
-		manifestValidation,
-		helperResult,
-		helperResultDigest,
-	};
-	const content = canonicalJson(bundle);
-	const receipt: ForbinMaterializationReceipt = {
-		version: FORBIN_MATERIALIZATION_BUNDLE_VERSION,
-		kind: RECEIPT_KIND,
-		bundleId,
-		bundleDigest: digestBytes(content),
-		taskId: parsed.taskId,
-		attemptToken: parsed.attemptToken,
-	};
-
+	let created: { bundleId: string; bundleDigest: string };
 	try {
-		const root = options.root ?? FORBIN_MATERIALIZATION_BUNDLE_ROOT;
-		const openedRoot = await openBundleRoot(root, true);
-		const path = anchoredBundlePath(openedRoot.handle, bundleId);
-		try {
-			await options.beforeBundleWrite?.();
-			await writeFile(path, content, {
-				encoding: "utf8",
-				flag: "wx",
-				mode: PRIVATE_FILE_MODE,
-			});
-			if (!(await rootPathMatches(root, openedRoot.identity))) {
-				await rm(path);
-				throw new Error(
-					"bundle root path changed while canonical bytes were written",
-				);
-			}
-		} finally {
-			await openedRoot.handle.close();
-		}
+		created = await createPrivateBundleBytes(
+			(bundleId) =>
+				canonicalJson({
+					version: FORBIN_MATERIALIZATION_BUNDLE_VERSION,
+					kind: BUNDLE_KIND,
+					bundleId,
+					taskId: parsed.taskId,
+					attemptToken: parsed.attemptToken,
+					authorization: parsed.authorization,
+					lifecycleInput: parsed.lifecycleInput,
+					helperInputDigest,
+					manifestValidation,
+					helperResult,
+					helperResultDigest,
+				} satisfies ForbinMaterializationBundle),
+			options,
+		);
 	} catch (error) {
 		return preparationFailure(
 			"bundle.write-failed",
@@ -280,6 +241,14 @@ export async function prepareForbinMaterializationBundle(
 			helperResult,
 		);
 	}
+	const receipt: ForbinMaterializationReceipt = {
+		version: FORBIN_MATERIALIZATION_BUNDLE_VERSION,
+		kind: RECEIPT_KIND,
+		bundleId: created.bundleId,
+		bundleDigest: created.bundleDigest,
+		taskId: parsed.taskId,
+		attemptToken: parsed.attemptToken,
+	};
 
 	return {
 		version: FORBIN_MATERIALIZATION_BUNDLE_VERSION,
@@ -385,74 +354,28 @@ export async function cleanupForbinMaterializationBundleReceiptInput(
 			issues: [loaded.issue],
 		};
 	}
-	try {
-		const root = options.root ?? FORBIN_MATERIALIZATION_BUNDLE_ROOT;
-		const openedRoot = await openBundleRoot(root, false);
-		try {
-			if (!sameFileIdentity(openedRoot.identity, loaded.rootIdentity)) {
-				throw new Error(
-					"bundle root identity changed after receipt evaluation",
-				);
-			}
-			await options.beforeCleanupRename?.();
-			if (!(await rootPathMatches(root, openedRoot.identity))) {
-				throw new Error("bundle root path changed before cleanup");
-			}
-			const path = anchoredBundlePath(
-				openedRoot.handle,
-				loaded.receipt.bundleId,
-			);
-			const tombstone = anchoredRootPath(
-				openedRoot.handle,
-				`.${loaded.receipt.bundleId}.${randomBytes(8).toString("hex")}.cleanup`,
-			);
-			await rename(path, tombstone);
-			const moved = await lstat(tombstone);
-			if (!sameFileIdentity(moved, loaded.fileIdentity)) {
-				try {
-					await rename(tombstone, path);
-				} catch {
-					// Preserve the mismatched file for manual inspection when restoration races.
-				}
-				return {
-					version: FORBIN_MATERIALIZATION_BUNDLE_VERSION,
-					valid: false,
-					removed: false,
-					issues: [
-						issue(
-							"bundle.cleanup-identity-mismatch",
-							"bundle",
-							"Cleanup refused to remove a path that no longer names the verified bundle file.",
-							"terminal",
-						),
-					],
-				};
-			}
-			await rm(tombstone);
-			return {
-				version: FORBIN_MATERIALIZATION_BUNDLE_VERSION,
-				valid: true,
-				removed: true,
-				issues: [],
-			};
-		} finally {
-			await openedRoot.handle.close();
-		}
-	} catch (error) {
+	const cleanup = await removePrivateBundleBytes(loaded.binding, options);
+	if (!cleanup.valid) {
 		return {
 			version: FORBIN_MATERIALIZATION_BUNDLE_VERSION,
 			valid: false,
 			removed: false,
 			issues: [
 				issue(
-					"bundle.cleanup-failed",
-					"bundle",
-					`The owned bundle could not be removed: ${errorMessage(error)}`,
+					cleanup.issue.code,
+					cleanup.issue.path,
+					cleanup.issue.message,
 					"terminal",
 				),
 			],
 		};
 	}
+	return {
+		version: FORBIN_MATERIALIZATION_BUNDLE_VERSION,
+		valid: true,
+		removed: true,
+		issues: [],
+	};
 }
 
 async function loadBundle(
@@ -462,8 +385,7 @@ async function loadBundle(
 	| {
 			receipt: ForbinMaterializationReceipt;
 			bundle: ForbinMaterializationBundle;
-			fileIdentity: BundleFileIdentity;
-			rootIdentity: BundleFileIdentity;
+			binding: PrivateBundleBinding;
 	  }
 	| { issue: ForbinMaterializationBundleIssue }
 > {
@@ -478,193 +400,40 @@ async function loadBundle(
 			),
 		};
 	}
-	const root = options.root ?? FORBIN_MATERIALIZATION_BUNDLE_ROOT;
-	try {
-		const openedRoot = await openBundleRoot(root, false);
-		try {
-			await options.beforeBundleRead?.();
-			if (!(await rootPathMatches(root, openedRoot.identity))) {
-				throw new Error("bundle root path changed before canonical read");
-			}
-			const path = anchoredBundlePath(openedRoot.handle, receipt.bundleId);
-			const pathState = await lstat(path);
-			if (
-				pathState.isSymbolicLink() ||
-				!pathState.isFile() ||
-				(pathState.mode & 0o077) !== 0 ||
-				(typeof process.getuid === "function" &&
-					pathState.uid !== process.getuid())
-			) {
-				return {
-					issue: issue(
-						"bundle.ownership-invalid",
-						"bundle",
-						"Bundle must be a private, regular, current-user-owned file.",
-						"terminal",
-					),
-				};
-			}
-			const handle = await open(
-				path,
-				constants.O_RDONLY | constants.O_NOFOLLOW,
-			);
-			let content: string;
-			let fileIdentity: BundleFileIdentity;
-			try {
-				const openedState = await handle.stat();
-				if (
-					!openedState.isFile() ||
-					(openedState.mode & 0o077) !== 0 ||
-					(typeof process.getuid === "function" &&
-						openedState.uid !== process.getuid()) ||
-					!sameFileIdentity(openedState, pathState)
-				) {
-					return {
-						issue: issue(
-							"bundle.ownership-invalid",
-							"bundle",
-							"Opened bundle identity must match the private regular file that was checked.",
-							"terminal",
-						),
-					};
-				}
-				content = await handle.readFile({ encoding: "utf8" });
-				const afterRead = await handle.stat();
-				if (!sameFileIdentity(afterRead, openedState)) {
-					return {
-						issue: issue(
-							"bundle.state-changed-during-read",
-							"bundle",
-							"Bundle file identity changed while its canonical bytes were read.",
-							"terminal",
-						),
-					};
-				}
-				fileIdentity = { dev: openedState.dev, ino: openedState.ino };
-			} finally {
-				await handle.close();
-			}
-			if (digestBytes(content) !== receipt.bundleDigest) {
-				return {
-					issue: issue(
-						"bundle.digest-mismatch",
-						"receipt.bundleDigest",
-						"Receipt digest does not match the exact stored canonical bytes.",
-						"terminal",
-					),
-				};
-			}
-			const bundle = parseStoredBundle(content);
-			if (
-				!bundle ||
-				canonicalJson(bundle) !== content ||
-				bundle.bundleId !== receipt.bundleId ||
-				bundle.taskId !== receipt.taskId ||
-				bundle.attemptToken !== receipt.attemptToken
-			) {
-				return {
-					issue: issue(
-						"bundle.identity-mismatch",
-						"bundle",
-						"Stored canonical identity does not exactly match the receipt.",
-						"terminal",
-					),
-				};
-			}
-			return {
-				receipt,
-				bundle,
-				fileIdentity,
-				rootIdentity: openedRoot.identity,
-			};
-		} finally {
-			await openedRoot.handle.close();
-		}
-	} catch (error) {
+	const loaded = await loadPrivateBundleBytes(
+		receipt.bundleId,
+		receipt.bundleDigest,
+		options,
+	);
+	if (!loaded.valid) {
 		return {
 			issue: issue(
-				"bundle.unavailable",
-				"bundle",
-				`The canonical bundle is unavailable: ${errorMessage(error)}`,
+				loaded.issue.code,
+				loaded.issue.path,
+				loaded.issue.message,
 				"terminal",
 			),
 		};
 	}
-}
-
-async function openBundleRoot(
-	root: string,
-	create: boolean,
-): Promise<OpenedBundleRoot> {
-	const components = resolve(root).split(sep).filter(Boolean);
-	let handle = await open(
-		sep,
-		constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
-	);
-	try {
-		for (const component of components) {
-			const childPath = anchoredRootPath(handle, component);
-			let pathState: Awaited<ReturnType<typeof lstat>>;
-			try {
-				pathState = await lstat(childPath);
-			} catch (error) {
-				if (!create || !isErrno(error, "ENOENT")) throw error;
-				await mkdir(childPath, { mode: PRIVATE_DIRECTORY_MODE });
-				pathState = await lstat(childPath);
-			}
-			if (pathState.isSymbolicLink() || !pathState.isDirectory()) {
-				throw new Error(
-					`bundle root component is not a symlink-free directory: ${component}`,
-				);
-			}
-			const child = await open(
-				childPath,
-				constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
-			);
-			const openedState = await child.stat();
-			if (!sameFileIdentity(pathState, openedState)) {
-				await child.close();
-				throw new Error(
-					`bundle root component changed while opening: ${component}`,
-				);
-			}
-			await handle.close();
-			handle = child;
-		}
-		const state = await handle.stat();
-		if (
-			!state.isDirectory() ||
-			(state.mode & 0o077) !== 0 ||
-			(typeof process.getuid === "function" && state.uid !== process.getuid())
-		) {
-			throw new Error(
-				"bundle root must be a private, current-user-owned directory",
-			);
-		}
+	const content = loaded.content;
+	const bundle = parseStoredBundle(content);
+	if (
+		!bundle ||
+		canonicalJson(bundle) !== content ||
+		bundle.bundleId !== receipt.bundleId ||
+		bundle.taskId !== receipt.taskId ||
+		bundle.attemptToken !== receipt.attemptToken
+	) {
 		return {
-			handle,
-			identity: { dev: state.dev, ino: state.ino },
+			issue: issue(
+				"bundle.identity-mismatch",
+				"bundle",
+				"Stored canonical identity does not exactly match the receipt.",
+				"terminal",
+			),
 		};
-	} catch (error) {
-		await handle.close();
-		throw error;
 	}
-}
-
-async function rootPathMatches(
-	root: string,
-	expected: BundleFileIdentity,
-): Promise<boolean> {
-	try {
-		const current = await openBundleRoot(root, false);
-		try {
-			return sameFileIdentity(current.identity, expected);
-		} finally {
-			await current.handle.close();
-		}
-	} catch {
-		return false;
-	}
+	return { receipt, bundle, binding: loaded.binding };
 }
 
 function parsePreparationInput(input: unknown): {
@@ -785,7 +554,7 @@ function parseReceipt(input: string): ForbinMaterializationReceipt | null {
 		value.version !== FORBIN_MATERIALIZATION_BUNDLE_VERSION ||
 		value.kind !== RECEIPT_KIND ||
 		typeof value.bundleId !== "string" ||
-		!BUNDLE_ID_PATTERN.test(value.bundleId) ||
+		!isPrivateBundleId(value.bundleId) ||
 		typeof value.bundleDigest !== "string" ||
 		!DIGEST_PATTERN.test(value.bundleDigest) ||
 		typeof value.taskId !== "string" ||
@@ -825,7 +594,7 @@ function parseStoredBundle(
 		value.version !== FORBIN_MATERIALIZATION_BUNDLE_VERSION ||
 		value.kind !== BUNDLE_KIND ||
 		typeof value.bundleId !== "string" ||
-		!BUNDLE_ID_PATTERN.test(value.bundleId) ||
+		!isPrivateBundleId(value.bundleId) ||
 		typeof value.taskId !== "string" ||
 		typeof value.attemptToken !== "string" ||
 		!isRecord(value.authorization) ||
@@ -945,39 +714,6 @@ function issue(
 	return { code, path, message, disposition };
 }
 
-function anchoredBundlePath(handle: FileHandle, bundleId: string): string {
-	return anchoredRootPath(handle, `${bundleId}.json`);
-}
-
-function anchoredRootPath(handle: FileHandle, name: string): string {
-	if (name === "" || name === "." || name === ".." || name.includes(sep)) {
-		throw new Error("anchored bundle path component is invalid");
-	}
-	return join("/proc/self/fd", String(handle.fd), name);
-}
-
-function canonicalJson(value: unknown): string {
-	return JSON.stringify(canonicalize(value));
-}
-
-function canonicalDigest(value: unknown): string {
-	return digestBytes(canonicalJson(value));
-}
-
-function digestBytes(value: string): string {
-	return createHash("sha256").update(value, "utf8").digest("hex");
-}
-
-function canonicalize(value: unknown): unknown {
-	if (Array.isArray(value)) return value.map(canonicalize);
-	if (!isRecord(value)) return value ?? null;
-	return Object.fromEntries(
-		Object.keys(value)
-			.sort()
-			.map((key) => [key, canonicalize(value[key])]),
-	);
-}
-
 function isAuthorizationKind(
 	value: unknown,
 ): value is ForbinMaterializationAuthorizationKind {
@@ -1007,17 +743,6 @@ function hasExactKeys(
 		actual.length === sortedExpected.length &&
 		actual.every((key, index) => key === sortedExpected[index])
 	);
-}
-
-function sameFileIdentity(
-	left: { dev: number; ino: number },
-	right: { dev: number; ino: number },
-): boolean {
-	return left.dev === right.dev && left.ino === right.ino;
-}
-
-function isErrno(error: unknown, code: string): boolean {
-	return (error as NodeJS.ErrnoException).code === code;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

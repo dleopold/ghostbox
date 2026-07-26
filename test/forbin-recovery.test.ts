@@ -144,6 +144,9 @@ describe("Forbin loop recovery transition matrix", () => {
 		expect(FORBIN_RECOVERY_POLICY.helpers).toContain(
 			"gb loop evaluate-materialization",
 		);
+		expect(FORBIN_RECOVERY_POLICY.helpers).toContain(
+			"gb loop evaluate-remediation-bundle",
+		);
 		expect(
 			FORBIN_RECOVERY_TRANSITIONS["helper.transient-invocation-retry"],
 		).toMatchObject({
@@ -253,11 +256,13 @@ describe("Forbin loop recovery transition matrix", () => {
 				...recoverableScenario,
 				phase: "remediation",
 				workerResult: "blocked",
-				omittedRecord: "remediation-envelope",
-				canonicalRecordId: "remediation:g1",
+				omittedRecord: "remediation-receipt",
+				canonicalRecordId: "receipt:remediation-bundle-1:digest-1",
 				canonicalRecordDigest: "1".repeat(64),
-				workerReportedMissingRecordId: "remediation:g1",
+				workerReportedMissingRecordId: "receipt:remediation-bundle-1:digest-1",
 				workerReportedMissingRecordDigest: "1".repeat(64),
+				bundleAvailable: true,
+				retryRecordId: "receipt:remediation-bundle-1:digest-1",
 				retryResult: "review-ready",
 			}),
 		).toEqual({
@@ -266,6 +271,23 @@ describe("Forbin loop recovery transition matrix", () => {
 			redispatch: true,
 			retryAttempt: "1/1",
 			nextStep: "resume-remediation",
+		});
+	});
+
+	it("keeps prompt-reconstructed remediation envelopes terminal", () => {
+		expect(
+			evaluateForbinHandoffAssemblyScenario({
+				...recoverableScenario,
+				phase: "remediation",
+				omittedRecord: "remediation-envelope",
+				canonicalRecordId: "remediation:g1",
+				workerReportedMissingRecordId: "remediation:g1",
+				retryResult: "review-ready",
+			}),
+		).toMatchObject({
+			disposition: "terminal-stop",
+			redispatch: false,
+			nextStep: "stop",
 		});
 	});
 

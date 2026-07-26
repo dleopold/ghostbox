@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
 	defaultGlobalProfileDir,
+	diagnoseGlobalProfilePrecedence,
 	installGlobalProfile,
 	removeGlobalProfile,
 } from "../src/commands/global-profile.js";
@@ -51,6 +52,93 @@ describe("global profile", () => {
 		const help = globalProfile?.commands[0]?.helpInformation();
 		expect(help).toContain("$XDG_CONFIG_HOME/opencode");
 		expect(help).toContain("~/.config/opencode when unset or empty");
+	});
+
+	it("diagnoses JSONC global, project, and later .opencode configuration precedence", async () => {
+		const globalDir = await tempProfileDir();
+		const projectDir = await tempProfileDir();
+		await mkdir(join(projectDir, ".opencode", "agent"), { recursive: true });
+		await writeFile(
+			join(globalDir, "opencode.jsonc"),
+			'{\n\t// global configuration\n\t"agent": { "forbin": { "model": "global/model" } },\n}',
+			"utf8",
+		);
+		await writeFile(
+			join(projectDir, "opencode.json"),
+			JSON.stringify({ agent: { forbin: { model: "project/model" } } }),
+			"utf8",
+		);
+		await writeFile(
+			join(projectDir, ".opencode", "opencode.json"),
+			JSON.stringify({ agent: { forbin: { model: "local/model" } } }),
+			"utf8",
+		);
+		await mkdir(join(globalDir, "agent"));
+		await writeFile(join(globalDir, "agent", "forbin.md"), "global", "utf8");
+		await writeFile(
+			join(projectDir, ".opencode", "agent", "forbin.md"),
+			"project",
+			"utf8",
+		);
+
+		const result = await diagnoseGlobalProfilePrecedence(globalDir, projectDir);
+
+		expect(result.configurationOverrides).toEqual(["agent.forbin.model"]);
+		expect(result.configSources).toEqual([
+			join(globalDir, "opencode.jsonc"),
+			join(projectDir, "opencode.json"),
+			join(projectDir, ".opencode", "opencode.json"),
+		]);
+		expect(result.projectConfigPath).toBe(
+			join(projectDir, ".opencode", "opencode.json"),
+		);
+		expect(result.artifactOverrides).toEqual(["agent/forbin.md"]);
+		expect(result.message).toContain("deep-merge global then project");
+		expect(result.message).toContain("expected overrides");
+		expect(result.message).toContain("source-derived");
+		expect(Object.isFrozen(result)).toBe(true);
+		expect(Object.isFrozen(result.configSources)).toBe(true);
+	});
+
+	it("rejects every JSONC parse error without changing configuration", async () => {
+		const globalDir = await tempProfileDir();
+		const projectDir = await tempProfileDir();
+		const projectConfig = join(projectDir, ".opencode", "opencode.jsonc");
+		await mkdir(join(projectDir, ".opencode"));
+		await writeFile(projectConfig, '{ "agent": }', "utf8");
+
+		await expect(
+			diagnoseGlobalProfilePrecedence(globalDir, projectDir),
+		).rejects.toThrow("parse errors are not supported");
+		await expect(readFile(projectConfig, "utf8")).resolves.toBe('{ "agent": }');
+	});
+
+	it("compares singular and plural agent and command artifact aliases by identity", async () => {
+		const globalDir = await tempProfileDir();
+		const projectDir = await tempProfileDir();
+		await mkdir(join(globalDir, "agents"), { recursive: true });
+		await mkdir(join(globalDir, "command"), { recursive: true });
+		await mkdir(join(projectDir, ".opencode", "agent"), { recursive: true });
+		await mkdir(join(projectDir, ".opencode", "commands"), { recursive: true });
+		await writeFile(join(globalDir, "agents", "forbin.md"), "global", "utf8");
+		await writeFile(
+			join(projectDir, ".opencode", "agent", "forbin.md"),
+			"project",
+			"utf8",
+		);
+		await writeFile(join(globalDir, "command", "loop.md"), "global", "utf8");
+		await writeFile(
+			join(projectDir, ".opencode", "commands", "loop.md"),
+			"project",
+			"utf8",
+		);
+
+		const result = await diagnoseGlobalProfilePrecedence(globalDir, projectDir);
+
+		expect(result.artifactOverrides).toEqual([
+			"agent/forbin.md",
+			"command/loop.md",
+		]);
 	});
 
 	it("installs complete managed artifacts idempotently without changing defaults", async () => {
