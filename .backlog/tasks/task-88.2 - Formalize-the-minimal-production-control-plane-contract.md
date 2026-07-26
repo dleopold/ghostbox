@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 14:33'
-updated_date: '2026-07-26 15:48'
+updated_date: '2026-07-26 15:49'
 labels:
   - forbin
   - loop
@@ -37,7 +37,7 @@ Before any production controller implementation or further TASK-88 decomposition
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The visible interview resolves and records explicit owner approval for source-of-truth boundaries during current, transition, and final operation across text chat, Backlog, Git, and any controller-owned state
+- [x] #1 The visible interview resolves and records explicit owner approval for source-of-truth boundaries during current, transition, and final operation across text chat, Backlog, Git, and any controller-owned state
 - [ ] #2 After source-of-truth approval, the interview resolves write authority, the condition for any authority cutover, who may authorize rollback, and which state must never be reconstructed from chat; no cutover is implied by TASK-88.1
 - [ ] #3 After authority approval, the contract classifies candidate state as owner-authored, externally authoritative, derived, or transient and identifies only the minimum safety-critical facts that require machine custody
 - [ ] #4 After state boundaries are approved, the owner decides runtime and server ownership plus permitted controller and writer topology; a new daemon, server, multi-writer model, failover path, or background service is not assumed
