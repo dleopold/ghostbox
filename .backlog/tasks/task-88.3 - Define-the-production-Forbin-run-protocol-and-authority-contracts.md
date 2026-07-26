@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:01'
-updated_date: '2026-07-26 19:21'
+updated_date: '2026-07-26 19:29'
 labels:
   - forbin
   - loop
@@ -67,4 +67,6 @@ Review remediation completed across all nine findings. Worker results now carry 
 Fresh re-review still requested changes. Resolved seven prior keys (owner-gate resume, unresolved-root ancestry, serial refresh, receipt cleanup, abort/error recovery, result-code matrix, recovery task binding), but no-write retry remained unsafe because uncertain authorization could be downgraded and remediation retry lost its cleaned receipt. New blockers: pending refresh could return a touched task, resume could clear pending recovery, and approval-gate pause could be reinterpreted as decline. Because this is the second failed review of the remediation slice and touches authority design, implementation pauses for gb-oracle critique before further edits.
 
 Second-review remediation followed gb-oracle's smallest-safe recommendation: production v2 no longer activates automatic handoff no-write retry. Typed no-write results must bind exact effect input, authorization, material generation, and unchanged no-write evidence, but now always route to terminal-stop and never downgrade consumed/uncertain authority. Remediation no-write cleanup consumes and acknowledges the retained receipt before recovery termination, with no reevaluation or receipt recreation. Pending refresh rejects touched tasks; resume rejects expected, outstanding, and observed-but-undisposed recovery; owner decisions use an exact subject/decision/target matrix. Focused tests now pass 24/24, including all new fail-closed paths. Frozen v1 suites pass 33/33, pnpm check/typecheck/build and git diff --check pass. The first full-suite run had one unrelated agent-browser SIGTERM cleanup timing failure; its exact focused rerun passed, and a fresh full-suite rerun passed 568/568.
+
+Third-review remediation preserves the exact paused transition instead of refreshing/replaying the touched active task: clean owner pauses now retain stage/cursor and resume directly, while deferred approvals survive named resume as the same pending Chat-owned gate and require an exact later decision. The reducer now retains terminal consumed/uncertain authorization digests and rejects same-identity resume renewal while permitting only a distinct explicit resume authorization. Added end-to-end clean-pause correction continuation, deferred-remediation resume/approval, and consumed/uncertain authorization-reuse regressions. Focused production v2 passes 25/25; frozen v1 suites 33/33; pnpm check/typecheck/build, full tests 569/569, and git diff --check pass.
 <!-- SECTION:NOTES:END -->
