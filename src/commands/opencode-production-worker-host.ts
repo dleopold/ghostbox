@@ -1,0 +1,1267 @@
+import {
+	FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION,
+	type ForbinProductionEffect,
+	type ForbinProductionObservation,
+	type ForbinProductionWorkerResult,
+	canonicalForbinProductionRunJson,
+	decodeForbinProductionWorkerResult,
+	forbinProductionRunDigest,
+} from "./forbin-production-run-protocol.js";
+
+export const OPENCODE_PRODUCTION_HOST_VERSION = 2;
+export const OPENCODE_PRODUCTION_TESTED_VERSIONS = ["1.18.5"] as const;
+export const OPENCODE_PRODUCTION_REQUIRED_CAPABILITIES = [
+	"session.create",
+	"session.get",
+	"session.children",
+	"session.status",
+	"session.messages",
+	"session.promptAsync",
+	"session.abort",
+] as const;
+
+const MAX_RESPONSE_BYTES = 1024 * 1024;
+const DEFAULT_TIMEOUT_MS = 10_000;
+
+export interface OpencodeProductionRequest {
+	method: "GET" | "POST";
+	path: string;
+	directory: string;
+	body?: unknown;
+}
+
+export interface OpencodeProductionResponse {
+	status: number;
+	contentType: string;
+	body: string;
+}
+
+export interface OpencodeProductionTransport {
+	request(
+		request: OpencodeProductionRequest,
+	): Promise<OpencodeProductionResponse>;
+}
+
+export type OpencodeProductionHostResult<T> =
+	| { version: 2; valid: true; value: T; issues: [] }
+	| {
+			version: 2;
+			valid: false;
+			value: null;
+			issues: Array<{
+				code: string;
+				message: string;
+				disposition: "blocked" | "terminal-stop";
+			}>;
+	  };
+
+export interface OpencodeProductionHostOptions {
+	transport: OpencodeProductionTransport;
+	directory: string;
+	role: string;
+}
+
+export interface OpencodeProductionCompatibilityAttestation {
+	version: 2;
+	serverVersion: string;
+	capabilities: readonly string[];
+	directory: string;
+	role: string;
+	roleMode: "subagent" | "all";
+}
+
+export interface OpencodeProductionReconciliation {
+	observation: ForbinProductionObservation;
+	outcome:
+		| "worker-completed"
+		| "worker-aborted"
+		| "worker-error"
+		| "indeterminate";
+	assistantMessageId: string | null;
+	workerResult: ForbinProductionWorkerResult | null;
+}
+
+/** Production-v2 boundary: host outcomes are evidence only, never transitions. */
+export class OpencodeProductionWorkerHost {
+	readonly #transport: OpencodeProductionTransport;
+	readonly #directory: string;
+	readonly #role: string;
+	#compatibilityAttestationDigest: string | null = null;
+	#creationAttempted = false;
+	readonly #dispatchedMessageIds = new Set<string>();
+	readonly #abortEffectIds = new Set<string>();
+
+	constructor(options: OpencodeProductionHostOptions) {
+		if (!options.directory.startsWith("/") || !nonEmpty(options.role)) {
+			throw new Error(
+				"Production OpenCode host requires absolute directory and role.",
+			);
+		}
+		this.#transport = options.transport;
+		this.#directory = options.directory;
+		this.#role = options.role;
+	}
+
+	async checkCompatibility(
+		effect: ForbinProductionEffect,
+	): Promise<OpencodeProductionHostResult<ForbinProductionObservation>> {
+		this.#compatibilityAttestationDigest = null;
+		if (
+			!matches(effect, "host.check-compatibility", this.#role, null, null) ||
+			effect.writeCapable ||
+			effect.payload.compatibilityAttestationDigest !== null ||
+			effect.payload.parentSessionId !== null ||
+			effect.payload.canonicalHandoffDigest !== null ||
+			effect.payload.workerDispatchBinding !== null
+		) {
+			return invalid(
+				"host.effect-mismatch",
+				"Compatibility must bind one exact unqualified v2 host effect.",
+			);
+		}
+		try {
+			const health = await this.#json("GET", "/global/health");
+			const agents = await this.#json("GET", "/agent");
+			if (
+				!record(health) ||
+				health.healthy !== true ||
+				!OPENCODE_PRODUCTION_TESTED_VERSIONS.includes(
+					health.version as "1.18.5",
+				) ||
+				!Array.isArray(agents)
+			) {
+				return blocked(
+					"host.compatibility-unsupported",
+					"OpenCode health or exact tested version is unsupported.",
+				);
+			}
+			const roles = agents.filter(
+				(agent) => record(agent) && agent.name === this.#role,
+			);
+			const roleMode = roles[0]?.mode;
+			if (
+				roles.length !== 1 ||
+				(roleMode !== "subagent" && roleMode !== "all")
+			) {
+				return blocked(
+					"host.compatibility-unsupported",
+					"The exact production worker role is unavailable or unsupported.",
+				);
+			}
+			const attestation: OpencodeProductionCompatibilityAttestation = {
+				version: OPENCODE_PRODUCTION_HOST_VERSION,
+				serverVersion: health.version as string,
+				capabilities: [...OPENCODE_PRODUCTION_REQUIRED_CAPABILITIES],
+				directory: this.#directory,
+				role: this.#role,
+				roleMode,
+			};
+			this.#compatibilityAttestationDigest =
+				forbinProductionRunDigest(attestation);
+			return success(
+				observation(
+					effect,
+					"compatible",
+					null,
+					null,
+					"not-reached",
+					false,
+					attestation,
+				),
+			);
+		} catch {
+			return blocked(
+				"host.compatibility-unavailable",
+				"Compatibility reads were unavailable or malformed.",
+			);
+		}
+	}
+
+	async createDirectChild(
+		effect: ForbinProductionEffect,
+	): Promise<OpencodeProductionHostResult<ForbinProductionObservation>> {
+		if (
+			!matches(effect, "worker.create-session", this.#role, null, null) ||
+			!effect.writeCapable ||
+			!this.#attestationMatches(effect) ||
+			!nonEmpty(effect.payload.parentSessionId) ||
+			effect.payload.canonicalHandoffDigest !== null ||
+			effect.payload.workerDispatchBinding !== null
+		) {
+			return invalid(
+				"session.effect-mismatch",
+				"Session creation requires the current attestation and active parent identity.",
+			);
+		}
+		if (this.#creationAttempted) {
+			return invalid(
+				"session.create-already-attempted",
+				"One host instance may attempt exactly one direct-child creation.",
+			);
+		}
+		const parentSessionId = effect.payload.parentSessionId;
+		let before: Map<string, Record<string, unknown>>;
+		try {
+			const parent = await this.#json(
+				"GET",
+				`/session/${encodeURIComponent(parentSessionId)}`,
+			);
+			if (!this.#isExactSession(parent, parentSessionId, undefined)) {
+				return invalid(
+					"session.parent-mismatch",
+					"The active parent session does not match the exact repository.",
+				);
+			}
+			const children = await this.#json(
+				"GET",
+				`/session/${encodeURIComponent(parentSessionId)}/children`,
+			);
+			before = this.#directChildren(children, parentSessionId);
+		} catch {
+			return invalid(
+				"session.parent-evidence-invalid",
+				"Active-parent and pre-create child evidence must be authoritative.",
+			);
+		}
+
+		let child: unknown;
+		this.#creationAttempted = true;
+		try {
+			child = await this.#json("POST", "/session", {
+				parentID: parentSessionId,
+				title: `ghostbox:${effect.runId}`,
+			});
+		} catch {
+			return success(
+				observation(effect, "indeterminate", null, null, "unknown", true, {
+					acknowledgement: "lost",
+					parentSessionId,
+				}),
+			);
+		}
+		if (
+			!record(child) ||
+			!nonEmpty(child.id) ||
+			child.directory !== this.#directory ||
+			child.parentID !== parentSessionId ||
+			before.has(child.id)
+		) {
+			return success(
+				observation(
+					effect,
+					"mismatch",
+					record(child) && nonEmpty(child.id) ? child.id : null,
+					null,
+					"crossed",
+					true,
+					{ mismatch: "created-child", parentSessionId },
+				),
+			);
+		}
+
+		try {
+			const parentAfter = await this.#json(
+				"GET",
+				`/session/${encodeURIComponent(parentSessionId)}`,
+			);
+			const childrenAfter = await this.#json(
+				"GET",
+				`/session/${encodeURIComponent(parentSessionId)}/children`,
+			);
+			const after = this.#directChildren(childrenAfter, parentSessionId);
+			const added = [...after.keys()].filter((id) => !before.has(id));
+			const removed = [...before.keys()].filter((id) => !after.has(id));
+			if (
+				!this.#isExactSession(parentAfter, parentSessionId, undefined) ||
+				added.length !== 1 ||
+				added[0] !== child.id ||
+				removed.length !== 0 ||
+				after.size !== before.size + 1
+			) {
+				return success(
+					observation(effect, "mismatch", child.id, null, "crossed", true, {
+						added,
+						removed,
+						parentSessionId,
+					}),
+				);
+			}
+			return success(
+				observation(
+					effect,
+					"session-created",
+					child.id,
+					null,
+					"crossed",
+					true,
+					{
+						parentSessionId,
+						childSessionId: child.id,
+						beforeChildIds: [...before.keys()].sort(),
+						afterChildIds: [...after.keys()].sort(),
+					},
+				),
+			);
+		} catch {
+			return success(
+				observation(effect, "indeterminate", child.id, null, "unknown", true, {
+					reconciliation: "unavailable",
+					parentSessionId,
+				}),
+			);
+		}
+	}
+
+	async dispatch(
+		effect: ForbinProductionEffect,
+		canonicalHandoffJson: string,
+	): Promise<OpencodeProductionHostResult<ForbinProductionObservation>> {
+		const handoff = decodeCanonicalJson(canonicalHandoffJson);
+		if (
+			!matches(
+				effect,
+				"worker.dispatch",
+				this.#role,
+				effect.sessionId,
+				effect.messageId,
+			) ||
+			!effect.writeCapable ||
+			!this.#attestationMatches(effect) ||
+			!nonEmpty(effect.payload.parentSessionId) ||
+			!digest(effect.payload.canonicalHandoffDigest) ||
+			effect.payload.workerDispatchBinding !== null ||
+			handoff === null ||
+			forbinProductionRunDigest(handoff) !==
+				effect.payload.canonicalHandoffDigest
+		) {
+			return invalid(
+				"dispatch.effect-mismatch",
+				"Dispatch requires the exact attested worker identities and canonical handoff bytes.",
+			);
+		}
+		if (this.#dispatchedMessageIds.has(effect.messageId as string)) {
+			return invalid(
+				"dispatch.already-attempted",
+				"A durable message identity cannot be dispatched more than once.",
+			);
+		}
+		if (!(await this.#workerSessionMatches(effect))) {
+			return invalid(
+				"dispatch.session-mismatch",
+				"Dispatch cannot target stale, missing, or reparented worker evidence.",
+			);
+		}
+		this.#dispatchedMessageIds.add(effect.messageId as string);
+		const dispatchEnvelope = canonicalOpencodeProductionDispatchEnvelope(
+			effect,
+			canonicalHandoffJson,
+		);
+		try {
+			const response = await this.#transport.request({
+				method: "POST",
+				path: `/session/${encodeURIComponent(effect.sessionId as string)}/prompt_async`,
+				directory: this.#directory,
+				body: {
+					messageID: effect.messageId,
+					agent: this.#role,
+					parts: [{ type: "text", text: dispatchEnvelope }],
+				},
+			});
+			if (response.status === 204 && response.body === "") {
+				return success(
+					observation(
+						effect,
+						"dispatch-accepted",
+						effect.sessionId,
+						effect.messageId,
+						"crossed",
+						true,
+						{ accepted: true },
+					),
+				);
+			}
+		} catch {
+			// A lost acknowledgement cannot prove the handoff was not accepted.
+		}
+		return success(
+			observation(
+				effect,
+				"indeterminate",
+				effect.sessionId,
+				effect.messageId,
+				"unknown",
+				true,
+				{ acknowledgement: "lost" },
+			),
+		);
+	}
+
+	async abort(
+		effect: ForbinProductionEffect,
+	): Promise<OpencodeProductionHostResult<ForbinProductionObservation>> {
+		if (
+			!matches(
+				effect,
+				"worker.abort",
+				this.#role,
+				effect.sessionId,
+				effect.messageId,
+			) ||
+			!effect.writeCapable ||
+			!this.#attestationMatches(effect) ||
+			!nonEmpty(effect.payload.parentSessionId) ||
+			!digest(effect.payload.canonicalHandoffDigest) ||
+			!dispatchBindingMatches(effect)
+		) {
+			return invalid(
+				"abort.effect-mismatch",
+				"Abort requires the exact attested worker and handoff identities.",
+			);
+		}
+		if (this.#abortEffectIds.has(effect.effectId)) {
+			return invalid(
+				"abort.already-attempted",
+				"A durable abort effect cannot be attempted more than once.",
+			);
+		}
+		if (!(await this.#workerSessionMatches(effect))) {
+			return invalid(
+				"abort.session-mismatch",
+				"Abort cannot target stale, missing, or reparented worker evidence.",
+			);
+		}
+		this.#abortEffectIds.add(effect.effectId);
+		try {
+			const accepted = await this.#json(
+				"POST",
+				`/session/${encodeURIComponent(effect.sessionId as string)}/abort`,
+			);
+			if (accepted === true) {
+				return success(
+					observation(
+						effect,
+						"abort-accepted",
+						effect.sessionId,
+						effect.messageId,
+						"crossed",
+						true,
+						{ accepted: true },
+					),
+				);
+			}
+		} catch {
+			// Lost abort acknowledgements remain indeterminate.
+		}
+		return success(
+			observation(
+				effect,
+				"indeterminate",
+				effect.sessionId,
+				effect.messageId,
+				"unknown",
+				true,
+				{ acknowledgement: "lost" },
+			),
+		);
+	}
+
+	async reconcile(
+		effect: ForbinProductionEffect,
+	): Promise<OpencodeProductionHostResult<OpencodeProductionReconciliation>> {
+		if (
+			!matches(
+				effect,
+				"worker.reconcile",
+				this.#role,
+				effect.sessionId,
+				effect.messageId,
+			) ||
+			effect.writeCapable ||
+			!this.#attestationMatches(effect) ||
+			!nonEmpty(effect.payload.parentSessionId) ||
+			!digest(effect.payload.canonicalHandoffDigest) ||
+			!dispatchBindingMatches(effect)
+		) {
+			return invalid(
+				"reconcile.effect-mismatch",
+				"Reconciliation requires the exact attested worker and handoff identities.",
+			);
+		}
+		try {
+			const sessionPath = `/session/${encodeURIComponent(effect.sessionId as string)}`;
+			const [session, statuses, messages] = await Promise.all([
+				this.#json("GET", sessionPath),
+				this.#json("GET", "/session/status"),
+				this.#json("GET", `${sessionPath}/message`),
+			]);
+			if (
+				!this.#isExactSession(
+					session,
+					effect.sessionId as string,
+					effect.payload.parentSessionId,
+				) ||
+				!record(statuses) ||
+				!Array.isArray(messages)
+			) {
+				return invalid(
+					"reconcile.response-malformed",
+					"Authoritative session, status, and message reads are malformed or reparented.",
+				);
+			}
+			const entries = messages.filter(record);
+			if (entries.length !== messages.length) {
+				return invalid(
+					"reconcile.messages-malformed",
+					"Every message must use one exact entry shape.",
+				);
+			}
+			const users = entries.filter(
+				(entry) => record(entry.info) && entry.info.id === effect.messageId,
+			);
+			if (users.length === 0) return success(this.#indeterminate(effect));
+			if (users.length !== 1) {
+				return invalid(
+					"reconcile.message-duplicate",
+					"The durable user message identity resolved more than once.",
+				);
+			}
+			const user = users[0];
+			const userInfo = user?.info;
+			const userEnvelope = exactTextJson(user?.parts);
+			if (
+				!record(userInfo) ||
+				userInfo.role !== "user" ||
+				userInfo.sessionID !== effect.sessionId ||
+				userInfo.agent !== this.#role ||
+				userEnvelope === null ||
+				!dispatchEnvelopeMatches(userEnvelope, effect)
+			) {
+				return invalid(
+					"reconcile.message-identity-mismatch",
+					"The user message must preserve the exact session, role, and canonical handoff.",
+				);
+			}
+			const assistants = entries.filter(
+				(entry) =>
+					record(entry.info) &&
+					entry.info.role === "assistant" &&
+					entry.info.parentID === effect.messageId,
+			);
+			if (assistants.length > 1) {
+				return invalid(
+					"reconcile.assistant-duplicate",
+					"One prompt cannot reconcile to multiple assistant results.",
+				);
+			}
+			const assistantEntry = assistants[0];
+			if (!assistantEntry) return success(this.#indeterminate(effect));
+			const assistant = assistantEntry.info;
+			if (
+				!record(assistant) ||
+				assistant.sessionID !== effect.sessionId ||
+				!nonEmpty(assistant.id)
+			) {
+				return invalid(
+					"reconcile.assistant-identity-mismatch",
+					"Assistant evidence must bind the exact session and one identity.",
+				);
+			}
+			const hasError = Object.hasOwn(assistant, "error");
+			const time = decodeAssistantTime(assistant.time);
+			if (time === null) {
+				return invalid(
+					"reconcile.assistant-time-malformed",
+					"Assistant time must use exact non-negative OpenCode timestamps.",
+				);
+			}
+			const hasCompleted = time.completed !== null;
+			const hasFinish = typeof assistant.finish === "string";
+			if (hasError) {
+				const decodedError = decodeAssistantError(assistant.error);
+				if (decodedError === null) {
+					return invalid(
+						"reconcile.assistant-error-malformed",
+						"Assistant error must use one exact supported OpenCode 1.18.5 shape.",
+					);
+				}
+				if (
+					hasFinish &&
+					!(
+						record(assistant.error) &&
+						assistant.error.name === "ContextOverflowError" &&
+						assistant.finish === "error"
+					)
+				) {
+					return invalid(
+						"reconcile.assistant-terminal-contradiction",
+						"Assistant error evidence cannot contain an unsupported finish reason.",
+					);
+				}
+				if (!hasCompleted) {
+					return success(this.#indeterminate(effect, assistant.id));
+				}
+				return success(
+					this.#terminal(
+						effect,
+						assistant.id,
+						decodedError === "aborted" ? "worker-aborted" : "worker-error",
+						null,
+					),
+				);
+			}
+			if (hasCompleted !== hasFinish) {
+				return invalid(
+					"reconcile.assistant-terminal-malformed",
+					"Completion time and finish reason must appear together.",
+				);
+			}
+			if (!hasCompleted)
+				return success(this.#indeterminate(effect, assistant.id));
+			const rawResult = exactTextJson(assistantEntry.parts);
+			if (rawResult === null) {
+				return invalid(
+					"worker-result.message-invalid",
+					"A completed assistant must contain exactly one canonical structured result.",
+				);
+			}
+			const decoded = decodeOpencodeProductionWorkerResult(rawResult, effect);
+			if (!decoded.valid) return decoded;
+			return success(
+				this.#terminal(effect, assistant.id, "worker-completed", decoded.value),
+			);
+		} catch {
+			return success(this.#indeterminate(effect));
+		}
+	}
+
+	#attestationMatches(effect: ForbinProductionEffect): boolean {
+		return (
+			this.#compatibilityAttestationDigest !== null &&
+			effect.payload.compatibilityAttestationDigest ===
+				this.#compatibilityAttestationDigest
+		);
+	}
+
+	async #workerSessionMatches(
+		effect: ForbinProductionEffect,
+	): Promise<boolean> {
+		try {
+			const session = await this.#json(
+				"GET",
+				`/session/${encodeURIComponent(effect.sessionId as string)}`,
+			);
+			return this.#isExactSession(
+				session,
+				effect.sessionId as string,
+				effect.payload.parentSessionId,
+			);
+		} catch {
+			return false;
+		}
+	}
+
+	#isExactSession(
+		value: unknown,
+		sessionId: string,
+		parentSessionId: string | null | undefined,
+	): boolean {
+		return (
+			record(value) &&
+			value.id === sessionId &&
+			value.directory === this.#directory &&
+			(parentSessionId === undefined
+				? true
+				: parentSessionId === null
+					? value.parentID === undefined || value.parentID === null
+					: value.parentID === parentSessionId)
+		);
+	}
+
+	#directChildren(
+		value: unknown,
+		parentSessionId: string,
+	): Map<string, Record<string, unknown>> {
+		if (!Array.isArray(value)) throw new Error("children must be an array");
+		const children = new Map<string, Record<string, unknown>>();
+		for (const child of value) {
+			if (
+				!record(child) ||
+				!nonEmpty(child.id) ||
+				child.parentID !== parentSessionId ||
+				child.directory !== this.#directory ||
+				children.has(child.id)
+			) {
+				throw new Error("direct-child evidence is malformed");
+			}
+			children.set(child.id, child);
+		}
+		return children;
+	}
+
+	#indeterminate(
+		effect: ForbinProductionEffect,
+		assistantMessageId: string | null = null,
+	): OpencodeProductionReconciliation {
+		return {
+			observation: observation(
+				effect,
+				"indeterminate",
+				effect.sessionId,
+				effect.messageId,
+				"not-reached",
+				false,
+				{ assistantMessageId },
+			),
+			outcome: "indeterminate",
+			assistantMessageId,
+			workerResult: null,
+		};
+	}
+
+	#terminal(
+		effect: ForbinProductionEffect,
+		assistantMessageId: string,
+		outcome: "worker-completed" | "worker-aborted" | "worker-error",
+		workerResult: ForbinProductionWorkerResult | null,
+	): OpencodeProductionReconciliation {
+		return {
+			observation: observation(
+				effect,
+				outcome,
+				effect.sessionId,
+				effect.messageId,
+				"not-reached",
+				false,
+				{
+					assistantMessageId,
+					workerResultDigest:
+						workerResult === null
+							? null
+							: forbinProductionRunDigest(workerResult),
+				},
+				workerResult === null
+					? undefined
+					: forbinProductionRunDigest(workerResult),
+			),
+			outcome,
+			assistantMessageId,
+			workerResult,
+		};
+	}
+
+	async #json(
+		method: "GET" | "POST",
+		path: string,
+		body?: unknown,
+	): Promise<unknown> {
+		const response = await this.#transport.request({
+			method,
+			path,
+			directory: this.#directory,
+			body,
+		});
+		if (
+			response.status < 200 ||
+			response.status >= 300 ||
+			!response.contentType.toLowerCase().includes("application/json")
+		) {
+			throw new Error("OpenCode returned a non-JSON failure response");
+		}
+		return JSON.parse(response.body) as unknown;
+	}
+}
+
+export function canonicalOpencodeProductionDispatchEnvelope(
+	effect: ForbinProductionEffect,
+	canonicalHandoffJson: string,
+): string {
+	const handoff = decodeCanonicalJson(canonicalHandoffJson);
+	if (
+		effect.kind !== "worker.dispatch" ||
+		handoff === null ||
+		forbinProductionRunDigest(handoff) !== effect.payload.canonicalHandoffDigest
+	) {
+		throw new Error(
+			"Dispatch envelope requires the exact canonical handoff-bound effect.",
+		);
+	}
+	return canonicalForbinProductionRunJson({
+		version: OPENCODE_PRODUCTION_HOST_VERSION,
+		dispatch: {
+			effectId: effect.effectId,
+			runId: effect.runId,
+			generation: effect.generation,
+			taskId: effect.taskId,
+			role: effect.role,
+			purpose: effect.purpose,
+			payloadDigest: effect.payloadDigest,
+		},
+		canonicalHandoff: handoff,
+	});
+}
+
+export function createOpencodeProductionFetchTransport(
+	baseUrl: string,
+	options: {
+		timeoutMs?: number;
+		headers?: Readonly<Record<string, string>>;
+		fetchImplementation?: typeof fetch;
+	} = {},
+): OpencodeProductionTransport {
+	const base = new URL(baseUrl);
+	if (
+		(base.protocol !== "http:" && base.protocol !== "https:") ||
+		base.username !== "" ||
+		base.password !== "" ||
+		base.search !== "" ||
+		base.hash !== ""
+	) {
+		throw new Error("OpenCode base URL must be credential-free HTTP(S)");
+	}
+	const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+	if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) {
+		throw new Error("OpenCode request timeout must be a positive integer");
+	}
+	const fetchImplementation = options.fetchImplementation ?? fetch;
+	return {
+		async request(request) {
+			const url = new URL(request.path, base);
+			url.searchParams.set("directory", request.directory);
+			const response = await fetchImplementation(url, {
+				method: request.method,
+				headers: {
+					accept: "application/json",
+					...(request.body === undefined
+						? {}
+						: { "content-type": "application/json" }),
+					...options.headers,
+				},
+				body:
+					request.body === undefined ? undefined : JSON.stringify(request.body),
+				redirect: "error",
+				signal: AbortSignal.timeout(timeoutMs),
+			});
+			const body = await readBoundedBody(response, MAX_RESPONSE_BYTES);
+			return {
+				status: response.status,
+				contentType: response.headers.get("content-type") ?? "",
+				body,
+			};
+		},
+	};
+}
+
+async function readBoundedBody(
+	response: Response,
+	limit: number,
+): Promise<string> {
+	const length = Number(response.headers.get("content-length"));
+	if (Number.isFinite(length) && length > limit) {
+		await response.body?.cancel();
+		throw new Error("OpenCode response exceeded the configured size limit");
+	}
+	if (!response.body) return "";
+	const reader = response.body.getReader();
+	const chunks: Buffer[] = [];
+	let total = 0;
+	try {
+		while (true) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			total += value.byteLength;
+			if (total > limit) {
+				await reader.cancel();
+				throw new Error("OpenCode response exceeded the configured size limit");
+			}
+			chunks.push(Buffer.from(value));
+		}
+	} finally {
+		reader.releaseLock();
+	}
+	return Buffer.concat(chunks, total).toString("utf8");
+}
+
+export function decodeOpencodeProductionWorkerResult(
+	value: unknown,
+	effect: ForbinProductionEffect,
+): OpencodeProductionHostResult<ForbinProductionWorkerResult> {
+	const decoded = decodeForbinProductionWorkerResult(value);
+	const dispatchBinding = effect.payload.workerDispatchBinding;
+	if (
+		decoded === null ||
+		effect.kind !== "worker.reconcile" ||
+		effect.taskId === null ||
+		dispatchBinding === null ||
+		dispatchBinding.effectId !== effect.payload.targetEffectId ||
+		decoded.effectId !== dispatchBinding.effectId ||
+		decoded.runId !== effect.runId ||
+		decoded.generation !== dispatchBinding.generation ||
+		decoded.taskId !== effect.taskId ||
+		decoded.role !== effect.role ||
+		decoded.purpose !== effect.purpose ||
+		decoded.payloadDigest !== dispatchBinding.payloadDigest ||
+		!allowedStatus(decoded.purpose, decoded.status) ||
+		!workerResultEvidenceMatches(decoded, effect)
+	) {
+		return invalid(
+			"worker-result.contract-invalid",
+			"Worker output must use the complete v2 role-specific result contract and completed effect identity.",
+		);
+	}
+	return success(decoded);
+}
+
+function observation(
+	effect: ForbinProductionEffect,
+	outcome: ForbinProductionObservation["outcome"],
+	sessionId: string | null,
+	messageId: string | null,
+	writeBoundary: ForbinProductionObservation["writeBoundary"],
+	writesObserved: boolean,
+	evidence: unknown,
+	resultDigest?: string,
+): ForbinProductionObservation {
+	const evidenceDigest = forbinProductionRunDigest(evidence);
+	return {
+		version: FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION,
+		observationId: [effect.effectId, "observation", outcome].join(":"),
+		effectId: effect.effectId,
+		runId: effect.runId,
+		generation: effect.generation,
+		taskId: effect.taskId,
+		role: effect.role,
+		purpose: effect.purpose,
+		kind: effect.kind,
+		payloadDigest: effect.payloadDigest,
+		outcome,
+		resultCode: "none",
+		evidenceDigest,
+		resultDigest: resultDigest ?? evidenceDigest,
+		sessionId,
+		messageId,
+		nextTaskId: null,
+		receiptDigest: effect.payload.receiptDigest,
+		writeBoundary,
+		writesObserved,
+	};
+}
+
+function matches(
+	effect: ForbinProductionEffect,
+	kind: ForbinProductionEffect["kind"],
+	role: string,
+	sessionId: string | null,
+	messageId: string | null,
+): boolean {
+	return (
+		effect.version === FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION &&
+		effect.kind === kind &&
+		effect.role === role &&
+		effect.sessionId === sessionId &&
+		effect.messageId === messageId &&
+		effect.payloadDigest === forbinProductionRunDigest(effect.payload)
+	);
+}
+
+function dispatchBindingMatches(effect: ForbinProductionEffect): boolean {
+	const binding = effect.payload.workerDispatchBinding;
+	return (
+		binding !== null &&
+		nonEmpty(binding.effectId) &&
+		binding.effectId === effect.payload.targetEffectId &&
+		Number.isInteger(binding.generation) &&
+		binding.generation > 0 &&
+		digest(binding.payloadDigest)
+	);
+}
+
+function allowedStatus(purpose: unknown, status: unknown): boolean {
+	const statuses: Record<string, string[]> = {
+		"execute-task": [
+			"done",
+			"review-ready",
+			"split-proposed",
+			"needs-split",
+			"partial",
+			"blocked",
+			"failed",
+			"unsafe",
+			"application-safety-stop",
+			"handoff-assembly-no-write",
+		],
+		"review-task": ["passed", "must-fix", "blocked", "failed"],
+		"remediate-task": [
+			"review-ready",
+			"blocked",
+			"failed",
+			"unsafe",
+			"handoff-assembly-no-write",
+		],
+		"document-task": [
+			"documentation-completed",
+			"blocked",
+			"failed",
+			"handoff-assembly-no-write",
+		],
+		"finalize-task": ["done", "blocked", "failed"],
+	};
+	return (
+		typeof purpose === "string" &&
+		typeof status === "string" &&
+		statuses[purpose]?.includes(status) === true
+	);
+}
+
+function workerResultEvidenceMatches(
+	result: ForbinProductionWorkerResult,
+	effect: ForbinProductionEffect,
+): boolean {
+	if (result.purpose === "remediate-task") {
+		if (
+			!effect.payload.receiptDigest ||
+			result.receiptDigest !== effect.payload.receiptDigest
+		) {
+			return false;
+		}
+	} else if (result.receiptDigest !== null) {
+		return false;
+	}
+	if (result.status === "handoff-assembly-no-write") {
+		const evidence = result.recoveryEvidence;
+		return (
+			evidence !== null &&
+			result.writeBoundary === "not-reached" &&
+			!result.writesObserved &&
+			evidence.inputDigest === effect.payload.inputDigest &&
+			evidence.authorizationDigest === effect.payload.authorizationDigest &&
+			evidence.baselineStateDigest === evidence.currentStateDigest
+		);
+	}
+	if (result.recoveryEvidence !== null || result.writeBoundary === "unknown") {
+		return false;
+	}
+	return result.purpose === "review-task"
+		? result.writeBoundary === "not-reached" && !result.writesObserved
+		: result.writeBoundary === "crossed" && result.writesObserved;
+}
+
+function exactTextJson(value: unknown): unknown | null {
+	if (!Array.isArray(value) || value.length !== 1 || !record(value[0])) {
+		return null;
+	}
+	const part = value[0];
+	if (part.type !== "text" || typeof part.text !== "string") return null;
+	return decodeCanonicalJson(part.text);
+}
+
+function dispatchEnvelopeMatches(
+	value: unknown,
+	effect: ForbinProductionEffect,
+): boolean {
+	const binding = effect.payload.workerDispatchBinding;
+	if (
+		binding === null ||
+		!record(value) ||
+		!hasExactKeys(value, ["version", "dispatch", "canonicalHandoff"]) ||
+		value.version !== OPENCODE_PRODUCTION_HOST_VERSION ||
+		!record(value.dispatch) ||
+		!hasExactKeys(value.dispatch, [
+			"effectId",
+			"runId",
+			"generation",
+			"taskId",
+			"role",
+			"purpose",
+			"payloadDigest",
+		])
+	) {
+		return false;
+	}
+	return (
+		value.dispatch.effectId === binding.effectId &&
+		value.dispatch.runId === effect.runId &&
+		value.dispatch.generation === binding.generation &&
+		value.dispatch.taskId === effect.taskId &&
+		value.dispatch.role === effect.role &&
+		value.dispatch.purpose === effect.purpose &&
+		value.dispatch.payloadDigest === binding.payloadDigest &&
+		forbinProductionRunDigest(value.canonicalHandoff) ===
+			effect.payload.canonicalHandoffDigest
+	);
+}
+
+function decodeCanonicalJson(value: string): unknown | null {
+	if (!nonEmpty(value)) return null;
+	try {
+		const decoded = JSON.parse(value) as unknown;
+		return canonicalForbinProductionRunJson(decoded) === value ? decoded : null;
+	} catch {
+		return null;
+	}
+}
+
+function decodeAssistantError(value: unknown): "aborted" | "error" | null {
+	if (
+		!record(value) ||
+		!hasExactKeys(value, ["name", "data"]) ||
+		!record(value.data) ||
+		typeof value.name !== "string"
+	) {
+		return null;
+	}
+	if (value.name === "MessageAbortedError") {
+		return exactStringFields(value.data, ["message"]) ? "aborted" : null;
+	}
+	if (value.name === "UnknownError") {
+		return hasOnlyKeys(value.data, ["message", "ref"]) &&
+			typeof value.data.message === "string" &&
+			(value.data.ref === undefined || typeof value.data.ref === "string")
+			? "error"
+			: null;
+	}
+	if (value.name === "ProviderAuthError") {
+		return exactStringFields(value.data, ["providerID", "message"])
+			? "error"
+			: null;
+	}
+	if (value.name === "MessageOutputLengthError") {
+		return hasExactKeys(value.data, []) ? "error" : null;
+	}
+	if (value.name === "StructuredOutputError") {
+		return hasExactKeys(value.data, ["message", "retries"]) &&
+			typeof value.data.message === "string" &&
+			nonNegativeInteger(value.data.retries)
+			? "error"
+			: null;
+	}
+	if (value.name === "ContextOverflowError") {
+		return hasOnlyKeys(value.data, ["message", "responseBody"]) &&
+			typeof value.data.message === "string" &&
+			(value.data.responseBody === undefined ||
+				typeof value.data.responseBody === "string")
+			? "error"
+			: null;
+	}
+	if (value.name === "ContentFilterError") {
+		return exactStringFields(value.data, ["message"]) ? "error" : null;
+	}
+	if (value.name !== "APIError") return null;
+	const allowed = new Set([
+		"message",
+		"statusCode",
+		"isRetryable",
+		"responseHeaders",
+		"responseBody",
+		"metadata",
+	]);
+	if (
+		Object.keys(value.data).some((key) => !allowed.has(key)) ||
+		typeof value.data.message !== "string" ||
+		typeof value.data.isRetryable !== "boolean" ||
+		(value.data.statusCode !== undefined &&
+			!nonNegativeInteger(value.data.statusCode)) ||
+		(value.data.responseBody !== undefined &&
+			typeof value.data.responseBody !== "string") ||
+		(value.data.responseHeaders !== undefined &&
+			!stringRecord(value.data.responseHeaders)) ||
+		(value.data.metadata !== undefined && !stringRecord(value.data.metadata))
+	) {
+		return null;
+	}
+	return "error";
+}
+
+function decodeAssistantTime(
+	value: unknown,
+): { created: number; completed: number | null } | null {
+	if (
+		!record(value) ||
+		!hasOnlyKeys(value, ["created", "completed"]) ||
+		!nonNegativeInteger(value.created) ||
+		(value.completed !== undefined &&
+			(!nonNegativeInteger(value.completed) || value.completed < value.created))
+	) {
+		return null;
+	}
+	return { created: value.created, completed: value.completed ?? null };
+}
+
+function exactStringFields(
+	value: Record<string, unknown>,
+	keys: string[],
+): boolean {
+	return (
+		hasExactKeys(value, keys) &&
+		keys.every((key) => typeof value[key] === "string")
+	);
+}
+
+function hasOnlyKeys(value: Record<string, unknown>, keys: string[]): boolean {
+	const allowed = new Set(keys);
+	return Object.keys(value).every((key) => allowed.has(key));
+}
+
+function stringRecord(value: unknown): boolean {
+	return (
+		record(value) &&
+		Object.values(value).every((item) => typeof item === "string")
+	);
+}
+
+function nonNegativeInteger(value: unknown): value is number {
+	return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function hasExactKeys(value: Record<string, unknown>, keys: string[]): boolean {
+	const actual = Object.keys(value).sort();
+	const expected = [...keys].sort();
+	return (
+		actual.length === expected.length &&
+		actual.every((key, index) => key === expected[index])
+	);
+}
+
+function digest(value: unknown): value is string {
+	return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function nonEmpty(value: unknown): value is string {
+	return typeof value === "string" && value.length > 0;
+}
+
+function success<T>(value: T): OpencodeProductionHostResult<T> {
+	return {
+		version: OPENCODE_PRODUCTION_HOST_VERSION,
+		valid: true,
+		value,
+		issues: [],
+	};
+}
+
+function invalid<T>(
+	code: string,
+	message: string,
+): OpencodeProductionHostResult<T> {
+	return {
+		version: OPENCODE_PRODUCTION_HOST_VERSION,
+		valid: false,
+		value: null,
+		issues: [{ code, message, disposition: "terminal-stop" }],
+	};
+}
+
+function blocked<T>(
+	code: string,
+	message: string,
+): OpencodeProductionHostResult<T> {
+	return {
+		version: OPENCODE_PRODUCTION_HOST_VERSION,
+		valid: false,
+		value: null,
+		issues: [{ code, message, disposition: "blocked" }],
+	};
+}

@@ -153,6 +153,14 @@ export interface ForbinProductionEffectPayload {
 	authorizationDigest: string | null;
 	targetEffectId: string | null;
 	receiptDigest: string | null;
+	compatibilityAttestationDigest: string | null;
+	parentSessionId: string | null;
+	canonicalHandoffDigest: string | null;
+	workerDispatchBinding: {
+		effectId: string;
+		generation: number;
+		payloadDigest: string;
+	} | null;
 }
 
 export interface ForbinProductionEffect {
@@ -459,6 +467,8 @@ export interface ForbinProductionRunState {
 	worker: {
 		sessionId: string | null;
 		messageId: string | null;
+		parentSessionId: string | null;
+		canonicalHandoffDigest: string | null;
 		status:
 			| "not-created"
 			| "created"
@@ -475,6 +485,7 @@ export interface ForbinProductionRunState {
 		pendingStructure: string | null;
 		worktree: string | null;
 		history: string | null;
+		hostCompatibility: string | null;
 	};
 	lastWorkerResult: ForbinProductionWorkerResult | null;
 	awaiting:
@@ -557,6 +568,41 @@ export function forbinProductionPayloadDigest(
 	payload: ForbinProductionEffectPayload,
 ): string {
 	return forbinProductionRunDigest(payload);
+}
+
+/**
+ * Specializes the reducer-derived dispatch intent with the exact canonical
+ * handoff that will be sent to OpenCode. The specialized effect is the value
+ * that must be durably recorded before transport I/O.
+ */
+export function bindForbinProductionCanonicalHandoff(
+	effect: ForbinProductionEffect,
+	canonicalHandoff: unknown,
+): ForbinProductionEffect {
+	if (
+		effect.kind !== "worker.dispatch" ||
+		effect.payload.canonicalHandoffDigest !== null
+	) {
+		throw new Error(
+			"Canonical handoff binding requires one unbound worker.dispatch effect.",
+		);
+	}
+	const payload: ForbinProductionEffectPayload = {
+		...effect.payload,
+		canonicalHandoffDigest: forbinProductionRunDigest(canonicalHandoff),
+	};
+	return {
+		...effect,
+		payload,
+		payloadDigest: forbinProductionPayloadDigest(payload),
+	};
+}
+
+/** Structural production-v2 worker-result decoder shared by host adapters. */
+export function decodeForbinProductionWorkerResult(
+	value: unknown,
+): ForbinProductionWorkerResult | null {
+	return parseWorkerResult(value) ? value : null;
 }
 
 export function replayForbinProductionRun(
@@ -721,8 +767,10 @@ function descriptorForCursor(state: ForbinProductionRunState): {
 				taskId,
 			};
 		case "reconcile-worker": {
-			const target = state.resumeTargetEffectId
-				? effectEntry(state, state.resumeTargetEffectId)?.effect
+			const targetEffectId =
+				state.resumeTargetEffectId ?? latestEffectId(state, "worker.dispatch");
+			const target = targetEffectId
+				? effectEntry(state, targetEffectId)?.effect
 				: null;
 			return {
 				kind: "worker.reconcile",
@@ -833,6 +881,29 @@ function buildEffect(
 	},
 ): ForbinProductionEffect {
 	const sequence = state.sequence + 1;
+	const parentSessionId =
+		descriptor.kind === "worker.create-session"
+			? state.parentSessionId
+			: workerEffectKinds.includes(descriptor.kind)
+				? state.worker.parentSessionId
+				: null;
+	const canonicalHandoffDigest = ["worker.reconcile", "worker.abort"].includes(
+		descriptor.kind,
+	)
+		? state.worker.canonicalHandoffDigest
+		: null;
+	const dispatchTarget = descriptor.targetEffectId
+		? effectEntry(state, descriptor.targetEffectId)?.effect
+		: null;
+	const workerDispatchBinding =
+		["worker.reconcile", "worker.abort"].includes(descriptor.kind) &&
+		dispatchTarget?.kind === "worker.dispatch"
+			? {
+					effectId: dispatchTarget.effectId,
+					generation: dispatchTarget.generation,
+					payloadDigest: dispatchTarget.payloadDigest,
+				}
+			: null;
 	const payload: ForbinProductionEffectPayload = {
 		materialGenerationDigest: state.externalDigests.materialGeneration,
 		inputDigest: forbinProductionRunDigest({
@@ -852,6 +923,12 @@ function buildEffect(
 		authorizationDigest: state.authorization.digest,
 		targetEffectId: descriptor.targetEffectId ?? null,
 		receiptDigest: descriptor.receiptDigest ?? null,
+		compatibilityAttestationDigest: workerEffectKinds.includes(descriptor.kind)
+			? state.externalDigests.hostCompatibility
+			: null,
+		parentSessionId,
+		canonicalHandoffDigest,
+		workerDispatchBinding,
 	};
 	const sessionId = workerEffectKinds.includes(descriptor.kind)
 		? state.worker.sessionId
@@ -918,13 +995,20 @@ function initialState(
 		activeRole: "gb-task-runner",
 		activePurpose: "execute-task",
 		touchedTaskIds: [],
-		worker: { sessionId: null, messageId: null, status: "not-created" },
+		worker: {
+			sessionId: null,
+			messageId: null,
+			parentSessionId: null,
+			canonicalHandoffDigest: null,
+			status: "not-created",
+		},
 		externalDigests: {
 			materialGeneration: event.payload.materialGenerationDigest,
 			backlog: null,
 			pendingStructure: null,
 			worktree: null,
 			history: null,
+			hostCompatibility: null,
 		},
 		lastWorkerResult: null,
 		awaiting: null,
@@ -1159,8 +1243,7 @@ function applyIntent(
 	const expected = deriveForbinProductionNextEffects(state)[0];
 	if (
 		!expected ||
-		canonicalForbinProductionRunJson(expected) !==
-			canonicalForbinProductionRunJson(event.effect) ||
+		!effectMatchesDerivedIntent(expected, event.effect) ||
 		!eventMatchesEffect(event, event.effect)
 	) {
 		return [
@@ -1184,6 +1267,8 @@ function applyIntent(
 	}
 	if (event.effect.kind === "worker.dispatch") {
 		state.worker.messageId = event.effect.messageId;
+		state.worker.canonicalHandoffDigest =
+			event.effect.payload.canonicalHandoffDigest;
 		state.worker.status = "dispatch-planned";
 	}
 	if (event.effect.kind === "bundle.cleanup") {
@@ -1311,6 +1396,8 @@ function applySuccessfulObservation(
 			state.worker = {
 				sessionId: null,
 				messageId: null,
+				parentSessionId: null,
+				canonicalHandoffDigest: null,
 				status: "not-created",
 			};
 			state.cursor = "observe-worktree";
@@ -1341,11 +1428,14 @@ function applySuccessfulObservation(
 			}
 			break;
 		case "host.check-compatibility":
+			state.externalDigests.hostCompatibility = observation.resultDigest;
 			state.cursor = "create-worker-session";
 			break;
 		case "worker.create-session":
 			state.worker.sessionId = observation.sessionId;
 			state.worker.messageId = null;
+			state.worker.parentSessionId = effect.payload.parentSessionId;
+			state.worker.canonicalHandoffDigest = null;
 			state.worker.status = "created";
 			state.cursor = "dispatch-worker";
 			break;
@@ -1503,24 +1593,38 @@ function applyWorkerResult(
 	event: ForbinProductionWorkerResultEvent,
 ): [string, string, string] | null {
 	const result = event.result;
-	const entry = effectEntry(state, result.effectId);
+	const observer = event.effectId
+		? effectEntry(state, event.effectId)
+		: undefined;
+	const dispatchBinding = observer?.effect.payload.workerDispatchBinding;
+	const origin =
+		observer?.effect.kind === "worker.reconcile" && dispatchBinding
+			? effectEntry(state, dispatchBinding.effectId)
+			: observer;
 	if (
 		state.awaiting !== "worker-result" ||
 		state.resultIds.includes(result.resultId) ||
-		!entry?.observation ||
-		entry.observation.outcome !== "worker-completed" ||
+		!observer?.observation ||
+		observer.observation.outcome !== "worker-completed" ||
+		!origin ||
 		!eventMatchesWorkerResult(event, result) ||
-		result.taskId !== entry.effect.taskId ||
-		result.role !== entry.effect.role ||
-		result.purpose !== entry.effect.purpose ||
-		result.payloadDigest !== entry.effect.payloadDigest ||
+		result.effectId !== origin.effect.effectId ||
+		result.runId !== origin.effect.runId ||
+		result.generation !== origin.effect.generation ||
+		result.taskId !== origin.effect.taskId ||
+		result.role !== origin.effect.role ||
+		result.purpose !== origin.effect.purpose ||
+		result.payloadDigest !== origin.effect.payloadDigest ||
+		(observer.effect.kind === "worker.reconcile" &&
+			observer.observation.resultDigest !==
+				forbinProductionRunDigest(result)) ||
 		!workerResultAllowed(result.purpose, result.status) ||
-		!workerResultEvidenceValid(state, entry.effect, result)
+		!workerResultEvidenceValid(state, origin.effect, result)
 	) {
 		return [
 			"worker-result.invalid",
 			"event.result",
-			"Worker result must be typed and bind the exact completed worker effect.",
+			"Worker result must bind its immutable origin effect and exact authoritative reconciliation evidence.",
 		];
 	}
 	state.resultIds.push(result.resultId);
@@ -2270,6 +2374,37 @@ function eventMatchesEffect(
 	);
 }
 
+function effectMatchesDerivedIntent(
+	expected: ForbinProductionEffect,
+	actual: ForbinProductionEffect,
+): boolean {
+	if (expected.kind !== "worker.dispatch") {
+		return (
+			canonicalForbinProductionRunJson(expected) ===
+			canonicalForbinProductionRunJson(actual)
+		);
+	}
+	if (
+		expected.payload.canonicalHandoffDigest !== null ||
+		!digest(actual.payload.canonicalHandoffDigest)
+	) {
+		return false;
+	}
+	const reboundPayload: ForbinProductionEffectPayload = {
+		...expected.payload,
+		canonicalHandoffDigest: actual.payload.canonicalHandoffDigest,
+	};
+	const rebound: ForbinProductionEffect = {
+		...expected,
+		payload: reboundPayload,
+		payloadDigest: forbinProductionPayloadDigest(reboundPayload),
+	};
+	return (
+		canonicalForbinProductionRunJson(rebound) ===
+		canonicalForbinProductionRunJson(actual)
+	);
+}
+
 function eventMatchesObservation(
 	event: ForbinProductionEffectObservedEvent,
 	observation: ForbinProductionObservation,
@@ -2283,11 +2418,10 @@ function eventMatchesWorkerResult(
 ): boolean {
 	return (
 		event.runId === result.runId &&
-		event.generation === result.generation &&
 		event.taskId === result.taskId &&
 		event.role === result.role &&
 		event.purpose === result.purpose &&
-		event.effectId === result.effectId &&
+		nonEmpty(event.effectId) &&
 		event.payloadDigest === forbinProductionRunDigest(result)
 	);
 }
@@ -2450,6 +2584,7 @@ const workerTargetKinds: string[] = [
 ];
 
 const writeCapableEffectKinds: ForbinProductionEffectKind[] = [
+	"worker.create-session",
 	"worker.dispatch",
 	"worker.abort",
 	"bundle.prepare-materialization",
@@ -2484,6 +2619,7 @@ const allowedObservationOutcomes: Record<
 		"blocked",
 		"failed",
 		"indeterminate",
+		"mismatch",
 	],
 	"worker.dispatch": [
 		"dispatch-accepted",
@@ -2804,7 +2940,15 @@ function parseEffect(value: unknown): value is ForbinProductionEffect {
 		(value.sessionId === null || nonEmpty(value.sessionId)) &&
 		(value.messageId === null || nonEmpty(value.messageId)) &&
 		value.payloadDigest === forbinProductionPayloadDigest(value.payload) &&
-		typeof value.writeCapable === "boolean"
+		typeof value.writeCapable === "boolean" &&
+		value.writeCapable ===
+			writeCapableEffectKinds.includes(
+				value.kind as ForbinProductionEffectKind,
+			) &&
+		effectPayloadBindingValid(
+			value.kind as ForbinProductionEffectKind,
+			value.payload,
+		)
 	);
 }
 
@@ -2819,12 +2963,78 @@ function parseEffectPayload(
 			"authorizationDigest",
 			"targetEffectId",
 			"receiptDigest",
+			"compatibilityAttestationDigest",
+			"parentSessionId",
+			"canonicalHandoffDigest",
+			"workerDispatchBinding",
 		]) &&
 		digest(value.materialGenerationDigest) &&
 		digest(value.inputDigest) &&
 		(value.authorizationDigest === null || digest(value.authorizationDigest)) &&
 		(value.targetEffectId === null || nonEmpty(value.targetEffectId)) &&
-		(value.receiptDigest === null || digest(value.receiptDigest))
+		(value.receiptDigest === null || digest(value.receiptDigest)) &&
+		(value.compatibilityAttestationDigest === null ||
+			digest(value.compatibilityAttestationDigest)) &&
+		(value.parentSessionId === null || nonEmpty(value.parentSessionId)) &&
+		(value.canonicalHandoffDigest === null ||
+			digest(value.canonicalHandoffDigest)) &&
+		parseWorkerDispatchBinding(value.workerDispatchBinding)
+	);
+}
+
+function parseWorkerDispatchBinding(value: unknown): boolean {
+	if (value === null) return true;
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, ["effectId", "generation", "payloadDigest"]) &&
+		nonEmpty(value.effectId) &&
+		positiveInteger(value.generation) &&
+		digest(value.payloadDigest)
+	);
+}
+
+function effectPayloadBindingValid(
+	kind: ForbinProductionEffectKind,
+	payload: ForbinProductionEffectPayload,
+): boolean {
+	if (kind === "host.check-compatibility") {
+		return (
+			payload.compatibilityAttestationDigest === null &&
+			payload.parentSessionId === null &&
+			payload.canonicalHandoffDigest === null &&
+			payload.workerDispatchBinding === null
+		);
+	}
+	if (kind === "worker.create-session") {
+		return (
+			digest(payload.compatibilityAttestationDigest) &&
+			nonEmpty(payload.parentSessionId) &&
+			payload.canonicalHandoffDigest === null &&
+			payload.workerDispatchBinding === null
+		);
+	}
+	if (kind === "worker.dispatch") {
+		return (
+			digest(payload.compatibilityAttestationDigest) &&
+			nonEmpty(payload.parentSessionId) &&
+			digest(payload.canonicalHandoffDigest) &&
+			payload.workerDispatchBinding === null
+		);
+	}
+	if (["worker.reconcile", "worker.abort"].includes(kind)) {
+		return (
+			digest(payload.compatibilityAttestationDigest) &&
+			nonEmpty(payload.parentSessionId) &&
+			digest(payload.canonicalHandoffDigest) &&
+			payload.workerDispatchBinding !== null &&
+			payload.workerDispatchBinding.effectId === payload.targetEffectId
+		);
+	}
+	return (
+		payload.compatibilityAttestationDigest === null &&
+		payload.parentSessionId === null &&
+		payload.canonicalHandoffDigest === null &&
+		payload.workerDispatchBinding === null
 	);
 }
 

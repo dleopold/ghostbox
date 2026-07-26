@@ -1,0 +1,897 @@
+import { createServer } from "node:http";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+	type ForbinProductionEffect,
+	type ForbinProductionEffectPayload,
+	type ForbinProductionWorkerResult,
+	canonicalForbinProductionRunJson,
+	forbinProductionPayloadDigest,
+	forbinProductionRunDigest,
+} from "../src/commands/forbin-production-run-protocol.js";
+import {
+	type OpencodeProductionRequest,
+	type OpencodeProductionResponse,
+	type OpencodeProductionTransport,
+	OpencodeProductionWorkerHost,
+	createOpencodeProductionFetchTransport,
+} from "../src/commands/opencode-production-worker-host.js";
+
+const servers: Array<ReturnType<typeof createServer>> = [];
+
+afterEach(async () => {
+	await Promise.all(
+		servers.splice(0).map(
+			(server) =>
+				new Promise<void>((resolve, reject) => {
+					server.close((error) => (error ? reject(error) : resolve()));
+				}),
+		),
+	);
+});
+
+class ScriptedTransport implements OpencodeProductionTransport {
+	readonly requests: OpencodeProductionRequest[] = [];
+	constructor(readonly steps: Array<OpencodeProductionResponse | Error>) {}
+	async request(
+		request: OpencodeProductionRequest,
+	): Promise<OpencodeProductionResponse> {
+		this.requests.push(request);
+		const step = this.steps.shift();
+		if (!step || step instanceof Error) {
+			throw step ?? new Error("unexpected request");
+		}
+		return step;
+	}
+}
+
+function json(body: unknown): OpencodeProductionResponse {
+	return {
+		status: 200,
+		contentType: "application/json",
+		body: JSON.stringify(body),
+	};
+}
+
+function noContent(): OpencodeProductionResponse {
+	return { status: 204, contentType: "", body: "" };
+}
+
+const HANDOFF = {
+	version: 2,
+	taskId: "TASK-88.6",
+	role: "gb-task-runner",
+	request: "bounded production-v2 work",
+};
+const HANDOFF_JSON = canonicalForbinProductionRunJson(HANDOFF);
+const HANDOFF_DIGEST = forbinProductionRunDigest(HANDOFF);
+
+function effect(
+	kind: ForbinProductionEffect["kind"],
+	overrides: Partial<
+		Pick<
+			ForbinProductionEffect,
+			"sessionId" | "messageId" | "role" | "purpose" | "taskId"
+		>
+	> & { payload?: Partial<ForbinProductionEffectPayload> } = {},
+): ForbinProductionEffect {
+	const payload: ForbinProductionEffectPayload = {
+		materialGenerationDigest: "a".repeat(64),
+		inputDigest: "b".repeat(64),
+		authorizationDigest: "c".repeat(64),
+		targetEffectId: null,
+		receiptDigest: null,
+		compatibilityAttestationDigest: null,
+		parentSessionId: null,
+		canonicalHandoffDigest: null,
+		workerDispatchBinding: null,
+		...overrides.payload,
+	};
+	return {
+		version: 2,
+		effectId: `run-1:g1:${kind}`,
+		runId: "run-1",
+		generation: 1,
+		sequence: 2,
+		taskId: overrides.taskId === undefined ? "TASK-88.6" : overrides.taskId,
+		role: overrides.role ?? "gb-task-runner",
+		purpose: overrides.purpose ?? "execute-task",
+		kind,
+		sessionId: overrides.sessionId ?? null,
+		messageId: overrides.messageId ?? null,
+		payload,
+		payloadDigest: forbinProductionPayloadDigest(payload),
+		writeCapable: [
+			"worker.create-session",
+			"worker.dispatch",
+			"worker.abort",
+		].includes(kind),
+	};
+}
+
+function context(steps: Array<OpencodeProductionResponse | Error>) {
+	const transport = new ScriptedTransport(steps);
+	return {
+		transport,
+		worker: new OpencodeProductionWorkerHost({
+			transport,
+			directory: "/repo",
+			role: "gb-task-runner",
+		}),
+	};
+}
+
+const compatibleSteps = () => [
+	json({ healthy: true, version: "1.18.5" }),
+	json([{ name: "gb-task-runner", mode: "subagent" }]),
+];
+
+async function preflight(
+	worker: OpencodeProductionWorkerHost,
+): Promise<string> {
+	const result = await worker.checkCompatibility(
+		effect("host.check-compatibility"),
+	);
+	if (!result.valid) throw new Error(JSON.stringify(result));
+	return result.value.resultDigest;
+}
+
+function workerEffect(
+	kind:
+		| "worker.create-session"
+		| "worker.dispatch"
+		| "worker.reconcile"
+		| "worker.abort",
+	attestationDigest: string,
+	options: {
+		parentSessionId?: string;
+		sessionId?: string | null;
+		messageId?: string | null;
+		canonicalHandoffDigest?: string | null;
+		purpose?: ForbinProductionEffect["purpose"];
+		role?: string;
+		dispatchEffect?: ForbinProductionEffect;
+		payload?: Partial<ForbinProductionEffectPayload>;
+	} = {},
+): ForbinProductionEffect {
+	const parentSessionId = options.parentSessionId ?? "parent-1";
+	const sessionId =
+		options.sessionId ?? (kind === "worker.create-session" ? null : "child-1");
+	const messageId =
+		options.messageId ??
+		(kind === "worker.create-session" ? null : "message-1");
+	const dispatchEffect =
+		options.dispatchEffect ??
+		(kind === "worker.reconcile" || kind === "worker.abort"
+			? effect("worker.dispatch", {
+					sessionId,
+					messageId,
+					purpose: options.purpose,
+					role: options.role,
+					payload: {
+						compatibilityAttestationDigest: attestationDigest,
+						parentSessionId,
+						canonicalHandoffDigest: HANDOFF_DIGEST,
+					},
+				})
+			: null);
+	return effect(kind, {
+		sessionId,
+		messageId,
+		purpose: options.purpose,
+		role: options.role,
+		payload: {
+			compatibilityAttestationDigest: attestationDigest,
+			parentSessionId,
+			canonicalHandoffDigest:
+				options.canonicalHandoffDigest === undefined
+					? kind === "worker.create-session"
+						? null
+						: HANDOFF_DIGEST
+					: options.canonicalHandoffDigest,
+			targetEffectId: dispatchEffect?.effectId ?? null,
+			workerDispatchBinding:
+				dispatchEffect === null
+					? null
+					: {
+							effectId: dispatchEffect.effectId,
+							generation: dispatchEffect.generation,
+							payloadDigest: dispatchEffect.payloadDigest,
+						},
+			...options.payload,
+		},
+	});
+}
+
+function session(id: string, parentID?: string) {
+	return parentID === undefined
+		? { id, directory: "/repo" }
+		: { id, directory: "/repo", parentID };
+}
+
+function userMessage(effect: ForbinProductionEffect) {
+	const binding = effect.payload.workerDispatchBinding;
+	const envelope = {
+		version: 2,
+		dispatch: {
+			effectId: binding?.effectId ?? effect.effectId,
+			runId: effect.runId,
+			generation: binding?.generation ?? effect.generation,
+			taskId: effect.taskId,
+			role: effect.role,
+			purpose: effect.purpose,
+			payloadDigest: binding?.payloadDigest ?? effect.payloadDigest,
+		},
+		canonicalHandoff: HANDOFF,
+	};
+	return {
+		info: {
+			id: "message-1",
+			sessionID: "child-1",
+			role: "user",
+			agent: "gb-task-runner",
+		},
+		parts: [{ type: "text", text: canonicalForbinProductionRunJson(envelope) }],
+	};
+}
+
+function resultFor(
+	reconcile: ForbinProductionEffect,
+	overrides: Partial<ForbinProductionWorkerResult> = {},
+): ForbinProductionWorkerResult {
+	const origin = reconcile.payload.workerDispatchBinding;
+	return {
+		version: 2,
+		resultId: "result-1",
+		effectId: origin?.effectId ?? reconcile.effectId,
+		runId: reconcile.runId,
+		generation: origin?.generation ?? reconcile.generation,
+		taskId: reconcile.taskId as string,
+		role: reconcile.role,
+		purpose: reconcile.purpose as ForbinProductionWorkerResult["purpose"],
+		payloadDigest: origin?.payloadDigest ?? reconcile.payloadDigest,
+		status: "review-ready",
+		controlDigest: "d".repeat(64),
+		progressDigest: "e".repeat(64),
+		receiptDigest: null,
+		writeBoundary: "crossed",
+		writesObserved: true,
+		recoveryEvidence: null,
+		...overrides,
+	};
+}
+
+function assistantMessage(result: unknown, info: Record<string, unknown> = {}) {
+	return {
+		info: {
+			id: "assistant-1",
+			sessionID: "child-1",
+			role: "assistant",
+			parentID: "message-1",
+			time: { created: 1, completed: 10 },
+			finish: "stop",
+			...info,
+		},
+		parts: [{ type: "text", text: canonicalForbinProductionRunJson(result) }],
+	};
+}
+
+describe("production-v2 OpenCode worker host", () => {
+	it("durably attests exact compatibility and rejects absent or stale attestation before child I/O", async () => {
+		const { worker, transport } = context(compatibleSteps());
+		const attestationDigest = await preflight(worker);
+		expect(attestationDigest).toMatch(/^[a-f0-9]{64}$/);
+		await expect(
+			worker.createDirectChild(
+				workerEffect("worker.create-session", "f".repeat(64)),
+			),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "session.effect-mismatch" }],
+		});
+		expect(transport.requests).toHaveLength(2);
+
+		await expect(
+			context([
+				json({ healthy: true, version: "1.18.6" }),
+				json([{ name: "gb-task-runner", mode: "subagent" }]),
+			]).worker.checkCompatibility(effect("host.check-compatibility")),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [
+				{ code: "host.compatibility-unsupported", disposition: "blocked" },
+			],
+		});
+	});
+
+	it("proves one fresh direct child from exact before/after parent evidence", async () => {
+		const { worker, transport } = context([
+			...compatibleSteps(),
+			json(session("parent-1")),
+			json([session("existing", "parent-1")]),
+			json(session("child-1", "parent-1")),
+			json(session("parent-1")),
+			json([session("existing", "parent-1"), session("child-1", "parent-1")]),
+		]);
+		const attestation = await preflight(worker);
+		const create = workerEffect("worker.create-session", attestation);
+		await expect(worker.createDirectChild(create)).resolves.toMatchObject({
+			valid: true,
+			value: {
+				outcome: "session-created",
+				sessionId: "child-1",
+				writeBoundary: "crossed",
+				writesObserved: true,
+			},
+		});
+		expect(
+			transport.requests.slice(2).map(({ method, path }) => [method, path]),
+		).toEqual([
+			["GET", "/session/parent-1"],
+			["GET", "/session/parent-1/children"],
+			["POST", "/session"],
+			["GET", "/session/parent-1"],
+			["GET", "/session/parent-1/children"],
+		]);
+		await expect(worker.createDirectChild(create)).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "session.create-already-attempted" }],
+		});
+		expect(transport.requests).toHaveLength(7);
+	});
+
+	it("fails closed on child-set races and never repeats an indeterminate create", async () => {
+		const raced = context([
+			...compatibleSteps(),
+			json(session("parent-1")),
+			json([]),
+			json(session("child-1", "parent-1")),
+			json(session("parent-1")),
+			json([session("child-1", "parent-1"), session("child-race", "parent-1")]),
+		]);
+		const racedAttestation = await preflight(raced.worker);
+		await expect(
+			raced.worker.createDirectChild(
+				workerEffect("worker.create-session", racedAttestation),
+			),
+		).resolves.toMatchObject({ valid: true, value: { outcome: "mismatch" } });
+
+		const lost = context([
+			...compatibleSteps(),
+			json(session("parent-1")),
+			json([]),
+			new Error("lost create acknowledgement"),
+		]);
+		const lostAttestation = await preflight(lost.worker);
+		const create = workerEffect("worker.create-session", lostAttestation);
+		await expect(lost.worker.createDirectChild(create)).resolves.toMatchObject({
+			valid: true,
+			value: { outcome: "indeterminate", writeBoundary: "unknown" },
+		});
+		await expect(lost.worker.createDirectChild(create)).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "session.create-already-attempted" }],
+		});
+		expect(lost.transport.requests).toHaveLength(5);
+	});
+
+	it("binds exact canonical handoff bytes and sends each message at most once", async () => {
+		const { worker, transport } = context([
+			...compatibleSteps(),
+			json(session("child-1", "parent-1")),
+			noContent(),
+		]);
+		const attestation = await preflight(worker);
+		const dispatch = workerEffect("worker.dispatch", attestation);
+		await expect(
+			worker.dispatch(dispatch, `${HANDOFF_JSON}\n`),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "dispatch.effect-mismatch" }],
+		});
+		expect(transport.requests).toHaveLength(2);
+		await expect(
+			worker.dispatch(dispatch, HANDOFF_JSON),
+		).resolves.toMatchObject({
+			valid: true,
+			value: { outcome: "dispatch-accepted", writeBoundary: "crossed" },
+		});
+		expect(transport.requests[3]).toMatchObject({
+			method: "POST",
+			body: {
+				messageID: "message-1",
+				agent: "gb-task-runner",
+				parts: [{ type: "text", text: userMessage(dispatch).parts[0]?.text }],
+			},
+		});
+		await expect(
+			worker.dispatch(dispatch, HANDOFF_JSON),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "dispatch.already-attempted" }],
+		});
+		expect(transport.requests).toHaveLength(4);
+	});
+
+	it("preserves lost dispatch and abort acknowledgements as indeterminate without repeats", async () => {
+		const dispatched = context([
+			...compatibleSteps(),
+			json(session("child-1", "parent-1")),
+			new Error("lost dispatch"),
+		]);
+		const dispatchAttestation = await preflight(dispatched.worker);
+		const dispatch = workerEffect("worker.dispatch", dispatchAttestation);
+		await expect(
+			dispatched.worker.dispatch(dispatch, HANDOFF_JSON),
+		).resolves.toMatchObject({
+			valid: true,
+			value: { outcome: "indeterminate", writeBoundary: "unknown" },
+		});
+		await expect(
+			dispatched.worker.dispatch(dispatch, HANDOFF_JSON),
+		).resolves.toMatchObject({ valid: false });
+		expect(dispatched.transport.requests).toHaveLength(4);
+
+		const aborted = context([
+			...compatibleSteps(),
+			json(session("child-1", "parent-1")),
+			new Error("lost abort"),
+		]);
+		const abortAttestation = await preflight(aborted.worker);
+		const abort = workerEffect("worker.abort", abortAttestation);
+		await expect(aborted.worker.abort(abort)).resolves.toMatchObject({
+			valid: true,
+			value: { outcome: "indeterminate", writeBoundary: "unknown" },
+		});
+		await expect(aborted.worker.abort(abort)).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "abort.already-attempted" }],
+		});
+		expect(aborted.transport.requests).toHaveLength(4);
+	});
+
+	it("rejects stale or reparented lifecycle evidence before non-idempotent transport", async () => {
+		const { worker, transport } = context([
+			...compatibleSteps(),
+			json(session("child-1", "old-parent")),
+		]);
+		const attestation = await preflight(worker);
+		await expect(
+			worker.dispatch(
+				workerEffect("worker.dispatch", attestation, {
+					parentSessionId: "new-parent",
+				}),
+				HANDOFF_JSON,
+			),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "dispatch.session-mismatch" }],
+		});
+		expect(transport.requests).toHaveLength(3);
+	});
+
+	it("does not infer completion from idle status or missing assistant evidence", async () => {
+		const { worker, transport } = context(compatibleSteps());
+		const attestation = await preflight(worker);
+		const reconcile = workerEffect("worker.reconcile", attestation);
+		transport.steps.push(
+			json(session("child-1", "parent-1")),
+			json({ "child-1": { type: "idle" } }),
+			json([userMessage(reconcile)]),
+		);
+		await expect(worker.reconcile(reconcile)).resolves.toMatchObject({
+			valid: true,
+			value: {
+				outcome: "indeterminate",
+				assistantMessageId: null,
+				workerResult: null,
+				observation: { writeBoundary: "not-reached", writesObserved: false },
+			},
+		});
+		expect(transport.requests.slice(2).map(({ path }) => path)).toEqual([
+			"/session/child-1",
+			"/session/status",
+			"/session/child-1/message",
+		]);
+	});
+
+	it("extracts exactly one authoritative complete role-specific worker result", async () => {
+		const completed = context(compatibleSteps());
+		const completedAttestation = await preflight(completed.worker);
+		const completedEffect = workerEffect(
+			"worker.reconcile",
+			completedAttestation,
+		);
+		const completedResult = resultFor(completedEffect);
+		completed.transport.steps.push(
+			json(session("child-1", "parent-1")),
+			json({ "child-1": { type: "idle" } }),
+			json([userMessage(completedEffect), assistantMessage(completedResult)]),
+		);
+		await expect(
+			completed.worker.reconcile(completedEffect),
+		).resolves.toMatchObject({
+			valid: true,
+			value: {
+				outcome: "worker-completed",
+				assistantMessageId: "assistant-1",
+				workerResult: { resultId: "result-1", status: "review-ready" },
+			},
+		});
+	});
+
+	it("accepts an original dispatch-bound result during resumed-generation reconciliation", async () => {
+		const ctx = context(compatibleSteps());
+		const attestation = await preflight(ctx.worker);
+		const dispatch = workerEffect("worker.dispatch", attestation);
+		const baseReconcile = workerEffect("worker.reconcile", attestation, {
+			dispatchEffect: dispatch,
+		});
+		const reconcile: ForbinProductionEffect = {
+			...baseReconcile,
+			effectId: "run-1:g2:worker.reconcile",
+			generation: 2,
+		};
+		const result = resultFor(reconcile);
+		expect(result).toMatchObject({
+			effectId: dispatch.effectId,
+			generation: dispatch.generation,
+			payloadDigest: dispatch.payloadDigest,
+		});
+		ctx.transport.steps.push(
+			json(session("child-1", "parent-1")),
+			json({ "child-1": { type: "idle" } }),
+			json([userMessage(reconcile), assistantMessage(result)]),
+		);
+		await expect(ctx.worker.reconcile(reconcile)).resolves.toMatchObject({
+			valid: true,
+			value: {
+				outcome: "worker-completed",
+				workerResult: {
+					effectId: dispatch.effectId,
+					generation: dispatch.generation,
+				},
+			},
+		});
+	});
+
+	it("rejects duplicate, malformed, or purpose-invalid completed results", async () => {
+		async function reconcileWith(
+			messages: (effect: ForbinProductionEffect) => unknown[],
+		) {
+			const ctx = context(compatibleSteps());
+			const attestation = await preflight(ctx.worker);
+			const reconcile = workerEffect("worker.reconcile", attestation);
+			ctx.transport.steps.push(
+				json(session("child-1", "parent-1")),
+				json({ "child-1": { type: "busy" } }),
+				json(messages(reconcile)),
+			);
+			return ctx.worker.reconcile(reconcile);
+		}
+
+		await expect(
+			reconcileWith((reconcile) => [
+				userMessage(reconcile),
+				assistantMessage(resultFor(reconcile)),
+				assistantMessage(resultFor(reconcile), { id: "assistant-2" }),
+			]),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "reconcile.assistant-duplicate" }],
+		});
+
+		await expect(
+			reconcileWith((reconcile) => [
+				userMessage(reconcile),
+				assistantMessage(resultFor(reconcile, { controlDigest: "short" })),
+			]),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "worker-result.contract-invalid" }],
+		});
+
+		await expect(
+			reconcileWith((reconcile) => [
+				userMessage(reconcile),
+				assistantMessage(resultFor(reconcile, { status: "passed" })),
+			]),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "worker-result.contract-invalid" }],
+		});
+	});
+
+	it("decodes exact abort errors and rejects malformed or contradictory terminal evidence", async () => {
+		async function reconcileError(info: Record<string, unknown>) {
+			const ctx = context(compatibleSteps());
+			const attestation = await preflight(ctx.worker);
+			const reconcile = workerEffect("worker.reconcile", attestation);
+			ctx.transport.steps.push(
+				json(session("child-1", "parent-1")),
+				json({ "child-1": { type: "idle" } }),
+				json([
+					userMessage(reconcile),
+					{
+						info: {
+							id: "assistant-1",
+							sessionID: "child-1",
+							role: "assistant",
+							parentID: "message-1",
+							time: { created: 1, completed: 10 },
+							...info,
+						},
+						parts: [],
+					},
+				]),
+			);
+			return ctx.worker.reconcile(reconcile);
+		}
+
+		await expect(
+			reconcileError({
+				error: { name: "MessageAbortedError", data: { message: "aborted" } },
+			}),
+		).resolves.toMatchObject({
+			valid: true,
+			value: { outcome: "worker-aborted", workerResult: null },
+		});
+		for (const error of [
+			{ name: "UnknownError", data: { message: "unknown", ref: "ref-1" } },
+			{
+				name: "ProviderAuthError",
+				data: { providerID: "provider", message: "auth" },
+			},
+			{ name: "MessageOutputLengthError", data: {} },
+			{
+				name: "StructuredOutputError",
+				data: { message: "structured", retries: 0 },
+			},
+			{
+				name: "ContextOverflowError",
+				data: { message: "overflow", responseBody: "body" },
+			},
+			{ name: "ContentFilterError", data: { message: "filtered" } },
+			{
+				name: "APIError",
+				data: {
+					message: "api",
+					statusCode: 503,
+					isRetryable: true,
+					responseHeaders: { retry: "1" },
+					responseBody: "body",
+					metadata: { code: "upstream" },
+				},
+			},
+		]) {
+			await expect(reconcileError({ error })).resolves.toMatchObject({
+				valid: true,
+				value: { outcome: "worker-error", workerResult: null },
+			});
+		}
+		await expect(
+			reconcileError({
+				error: {
+					name: "ContextOverflowError",
+					data: { message: "overflow" },
+				},
+				finish: "error",
+			}),
+		).resolves.toMatchObject({
+			valid: true,
+			value: { outcome: "worker-error" },
+		});
+		await expect(
+			reconcileError({
+				error: { name: "UnknownError", data: { message: "pending" } },
+				time: { created: 1 },
+			}),
+		).resolves.toMatchObject({
+			valid: true,
+			value: { outcome: "indeterminate", workerResult: null },
+		});
+		await expect(reconcileError({ error: "aborted" })).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "reconcile.assistant-error-malformed" }],
+		});
+		await expect(
+			reconcileError({
+				error: {
+					name: "APIError",
+					data: {
+						message: "api",
+						isRetryable: true,
+						metadata: { code: 503 },
+					},
+				},
+			}),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "reconcile.assistant-error-malformed" }],
+		});
+		await expect(
+			reconcileError({
+				error: { name: "UnknownError", data: { message: "error" } },
+				time: { created: 1, completed: 10 },
+				finish: "stop",
+			}),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "reconcile.assistant-terminal-contradiction" }],
+		});
+	});
+
+	it("lets authoritative completion or abort evidence win the cancellation race", async () => {
+		for (const expected of ["worker-completed", "worker-aborted"] as const) {
+			const ctx = context(compatibleSteps());
+			const attestation = await preflight(ctx.worker);
+			const abort = workerEffect("worker.abort", attestation);
+			const reconcile = workerEffect("worker.reconcile", attestation);
+			const assistant =
+				expected === "worker-completed"
+					? assistantMessage(resultFor(reconcile))
+					: {
+							info: {
+								id: "assistant-1",
+								sessionID: "child-1",
+								role: "assistant",
+								parentID: "message-1",
+								time: { created: 1, completed: 10 },
+								error: {
+									name: "MessageAbortedError",
+									data: { message: "aborted" },
+								},
+							},
+							parts: [],
+						};
+			ctx.transport.steps.push(
+				json(session("child-1", "parent-1")),
+				json(true),
+				json(session("child-1", "parent-1")),
+				json({ "child-1": { type: "idle" } }),
+				json([userMessage(reconcile), assistant]),
+			);
+			await expect(ctx.worker.abort(abort)).resolves.toMatchObject({
+				valid: true,
+				value: { outcome: "abort-accepted" },
+			});
+			await expect(ctx.worker.abort(abort)).resolves.toMatchObject({
+				valid: false,
+				issues: [{ code: "abort.already-attempted" }],
+			});
+			await expect(ctx.worker.reconcile(reconcile)).resolves.toMatchObject({
+				valid: true,
+				value: { outcome: expected },
+			});
+			expect(ctx.transport.requests).toHaveLength(7);
+			expect(
+				ctx.transport.requests.filter(
+					({ method, path }) =>
+						method === "POST" && path === "/session/child-1/abort",
+				),
+			).toHaveLength(1);
+		}
+	});
+
+	it("runs the complete non-model lifecycle against a disposable HTTP host", async () => {
+		let childCreated = false;
+		let promptText = "";
+		let terminalResult: ForbinProductionWorkerResult | null = null;
+		let reconcileEffect: ForbinProductionEffect | null = null;
+		const httpSession = (id: string, parentID?: string) => ({
+			id,
+			directory: "/repo with spaces",
+			...(parentID === undefined ? {} : { parentID }),
+		});
+		const seen: Array<{
+			method: string;
+			path: string;
+			directory: string | null;
+		}> = [];
+		const server = createServer(async (request, response) => {
+			const url = new URL(request.url ?? "/", "http://127.0.0.1");
+			const method = request.method ?? "GET";
+			seen.push({
+				method,
+				path: url.pathname,
+				directory: url.searchParams.get("directory"),
+			});
+			let body = "";
+			for await (const chunk of request) body += chunk;
+			const send = (value: unknown, status = 200) => {
+				response.writeHead(status, { "content-type": "application/json" });
+				response.end(status === 204 ? undefined : JSON.stringify(value));
+			};
+			if (method === "GET" && url.pathname === "/global/health") {
+				send({ healthy: true, version: "1.18.5" });
+			} else if (method === "GET" && url.pathname === "/agent") {
+				send([{ name: "gb-task-runner", mode: "subagent" }]);
+			} else if (method === "GET" && url.pathname === "/session/parent-1") {
+				send({ ...httpSession("parent-1"), parentID: "outer-session" });
+			} else if (
+				method === "GET" &&
+				url.pathname === "/session/parent-1/children"
+			) {
+				send(childCreated ? [httpSession("child-1", "parent-1")] : []);
+			} else if (method === "POST" && url.pathname === "/session") {
+				childCreated = true;
+				send(httpSession("child-1", "parent-1"));
+			} else if (method === "GET" && url.pathname === "/session/child-1") {
+				send(httpSession("child-1", "parent-1"));
+			} else if (
+				method === "POST" &&
+				url.pathname === "/session/child-1/prompt_async"
+			) {
+				const decoded = JSON.parse(body) as { parts: Array<{ text: string }> };
+				promptText = decoded.parts[0]?.text ?? "";
+				send(null, 204);
+			} else if (method === "GET" && url.pathname === "/session/status") {
+				send({ "child-1": { type: "idle" } });
+			} else if (
+				method === "GET" &&
+				url.pathname === "/session/child-1/message" &&
+				terminalResult !== null
+			) {
+				send([
+					{
+						...userMessage(reconcileEffect as ForbinProductionEffect),
+						parts: [{ type: "text", text: promptText }],
+					},
+					assistantMessage(terminalResult),
+				]);
+			} else {
+				send({ error: "unexpected request" }, 404);
+			}
+		});
+		servers.push(server);
+		await new Promise<void>((resolve) =>
+			server.listen(0, "127.0.0.1", resolve),
+		);
+		const address = server.address();
+		if (!address || typeof address === "string")
+			throw new Error("missing port");
+		const worker = new OpencodeProductionWorkerHost({
+			transport: createOpencodeProductionFetchTransport(
+				`http://127.0.0.1:${address.port}`,
+			),
+			directory: "/repo with spaces",
+			role: "gb-task-runner",
+		});
+
+		const attestation = await preflight(worker);
+		await expect(
+			worker.createDirectChild(
+				workerEffect("worker.create-session", attestation),
+			),
+		).resolves.toMatchObject({
+			valid: true,
+			value: { outcome: "session-created" },
+		});
+		const dispatch = workerEffect("worker.dispatch", attestation);
+		await expect(
+			worker.dispatch(dispatch, HANDOFF_JSON),
+		).resolves.toMatchObject({
+			valid: true,
+			value: { outcome: "dispatch-accepted" },
+		});
+		const reconcile = workerEffect("worker.reconcile", attestation, {
+			dispatchEffect: dispatch,
+		});
+		reconcileEffect = reconcile;
+		terminalResult = resultFor(reconcile);
+		await expect(worker.reconcile(reconcile)).resolves.toMatchObject({
+			valid: true,
+			value: { outcome: "worker-completed", workerResult: terminalResult },
+		});
+		expect(seen).toHaveLength(12);
+		expect(
+			seen.every(({ directory }) => directory === "/repo with spaces"),
+		).toBe(true);
+		expect(
+			seen.filter(
+				({ method, path }) =>
+					method === "POST" &&
+					["/session", "/session/child-1/prompt_async"].includes(path),
+			),
+		).toHaveLength(2);
+	});
+});

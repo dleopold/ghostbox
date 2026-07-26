@@ -12,6 +12,7 @@ import {
 	type ForbinProductionRunStartedEvent,
 	type ForbinProductionWorkerResult,
 	type ForbinProductionWorkerResultStatus,
+	bindForbinProductionCanonicalHandoff,
 	canonicalForbinProductionRunJson,
 	forbinProductionEventDigest,
 	forbinProductionRunDigest,
@@ -58,7 +59,16 @@ function next(events: ForbinProductionRunEvent[]): ForbinProductionEffect {
 	if (!replay.valid || !replay.nextEffects[0]) {
 		throw new Error(`expected next effect: ${JSON.stringify(replay)}`);
 	}
-	return replay.nextEffects[0];
+	const effect = replay.nextEffects[0];
+	return effect.kind === "worker.dispatch"
+		? bindForbinProductionCanonicalHandoff(effect, {
+				version: 2,
+				effectId: effect.effectId,
+				taskId: effect.taskId,
+				role: effect.role,
+				purpose: effect.purpose,
+			})
+		: effect;
 }
 
 function appendIntent(
@@ -208,28 +218,35 @@ function appendWorkerResult(
 	events: ForbinProductionRunEvent[];
 	result: ForbinProductionWorkerResult;
 } {
-	const previous = events.at(-1) as ForbinProductionRunEvent;
 	const replay = replayForbinProductionRun(events);
 	if (!replay.valid) throw new Error("valid replay required");
+	const dispatchBinding = effect.payload.workerDispatchBinding;
+	const origin =
+		effect.kind === "worker.reconcile" && dispatchBinding
+			? replay.state.effects.find(
+					(entry) => entry.effect.effectId === dispatchBinding.effectId,
+				)?.effect
+			: effect;
+	if (!origin) throw new Error("worker result origin required");
 	const writeBoundary =
 		options.writeBoundary ??
-		(effect.purpose === "review-task" || status === "handoff-assembly-no-write"
+		(origin.purpose === "review-task" || status === "handoff-assembly-no-write"
 			? "not-reached"
 			: "crossed");
 	const noWriteStateDigest = digest({
-		taskId: effect.taskId,
-		inputDigest: effect.payload.inputDigest,
+		taskId: origin.taskId,
+		inputDigest: origin.payload.inputDigest,
 	});
 	const result: ForbinProductionWorkerResult = {
 		version: 2,
 		resultId: `result-${events.length + 1}`,
-		effectId: effect.effectId,
-		runId: effect.runId,
-		generation: effect.generation,
-		taskId: effect.taskId as string,
-		role: effect.role,
-		purpose: effect.purpose as ForbinProductionWorkerResult["purpose"],
-		payloadDigest: effect.payloadDigest,
+		effectId: origin.effectId,
+		runId: origin.runId,
+		generation: origin.generation,
+		taskId: origin.taskId as string,
+		role: origin.role,
+		purpose: origin.purpose as ForbinProductionWorkerResult["purpose"],
+		payloadDigest: origin.payloadDigest,
 		status,
 		controlDigest: digest({ status, event: events.length + 1 }),
 		progressDigest:
@@ -242,7 +259,7 @@ function appendWorkerResult(
 				? options.recoveryEvidence
 				: status === "handoff-assembly-no-write"
 					? {
-							inputDigest: effect.payload.inputDigest,
+							inputDigest: origin.payload.inputDigest,
 							baselineStateDigest: noWriteStateDigest,
 							currentStateDigest: noWriteStateDigest,
 							authorizationDigest: replay.state.authorization.digest,
@@ -252,9 +269,24 @@ function appendWorkerResult(
 						}
 					: null,
 	};
+	const boundEvents =
+		effect.kind === "worker.reconcile"
+			? events.map((event, index) =>
+					index === events.length - 1 && event.type === "effect.observed"
+						? {
+								...event,
+								observation: {
+									...event.observation,
+									resultDigest: digest(result),
+								},
+							}
+						: event,
+				)
+			: events;
+	const previous = boundEvents.at(-1) as ForbinProductionRunEvent;
 	return {
 		events: [
-			...events,
+			...boundEvents,
 			{
 				version: 2,
 				type: "worker.result-recorded",
@@ -262,11 +294,11 @@ function appendWorkerResult(
 				eventId: `event-${events.length + 1}`,
 				previousDigest: forbinProductionEventDigest(previous),
 				runId: result.runId,
-				generation: result.generation,
-				taskId: result.taskId,
-				role: result.role,
-				purpose: result.purpose,
-				effectId: result.effectId,
+				generation: effect.generation,
+				taskId: effect.taskId,
+				role: effect.role,
+				purpose: effect.purpose,
+				effectId: effect.effectId,
 				payloadDigest: digest(result),
 				result,
 			},
@@ -606,6 +638,81 @@ describe("Forbin production run protocol v2", () => {
 				touchedTaskIds: ["TASK-88.3", "TASK-89"],
 				terminal: { outcome: "done", reconciled: true },
 			},
+		});
+	});
+
+	it("persists compatibility, active-parent, and canonical-handoff bindings before host writes", () => {
+		let events: ForbinProductionRunEvent[] = [started()];
+		({ events } = applyEffect(events, {
+			outcome: "read-complete",
+			nextTaskId: "TASK-88.3",
+		}));
+		({ events } = applyEffect(events, { outcome: "read-complete" }));
+		({ events } = applyEffect(events, {
+			outcome: "read-complete",
+			resultCode: "history-clear",
+		}));
+		const attestationDigest = digest("host-attestation");
+		({ events } = applyEffect(events, {
+			outcome: "compatible",
+			resultDigest: attestationDigest,
+		}));
+		let replay = replayForbinProductionRun(events);
+		if (!replay.valid || !replay.nextEffects[0])
+			throw new Error("create expected");
+		const create = replay.nextEffects[0];
+		expect(create).toMatchObject({
+			kind: "worker.create-session",
+			writeCapable: true,
+			payload: {
+				compatibilityAttestationDigest: attestationDigest,
+				parentSessionId: "forbin-session-1",
+				canonicalHandoffDigest: null,
+			},
+		});
+		({ events } = applyEffect(events, {
+			outcome: "session-created",
+			sessionId: "worker-session-1",
+		}));
+		replay = replayForbinProductionRun(events);
+		if (!replay.valid || !replay.nextEffects[0])
+			throw new Error("dispatch expected");
+		const unboundDispatch = replay.nextEffects[0];
+		expect(unboundDispatch.payload).toMatchObject({
+			compatibilityAttestationDigest: attestationDigest,
+			parentSessionId: "forbin-session-1",
+			canonicalHandoffDigest: null,
+		});
+		expect(
+			replayForbinProductionRun(appendIntent(events, unboundDispatch)),
+		).toMatchObject({ valid: false, issues: [{ code: "event.invalid" }] });
+
+		const handoff = { version: 2, taskId: "TASK-88.3", bounded: true };
+		const dispatch = bindForbinProductionCanonicalHandoff(
+			unboundDispatch,
+			handoff,
+		);
+		events = appendObservation(appendIntent(events, dispatch), dispatch, {
+			outcome: "dispatch-accepted",
+		});
+		replay = replayForbinProductionRun(events);
+		expect(replay).toMatchObject({
+			valid: true,
+			nextEffects: [
+				{
+					kind: "worker.reconcile",
+					payload: {
+						compatibilityAttestationDigest: attestationDigest,
+						parentSessionId: "forbin-session-1",
+						canonicalHandoffDigest: digest(handoff),
+						workerDispatchBinding: {
+							effectId: dispatch.effectId,
+							generation: dispatch.generation,
+							payloadDigest: dispatch.payloadDigest,
+						},
+					},
+				},
+			],
 		});
 	});
 
@@ -964,6 +1071,26 @@ describe("Forbin production run protocol v2", () => {
 			valid: false,
 			issues: [{ code: "owner-decision.abort-invalid" }],
 		});
+		const completedRace = applyEffect(aborted.events, {
+			outcome: "worker-completed",
+		});
+		const completedResult = appendWorkerResult(
+			completedRace.events,
+			completedRace.effect,
+			"review-ready",
+		);
+		const completedReplay = replayForbinProductionRun(completedResult.events);
+		expect(completedReplay).toMatchObject({
+			valid: true,
+			state: { stage: "review", cursor: "review-task" },
+			nextEffects: [{ kind: "worker.review" }],
+		});
+		expect(
+			completedReplay.valid &&
+				completedReplay.state.effects.filter(
+					(entry) => entry.effect.kind === "worker.abort",
+				),
+		).toHaveLength(1);
 		const reconciled = applyEffect(aborted.events, {
 			outcome: "worker-aborted",
 		});
@@ -1077,6 +1204,17 @@ describe("Forbin production run protocol v2", () => {
 			resolved.effect,
 			"review-ready",
 		);
+		expect(result.result).toMatchObject({
+			effectId: dispatch.effectId,
+			generation: dispatch.generation,
+			payloadDigest: dispatch.payloadDigest,
+		});
+		const resultEvent = result.events.at(-1);
+		expect(resultEvent).toMatchObject({
+			type: "worker.result-recorded",
+			generation: resolved.effect.generation,
+			effectId: resolved.effect.effectId,
+		});
 		replay = replayForbinProductionRun(result.events);
 		expect(replay).toMatchObject({
 			valid: true,
@@ -1084,6 +1222,28 @@ describe("Forbin production run protocol v2", () => {
 				rootUnresolvedEffectId: null,
 				unresolvedEffectIds: [],
 			},
+		});
+		const forged = structuredClone(result.events);
+		const forgedObservation = forged.at(-2);
+		const forgedResultEvent = forged.at(-1);
+		if (
+			forgedObservation?.type !== "effect.observed" ||
+			forgedResultEvent?.type !== "worker.result-recorded"
+		) {
+			throw new Error("result evidence expected");
+		}
+		forgedResultEvent.result.effectId = resolved.effect.effectId;
+		forgedResultEvent.result.generation = resolved.effect.generation;
+		forgedResultEvent.result.payloadDigest = resolved.effect.payloadDigest;
+		forgedObservation.observation.resultDigest = digest(
+			forgedResultEvent.result,
+		);
+		forgedResultEvent.previousDigest =
+			forbinProductionEventDigest(forgedObservation);
+		forgedResultEvent.payloadDigest = digest(forgedResultEvent.result);
+		expect(replayForbinProductionRun(forged)).toMatchObject({
+			valid: false,
+			issues: [{ code: "worker-result.invalid" }],
 		});
 	});
 
