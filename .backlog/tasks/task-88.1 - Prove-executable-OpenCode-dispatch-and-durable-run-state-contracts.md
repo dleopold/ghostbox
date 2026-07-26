@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 05:56'
-updated_date: '2026-07-26 13:46'
+updated_date: '2026-07-26 13:52'
 labels:
   - forbin
   - loop
@@ -70,4 +70,6 @@ Slice 4: integrated reducer-derived effects with host evidence through exact rep
 Full implementation validation passes: TASK-88.1 focused tests 26/26, pnpm check, pnpm typecheck, pnpm test 537/537, pnpm build, and git diff --check. A live non-mutating OpenCode 1.18.5 --pure compatibility gate confirmed health version 1.18.5 and exactly one gb-task-runner agent in subagent mode; no live provider/model prompt was issued. Independent implementation review and the opt-in live provider lifecycle decision remain pending before finalization.
 
 Independent review requested changes with six owned must-fix findings: append-only history was not enforced; abort intent could repeat and outstanding abort was not restart-blocking; blocked observations bypassed worker identity checks; malformed assistant.error could become completion; response sizing buffered before enforcement; and the existing recovery-policy boundary lacked a typed mapping. No owner-decision domain or scope expansion is required. TASK-88.1 remains In Progress for bounded remediation and re-review.
+
+Review remediation completed across all six findings. Run-store commits now require every revision to strictly append the byte-identical prior event prefix. Abort authorization is one-shot, abort intent is persisted, and restart inspection blocks every outstanding effect while retaining a stricter write-capable classification. Effect-specific identity/write-boundary checks now precede blocked routing. Host reconciliation rejects malformed present assistant errors, response reads enforce the byte limit incrementally, and the typed future-effect map includes the existing recovery-policy boundary. Added altered/removed/forked history, accepted/indeterminate repeat-abort, abort-crash inspection, blocked identity, malformed error, chunked oversize, and recovery mapping regressions. Focused verification passes 33/33 with pnpm typecheck and pnpm check.
 <!-- SECTION:NOTES:END -->
