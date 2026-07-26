@@ -44,7 +44,7 @@ Implement fresh Backlog and Git observation adapters, the run-local execution gr
 - [x] #6 Focused tests cover ordered roots, dependencies, external prerequisites, parent fan-in, generated children, downstream skips, fresh versus resumed pending structure, unrelated dirty changes, concrete overlap, unknown writes, and ambiguous history; required project checks pass.
 - [x] #7 Finalization records a one-line documentation-drift assessment and defers map-repo until TASK-88 completion.
 - [x] #8 After every accepted event that can change eligibility, including task completion or failure, dependency or status change, generated-child materialization, skip propagation, owner decision, and resume or recovery, the compiler refreshes relevant authoritative observations and deterministically recomputes the complete ready set.
-- [ ] #9 Wave or parallel-safe grouping is scheduling metadata only and creates no implicit completion barrier; readiness is blocked only by explicit dependency and root-order rules, parent fan-in, unresolved or uncertain effects, owner gates, and relevant overlap or safety evidence.
+- [x] #9 Wave or parallel-safe grouping is scheduling metadata only and creates no implicit completion barrier; readiness is blocked only by explicit dependency and root-order rules, parent fan-in, unresolved or uncertain effects, owner gates, and relevant overlap or safety evidence.
 <!-- AC:END -->
 
 ## Implementation Plan
