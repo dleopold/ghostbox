@@ -1,0 +1,3230 @@
+import {
+	canonicalBundleDigest,
+	canonicalBundleJson,
+} from "./forbin-private-bundle-store.js";
+
+export const FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION = 2;
+
+export type ForbinProductionRunStage =
+	| "entry"
+	| "scheduling"
+	| "task-work"
+	| "review"
+	| "documentation"
+	| "finalization"
+	| "terminal";
+
+export type ForbinProductionRunGate =
+	| "running"
+	| "owner-paused"
+	| "recovery-paused"
+	| "unresolved";
+
+export type ForbinProductionRunCursor =
+	| "compile-current-backlog"
+	| "refresh-pending-backlog"
+	| "observe-worktree"
+	| "check-history-overlap"
+	| "check-host-compatibility"
+	| "create-worker-session"
+	| "dispatch-worker"
+	| "reconcile-worker"
+	| "abort-worker"
+	| "evaluate-recovery"
+	| "evaluate-split"
+	| "prepare-materialization"
+	| "evaluate-materialization"
+	| "review-task"
+	| "prepare-remediation"
+	| "evaluate-remediation"
+	| "route-documentation"
+	| "finalize-task"
+	| "wait"
+	| "terminate";
+
+export interface ForbinProductionRunModes {
+	reviewMode: "auto" | "ask" | "off";
+	splitMode: "bounded" | "ask" | "off";
+	repairMode: "bounded" | "ask" | "off";
+}
+
+export type ForbinProductionPurpose =
+	| "compile-run"
+	| "resume-run"
+	| "execute-task"
+	| "reconcile-worker"
+	| "abort-worker"
+	| "evaluate-recovery"
+	| "split-task"
+	| "materialize-split"
+	| "review-task"
+	| "remediate-task"
+	| "document-task"
+	| "finalize-task"
+	| "cleanup-private-bundle"
+	| "terminate-run";
+
+export type ForbinProductionEffectKind =
+	| "backlog.compile-current"
+	| "backlog.refresh-pending"
+	| "git.observe-worktree"
+	| "history.check-overlap"
+	| "host.check-compatibility"
+	| "worker.create-session"
+	| "worker.dispatch"
+	| "worker.reconcile"
+	| "worker.abort"
+	| "helper.evaluate-recovery"
+	| "helper.evaluate-split"
+	| "bundle.prepare-materialization"
+	| "bundle.evaluate-materialization"
+	| "worker.review"
+	| "bundle.prepare-remediation"
+	| "bundle.evaluate-remediation"
+	| "worker.document"
+	| "worker.finalize"
+	| "bundle.cleanup";
+
+export type ForbinProductionObservationOutcome =
+	| "read-complete"
+	| "compatible"
+	| "session-created"
+	| "dispatch-accepted"
+	| "worker-completed"
+	| "worker-aborted"
+	| "worker-error"
+	| "abort-accepted"
+	| "helper-complete"
+	| "bundle-prepared"
+	| "cleanup-removed"
+	| "blocked"
+	| "failed"
+	| "indeterminate"
+	| "partial"
+	| "conflict"
+	| "mismatch";
+
+export type ForbinProductionObservationResultCode =
+	| "none"
+	| "history-clear"
+	| "history-overlap"
+	| "recovery-confirmed"
+	| "split-materialize"
+	| "split-owner-required"
+	| "split-revision-required"
+	| "split-stop"
+	| "materialized"
+	| "materialization-stopped"
+	| "cleanup-removed";
+
+export type ForbinProductionWorkerResultStatus =
+	| "done"
+	| "review-ready"
+	| "split-proposed"
+	| "needs-split"
+	| "partial"
+	| "blocked"
+	| "failed"
+	| "unsafe"
+	| "application-safety-stop"
+	| "handoff-assembly-no-write"
+	| "passed"
+	| "must-fix"
+	| "materialized"
+	| "materialization-stopped"
+	| "documentation-completed";
+
+export type ForbinProductionRecoveryDisposition =
+	| "automatic-recovery"
+	| "pause-resume"
+	| "owner-deferral"
+	| "terminal-stop";
+
+export type ForbinProductionTerminalOutcome =
+	| "done"
+	| "blocked"
+	| "failed"
+	| "unsafe"
+	| "aborted";
+
+export interface ForbinProductionEffectPayload {
+	materialGenerationDigest: string;
+	inputDigest: string;
+	authorizationDigest: string | null;
+	targetEffectId: string | null;
+	receiptDigest: string | null;
+}
+
+export interface ForbinProductionEffect {
+	version: typeof FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION;
+	effectId: string;
+	runId: string;
+	generation: number;
+	sequence: number;
+	taskId: string | null;
+	role: string;
+	purpose: ForbinProductionPurpose;
+	kind: ForbinProductionEffectKind;
+	sessionId: string | null;
+	messageId: string | null;
+	payload: ForbinProductionEffectPayload;
+	payloadDigest: string;
+	writeCapable: boolean;
+}
+
+export interface ForbinProductionObservation {
+	version: typeof FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION;
+	observationId: string;
+	effectId: string;
+	runId: string;
+	generation: number;
+	taskId: string | null;
+	role: string;
+	purpose: ForbinProductionPurpose;
+	kind: ForbinProductionEffectKind;
+	payloadDigest: string;
+	outcome: ForbinProductionObservationOutcome;
+	resultCode: ForbinProductionObservationResultCode;
+	evidenceDigest: string;
+	resultDigest: string;
+	sessionId: string | null;
+	messageId: string | null;
+	nextTaskId: string | null;
+	receiptDigest: string | null;
+	writeBoundary: "not-reached" | "crossed" | "unknown";
+	writesObserved: boolean;
+}
+
+export interface ForbinProductionWorkerResult {
+	version: typeof FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION;
+	resultId: string;
+	effectId: string;
+	runId: string;
+	generation: number;
+	taskId: string;
+	role: string;
+	purpose:
+		| "execute-task"
+		| "review-task"
+		| "remediate-task"
+		| "document-task"
+		| "finalize-task";
+	payloadDigest: string;
+	status: ForbinProductionWorkerResultStatus;
+	controlDigest: string;
+	progressDigest: string;
+	receiptDigest: string | null;
+	writeBoundary: "not-reached" | "crossed" | "unknown";
+	writesObserved: boolean;
+	recoveryEvidence: {
+		inputDigest: string;
+		baselineStateDigest: string;
+		currentStateDigest: string;
+		authorizationDigest: string;
+		writeBoundary: "not-reached";
+		writesObserved: false;
+		authorizationConsumed: false;
+	} | null;
+}
+
+export interface ForbinProductionOwnerDecision {
+	version: typeof FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION;
+	decisionId: string;
+	subject:
+		| "pause-run"
+		| "abort-worker"
+		| "split-approval"
+		| "review-approval"
+		| "remediation-approval";
+	decision: "approve" | "decline" | "defer" | "pause";
+	authorizationDigest: string;
+	materialGenerationDigest: string;
+	targetEffectId: string | null;
+}
+
+export interface ForbinProductionRecoveryRecord {
+	version: typeof FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION;
+	recoveryId: string;
+	transition: string;
+	disposition: ForbinProductionRecoveryDisposition;
+	inputDigest: string;
+	budgetKey: string;
+	attempt: number;
+	limit: number | null;
+	downstream: "preserves" | "skips" | "barrier";
+}
+
+export interface ForbinProductionCleanupAcknowledgement {
+	version: typeof FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION;
+	acknowledgementId: string;
+	receiptDigest: string;
+	sourceEffectId: string;
+	cleanupEffectId: string;
+	resultDigest: string;
+	rereadDigest: string;
+	status: "acknowledged";
+}
+
+interface ForbinProductionEventBase {
+	version: typeof FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION;
+	type: string;
+	sequence: number;
+	eventId: string;
+	previousDigest: string | null;
+	runId: string;
+	generation: number;
+	taskId: string | null;
+	role: string;
+	purpose: ForbinProductionPurpose;
+	effectId: string | null;
+	payloadDigest: string;
+}
+
+export interface ForbinProductionRunStartedEvent
+	extends ForbinProductionEventBase {
+	type: "run.started";
+	sequence: 1;
+	previousDigest: null;
+	taskId: null;
+	role: "controller";
+	purpose: "compile-run";
+	effectId: null;
+	payload: {
+		requestedTaskIds: string[];
+		modes: ForbinProductionRunModes;
+		repositoryIdentityDigest: string;
+		parentSessionId: string;
+		authorizationDigest: string;
+		materialGenerationDigest: string;
+	};
+}
+
+export interface ForbinProductionRunResumedEvent
+	extends ForbinProductionEventBase {
+	type: "run.resumed";
+	role: "owner";
+	purpose: "resume-run";
+	effectId: null;
+	payload: {
+		resumeKind: "named" | "correction-plus-resume";
+		requestedTaskIds: string[];
+		modes: ForbinProductionRunModes;
+		parentSessionId: string;
+		authorizationDigest: string;
+		materialGenerationDigest: string;
+		pendingStructureDigest: string;
+		correctionTaskId: string | null;
+		resumeEnvelopeDigest: string | null;
+	};
+}
+
+export interface ForbinProductionEffectIntentEvent
+	extends ForbinProductionEventBase {
+	type: "effect.intent-recorded";
+	effect: ForbinProductionEffect;
+}
+
+export interface ForbinProductionEffectObservedEvent
+	extends ForbinProductionEventBase {
+	type: "effect.observed";
+	observation: ForbinProductionObservation;
+}
+
+export interface ForbinProductionWorkerResultEvent
+	extends ForbinProductionEventBase {
+	type: "worker.result-recorded";
+	result: ForbinProductionWorkerResult;
+}
+
+export interface ForbinProductionOwnerDecisionEvent
+	extends ForbinProductionEventBase {
+	type: "owner.decision-recorded";
+	role: "owner";
+	decision: ForbinProductionOwnerDecision;
+}
+
+export interface ForbinProductionRecoveryDispositionEvent
+	extends ForbinProductionEventBase {
+	type: "recovery.disposition-recorded";
+	role: "controller";
+	purpose: "evaluate-recovery";
+	recovery: ForbinProductionRecoveryRecord;
+}
+
+export interface ForbinProductionCleanupAcknowledgedEvent
+	extends ForbinProductionEventBase {
+	type: "cleanup.acknowledged";
+	role: "controller";
+	purpose: "cleanup-private-bundle";
+	acknowledgement: ForbinProductionCleanupAcknowledgement;
+}
+
+export interface ForbinProductionRunTerminatedEvent
+	extends ForbinProductionEventBase {
+	type: "run.terminated";
+	role: "controller";
+	purpose: "terminate-run";
+	effectId: null;
+	outcome: ForbinProductionTerminalOutcome;
+	reasonDigest: string;
+}
+
+export type ForbinProductionRunEvent =
+	| ForbinProductionRunStartedEvent
+	| ForbinProductionRunResumedEvent
+	| ForbinProductionEffectIntentEvent
+	| ForbinProductionEffectObservedEvent
+	| ForbinProductionWorkerResultEvent
+	| ForbinProductionOwnerDecisionEvent
+	| ForbinProductionRecoveryDispositionEvent
+	| ForbinProductionCleanupAcknowledgedEvent
+	| ForbinProductionRunTerminatedEvent;
+
+interface ForbinProductionExpectedRecovery {
+	transition: string;
+	disposition: ForbinProductionRecoveryDisposition;
+	inputDigest: string;
+	budgetKey: string;
+	attempt: number;
+	limit: number | null;
+	downstream: "preserves" | "skips" | "barrier";
+	nextCursor: ForbinProductionRunCursor | null;
+	terminalOutcome: ForbinProductionTerminalOutcome | null;
+	reasonDigest: string;
+}
+
+interface ForbinProductionExpectedOwnerDecision {
+	subject: "split-approval" | "review-approval" | "remediation-approval";
+	targetEffectId: string;
+	inputDigest: string;
+}
+
+interface ForbinProductionPendingCleanup {
+	receiptDigest: string;
+	sourceEffectId: string;
+	resultDigest: string | null;
+	ready: boolean;
+	afterCursor: ForbinProductionRunCursor;
+	cleanupEffectId: string | null;
+}
+
+export interface ForbinProductionRunState {
+	version: typeof FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION;
+	runId: string;
+	generation: number;
+	requestedTaskIds: string[];
+	modes: ForbinProductionRunModes;
+	repositoryIdentityDigest: string;
+	parentSessionId: string;
+	stage: ForbinProductionRunStage;
+	gate: ForbinProductionRunGate;
+	cursor: ForbinProductionRunCursor;
+	sequence: number;
+	lastEventDigest: string;
+	eventIds: string[];
+	observationIds: string[];
+	resultIds: string[];
+	decisionIds: string[];
+	recoveryIds: string[];
+	acknowledgementIds: string[];
+	authorization: {
+		digest: string;
+		status: "available" | "reserved" | "consumed" | "uncertain";
+		writeBoundary: "not-reached" | "crossed" | "unknown";
+	};
+	terminalAuthorizationDigests: string[];
+	correctionResume: {
+		correctionTaskId: string;
+		envelopeDigest: string;
+		status: "available" | "consumed";
+	} | null;
+	effects: Array<{
+		effect: ForbinProductionEffect;
+		status:
+			| "intent-recorded"
+			| "observed"
+			| "unresolved"
+			| "resolved-by-evidence";
+		observation: ForbinProductionObservation | null;
+		resolutionEffectId: string | null;
+	}>;
+	outstandingEffectId: string | null;
+	unresolvedEffectIds: string[];
+	rootUnresolvedEffectId: string | null;
+	resumeTargetEffectId: string | null;
+	activeTaskId: string | null;
+	activeRole: string;
+	activePurpose: ForbinProductionPurpose;
+	touchedTaskIds: string[];
+	worker: {
+		sessionId: string | null;
+		messageId: string | null;
+		status:
+			| "not-created"
+			| "created"
+			| "dispatch-planned"
+			| "running"
+			| "indeterminate"
+			| "completed"
+			| "aborted"
+			| "error";
+	};
+	externalDigests: {
+		materialGeneration: string;
+		backlog: string | null;
+		pendingStructure: string | null;
+		worktree: string | null;
+		history: string | null;
+	};
+	lastWorkerResult: ForbinProductionWorkerResult | null;
+	awaiting:
+		| "worker-result"
+		| "owner-decision"
+		| "recovery-disposition"
+		| "cleanup-acknowledgement"
+		| "termination"
+		| null;
+	expectedOwnerDecision: ForbinProductionExpectedOwnerDecision | null;
+	expectedRecovery: ForbinProductionExpectedRecovery | null;
+	retryCounters: Record<string, number>;
+	progressDigests: Record<string, string>;
+	noProgressCounts: Record<string, number>;
+	review: { passes: number };
+	remediation: { attempts: number };
+	pendingCleanup: ForbinProductionPendingCleanup[];
+	pause: {
+		subject: string;
+		evidenceDigest: string;
+		kind:
+			| "owner-pause"
+			| "approval-required"
+			| "deferred-approval"
+			| "recovery";
+		continuationStage: ForbinProductionRunStage | null;
+		continuationCursor: ForbinProductionRunCursor | null;
+	} | null;
+	pendingTerminal: {
+		outcome: ForbinProductionTerminalOutcome;
+		reasonDigest: string;
+	} | null;
+	terminal: {
+		outcome: ForbinProductionTerminalOutcome;
+		reasonDigest: string;
+		reconciled: boolean;
+	} | null;
+}
+
+export interface ForbinProductionProtocolIssue {
+	code: string;
+	path: string;
+	message: string;
+	disposition: "terminal-stop";
+}
+
+export type ForbinProductionReplayResult =
+	| {
+			version: typeof FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION;
+			valid: true;
+			state: ForbinProductionRunState;
+			nextEffects: ForbinProductionEffect[];
+			stateDigest: string;
+			issues: [];
+	  }
+	| {
+			version: typeof FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION;
+			valid: false;
+			state: null;
+			nextEffects: [];
+			stateDigest: null;
+			issues: ForbinProductionProtocolIssue[];
+	  };
+
+export function canonicalForbinProductionRunJson(value: unknown): string {
+	return canonicalBundleJson(value);
+}
+
+export function forbinProductionRunDigest(value: unknown): string {
+	return canonicalBundleDigest(value);
+}
+
+export function forbinProductionEventDigest(
+	event: ForbinProductionRunEvent,
+): string {
+	return forbinProductionRunDigest(event);
+}
+
+export function forbinProductionPayloadDigest(
+	payload: ForbinProductionEffectPayload,
+): string {
+	return forbinProductionRunDigest(payload);
+}
+
+export function replayForbinProductionRun(
+	input: unknown,
+): ForbinProductionReplayResult {
+	if (!Array.isArray(input) || input.length === 0) {
+		return invalid("journal.empty", "$", "Run journal must contain events.");
+	}
+	const events: ForbinProductionRunEvent[] = [];
+	for (const [index, value] of input.entries()) {
+		const event = parseEvent(value);
+		if (!event) {
+			return invalid(
+				"event.invalid",
+				`$[${index}]`,
+				"Event must use one exact production-v2 shape and canonical payload identity.",
+			);
+		}
+		events.push(event);
+	}
+	const started = events[0];
+	if (started?.type !== "run.started") {
+		return invalid(
+			"journal.first-event-invalid",
+			"$[0].type",
+			"The first event must be run.started.",
+		);
+	}
+	let state = initialState(started);
+	let previousDigest = forbinProductionEventDigest(started);
+	for (let index = 1; index < events.length; index += 1) {
+		const event = events[index];
+		if (!event) continue;
+		if (event.sequence !== index + 1) {
+			return invalid(
+				"journal.sequence-gap",
+				`$[${index}].sequence`,
+				"Event sequence must be contiguous and one-based.",
+			);
+		}
+		if (event.previousDigest !== previousDigest) {
+			return invalid(
+				"journal.digest-chain-mismatch",
+				`$[${index}].previousDigest`,
+				"Event previousDigest must bind the exact prior event.",
+			);
+		}
+		if (state.eventIds.includes(event.eventId)) {
+			return invalid(
+				"journal.duplicate-event",
+				`$[${index}].eventId`,
+				"Event identities must be unique.",
+			);
+		}
+		const applied = applyEvent(state, event);
+		if ("issue" in applied) return invalid(...applied.issue);
+		state = applied.state;
+		previousDigest = forbinProductionEventDigest(event);
+	}
+	state.lastEventDigest = previousDigest;
+	return {
+		version: FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION,
+		valid: true,
+		state,
+		nextEffects: deriveForbinProductionNextEffects(state),
+		stateDigest: forbinProductionRunDigest(state),
+		issues: [],
+	};
+}
+
+export function deriveForbinProductionNextEffects(
+	state: ForbinProductionRunState,
+): ForbinProductionEffect[] {
+	if (
+		state.terminal !== null ||
+		state.outstandingEffectId !== null ||
+		state.gate !== "running" ||
+		state.awaiting !== null
+	) {
+		return [];
+	}
+	const cleanup = state.pendingCleanup.find(
+		(item) => item.ready && item.cleanupEffectId === null,
+	);
+	if (cleanup) {
+		return [
+			buildEffect(state, {
+				kind: "bundle.cleanup",
+				purpose: "cleanup-private-bundle",
+				role: "controller",
+				taskId: state.activeTaskId,
+				targetEffectId: cleanup.sourceEffectId,
+				receiptDigest: cleanup.receiptDigest,
+			}),
+		];
+	}
+	const descriptor = descriptorForCursor(state);
+	return descriptor ? [buildEffect(state, descriptor)] : [];
+}
+
+function descriptorForCursor(state: ForbinProductionRunState): {
+	kind: ForbinProductionEffectKind;
+	purpose: ForbinProductionPurpose;
+	role: string;
+	taskId: string | null;
+	targetEffectId?: string | null;
+	receiptDigest?: string | null;
+} | null {
+	const taskId = state.activeTaskId;
+	switch (state.cursor) {
+		case "compile-current-backlog":
+			return {
+				kind: "backlog.compile-current",
+				purpose: "compile-run",
+				role: "controller",
+				taskId: null,
+			};
+		case "refresh-pending-backlog":
+			return {
+				kind: "backlog.refresh-pending",
+				purpose: "resume-run",
+				role: "controller",
+				taskId,
+			};
+		case "observe-worktree":
+			return {
+				kind: "git.observe-worktree",
+				purpose: state.activePurpose,
+				role: "controller",
+				taskId,
+			};
+		case "check-history-overlap":
+			return {
+				kind: "history.check-overlap",
+				purpose:
+					state.resumeTargetEffectId === null
+						? state.activePurpose
+						: "resume-run",
+				role: "controller",
+				taskId,
+				targetEffectId: state.resumeTargetEffectId,
+			};
+		case "check-host-compatibility":
+			return {
+				kind: "host.check-compatibility",
+				purpose: state.activePurpose,
+				role: state.activeRole,
+				taskId,
+			};
+		case "create-worker-session":
+			return {
+				kind: "worker.create-session",
+				purpose: state.activePurpose,
+				role: state.activeRole,
+				taskId,
+			};
+		case "dispatch-worker":
+			return {
+				kind: "worker.dispatch",
+				purpose: state.activePurpose,
+				role: state.activeRole,
+				taskId,
+			};
+		case "reconcile-worker": {
+			const target = state.resumeTargetEffectId
+				? effectEntry(state, state.resumeTargetEffectId)?.effect
+				: null;
+			return {
+				kind: "worker.reconcile",
+				purpose: target?.purpose ?? state.activePurpose,
+				role: target?.role ?? state.activeRole,
+				taskId: target?.taskId ?? taskId,
+				targetEffectId: target?.effectId ?? null,
+			};
+		}
+		case "abort-worker":
+			return {
+				kind: "worker.abort",
+				purpose: "abort-worker",
+				role: state.activeRole,
+				taskId,
+				targetEffectId: latestEffectId(state, "worker.dispatch"),
+			};
+		case "evaluate-recovery":
+			return {
+				kind: "helper.evaluate-recovery",
+				purpose: "evaluate-recovery",
+				role: "controller",
+				taskId,
+				targetEffectId: state.lastWorkerResult?.effectId ?? null,
+			};
+		case "evaluate-split":
+			return {
+				kind: "helper.evaluate-split",
+				purpose: "split-task",
+				role: "controller",
+				taskId,
+			};
+		case "prepare-materialization":
+			return {
+				kind: "bundle.prepare-materialization",
+				purpose: "materialize-split",
+				role: "controller",
+				taskId,
+			};
+		case "evaluate-materialization": {
+			const pending = latestUnreadyCleanup(state);
+			return pending
+				? {
+						kind: "bundle.evaluate-materialization",
+						purpose: "materialize-split",
+						role: "gb-task-runner",
+						taskId,
+						targetEffectId: pending.sourceEffectId,
+						receiptDigest: pending.receiptDigest,
+					}
+				: null;
+		}
+		case "review-task":
+			return {
+				kind: "worker.review",
+				purpose: "review-task",
+				role: "gb-reviewer",
+				taskId,
+			};
+		case "prepare-remediation":
+			return {
+				kind: "bundle.prepare-remediation",
+				purpose: "remediate-task",
+				role: "controller",
+				taskId,
+			};
+		case "evaluate-remediation": {
+			const pending = latestUnreadyCleanup(state);
+			return pending
+				? {
+						kind: "bundle.evaluate-remediation",
+						purpose: "remediate-task",
+						role: "gb-builder",
+						taskId,
+						targetEffectId: pending.sourceEffectId,
+						receiptDigest: pending.receiptDigest,
+					}
+				: null;
+		}
+		case "route-documentation":
+			return {
+				kind: "worker.document",
+				purpose: "document-task",
+				role: "scribe",
+				taskId,
+			};
+		case "finalize-task":
+			return {
+				kind: "worker.finalize",
+				purpose: "finalize-task",
+				role: "gb-task-runner",
+				taskId,
+			};
+		default:
+			return null;
+	}
+}
+
+function buildEffect(
+	state: ForbinProductionRunState,
+	descriptor: {
+		kind: ForbinProductionEffectKind;
+		purpose: ForbinProductionPurpose;
+		role: string;
+		taskId: string | null;
+		targetEffectId?: string | null;
+		receiptDigest?: string | null;
+	},
+): ForbinProductionEffect {
+	const sequence = state.sequence + 1;
+	const payload: ForbinProductionEffectPayload = {
+		materialGenerationDigest: state.externalDigests.materialGeneration,
+		inputDigest: forbinProductionRunDigest({
+			version: FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION,
+			runId: state.runId,
+			generation: state.generation,
+			sequence,
+			taskId: descriptor.taskId,
+			role: descriptor.role,
+			purpose: descriptor.purpose,
+			kind: descriptor.kind,
+			backlogDigest: state.externalDigests.backlog,
+			pendingStructureDigest: state.externalDigests.pendingStructure,
+			worktreeDigest: state.externalDigests.worktree,
+			historyDigest: state.externalDigests.history,
+		}),
+		authorizationDigest: state.authorization.digest,
+		targetEffectId: descriptor.targetEffectId ?? null,
+		receiptDigest: descriptor.receiptDigest ?? null,
+	};
+	const sessionId = workerEffectKinds.includes(descriptor.kind)
+		? state.worker.sessionId
+		: null;
+	const messageId =
+		descriptor.kind === "worker.dispatch"
+			? `${state.runId}:g${state.generation}:message:${sequence}`
+			: workerEffectKinds.includes(descriptor.kind)
+				? state.worker.messageId
+				: null;
+	return {
+		version: FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION,
+		effectId: `${state.runId}:g${state.generation}:e${sequence}:${descriptor.kind}`,
+		runId: state.runId,
+		generation: state.generation,
+		sequence,
+		taskId: descriptor.taskId,
+		role: descriptor.role,
+		purpose: descriptor.purpose,
+		kind: descriptor.kind,
+		sessionId,
+		messageId,
+		payload,
+		payloadDigest: forbinProductionPayloadDigest(payload),
+		writeCapable: writeCapableEffectKinds.includes(descriptor.kind),
+	};
+}
+
+function initialState(
+	event: ForbinProductionRunStartedEvent,
+): ForbinProductionRunState {
+	return {
+		version: FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION,
+		runId: event.runId,
+		generation: 1,
+		requestedTaskIds: [...event.payload.requestedTaskIds],
+		modes: { ...event.payload.modes },
+		repositoryIdentityDigest: event.payload.repositoryIdentityDigest,
+		parentSessionId: event.payload.parentSessionId,
+		stage: "entry",
+		gate: "running",
+		cursor: "compile-current-backlog",
+		sequence: 1,
+		lastEventDigest: forbinProductionEventDigest(event),
+		eventIds: [event.eventId],
+		observationIds: [],
+		resultIds: [],
+		decisionIds: [],
+		recoveryIds: [],
+		acknowledgementIds: [],
+		authorization: {
+			digest: event.payload.authorizationDigest,
+			status: "available",
+			writeBoundary: "not-reached",
+		},
+		terminalAuthorizationDigests: [],
+		correctionResume: null,
+		effects: [],
+		outstandingEffectId: null,
+		unresolvedEffectIds: [],
+		rootUnresolvedEffectId: null,
+		resumeTargetEffectId: null,
+		activeTaskId: null,
+		activeRole: "gb-task-runner",
+		activePurpose: "execute-task",
+		touchedTaskIds: [],
+		worker: { sessionId: null, messageId: null, status: "not-created" },
+		externalDigests: {
+			materialGeneration: event.payload.materialGenerationDigest,
+			backlog: null,
+			pendingStructure: null,
+			worktree: null,
+			history: null,
+		},
+		lastWorkerResult: null,
+		awaiting: null,
+		expectedOwnerDecision: null,
+		expectedRecovery: null,
+		retryCounters: {},
+		progressDigests: {},
+		noProgressCounts: {},
+		review: { passes: 0 },
+		remediation: { attempts: 0 },
+		pendingCleanup: [],
+		pause: null,
+		pendingTerminal: null,
+		terminal: null,
+	};
+}
+
+function applyEvent(
+	state: ForbinProductionRunState,
+	event: Exclude<ForbinProductionRunEvent, ForbinProductionRunStartedEvent>,
+): { state: ForbinProductionRunState } | { issue: [string, string, string] } {
+	if (state.terminal !== null) {
+		return issue(
+			"transition.after-terminal",
+			"event.type",
+			"Terminal run state is absorbing.",
+		);
+	}
+	if (event.runId !== state.runId) {
+		return issue(
+			"event.run-mismatch",
+			"event.runId",
+			"Event must bind the exact active run.",
+		);
+	}
+	if (
+		(event.type === "run.resumed" &&
+			event.generation !== state.generation + 1) ||
+		(event.type !== "run.resumed" && event.generation !== state.generation)
+	) {
+		return issue(
+			"event.generation-mismatch",
+			"event.generation",
+			"Events must bind the current generation; resume must advance exactly once.",
+		);
+	}
+	const next = structuredClone(state);
+	let transitionIssue: [string, string, string] | null = null;
+	switch (event.type) {
+		case "run.resumed":
+			transitionIssue = applyResume(next, event);
+			break;
+		case "effect.intent-recorded":
+			transitionIssue = applyIntent(next, event);
+			break;
+		case "effect.observed":
+			transitionIssue = applyObservation(next, event);
+			break;
+		case "worker.result-recorded":
+			transitionIssue = applyWorkerResult(next, event);
+			break;
+		case "owner.decision-recorded":
+			transitionIssue = applyOwnerDecision(next, event);
+			break;
+		case "recovery.disposition-recorded":
+			transitionIssue = applyRecovery(next, event);
+			break;
+		case "cleanup.acknowledged":
+			transitionIssue = applyCleanupAcknowledgement(next, event);
+			break;
+		case "run.terminated":
+			transitionIssue = applyTermination(next, event);
+			break;
+	}
+	if (transitionIssue) return { issue: transitionIssue };
+	next.sequence = event.sequence;
+	next.eventIds.push(event.eventId);
+	next.lastEventDigest = forbinProductionEventDigest(event);
+	return { state: next };
+}
+
+function applyResume(
+	state: ForbinProductionRunState,
+	event: ForbinProductionRunResumedEvent,
+): [string, string, string] | null {
+	const deferredApprovalResume =
+		state.awaiting === "owner-decision" &&
+		state.pause?.kind === "deferred-approval" &&
+		state.expectedOwnerDecision !== null;
+	if (
+		(state.gate === "running" &&
+			state.outstandingEffectId === null &&
+			state.unresolvedEffectIds.length === 0) ||
+		(state.awaiting === "owner-decision" && !deferredApprovalResume) ||
+		state.awaiting === "recovery-disposition" ||
+		state.expectedRecovery !== null ||
+		state.awaiting === "worker-result" ||
+		state.awaiting === "cleanup-acknowledgement" ||
+		state.awaiting === "termination" ||
+		canonicalForbinProductionRunJson(event.payload.requestedTaskIds) !==
+			canonicalForbinProductionRunJson(state.requestedTaskIds) ||
+		canonicalForbinProductionRunJson(event.payload.modes) !==
+			canonicalForbinProductionRunJson(state.modes)
+	) {
+		return [
+			"resume.invalid-state",
+			"event",
+			"Named resume requires a paused or unresolved run and unchanged roots and modes.",
+		];
+	}
+	if (
+		(event.payload.resumeKind === "correction-plus-resume") !==
+		(event.payload.correctionTaskId !== null &&
+			event.payload.resumeEnvelopeDigest !== null)
+	) {
+		return [
+			"resume.correction-binding-invalid",
+			"event.payload",
+			"Correction-plus-resume must bind both the correction task and exact envelope.",
+		];
+	}
+	if (
+		event.taskId !== event.payload.correctionTaskId ||
+		event.payloadDigest !== forbinProductionRunDigest(event.payload)
+	) {
+		return [
+			"resume.payload-mismatch",
+			"event",
+			"Resume identity must bind the exact canonical resume payload.",
+		];
+	}
+	if (
+		state.terminalAuthorizationDigests.includes(
+			event.payload.authorizationDigest,
+		)
+	) {
+		return [
+			"resume.authorization-reuse",
+			"event.payload.authorizationDigest",
+			"Resume cannot renew a consumed or uncertain authorization identity.",
+		];
+	}
+	const ownerPauseContinuation =
+		state.pause?.kind === "owner-pause" &&
+		state.pause.continuationStage !== null &&
+		state.pause.continuationCursor !== null
+			? {
+					stage: state.pause.continuationStage,
+					cursor: state.pause.continuationCursor,
+				}
+			: null;
+	const newlyUnresolvedEffectId = state.outstandingEffectId;
+	const target =
+		state.rootUnresolvedEffectId ??
+		newlyUnresolvedEffectId ??
+		state.unresolvedEffectIds[0] ??
+		null;
+	if (state.outstandingEffectId) {
+		const entry = effectEntry(state, state.outstandingEffectId);
+		if (!entry || entry.status !== "intent-recorded") {
+			return [
+				"resume.outstanding-effect-invalid",
+				"event",
+				"Outstanding effect evidence must remain intact before resume.",
+			];
+		}
+		entry.status = "unresolved";
+		state.unresolvedEffectIds.push(entry.effect.effectId);
+		state.outstandingEffectId = null;
+	}
+	if (target && state.rootUnresolvedEffectId === null) {
+		state.rootUnresolvedEffectId =
+			effectEntry(state, target)?.effect.payload.targetEffectId ?? target;
+	}
+	state.generation = event.generation;
+	state.parentSessionId = event.payload.parentSessionId;
+	state.authorization = {
+		digest: event.payload.authorizationDigest,
+		status: "available",
+		writeBoundary: "not-reached",
+	};
+	state.externalDigests.materialGeneration =
+		event.payload.materialGenerationDigest;
+	state.externalDigests.pendingStructure = event.payload.pendingStructureDigest;
+	state.resumeTargetEffectId = state.rootUnresolvedEffectId;
+	if (target) {
+		state.gate = "running";
+		state.awaiting = null;
+		state.pause = null;
+		state.expectedOwnerDecision = null;
+		state.worker.status = "indeterminate";
+		state.cursor = workerTargetKinds.includes(
+			effectEntry(state, target)?.effect.kind ?? "",
+		)
+			? "reconcile-worker"
+			: "check-history-overlap";
+	} else if (ownerPauseContinuation) {
+		state.gate = "running";
+		state.awaiting = null;
+		state.pause = null;
+		state.expectedOwnerDecision = null;
+		state.worker.status = "not-created";
+		state.stage = ownerPauseContinuation.stage;
+		state.cursor = ownerPauseContinuation.cursor;
+	} else if (deferredApprovalResume) {
+		state.gate = "owner-paused";
+		state.cursor = "wait";
+	} else {
+		state.gate = "running";
+		state.awaiting = null;
+		state.pause = null;
+		state.expectedOwnerDecision = null;
+		state.worker.status = "not-created";
+		state.stage = "scheduling";
+		state.cursor = "refresh-pending-backlog";
+	}
+	state.correctionResume =
+		event.payload.resumeKind === "correction-plus-resume"
+			? {
+					correctionTaskId: event.payload.correctionTaskId as string,
+					envelopeDigest: event.payload.resumeEnvelopeDigest as string,
+					status: "available",
+				}
+			: null;
+	return null;
+}
+
+function applyIntent(
+	state: ForbinProductionRunState,
+	event: ForbinProductionEffectIntentEvent,
+): [string, string, string] | null {
+	const expected = deriveForbinProductionNextEffects(state)[0];
+	if (
+		!expected ||
+		canonicalForbinProductionRunJson(expected) !==
+			canonicalForbinProductionRunJson(event.effect) ||
+		!eventMatchesEffect(event, event.effect)
+	) {
+		return [
+			"effect.not-derived",
+			"event.effect",
+			"Intent must exactly equal the reducer-derived next effect.",
+		];
+	}
+	state.effects.push({
+		effect: event.effect,
+		status: "intent-recorded",
+		observation: null,
+		resolutionEffectId: null,
+	});
+	state.outstandingEffectId = event.effect.effectId;
+	if (state.correctionResume?.status === "available") {
+		state.correctionResume.status = "consumed";
+	}
+	if (event.effect.writeCapable && state.authorization.status === "available") {
+		state.authorization.status = "reserved";
+	}
+	if (event.effect.kind === "worker.dispatch") {
+		state.worker.messageId = event.effect.messageId;
+		state.worker.status = "dispatch-planned";
+	}
+	if (event.effect.kind === "bundle.cleanup") {
+		const pending = state.pendingCleanup.find(
+			(item) => item.receiptDigest === event.effect.payload.receiptDigest,
+		);
+		if (pending) pending.cleanupEffectId = event.effect.effectId;
+	}
+	return null;
+}
+
+function applyObservation(
+	state: ForbinProductionRunState,
+	event: ForbinProductionEffectObservedEvent,
+): [string, string, string] | null {
+	if (state.observationIds.includes(event.observation.observationId)) {
+		return [
+			"observation.duplicate-identity",
+			"event.observation.observationId",
+			"Observation identities must be unique.",
+		];
+	}
+	if (state.outstandingEffectId !== event.observation.effectId) {
+		return [
+			"observation.effect-mismatch",
+			"event.observation.effectId",
+			"Observation must match the one outstanding effect.",
+		];
+	}
+	const entry = effectEntry(state, event.observation.effectId);
+	if (
+		!entry ||
+		entry.status !== "intent-recorded" ||
+		!eventMatchesObservation(event, event.observation) ||
+		!observationMatchesEffect(event.observation, entry.effect)
+	) {
+		return [
+			"observation.identity-mismatch",
+			"event.observation",
+			"Observation must bind the exact event, effect, payload, task, role, and purpose.",
+		];
+	}
+	const contractIssue = validateObservationContract(
+		entry.effect,
+		event.observation,
+	);
+	if (contractIssue) return contractIssue;
+	entry.status = "observed";
+	entry.observation = event.observation;
+	state.observationIds.push(event.observation.observationId);
+	state.outstandingEffectId = null;
+	if (entry.effect.writeCapable) {
+		state.authorization.writeBoundary = event.observation.writeBoundary;
+		state.authorization.status =
+			event.observation.writeBoundary === "crossed"
+				? "consumed"
+				: event.observation.writeBoundary === "unknown"
+					? "uncertain"
+					: "available";
+		recordTerminalAuthorization(state);
+	}
+	if (failureOutcomes.includes(event.observation.outcome)) {
+		if (event.observation.outcome === "indeterminate") {
+			entry.status = "unresolved";
+			state.unresolvedEffectIds.push(entry.effect.effectId);
+			state.rootUnresolvedEffectId ??=
+				entry.effect.payload.targetEffectId ?? entry.effect.effectId;
+			state.resumeTargetEffectId = state.rootUnresolvedEffectId;
+			state.gate = "unresolved";
+			state.cursor = "wait";
+			state.worker.status = "indeterminate";
+			return null;
+		}
+		setExpectedRecovery(state, {
+			transition: "effect.fail-closed",
+			disposition: "terminal-stop",
+			inputDigest: event.observation.resultDigest,
+			budgetKey: `effect:${entry.effect.effectId}`,
+			limit: null,
+			downstream: "skips",
+			nextCursor: null,
+			terminalOutcome:
+				event.observation.outcome === "failed" ? "failed" : "blocked",
+			reasonDigest: event.observation.resultDigest,
+		});
+		return null;
+	}
+	return applySuccessfulObservation(state, entry.effect, event.observation);
+}
+
+function applySuccessfulObservation(
+	state: ForbinProductionRunState,
+	effect: ForbinProductionEffect,
+	observation: ForbinProductionObservation,
+): [string, string, string] | null {
+	switch (effect.kind) {
+		case "backlog.compile-current":
+		case "backlog.refresh-pending":
+			if (
+				effect.kind === "backlog.refresh-pending" &&
+				observation.nextTaskId !== null &&
+				state.touchedTaskIds.includes(observation.nextTaskId)
+			) {
+				return [
+					"backlog.refresh-touched-task",
+					"event.observation.nextTaskId",
+					"Pending refresh cannot replay a task already touched by this run.",
+				];
+			}
+			state.externalDigests.backlog = observation.resultDigest;
+			if (effect.kind === "backlog.refresh-pending") {
+				state.externalDigests.pendingStructure = observation.evidenceDigest;
+			}
+			state.activeTaskId = observation.nextTaskId;
+			if (!observation.nextTaskId) {
+				setPendingTerminal(state, "done", observation.resultDigest);
+				return null;
+			}
+			if (!state.touchedTaskIds.includes(observation.nextTaskId)) {
+				state.touchedTaskIds.push(observation.nextTaskId);
+			}
+			state.stage = "scheduling";
+			state.activeRole = "gb-task-runner";
+			state.activePurpose = "execute-task";
+			state.worker = {
+				sessionId: null,
+				messageId: null,
+				status: "not-created",
+			};
+			state.cursor = "observe-worktree";
+			break;
+		case "git.observe-worktree":
+			state.externalDigests.worktree = observation.resultDigest;
+			state.cursor = "check-history-overlap";
+			break;
+		case "history.check-overlap":
+			state.externalDigests.history = observation.resultDigest;
+			if (
+				observation.resultCode === "history-overlap" ||
+				effect.payload.targetEffectId !== null
+			) {
+				setExpectedRecovery(state, {
+					transition: "history.manual-reconciliation",
+					disposition: "owner-deferral",
+					inputDigest: observation.resultDigest,
+					budgetKey: `history:${effect.payload.targetEffectId ?? observation.resultDigest}`,
+					limit: null,
+					downstream: "barrier",
+					nextCursor: null,
+					terminalOutcome: null,
+					reasonDigest: observation.resultDigest,
+				});
+			} else {
+				state.cursor = "check-host-compatibility";
+			}
+			break;
+		case "host.check-compatibility":
+			state.cursor = "create-worker-session";
+			break;
+		case "worker.create-session":
+			state.worker.sessionId = observation.sessionId;
+			state.worker.messageId = null;
+			state.worker.status = "created";
+			state.cursor = "dispatch-worker";
+			break;
+		case "worker.dispatch":
+			state.worker.status = "running";
+			state.stage = "task-work";
+			state.cursor = "reconcile-worker";
+			break;
+		case "worker.reconcile":
+			state.worker.status =
+				observation.outcome === "worker-completed"
+					? "completed"
+					: observation.outcome === "worker-aborted"
+						? "aborted"
+						: "error";
+			resolveTargetEffect(
+				state,
+				effect.payload.targetEffectId,
+				effect.effectId,
+			);
+			if (observation.outcome === "worker-completed") {
+				state.awaiting = "worker-result";
+				state.cursor = "wait";
+			} else {
+				setExpectedRecovery(state, {
+					transition:
+						observation.outcome === "worker-aborted"
+							? "worker.aborted"
+							: "worker.error",
+					disposition: "terminal-stop",
+					inputDigest: observation.resultDigest,
+					budgetKey: `${observation.outcome}:${effect.effectId}`,
+					limit: null,
+					downstream: "skips",
+					nextCursor: null,
+					terminalOutcome:
+						observation.outcome === "worker-aborted" ? "aborted" : "failed",
+					reasonDigest: observation.resultDigest,
+				});
+			}
+			break;
+		case "worker.abort":
+			state.cursor = "reconcile-worker";
+			state.worker.status = "running";
+			break;
+		case "helper.evaluate-recovery":
+			state.awaiting = "recovery-disposition";
+			state.cursor = "wait";
+			break;
+		case "helper.evaluate-split":
+			if (observation.resultCode === "split-materialize") {
+				state.cursor = "prepare-materialization";
+			} else if (observation.resultCode === "split-owner-required") {
+				setOwnerDecision(
+					state,
+					"split-approval",
+					effect.effectId,
+					observation.resultDigest,
+				);
+			} else if (observation.resultCode === "split-revision-required") {
+				setExpectedRecovery(state, {
+					transition: "split.revision",
+					disposition: "automatic-recovery",
+					inputDigest: observation.resultDigest,
+					budgetKey: `split-revision:${state.activeTaskId}`,
+					limit: 2,
+					downstream: "barrier",
+					nextCursor: "evaluate-split",
+					terminalOutcome: null,
+					reasonDigest: observation.resultDigest,
+				});
+			} else {
+				setExpectedRecovery(state, {
+					transition: "split.stop",
+					disposition: "terminal-stop",
+					inputDigest: observation.resultDigest,
+					budgetKey: `split-stop:${state.activeTaskId}`,
+					limit: null,
+					downstream: "skips",
+					nextCursor: null,
+					terminalOutcome: "blocked",
+					reasonDigest: observation.resultDigest,
+				});
+			}
+			break;
+		case "bundle.prepare-materialization":
+		case "bundle.prepare-remediation":
+			if (!observation.receiptDigest) {
+				return [
+					"observation.receipt-missing",
+					"event.observation.receiptDigest",
+					"Bundle preparation must return one canonical receipt identity.",
+				];
+			}
+			state.pendingCleanup.push({
+				receiptDigest: observation.receiptDigest,
+				sourceEffectId: effect.effectId,
+				resultDigest: null,
+				ready: false,
+				afterCursor:
+					effect.kind === "bundle.prepare-materialization"
+						? "refresh-pending-backlog"
+						: "review-task",
+				cleanupEffectId: null,
+			});
+			state.cursor =
+				effect.kind === "bundle.prepare-materialization"
+					? "evaluate-materialization"
+					: "evaluate-remediation";
+			break;
+		case "bundle.evaluate-materialization": {
+			const pending = pendingForReceipt(state, effect.payload.receiptDigest);
+			if (!pending) return missingReceiptIssue();
+			pending.resultDigest = observation.resultDigest;
+			pending.ready = true;
+			pending.afterCursor =
+				observation.resultCode === "materialized"
+					? "refresh-pending-backlog"
+					: "evaluate-recovery";
+			if (observation.resultCode === "materialized") {
+				state.stage = "scheduling";
+				state.cursor = "refresh-pending-backlog";
+			} else {
+				setExpectedRecovery(state, {
+					transition: "materialization.stop",
+					disposition: "terminal-stop",
+					inputDigest: observation.resultDigest,
+					budgetKey: `materialization:${state.activeTaskId}`,
+					limit: null,
+					downstream: "skips",
+					nextCursor: null,
+					terminalOutcome: "blocked",
+					reasonDigest: observation.resultDigest,
+				});
+			}
+			break;
+		}
+		case "worker.review":
+		case "bundle.evaluate-remediation":
+		case "worker.document":
+		case "worker.finalize":
+			state.awaiting = "worker-result";
+			state.cursor = "wait";
+			break;
+		case "bundle.cleanup":
+			state.awaiting = "cleanup-acknowledgement";
+			state.cursor = "wait";
+			break;
+	}
+	return null;
+}
+
+function applyWorkerResult(
+	state: ForbinProductionRunState,
+	event: ForbinProductionWorkerResultEvent,
+): [string, string, string] | null {
+	const result = event.result;
+	const entry = effectEntry(state, result.effectId);
+	if (
+		state.awaiting !== "worker-result" ||
+		state.resultIds.includes(result.resultId) ||
+		!entry?.observation ||
+		entry.observation.outcome !== "worker-completed" ||
+		!eventMatchesWorkerResult(event, result) ||
+		result.taskId !== entry.effect.taskId ||
+		result.role !== entry.effect.role ||
+		result.purpose !== entry.effect.purpose ||
+		result.payloadDigest !== entry.effect.payloadDigest ||
+		!workerResultAllowed(result.purpose, result.status) ||
+		!workerResultEvidenceValid(state, entry.effect, result)
+	) {
+		return [
+			"worker-result.invalid",
+			"event.result",
+			"Worker result must be typed and bind the exact completed worker effect.",
+		];
+	}
+	state.resultIds.push(result.resultId);
+	state.lastWorkerResult = result;
+	state.awaiting = null;
+	if (result.writeBoundary === "crossed") {
+		state.authorization.status = "consumed";
+		state.authorization.writeBoundary = "crossed";
+		recordTerminalAuthorization(state);
+	} else if (result.writeBoundary === "unknown") {
+		state.authorization.status = "uncertain";
+		state.authorization.writeBoundary = "unknown";
+		recordTerminalAuthorization(state);
+	}
+	trackProgress(state, result);
+	if ((state.noProgressCounts[result.taskId] ?? 0) >= 3) {
+		setExpectedRecovery(state, {
+			transition: "worker.no-progress-exhausted",
+			disposition: "terminal-stop",
+			inputDigest: result.progressDigest,
+			budgetKey: `no-progress:${result.taskId}`,
+			limit: 3,
+			downstream: "skips",
+			nextCursor: null,
+			terminalOutcome: "blocked",
+			reasonDigest: result.controlDigest,
+		});
+		markRemediationCleanupReady(state, result);
+		return null;
+	}
+	if (result.status === "handoff-assembly-no-write") {
+		setExpectedRecovery(state, {
+			transition: "handoff.no-write-assembly-stop",
+			disposition: "terminal-stop",
+			inputDigest: result.recoveryEvidence?.inputDigest ?? result.controlDigest,
+			budgetKey: `handoff-stop:${result.taskId}:${state.externalDigests.materialGeneration}:${result.purpose}`,
+			limit: null,
+			downstream: "barrier",
+			nextCursor: null,
+			terminalOutcome: "blocked",
+			reasonDigest: result.controlDigest,
+		});
+		markRemediationCleanupReady(state, result);
+		return null;
+	}
+	switch (result.purpose) {
+		case "execute-task":
+			applyTaskWorkerResult(state, result);
+			break;
+		case "review-task":
+			applyReviewResult(state, result);
+			break;
+		case "remediate-task":
+			applyRemediationResult(state, result);
+			break;
+		case "document-task":
+			if (result.status === "documentation-completed") {
+				state.stage = "finalization";
+				state.cursor = "finalize-task";
+			} else {
+				setTerminalWorkerRecovery(state, result);
+			}
+			break;
+		case "finalize-task":
+			if (result.status === "done") {
+				state.stage = "scheduling";
+				state.cursor = "refresh-pending-backlog";
+			} else {
+				setTerminalWorkerRecovery(state, result);
+			}
+			break;
+	}
+	return null;
+}
+
+function applyTaskWorkerResult(
+	state: ForbinProductionRunState,
+	result: ForbinProductionWorkerResult,
+): void {
+	if (result.status === "review-ready") {
+		state.stage = "review";
+		if (state.modes.reviewMode === "off") {
+			state.stage = "documentation";
+			state.cursor = "route-documentation";
+		} else if (state.modes.reviewMode === "ask") {
+			setOwnerDecision(
+				state,
+				"review-approval",
+				result.effectId,
+				result.controlDigest,
+			);
+		} else {
+			state.cursor = "review-task";
+		}
+		return;
+	}
+	if (result.status === "split-proposed") {
+		if (state.modes.splitMode === "off") {
+			setTerminalWorkerRecovery(state, {
+				...result,
+				status: "needs-split",
+			});
+		} else if (state.modes.splitMode === "ask") {
+			setOwnerDecision(
+				state,
+				"split-approval",
+				result.effectId,
+				result.controlDigest,
+			);
+		} else {
+			state.cursor = "evaluate-split";
+		}
+		return;
+	}
+	if (result.status === "done") {
+		state.stage = "documentation";
+		state.cursor = "route-documentation";
+		return;
+	}
+	setTerminalWorkerRecovery(state, result);
+}
+
+function applyReviewResult(
+	state: ForbinProductionRunState,
+	result: ForbinProductionWorkerResult,
+): void {
+	state.review.passes += 1;
+	if (result.status === "passed") {
+		state.stage = "documentation";
+		state.cursor = "route-documentation";
+		return;
+	}
+	if (result.status === "must-fix") {
+		if (state.modes.repairMode === "bounded") {
+			state.cursor = "prepare-remediation";
+		} else if (state.modes.repairMode === "ask") {
+			setOwnerDecision(
+				state,
+				"remediation-approval",
+				result.effectId,
+				result.controlDigest,
+			);
+		} else {
+			setExpectedRecovery(state, {
+				transition: "review.owner-required-findings",
+				disposition: "owner-deferral",
+				inputDigest: result.controlDigest,
+				budgetKey: `review:${result.taskId}:${result.controlDigest}`,
+				limit: null,
+				downstream: "skips",
+				nextCursor: null,
+				terminalOutcome: null,
+				reasonDigest: result.controlDigest,
+			});
+		}
+		return;
+	}
+	setTerminalWorkerRecovery(state, result);
+}
+
+function applyRemediationResult(
+	state: ForbinProductionRunState,
+	result: ForbinProductionWorkerResult,
+): void {
+	state.remediation.attempts += 1;
+	markRemediationCleanupReady(state, result);
+	if (state.remediation.attempts > 12) {
+		setExpectedRecovery(state, {
+			transition: "remediation.budget-exhausted",
+			disposition: "terminal-stop",
+			inputDigest: result.controlDigest,
+			budgetKey: `remediation:${result.taskId}`,
+			limit: 12,
+			downstream: "skips",
+			nextCursor: null,
+			terminalOutcome: "blocked",
+			reasonDigest: result.controlDigest,
+		});
+		return;
+	}
+	if (result.status === "review-ready") {
+		state.stage = "review";
+		state.cursor = "review-task";
+		return;
+	}
+	setTerminalWorkerRecovery(state, result);
+}
+
+function applyOwnerDecision(
+	state: ForbinProductionRunState,
+	event: ForbinProductionOwnerDecisionEvent,
+): [string, string, string] | null {
+	const decision = event.decision;
+	if (
+		state.decisionIds.includes(decision.decisionId) ||
+		event.payloadDigest !== forbinProductionRunDigest(decision) ||
+		event.effectId !== decision.targetEffectId ||
+		event.taskId !== state.activeTaskId ||
+		event.purpose !== state.activePurpose ||
+		decision.materialGenerationDigest !==
+			state.externalDigests.materialGeneration
+	) {
+		return [
+			"owner-decision.identity-mismatch",
+			"event.decision",
+			"Owner decision must bind the current task, purpose, effect, and material generation.",
+		];
+	}
+	if (!ownerDecisionCombinationAllowed(decision)) {
+		return [
+			"owner-decision.combination-invalid",
+			"event.decision",
+			"Owner decision and target must match the exact subject-specific authority matrix.",
+		];
+	}
+	if (decision.subject === "pause-run") {
+		if (
+			state.outstandingEffectId !== null ||
+			state.awaiting !== null ||
+			state.expectedRecovery !== null ||
+			state.pendingCleanup.length > 0 ||
+			["created", "dispatch-planned", "running", "indeterminate"].includes(
+				state.worker.status,
+			)
+		) {
+			return [
+				"owner-decision.pause-invalid",
+				"event.decision",
+				"Owner pause requires a clean event boundary.",
+			];
+		}
+		state.gate = "owner-paused";
+		state.pause = {
+			subject: "pause-run",
+			evidenceDigest: decision.authorizationDigest,
+			kind: "owner-pause",
+			continuationStage: state.stage,
+			continuationCursor: state.cursor,
+		};
+		state.decisionIds.push(decision.decisionId);
+		return null;
+	}
+	if (decision.subject === "abort-worker") {
+		if (
+			state.gate !== "running" ||
+			state.worker.status !== "running" ||
+			state.outstandingEffectId !== null ||
+			decision.targetEffectId !== latestEffectId(state, "worker.dispatch") ||
+			latestEffectId(state, "worker.abort") !== null
+		) {
+			return [
+				"owner-decision.abort-invalid",
+				"event.decision",
+				"Abort must bind the exact active worker dispatch at a clean boundary.",
+			];
+		}
+		state.cursor = "abort-worker";
+		state.decisionIds.push(decision.decisionId);
+		return null;
+	}
+	const expected = state.expectedOwnerDecision;
+	if (
+		state.awaiting !== "owner-decision" ||
+		!expected ||
+		decision.subject !== expected.subject ||
+		decision.targetEffectId !== expected.targetEffectId ||
+		decision.authorizationDigest !== expected.inputDigest
+	) {
+		return [
+			"owner-decision.not-expected",
+			"event.decision",
+			"Decision must match the exact reducer-derived owner gate.",
+		];
+	}
+	state.decisionIds.push(decision.decisionId);
+	if (decision.decision === "approve") {
+		state.expectedOwnerDecision = null;
+		state.awaiting = null;
+		state.gate = "running";
+		state.pause = null;
+		state.cursor =
+			decision.subject === "split-approval"
+				? "evaluate-split"
+				: decision.subject === "review-approval"
+					? "review-task"
+					: "prepare-remediation";
+		return null;
+	}
+	if (decision.decision === "defer") {
+		state.gate = "owner-paused";
+		state.pause = {
+			subject: decision.subject,
+			evidenceDigest: decision.authorizationDigest,
+			kind: "deferred-approval",
+			continuationStage: null,
+			continuationCursor: null,
+		};
+		return null;
+	}
+	state.expectedOwnerDecision = null;
+	state.awaiting = null;
+	state.gate = "running";
+	state.pause = null;
+	setExpectedRecovery(state, {
+		transition: `${decision.subject}.declined`,
+		disposition: "terminal-stop",
+		inputDigest: decision.authorizationDigest,
+		budgetKey: `owner-decline:${decision.decisionId}`,
+		limit: null,
+		downstream: "skips",
+		nextCursor: null,
+		terminalOutcome: "blocked",
+		reasonDigest: decision.authorizationDigest,
+	});
+	return null;
+}
+
+function ownerDecisionCombinationAllowed(
+	decision: ForbinProductionOwnerDecision,
+): boolean {
+	if (decision.subject === "pause-run") {
+		return decision.decision === "pause" && decision.targetEffectId === null;
+	}
+	if (decision.subject === "abort-worker") {
+		return decision.decision === "approve" && decision.targetEffectId !== null;
+	}
+	return (
+		["approve", "decline", "defer"].includes(decision.decision) &&
+		decision.targetEffectId !== null
+	);
+}
+
+function applyRecovery(
+	state: ForbinProductionRunState,
+	event: ForbinProductionRecoveryDispositionEvent,
+): [string, string, string] | null {
+	const expected = state.expectedRecovery;
+	const recovery = event.recovery;
+	if (
+		state.awaiting !== "recovery-disposition" ||
+		!expected ||
+		state.recoveryIds.includes(recovery.recoveryId) ||
+		event.payloadDigest !== forbinProductionRunDigest(recovery) ||
+		event.taskId !== state.activeTaskId ||
+		event.effectId !== latestEffectId(state, "helper.evaluate-recovery") ||
+		recovery.transition !== expected.transition ||
+		recovery.disposition !== expected.disposition ||
+		recovery.inputDigest !== expected.inputDigest ||
+		recovery.budgetKey !== expected.budgetKey ||
+		recovery.attempt !== expected.attempt ||
+		recovery.limit !== expected.limit ||
+		recovery.downstream !== expected.downstream
+	) {
+		return [
+			"recovery.disposition-invalid",
+			"event.recovery",
+			"Recovery must exactly match the reducer-derived disposition and budget.",
+		];
+	}
+	if (expected.limit !== null && expected.attempt > expected.limit) {
+		return [
+			"recovery.budget-exhausted",
+			"event.recovery.attempt",
+			"An exhausted recovery budget cannot authorize another attempt.",
+		];
+	}
+	state.recoveryIds.push(recovery.recoveryId);
+	state.retryCounters[expected.budgetKey] = expected.attempt;
+	state.awaiting = null;
+	state.expectedRecovery = null;
+	if (expected.disposition === "automatic-recovery" && expected.nextCursor) {
+		state.gate = "running";
+		state.cursor = expected.nextCursor;
+		return null;
+	}
+	if (expected.disposition === "pause-resume") {
+		state.gate = "recovery-paused";
+		state.cursor = "wait";
+		state.pause = {
+			subject: expected.transition,
+			evidenceDigest: expected.reasonDigest,
+			kind: "recovery",
+			continuationStage: null,
+			continuationCursor: null,
+		};
+		return null;
+	}
+	if (expected.disposition === "owner-deferral") {
+		state.gate = "owner-paused";
+		state.cursor = "wait";
+		state.pause = {
+			subject: expected.transition,
+			evidenceDigest: expected.reasonDigest,
+			kind: "recovery",
+			continuationStage: null,
+			continuationCursor: null,
+		};
+		return null;
+	}
+	setPendingTerminal(
+		state,
+		expected.terminalOutcome ?? "blocked",
+		expected.reasonDigest,
+	);
+	return null;
+}
+
+function applyCleanupAcknowledgement(
+	state: ForbinProductionRunState,
+	event: ForbinProductionCleanupAcknowledgedEvent,
+): [string, string, string] | null {
+	const ack = event.acknowledgement;
+	const pending = pendingForReceipt(state, ack.receiptDigest);
+	const cleanupEntry = effectEntry(state, ack.cleanupEffectId);
+	if (
+		state.awaiting !== "cleanup-acknowledgement" ||
+		state.acknowledgementIds.includes(ack.acknowledgementId) ||
+		!pending ||
+		!pending.ready ||
+		pending.sourceEffectId !== ack.sourceEffectId ||
+		pending.cleanupEffectId !== ack.cleanupEffectId ||
+		pending.resultDigest !== ack.resultDigest ||
+		!cleanupEntry?.observation ||
+		cleanupEntry.observation.outcome !== "cleanup-removed" ||
+		cleanupEntry.observation.receiptDigest !== ack.receiptDigest ||
+		event.payloadDigest !== forbinProductionRunDigest(ack) ||
+		event.effectId !== ack.cleanupEffectId ||
+		event.taskId !== state.activeTaskId
+	) {
+		return [
+			"cleanup.acknowledgement-invalid",
+			"event.acknowledgement",
+			"Cleanup acknowledgement must bind the same receipt, result, reread, and cleanup effect.",
+		];
+	}
+	state.acknowledgementIds.push(ack.acknowledgementId);
+	state.pendingCleanup = state.pendingCleanup.filter(
+		(item) => item.receiptDigest !== ack.receiptDigest,
+	);
+	state.awaiting = null;
+	state.cursor = pending.afterCursor;
+	return null;
+}
+
+function applyTermination(
+	state: ForbinProductionRunState,
+	event: ForbinProductionRunTerminatedEvent,
+): [string, string, string] | null {
+	if (
+		event.outcome === "done" &&
+		(state.outstandingEffectId !== null ||
+			state.unresolvedEffectIds.length > 0 ||
+			state.pendingCleanup.length > 0)
+	) {
+		return [
+			"termination.unreconciled-evidence",
+			"event",
+			"A successful run cannot terminate with unresolved effects or cleanup.",
+		];
+	}
+	if (
+		state.awaiting !== "termination" ||
+		!state.pendingTerminal ||
+		event.outcome !== state.pendingTerminal.outcome ||
+		event.reasonDigest !== state.pendingTerminal.reasonDigest ||
+		event.payloadDigest !==
+			forbinProductionRunDigest({
+				outcome: event.outcome,
+				reasonDigest: event.reasonDigest,
+			}) ||
+		event.taskId !== state.activeTaskId
+	) {
+		return [
+			"termination.not-derived",
+			"event",
+			"Termination must exactly match the reducer-derived terminal outcome.",
+		];
+	}
+	state.stage = "terminal";
+	state.cursor = "terminate";
+	state.awaiting = null;
+	state.terminal = {
+		outcome: event.outcome,
+		reasonDigest: event.reasonDigest,
+		reconciled:
+			state.outstandingEffectId === null &&
+			state.unresolvedEffectIds.length === 0 &&
+			state.pendingCleanup.length === 0,
+	};
+	state.pendingTerminal = null;
+	return null;
+}
+
+function setExpectedRecovery(
+	state: ForbinProductionRunState,
+	input: Omit<ForbinProductionExpectedRecovery, "attempt">,
+): void {
+	const attempt = (state.retryCounters[input.budgetKey] ?? 0) + 1;
+	state.expectedRecovery = { ...input, attempt };
+	state.awaiting = null;
+	state.gate = "running";
+	state.cursor = "evaluate-recovery";
+}
+
+function recordTerminalAuthorization(state: ForbinProductionRunState): void {
+	if (
+		["consumed", "uncertain"].includes(state.authorization.status) &&
+		!state.terminalAuthorizationDigests.includes(state.authorization.digest)
+	) {
+		state.terminalAuthorizationDigests.push(state.authorization.digest);
+	}
+}
+
+function setOwnerDecision(
+	state: ForbinProductionRunState,
+	subject: ForbinProductionExpectedOwnerDecision["subject"],
+	targetEffectId: string,
+	inputDigest: string,
+): void {
+	state.expectedOwnerDecision = { subject, targetEffectId, inputDigest };
+	state.awaiting = "owner-decision";
+	state.gate = "owner-paused";
+	state.cursor = "wait";
+	state.pause = {
+		subject,
+		evidenceDigest: inputDigest,
+		kind: "approval-required",
+		continuationStage: null,
+		continuationCursor: null,
+	};
+}
+
+function setPendingTerminal(
+	state: ForbinProductionRunState,
+	outcome: ForbinProductionTerminalOutcome,
+	reasonDigest: string,
+): void {
+	state.pendingTerminal = { outcome, reasonDigest };
+	state.awaiting = "termination";
+	state.cursor = "terminate";
+}
+
+function setTerminalWorkerRecovery(
+	state: ForbinProductionRunState,
+	result: ForbinProductionWorkerResult,
+): void {
+	const outcome: ForbinProductionTerminalOutcome =
+		result.status === "unsafe" || result.status === "application-safety-stop"
+			? "unsafe"
+			: result.status === "failed"
+				? "failed"
+				: "blocked";
+	setExpectedRecovery(state, {
+		transition: "worker.terminal-results",
+		disposition: "terminal-stop",
+		inputDigest: result.controlDigest,
+		budgetKey: `worker-terminal:${result.resultId}`,
+		limit: null,
+		downstream: "skips",
+		nextCursor: null,
+		terminalOutcome: outcome,
+		reasonDigest: result.controlDigest,
+	});
+}
+
+function trackProgress(
+	state: ForbinProductionRunState,
+	result: ForbinProductionWorkerResult,
+): void {
+	const previous = state.progressDigests[result.taskId];
+	state.noProgressCounts[result.taskId] =
+		previous === result.progressDigest
+			? (state.noProgressCounts[result.taskId] ?? 0) + 1
+			: 0;
+	state.progressDigests[result.taskId] = result.progressDigest;
+}
+
+function markRemediationCleanupReady(
+	state: ForbinProductionRunState,
+	result: ForbinProductionWorkerResult,
+): void {
+	if (result.purpose !== "remediate-task" || !result.receiptDigest) return;
+	const pending = pendingForReceipt(state, result.receiptDigest);
+	if (!pending) return;
+	pending.ready = true;
+	pending.resultDigest = result.controlDigest;
+	pending.afterCursor =
+		result.status === "review-ready" ? "review-task" : "evaluate-recovery";
+}
+
+function resolveTargetEffect(
+	state: ForbinProductionRunState,
+	targetEffectId: string | null,
+	resolutionEffectId: string,
+): void {
+	if (!targetEffectId) return;
+	const resolvedIds = new Set<string>();
+	for (const entry of state.effects) {
+		if (
+			entry.status === "unresolved" &&
+			(entry.effect.effectId === targetEffectId ||
+				entry.effect.payload.targetEffectId === targetEffectId)
+		) {
+			entry.status = "resolved-by-evidence";
+			entry.resolutionEffectId = resolutionEffectId;
+			resolvedIds.add(entry.effect.effectId);
+		}
+	}
+	if (!resolvedIds.has(targetEffectId)) return;
+	state.unresolvedEffectIds = state.unresolvedEffectIds.filter(
+		(id) => !resolvedIds.has(id),
+	);
+	state.rootUnresolvedEffectId = null;
+	state.resumeTargetEffectId = null;
+}
+
+function validateObservationContract(
+	effect: ForbinProductionEffect,
+	observation: ForbinProductionObservation,
+): [string, string, string] | null {
+	const allowed = allowedObservationOutcomes[effect.kind];
+	if (!allowed.includes(observation.outcome)) {
+		return [
+			"observation.outcome-invalid",
+			"event.observation.outcome",
+			"Observation outcome is not valid for the effect kind.",
+		];
+	}
+	if (
+		!observationResultCodeAllowed(
+			effect.kind,
+			observation.outcome,
+			observation.resultCode,
+		)
+	) {
+		return [
+			"observation.result-code-invalid",
+			"event.observation.resultCode",
+			"Observation result code must exactly match the effect kind and outcome.",
+		];
+	}
+	if (
+		[
+			"bundle.evaluate-materialization",
+			"bundle.evaluate-remediation",
+			"bundle.cleanup",
+		].includes(effect.kind) &&
+		observation.receiptDigest !== effect.payload.receiptDigest
+	) {
+		return [
+			"observation.receipt-mismatch",
+			"event.observation.receiptDigest",
+			"Receipt-bound effects and observations must use the same retained receipt.",
+		];
+	}
+	if (
+		(!effect.writeCapable &&
+			(observation.writeBoundary !== "not-reached" ||
+				observation.writesObserved)) ||
+		(effect.writeCapable &&
+			!failureOutcomes.includes(observation.outcome) &&
+			observation.writeBoundary === "not-reached")
+	) {
+		return [
+			"observation.write-boundary-invalid",
+			"event.observation.writeBoundary",
+			"Observation write evidence must match the effect capability and outcome.",
+		];
+	}
+	if (
+		effect.kind === "worker.create-session" &&
+		(observation.outcome === "session-created") !==
+			(observation.sessionId !== null)
+	) {
+		return [
+			"observation.session-invalid",
+			"event.observation.sessionId",
+			"Successful session creation must bind one session identity.",
+		];
+	}
+	if (
+		["worker.dispatch", "worker.reconcile", "worker.abort"].includes(
+			effect.kind,
+		) &&
+		(observation.sessionId !== effect.sessionId ||
+			observation.messageId !== effect.messageId)
+	) {
+		return [
+			"observation.worker-identity-mismatch",
+			"event.observation",
+			"Worker lifecycle evidence must bind the exact session and message.",
+		];
+	}
+	return null;
+}
+
+function observationResultCodeAllowed(
+	kind: ForbinProductionEffectKind,
+	outcome: ForbinProductionObservationOutcome,
+	resultCode: ForbinProductionObservationResultCode,
+): boolean {
+	if (failureOutcomes.includes(outcome)) return resultCode === "none";
+	switch (kind) {
+		case "history.check-overlap":
+			return ["history-clear", "history-overlap"].includes(resultCode);
+		case "helper.evaluate-recovery":
+			return resultCode === "recovery-confirmed";
+		case "helper.evaluate-split":
+			return [
+				"split-materialize",
+				"split-owner-required",
+				"split-revision-required",
+				"split-stop",
+			].includes(resultCode);
+		case "bundle.evaluate-materialization":
+			return ["materialized", "materialization-stopped"].includes(resultCode);
+		case "bundle.cleanup":
+			return resultCode === "cleanup-removed";
+		default:
+			return resultCode === "none";
+	}
+}
+
+function observationMatchesEffect(
+	observation: ForbinProductionObservation,
+	effect: ForbinProductionEffect,
+): boolean {
+	return (
+		observation.effectId === effect.effectId &&
+		observation.runId === effect.runId &&
+		observation.generation === effect.generation &&
+		observation.taskId === effect.taskId &&
+		observation.role === effect.role &&
+		observation.purpose === effect.purpose &&
+		observation.kind === effect.kind &&
+		observation.payloadDigest === effect.payloadDigest
+	);
+}
+
+function eventMatchesEffect(
+	event: ForbinProductionEffectIntentEvent,
+	effect: ForbinProductionEffect,
+): boolean {
+	return (
+		eventMatchesBinding(event, effect) &&
+		event.payloadDigest === effect.payloadDigest
+	);
+}
+
+function eventMatchesObservation(
+	event: ForbinProductionEffectObservedEvent,
+	observation: ForbinProductionObservation,
+): boolean {
+	return eventMatchesBinding(event, observation);
+}
+
+function eventMatchesWorkerResult(
+	event: ForbinProductionWorkerResultEvent,
+	result: ForbinProductionWorkerResult,
+): boolean {
+	return (
+		event.runId === result.runId &&
+		event.generation === result.generation &&
+		event.taskId === result.taskId &&
+		event.role === result.role &&
+		event.purpose === result.purpose &&
+		event.effectId === result.effectId &&
+		event.payloadDigest === forbinProductionRunDigest(result)
+	);
+}
+
+function eventMatchesBinding(
+	event: ForbinProductionEventBase,
+	binding: {
+		runId: string;
+		generation: number;
+		taskId: string | null;
+		role: string;
+		purpose: ForbinProductionPurpose;
+		effectId: string;
+		payloadDigest: string;
+	},
+): boolean {
+	return (
+		event.runId === binding.runId &&
+		event.generation === binding.generation &&
+		event.taskId === binding.taskId &&
+		event.role === binding.role &&
+		event.purpose === binding.purpose &&
+		event.effectId === binding.effectId &&
+		event.payloadDigest === binding.payloadDigest
+	);
+}
+
+function effectEntry(state: ForbinProductionRunState, effectId: string) {
+	return state.effects.find((entry) => entry.effect.effectId === effectId);
+}
+
+function latestEffectId(
+	state: ForbinProductionRunState,
+	kind: ForbinProductionEffectKind,
+): string | null {
+	return (
+		[...state.effects].reverse().find((entry) => entry.effect.kind === kind)
+			?.effect.effectId ?? null
+	);
+}
+
+function latestUnreadyCleanup(
+	state: ForbinProductionRunState,
+): ForbinProductionPendingCleanup | null {
+	return (
+		[...state.pendingCleanup].reverse().find((item) => !item.ready) ?? null
+	);
+}
+
+function pendingForReceipt(
+	state: ForbinProductionRunState,
+	receiptDigest: string | null,
+): ForbinProductionPendingCleanup | null {
+	return (
+		state.pendingCleanup.find((item) => item.receiptDigest === receiptDigest) ??
+		null
+	);
+}
+
+function missingReceiptIssue(): [string, string, string] {
+	return [
+		"observation.receipt-mismatch",
+		"event.observation.receiptDigest",
+		"Receipt-bound evaluation must use the retained canonical receipt.",
+	];
+}
+
+function workerResultAllowed(
+	purpose: ForbinProductionWorkerResult["purpose"],
+	status: ForbinProductionWorkerResultStatus,
+): boolean {
+	return workerResultMatrix[purpose].includes(status);
+}
+
+function workerResultEvidenceValid(
+	state: ForbinProductionRunState,
+	effect: ForbinProductionEffect,
+	result: ForbinProductionWorkerResult,
+): boolean {
+	if (result.purpose === "remediate-task") {
+		if (
+			!effect.payload.receiptDigest ||
+			result.receiptDigest !== effect.payload.receiptDigest
+		) {
+			return false;
+		}
+	} else if (result.receiptDigest !== null) {
+		return false;
+	}
+	if (result.status === "handoff-assembly-no-write") {
+		const evidence = result.recoveryEvidence;
+		return (
+			evidence !== null &&
+			result.writeBoundary === "not-reached" &&
+			!result.writesObserved &&
+			evidence.writeBoundary === "not-reached" &&
+			!evidence.writesObserved &&
+			!evidence.authorizationConsumed &&
+			evidence.authorizationDigest === state.authorization.digest &&
+			evidence.authorizationDigest === effect.payload.authorizationDigest &&
+			evidence.inputDigest === effect.payload.inputDigest &&
+			evidence.baselineStateDigest === evidence.currentStateDigest &&
+			effect.payload.materialGenerationDigest ===
+				state.externalDigests.materialGeneration
+		);
+	}
+	if (result.recoveryEvidence !== null || result.writeBoundary === "unknown") {
+		return false;
+	}
+	if (result.purpose === "review-task") {
+		return result.writeBoundary === "not-reached" && !result.writesObserved;
+	}
+	return result.writeBoundary === "crossed";
+}
+
+const workerResultMatrix: Record<
+	ForbinProductionWorkerResult["purpose"],
+	ForbinProductionWorkerResultStatus[]
+> = {
+	"execute-task": [
+		"done",
+		"review-ready",
+		"split-proposed",
+		"needs-split",
+		"partial",
+		"blocked",
+		"failed",
+		"unsafe",
+		"application-safety-stop",
+		"handoff-assembly-no-write",
+	],
+	"review-task": ["passed", "must-fix", "blocked", "failed"],
+	"remediate-task": [
+		"review-ready",
+		"blocked",
+		"failed",
+		"unsafe",
+		"handoff-assembly-no-write",
+	],
+	"document-task": [
+		"documentation-completed",
+		"blocked",
+		"failed",
+		"handoff-assembly-no-write",
+	],
+	"finalize-task": ["done", "blocked", "failed"],
+};
+
+const workerEffectKinds: ForbinProductionEffectKind[] = [
+	"worker.create-session",
+	"worker.dispatch",
+	"worker.reconcile",
+	"worker.abort",
+];
+
+const workerTargetKinds: string[] = [
+	"worker.dispatch",
+	"worker.reconcile",
+	"worker.abort",
+];
+
+const writeCapableEffectKinds: ForbinProductionEffectKind[] = [
+	"worker.dispatch",
+	"worker.abort",
+	"bundle.prepare-materialization",
+	"bundle.evaluate-materialization",
+	"bundle.prepare-remediation",
+	"bundle.evaluate-remediation",
+	"worker.document",
+	"worker.finalize",
+	"bundle.cleanup",
+];
+
+const failureOutcomes: ForbinProductionObservationOutcome[] = [
+	"blocked",
+	"failed",
+	"indeterminate",
+	"partial",
+	"conflict",
+	"mismatch",
+];
+
+const allowedObservationOutcomes: Record<
+	ForbinProductionEffectKind,
+	ForbinProductionObservationOutcome[]
+> = {
+	"backlog.compile-current": ["read-complete", "blocked", "failed"],
+	"backlog.refresh-pending": ["read-complete", "blocked", "failed"],
+	"git.observe-worktree": ["read-complete", "blocked", "failed"],
+	"history.check-overlap": ["read-complete", "blocked", "failed"],
+	"host.check-compatibility": ["compatible", "blocked", "failed"],
+	"worker.create-session": [
+		"session-created",
+		"blocked",
+		"failed",
+		"indeterminate",
+	],
+	"worker.dispatch": [
+		"dispatch-accepted",
+		"blocked",
+		"failed",
+		"indeterminate",
+	],
+	"worker.reconcile": [
+		"worker-completed",
+		"worker-aborted",
+		"worker-error",
+		"blocked",
+		"failed",
+		"indeterminate",
+	],
+	"worker.abort": ["abort-accepted", "blocked", "failed", "indeterminate"],
+	"helper.evaluate-recovery": ["helper-complete", "blocked", "failed"],
+	"helper.evaluate-split": ["helper-complete", "blocked", "failed"],
+	"bundle.prepare-materialization": ["bundle-prepared", "blocked", "failed"],
+	"bundle.evaluate-materialization": [
+		"helper-complete",
+		"blocked",
+		"failed",
+		"partial",
+		"conflict",
+		"mismatch",
+	],
+	"worker.review": ["worker-completed", "blocked", "failed"],
+	"bundle.prepare-remediation": ["bundle-prepared", "blocked", "failed"],
+	"bundle.evaluate-remediation": [
+		"worker-completed",
+		"blocked",
+		"failed",
+		"partial",
+		"conflict",
+		"mismatch",
+	],
+	"worker.document": ["worker-completed", "blocked", "failed"],
+	"worker.finalize": [
+		"worker-completed",
+		"blocked",
+		"failed",
+		"partial",
+		"conflict",
+		"mismatch",
+	],
+	"bundle.cleanup": [
+		"cleanup-removed",
+		"blocked",
+		"failed",
+		"indeterminate",
+		"mismatch",
+	],
+};
+
+function parseEvent(value: unknown): ForbinProductionRunEvent | null {
+	if (
+		!isRecord(value) ||
+		value.version !== FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION
+	)
+		return null;
+	if (!parseEventBase(value)) return null;
+	switch (value.type) {
+		case "run.started":
+			return parseStarted(value);
+		case "run.resumed":
+			return parseResumed(value);
+		case "effect.intent-recorded":
+			return parseIntent(value);
+		case "effect.observed":
+			return parseObserved(value);
+		case "worker.result-recorded":
+			return parseWorkerResultEvent(value);
+		case "owner.decision-recorded":
+			return parseOwnerDecisionEvent(value);
+		case "recovery.disposition-recorded":
+			return parseRecoveryEvent(value);
+		case "cleanup.acknowledged":
+			return parseCleanupEvent(value);
+		case "run.terminated":
+			return parseTerminated(value);
+		default:
+			return null;
+	}
+}
+
+const baseEventKeys = [
+	"version",
+	"type",
+	"sequence",
+	"eventId",
+	"previousDigest",
+	"runId",
+	"generation",
+	"taskId",
+	"role",
+	"purpose",
+	"effectId",
+	"payloadDigest",
+];
+
+function parseEventBase(value: Record<string, unknown>): boolean {
+	return (
+		positiveInteger(value.sequence) &&
+		nonEmpty(value.eventId) &&
+		(value.previousDigest === null || digest(value.previousDigest)) &&
+		nonEmpty(value.runId) &&
+		positiveInteger(value.generation) &&
+		(value.taskId === null || nonEmpty(value.taskId)) &&
+		nonEmpty(value.role) &&
+		PURPOSES.includes(value.purpose as ForbinProductionPurpose) &&
+		(value.effectId === null || nonEmpty(value.effectId)) &&
+		digest(value.payloadDigest)
+	);
+}
+
+function parseStarted(
+	value: Record<string, unknown>,
+): ForbinProductionRunStartedEvent | null {
+	if (
+		!hasExactKeys(value, [...baseEventKeys, "payload"]) ||
+		value.sequence !== 1 ||
+		value.previousDigest !== null ||
+		value.generation !== 1 ||
+		value.taskId !== null ||
+		value.role !== "controller" ||
+		value.purpose !== "compile-run" ||
+		value.effectId !== null ||
+		!parseStartPayload(value.payload) ||
+		value.payloadDigest !== forbinProductionRunDigest(value.payload)
+	)
+		return null;
+	return value as unknown as ForbinProductionRunStartedEvent;
+}
+
+function parseResumed(
+	value: Record<string, unknown>,
+): ForbinProductionRunResumedEvent | null {
+	if (
+		!hasExactKeys(value, [...baseEventKeys, "payload"]) ||
+		value.sequence === 1 ||
+		value.role !== "owner" ||
+		value.purpose !== "resume-run" ||
+		value.effectId !== null ||
+		!parseResumePayload(value.payload) ||
+		value.payloadDigest !== forbinProductionRunDigest(value.payload)
+	)
+		return null;
+	return value as unknown as ForbinProductionRunResumedEvent;
+}
+
+function parseIntent(
+	value: Record<string, unknown>,
+): ForbinProductionEffectIntentEvent | null {
+	if (
+		!hasExactKeys(value, [...baseEventKeys, "effect"]) ||
+		!parseEffect(value.effect)
+	)
+		return null;
+	return value as unknown as ForbinProductionEffectIntentEvent;
+}
+
+function parseObserved(
+	value: Record<string, unknown>,
+): ForbinProductionEffectObservedEvent | null {
+	if (
+		!hasExactKeys(value, [...baseEventKeys, "observation"]) ||
+		!parseObservation(value.observation)
+	)
+		return null;
+	return value as unknown as ForbinProductionEffectObservedEvent;
+}
+
+function parseWorkerResultEvent(
+	value: Record<string, unknown>,
+): ForbinProductionWorkerResultEvent | null {
+	if (
+		!hasExactKeys(value, [...baseEventKeys, "result"]) ||
+		!parseWorkerResult(value.result)
+	)
+		return null;
+	return value as unknown as ForbinProductionWorkerResultEvent;
+}
+
+function parseOwnerDecisionEvent(
+	value: Record<string, unknown>,
+): ForbinProductionOwnerDecisionEvent | null {
+	if (
+		!hasExactKeys(value, [...baseEventKeys, "decision"]) ||
+		value.role !== "owner" ||
+		!parseOwnerDecision(value.decision)
+	)
+		return null;
+	return value as unknown as ForbinProductionOwnerDecisionEvent;
+}
+
+function parseRecoveryEvent(
+	value: Record<string, unknown>,
+): ForbinProductionRecoveryDispositionEvent | null {
+	if (
+		!hasExactKeys(value, [...baseEventKeys, "recovery"]) ||
+		value.role !== "controller" ||
+		value.purpose !== "evaluate-recovery" ||
+		!parseRecovery(value.recovery)
+	)
+		return null;
+	return value as unknown as ForbinProductionRecoveryDispositionEvent;
+}
+
+function parseCleanupEvent(
+	value: Record<string, unknown>,
+): ForbinProductionCleanupAcknowledgedEvent | null {
+	if (
+		!hasExactKeys(value, [...baseEventKeys, "acknowledgement"]) ||
+		value.role !== "controller" ||
+		value.purpose !== "cleanup-private-bundle" ||
+		!parseCleanupAcknowledgement(value.acknowledgement)
+	)
+		return null;
+	return value as unknown as ForbinProductionCleanupAcknowledgedEvent;
+}
+
+function parseTerminated(
+	value: Record<string, unknown>,
+): ForbinProductionRunTerminatedEvent | null {
+	if (
+		!hasExactKeys(value, [...baseEventKeys, "outcome", "reasonDigest"]) ||
+		value.role !== "controller" ||
+		value.purpose !== "terminate-run" ||
+		value.effectId !== null ||
+		!TERMINAL_OUTCOMES.includes(
+			value.outcome as ForbinProductionTerminalOutcome,
+		) ||
+		!digest(value.reasonDigest)
+	)
+		return null;
+	return value as unknown as ForbinProductionRunTerminatedEvent;
+}
+
+function parseStartPayload(value: unknown): boolean {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"requestedTaskIds",
+			"modes",
+			"repositoryIdentityDigest",
+			"parentSessionId",
+			"authorizationDigest",
+			"materialGenerationDigest",
+		]) &&
+		uniqueNonEmptyStrings(value.requestedTaskIds) &&
+		parseModes(value.modes) &&
+		digest(value.repositoryIdentityDigest) &&
+		nonEmpty(value.parentSessionId) &&
+		digest(value.authorizationDigest) &&
+		digest(value.materialGenerationDigest)
+	);
+}
+
+function parseResumePayload(value: unknown): boolean {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"resumeKind",
+			"requestedTaskIds",
+			"modes",
+			"parentSessionId",
+			"authorizationDigest",
+			"materialGenerationDigest",
+			"pendingStructureDigest",
+			"correctionTaskId",
+			"resumeEnvelopeDigest",
+		]) &&
+		["named", "correction-plus-resume"].includes(String(value.resumeKind)) &&
+		uniqueNonEmptyStrings(value.requestedTaskIds) &&
+		parseModes(value.modes) &&
+		nonEmpty(value.parentSessionId) &&
+		digest(value.authorizationDigest) &&
+		digest(value.materialGenerationDigest) &&
+		digest(value.pendingStructureDigest) &&
+		(value.correctionTaskId === null || nonEmpty(value.correctionTaskId)) &&
+		(value.resumeEnvelopeDigest === null || digest(value.resumeEnvelopeDigest))
+	);
+}
+
+function parseEffect(value: unknown): value is ForbinProductionEffect {
+	if (
+		!isRecord(value) ||
+		!hasExactKeys(value, [
+			"version",
+			"effectId",
+			"runId",
+			"generation",
+			"sequence",
+			"taskId",
+			"role",
+			"purpose",
+			"kind",
+			"sessionId",
+			"messageId",
+			"payload",
+			"payloadDigest",
+			"writeCapable",
+		]) ||
+		!parseEffectPayload(value.payload)
+	)
+		return false;
+	return (
+		value.version === FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION &&
+		nonEmpty(value.effectId) &&
+		nonEmpty(value.runId) &&
+		positiveInteger(value.generation) &&
+		positiveInteger(value.sequence) &&
+		(value.taskId === null || nonEmpty(value.taskId)) &&
+		nonEmpty(value.role) &&
+		PURPOSES.includes(value.purpose as ForbinProductionPurpose) &&
+		EFFECT_KINDS.includes(value.kind as ForbinProductionEffectKind) &&
+		(value.sessionId === null || nonEmpty(value.sessionId)) &&
+		(value.messageId === null || nonEmpty(value.messageId)) &&
+		value.payloadDigest === forbinProductionPayloadDigest(value.payload) &&
+		typeof value.writeCapable === "boolean"
+	);
+}
+
+function parseEffectPayload(
+	value: unknown,
+): value is ForbinProductionEffectPayload {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"materialGenerationDigest",
+			"inputDigest",
+			"authorizationDigest",
+			"targetEffectId",
+			"receiptDigest",
+		]) &&
+		digest(value.materialGenerationDigest) &&
+		digest(value.inputDigest) &&
+		(value.authorizationDigest === null || digest(value.authorizationDigest)) &&
+		(value.targetEffectId === null || nonEmpty(value.targetEffectId)) &&
+		(value.receiptDigest === null || digest(value.receiptDigest))
+	);
+}
+
+function parseObservation(
+	value: unknown,
+): value is ForbinProductionObservation {
+	if (
+		!isRecord(value) ||
+		!hasExactKeys(value, [
+			"version",
+			"observationId",
+			"effectId",
+			"runId",
+			"generation",
+			"taskId",
+			"role",
+			"purpose",
+			"kind",
+			"payloadDigest",
+			"outcome",
+			"resultCode",
+			"evidenceDigest",
+			"resultDigest",
+			"sessionId",
+			"messageId",
+			"nextTaskId",
+			"receiptDigest",
+			"writeBoundary",
+			"writesObserved",
+		])
+	)
+		return false;
+	return (
+		value.version === FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION &&
+		nonEmpty(value.observationId) &&
+		nonEmpty(value.effectId) &&
+		nonEmpty(value.runId) &&
+		positiveInteger(value.generation) &&
+		(value.taskId === null || nonEmpty(value.taskId)) &&
+		nonEmpty(value.role) &&
+		PURPOSES.includes(value.purpose as ForbinProductionPurpose) &&
+		EFFECT_KINDS.includes(value.kind as ForbinProductionEffectKind) &&
+		digest(value.payloadDigest) &&
+		OBSERVATION_OUTCOMES.includes(
+			value.outcome as ForbinProductionObservationOutcome,
+		) &&
+		OBSERVATION_RESULT_CODES.includes(
+			value.resultCode as ForbinProductionObservationResultCode,
+		) &&
+		digest(value.evidenceDigest) &&
+		digest(value.resultDigest) &&
+		(value.sessionId === null || nonEmpty(value.sessionId)) &&
+		(value.messageId === null || nonEmpty(value.messageId)) &&
+		(value.nextTaskId === null || nonEmpty(value.nextTaskId)) &&
+		(value.receiptDigest === null || digest(value.receiptDigest)) &&
+		["not-reached", "crossed", "unknown"].includes(
+			String(value.writeBoundary),
+		) &&
+		typeof value.writesObserved === "boolean"
+	);
+}
+
+function parseWorkerResult(
+	value: unknown,
+): value is ForbinProductionWorkerResult {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"version",
+			"resultId",
+			"effectId",
+			"runId",
+			"generation",
+			"taskId",
+			"role",
+			"purpose",
+			"payloadDigest",
+			"status",
+			"controlDigest",
+			"progressDigest",
+			"receiptDigest",
+			"writeBoundary",
+			"writesObserved",
+			"recoveryEvidence",
+		]) &&
+		value.version === FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION &&
+		nonEmpty(value.resultId) &&
+		nonEmpty(value.effectId) &&
+		nonEmpty(value.runId) &&
+		positiveInteger(value.generation) &&
+		nonEmpty(value.taskId) &&
+		nonEmpty(value.role) &&
+		WORKER_PURPOSES.includes(
+			value.purpose as ForbinProductionWorkerResult["purpose"],
+		) &&
+		WORKER_RESULTS.includes(
+			value.status as ForbinProductionWorkerResultStatus,
+		) &&
+		digest(value.payloadDigest) &&
+		digest(value.controlDigest) &&
+		digest(value.progressDigest) &&
+		(value.receiptDigest === null || digest(value.receiptDigest)) &&
+		["not-reached", "crossed", "unknown"].includes(
+			String(value.writeBoundary),
+		) &&
+		typeof value.writesObserved === "boolean" &&
+		parseWorkerRecoveryEvidence(value.recoveryEvidence)
+	);
+}
+
+function parseWorkerRecoveryEvidence(value: unknown): boolean {
+	if (value === null) return true;
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"inputDigest",
+			"baselineStateDigest",
+			"currentStateDigest",
+			"authorizationDigest",
+			"writeBoundary",
+			"writesObserved",
+			"authorizationConsumed",
+		]) &&
+		digest(value.inputDigest) &&
+		digest(value.baselineStateDigest) &&
+		digest(value.currentStateDigest) &&
+		digest(value.authorizationDigest) &&
+		value.writeBoundary === "not-reached" &&
+		value.writesObserved === false &&
+		value.authorizationConsumed === false
+	);
+}
+
+function parseOwnerDecision(
+	value: unknown,
+): value is ForbinProductionOwnerDecision {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"version",
+			"decisionId",
+			"subject",
+			"decision",
+			"authorizationDigest",
+			"materialGenerationDigest",
+			"targetEffectId",
+		]) &&
+		value.version === FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION &&
+		nonEmpty(value.decisionId) &&
+		OWNER_SUBJECTS.includes(
+			value.subject as ForbinProductionOwnerDecision["subject"],
+		) &&
+		["approve", "decline", "defer", "pause"].includes(String(value.decision)) &&
+		digest(value.authorizationDigest) &&
+		digest(value.materialGenerationDigest) &&
+		(value.targetEffectId === null || nonEmpty(value.targetEffectId))
+	);
+}
+
+function parseRecovery(
+	value: unknown,
+): value is ForbinProductionRecoveryRecord {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"version",
+			"recoveryId",
+			"transition",
+			"disposition",
+			"inputDigest",
+			"budgetKey",
+			"attempt",
+			"limit",
+			"downstream",
+		]) &&
+		value.version === FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION &&
+		nonEmpty(value.recoveryId) &&
+		nonEmpty(value.transition) &&
+		RECOVERY_DISPOSITIONS.includes(
+			value.disposition as ForbinProductionRecoveryDisposition,
+		) &&
+		digest(value.inputDigest) &&
+		nonEmpty(value.budgetKey) &&
+		positiveInteger(value.attempt) &&
+		(value.limit === null || positiveInteger(value.limit)) &&
+		["preserves", "skips", "barrier"].includes(String(value.downstream))
+	);
+}
+
+function parseCleanupAcknowledgement(
+	value: unknown,
+): value is ForbinProductionCleanupAcknowledgement {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"version",
+			"acknowledgementId",
+			"receiptDigest",
+			"sourceEffectId",
+			"cleanupEffectId",
+			"resultDigest",
+			"rereadDigest",
+			"status",
+		]) &&
+		value.version === FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION &&
+		nonEmpty(value.acknowledgementId) &&
+		digest(value.receiptDigest) &&
+		nonEmpty(value.sourceEffectId) &&
+		nonEmpty(value.cleanupEffectId) &&
+		digest(value.resultDigest) &&
+		digest(value.rereadDigest) &&
+		value.status === "acknowledged"
+	);
+}
+
+function parseModes(value: unknown): value is ForbinProductionRunModes {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, ["reviewMode", "splitMode", "repairMode"]) &&
+		["auto", "ask", "off"].includes(String(value.reviewMode)) &&
+		["bounded", "ask", "off"].includes(String(value.splitMode)) &&
+		["bounded", "ask", "off"].includes(String(value.repairMode))
+	);
+}
+
+const PURPOSES: ForbinProductionPurpose[] = [
+	"compile-run",
+	"resume-run",
+	"execute-task",
+	"reconcile-worker",
+	"abort-worker",
+	"evaluate-recovery",
+	"split-task",
+	"materialize-split",
+	"review-task",
+	"remediate-task",
+	"document-task",
+	"finalize-task",
+	"cleanup-private-bundle",
+	"terminate-run",
+];
+
+const EFFECT_KINDS: ForbinProductionEffectKind[] = [
+	"backlog.compile-current",
+	"backlog.refresh-pending",
+	"git.observe-worktree",
+	"history.check-overlap",
+	"host.check-compatibility",
+	"worker.create-session",
+	"worker.dispatch",
+	"worker.reconcile",
+	"worker.abort",
+	"helper.evaluate-recovery",
+	"helper.evaluate-split",
+	"bundle.prepare-materialization",
+	"bundle.evaluate-materialization",
+	"worker.review",
+	"bundle.prepare-remediation",
+	"bundle.evaluate-remediation",
+	"worker.document",
+	"worker.finalize",
+	"bundle.cleanup",
+];
+
+const OBSERVATION_OUTCOMES: ForbinProductionObservationOutcome[] = [
+	"read-complete",
+	"compatible",
+	"session-created",
+	"dispatch-accepted",
+	"worker-completed",
+	"worker-aborted",
+	"worker-error",
+	"abort-accepted",
+	"helper-complete",
+	"bundle-prepared",
+	"cleanup-removed",
+	"blocked",
+	"failed",
+	"indeterminate",
+	"partial",
+	"conflict",
+	"mismatch",
+];
+
+const OBSERVATION_RESULT_CODES: ForbinProductionObservationResultCode[] = [
+	"none",
+	"history-clear",
+	"history-overlap",
+	"recovery-confirmed",
+	"split-materialize",
+	"split-owner-required",
+	"split-revision-required",
+	"split-stop",
+	"materialized",
+	"materialization-stopped",
+	"cleanup-removed",
+];
+
+const WORKER_RESULTS: ForbinProductionWorkerResultStatus[] = [
+	"done",
+	"review-ready",
+	"split-proposed",
+	"needs-split",
+	"partial",
+	"blocked",
+	"failed",
+	"unsafe",
+	"application-safety-stop",
+	"handoff-assembly-no-write",
+	"passed",
+	"must-fix",
+	"materialized",
+	"materialization-stopped",
+	"documentation-completed",
+];
+
+const WORKER_PURPOSES: ForbinProductionWorkerResult["purpose"][] = [
+	"execute-task",
+	"review-task",
+	"remediate-task",
+	"document-task",
+	"finalize-task",
+];
+
+const OWNER_SUBJECTS: ForbinProductionOwnerDecision["subject"][] = [
+	"pause-run",
+	"abort-worker",
+	"split-approval",
+	"review-approval",
+	"remediation-approval",
+];
+
+const RECOVERY_DISPOSITIONS: ForbinProductionRecoveryDisposition[] = [
+	"automatic-recovery",
+	"pause-resume",
+	"owner-deferral",
+	"terminal-stop",
+];
+
+const TERMINAL_OUTCOMES: ForbinProductionTerminalOutcome[] = [
+	"done",
+	"blocked",
+	"failed",
+	"unsafe",
+	"aborted",
+];
+
+function hasExactKeys(value: Record<string, unknown>, keys: string[]): boolean {
+	const actual = Object.keys(value).sort();
+	const expected = [...keys].sort();
+	return (
+		actual.length === expected.length &&
+		actual.every((key, index) => key === expected[index])
+	);
+}
+
+function uniqueNonEmptyStrings(value: unknown): value is string[] {
+	return (
+		Array.isArray(value) &&
+		value.length > 0 &&
+		value.every(nonEmpty) &&
+		new Set(value).size === value.length
+	);
+}
+
+function positiveInteger(value: unknown): value is number {
+	return typeof value === "number" && Number.isInteger(value) && value > 0;
+}
+
+function nonEmpty(value: unknown): value is string {
+	return typeof value === "string" && value.length > 0;
+}
+
+function digest(value: unknown): value is string {
+	return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function issue(
+	code: string,
+	path: string,
+	message: string,
+): { issue: [string, string, string] } {
+	return { issue: [code, path, message] };
+}
+
+function invalid(
+	code: string,
+	path: string,
+	message: string,
+): ForbinProductionReplayResult {
+	return {
+		version: FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION,
+		valid: false,
+		state: null,
+		nextEffects: [],
+		stateDigest: null,
+		issues: [{ code, path, message, disposition: "terminal-stop" }],
+	};
+}
