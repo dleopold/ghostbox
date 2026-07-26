@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-07-26 04:41'
+updated_date: '2026-07-26 04:46'
 labels: []
 dependencies:
   - TASK-78
@@ -50,4 +50,6 @@ Verification expectations:
 
 <!-- SECTION:NOTES:BEGIN -->
 Added a read-only global-profile diagnose interface: it reports documented deep-merge global→project precedence, treats project same-name workflow files as expected source-derived overrides, and refuses malformed non-object config diagnostics without mutation. Coverage classification: update (extended focused global-profile regression coverage). Verified focused tests (10/10), pnpm check, pnpm typecheck, pnpm test (498/498), pnpm build, and git diff --check.
+
+Remediation pass 1 addressed TASK-79.2-project-config-root-path in src/commands/global-profile.ts, src/program.ts, and test/global-profile.test.ts. Project precedence now reads repository-root opencode.json; .opencode/opencode.json is covered as an unsupported decoy while .opencode remains artifact-only. Passed pnpm vitest run test/global-profile.test.ts (10/10), pnpm check, pnpm typecheck, and git diff --check. Task remains In Progress for independent re-review.
 <!-- SECTION:NOTES:END -->
