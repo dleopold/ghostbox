@@ -1,0 +1,45 @@
+---
+id: TASK-86
+title: Make Forbin remediation recovery flexible and self-correcting
+status: To Do
+assignee: []
+created_date: '2026-07-26 02:56'
+labels:
+  - forbin
+  - loop
+  - recovery
+  - reliability
+dependencies: []
+references:
+  - TASK-66.1
+  - TASK-82
+  - TASK-84
+  - src/commands/forbin-remediation.ts
+  - src/features/forbin-policy.ts
+  - src/features/forbin.ts
+  - test/forbin-remediation.test.ts
+  - test/forbin-recovery.test.ts
+priority: high
+type: bug
+ordinal: 109000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The Forbin loop remains too brittle for autonomous work. During TASK-79, a remediation worker made no writes but an incomplete controller handoff stopped the queue because recovery depended on one exact terminal status; after successful remediation and independent review, a deterministic mistake in controller-assembled remediation history produced a semantic evaluator rejection that could not be corrected despite unchanged state and no consumed authorization. Make remediation continuation flexible, evidence-driven, and self-correcting for mechanically safe pre-authorization defects without weakening fail-closed behavior for semantic ambiguity, owner decisions, unsafe scope, stale evidence, changed repository or task state, partial writes, consumed authorization, repeated failures, or exhausted budgets. Preserve root Forbin as the sole controller and keep serial queue, UI-check, split, review, documentation, and git boundaries intact.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Deterministic remediation-envelope or history inconsistencies detected before writes or authorization consumption receive a machine-readable controller-fixable classification distinct from policy ineligibility, owner-required decisions, unsafe scope, and terminal state drift.
+- [ ] #2 The controller may perform at most one visible mechanically determined correction and reevaluation when canonical review/remediation records remain available and fresh task, dependency, repository, approval, and generation rereads are unchanged.
+- [ ] #3 Repeated equivalent failures, changed or stale evidence, missing canonical records, semantic reinterpretation, owner or safety uncertainty, partial writes, consumed authorization, and exhausted recovery remain hard stops with downstream implications reported.
+- [ ] #4 Remediation history is constructed or canonicalized from an unambiguous transition model so resolved findings from earlier passes cannot be confused with findings resolved from the immediately prior review.
+- [ ] #5 Safe no-write handoff assembly recovery is based on validated evidence and canonical record identity rather than depending only on a worker choosing one exact status phrase; generic blockers without qualifying evidence remain terminal.
+- [ ] #6 The loop can autonomously continue from the two TASK-79 regressions: an incomplete no-write remediation handoff and a passed-review history envelope containing cumulative older resolved findings.
+- [ ] #7 Source policy, CLI helpers, controller and worker templates, generated managed artifacts, and runtime routing consistently implement the bounded self-correction lifecycle while preserving one-active-worker serial execution.
+- [ ] #8 Focused regression tests cover successful one-attempt correction plus changed-state, missing-record, semantic-ambiguity, owner-required, unsafe, write-crossed, repeated-failure, and budget-exhaustion refusals.
+- [ ] #9 README and durable workflow/risk context document flexible self-correction boundaries, remaining hard stops, and why autonomous loop liveness does not override safety.
+- [ ] #10 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization includes a one-line documentation-drift note and milestone-level /map-repo guidance.
+<!-- AC:END -->
