@@ -47,7 +47,7 @@ Before any production controller implementation or further TASK-88 decomposition
 - [x] #8 Every checkpoint is decided sequentially in the visible conversation, records alternatives and tradeoffs with the recommended minimal option first, and returns to the earliest affected checkpoint when a later answer contradicts an earlier decision; unresolved production-blocking choices keep the task unfinished
 - [x] #9 The approved contract follows KISS: every activated component, persisted field, contract, recovery path, and lifecycle mechanism maps to a named observed failure or parent acceptance criterion, considers an existing simpler authority or mechanism first, and rejects speculative generality and duplicated sources of truth
 - [x] #10 The final output lists activated and explicitly non-activated implementation branches, unresolved research needs, source-of-truth ownership, and simplicity constraints for later task creation; it creates no implementation tasks and performs no implementation
-- [ ] #11 Finalization records the approved contract in the Backlog task, classifies documentation impact, routes only established non-derivable facts through a bounded Scribe handoff when required, and recommends returning to Icculus for evidence-based implementation decomposition
+- [x] #11 Finalization records the approved contract in the Backlog task, classifies documentation impact, routes only established non-derivable facts through a bounded Scribe handoff when required, and recommends returning to Icculus for evidence-based implementation decomposition
 <!-- AC:END -->
 
 ## Implementation Plan
