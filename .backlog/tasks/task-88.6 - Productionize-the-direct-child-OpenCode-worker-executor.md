@@ -65,3 +65,9 @@ Second review returned three must-fix findings. After required Oracle critique a
 
 Final verification: focused production-v2 host/protocol 39/39, pnpm check, pnpm typecheck, pnpm build, full pnpm test 600/600, and git diff --check all pass. Fresh independent re-review passed with no must-fix findings and confirmed frozen-v1 files have no diff. Documentation drift: no-durable-drift; decision-1/doc-3/doc-4 remain accurate, and /map-repo stays deferred until TASK-88 completion.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented the separate production-v2 OpenCode worker executor without changing frozen v1: durable effects now bind exact compatibility attestation, active-parent/direct-child evidence, canonical dispatch envelopes, at-most-once lifecycle writes, dispatch-origin worker results across resumed reconciliation, and authoritative OpenCode 1.18.5 terminal/error evidence. Added focused fake-host, race, malformed-contract, cross-generation, and disposable no-model HTTP lifecycle coverage. Verified with focused 39/39, frozen-v1 coverage, pnpm check, pnpm typecheck, pnpm build, full pnpm test 600/600, git diff --check, and a passed independent re-review. Documentation drift: no durable drift; defer /map-repo until TASK-88 completion.
+<!-- SECTION:FINAL_SUMMARY:END -->
