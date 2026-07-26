@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-07-26 05:42'
-updated_date: '2026-07-26 14:28'
+updated_date: '2026-07-26 14:29'
 labels:
   - forbin
   - loop
@@ -60,3 +60,9 @@ Eliminate the recurring brittleness caused by primary Forbin reconstructing and 
 - [ ] #14 The accepted architecture follows KISS: every persisted field, process, lock or lease, contract, recovery path, and background component is justified by a named observed failure mode or acceptance requirement; Backlog remains authoritative for task plans and progress, Git for repository state, text chat for clarification and owner decisions, and the controller journal stores only the minimum safety-critical execution facts that cannot remain reliable in chat
 - [ ] #15 Every future TASK-88 child repeats its applicable owner-decision gates, explicit non-assumptions, source-of-truth boundaries, and simplicity budget in its description or acceptance criteria; implementation pauses rather than inferring architecture from TASK-88.1, and final review rejects duplicated state, speculative generality, unnecessary event or service layers, and mechanisms that are more complex than the demonstrated problem requires
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Owner architecture directive (2026-07-26): work interactively with the owner to formalize consequential control-plane details; do not turn TASK-88.1 prototype choices into blanket production assumptions. Preserve text chat as the flexible human clarification, negotiation, and approval interface while removing only the safety-critical transition bookkeeping that has proven brittle when held exclusively in chat. Prefer the smallest flexible framework that solves observed failures. Future child creation must explicitly name: decisions already approved; decisions still requiring one-at-a-time owner interview; what remains authoritative in chat, Backlog, Git, and the journal; the exact failure modes justifying new persistent state or machinery; rejected simpler alternatives; and a stop condition against speculative generalization. No production storage root, retention period, stale-lease policy, fencing design, daemon or server ownership, event granularity, queue representation, or cutover mechanism is approved merely because the spike implemented a prototype.
+<!-- SECTION:NOTES:END -->
