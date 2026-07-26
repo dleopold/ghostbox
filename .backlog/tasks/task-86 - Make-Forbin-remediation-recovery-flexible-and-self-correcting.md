@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 02:56'
-updated_date: '2026-07-26 03:17'
+updated_date: '2026-07-26 03:31'
 labels:
   - forbin
   - loop
@@ -52,6 +52,8 @@ The Forbin loop remains too brittle for autonomous work. During TASK-79, a remed
 1. Map the current remediation evaluator, handoff-assembly recovery, controller templates, generated artifacts, tests, and durable contracts against the two TASK-79 failure traces. 2. Define one versioned evidence-driven self-correction contract that canonicalizes transition-local history, classifies deterministic pre-authorization defects as controller-fixable, permits one unchanged-state correction, and preserves every semantic, owner, safety, write, staleness, repetition, and budget hard stop. 3. Implement the pure CLI/policy support and synchronize root controller, worker/remediation templates, generated managed artifacts, and runtime routing without weakening serial, UI-check, split, review, documentation, or git boundaries. 4. Add regressions for both TASK-79 failures and all required refusal cases, then update README and durable workflow/risk context with established behavior. 5. Run focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; complete required review/documentation finalization gates.
 
 6. Use evaluate-remediation v2 with prior-review key snapshots to derive completed passes, immediately prior keys, transition-local resolutions, progress, novelty streak, and per-finding pass counts; retain v1 compatibility and classify the exact cumulative-resolution defect as one controller-fixable retry with explicit unchanged/no-write evidence. 7. Replace boolean/status-only handoff recovery with typed transport-omission evidence, canonical record digests, baseline/current state digests, and explicit write-boundary/authorization state so a qualified generic blocked result can normalize safely while prose-only blocked remains terminal.
+
+8. Review remediation: require optional canonical prior-review key-set provenance before classifying any legacy v1 cumulative-resolution correction; prove each removed key appears only in an older retained review and the final provenance snapshot exactly matches immediatelyPriorFindingKeys. 9. Validate the full v2 chronology across every prior/current snapshot, rejecting any key reappearance after absence and any review after an empty passed snapshot; add v2 no-progress and exact per-finding/task budget-boundary tests before regenerating artifacts and rerunning review.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -60,4 +62,6 @@ The Forbin loop remains too brittle for autonomous work. During TASK-79, a remed
 Implemented the core self-correction contract. evaluate-remediation now supports event-derived v2 prior-review snapshots, returns normalized transition-local history and a stable digest, retains v1 compatibility, and classifies the exact cumulative-resolution mistake as one controller-fixable correction requiring canonical review evidence, unchanged state, no write boundary, and unconsumed authorization. Handoff recovery now uses typed transport-omission evidence, canonical record digests, baseline/current task/dependency/repository/approval/generation digests, and explicit write-boundary/authorization state; a qualifying generic blocked result can normalize safely while prose-only blocked remains terminal. Coverage classification: add/update for a new public evaluator contract and recovery lifecycle. Focused remediation/recovery verification passes: 80/80; pnpm typecheck passes.
 
 Completed source/template/generated synchronization and full regression coverage. Event-derived evaluate-remediation v2 is CLI-routed through the existing command and returns normalizedHistory plus historyDigest; legacy v1 remains supported with one exact controller-fixable cumulative-resolution correction and attempt-1 unchanged/no-write recovery evidence. Handoff assembly now uses typed omission codes, canonical record SHA-256 identities, baseline/current state digests, explicit write-boundary and authorization state, and can normalize a qualifying generic blocked result without relying on wording. Updated recovery matrix, Forbin/runner/loop/remediation templates, generated artifacts, README, and TASK-79 regression/refusal tests. Verification passed: focused 283/283, pnpm check, pnpm typecheck, full pnpm test 495/495, pnpm build, and git diff --check.
+
+Independent review requested changes: task86-v1-correction-lacks-canonical-provenance and task86-v2-history-sequence-not-validated. Both are bounded owned correctness/safety findings with no owner-decision domain. Durable doc-3/doc-4 proposal remains pending and must bind the remediated generation.
 <!-- SECTION:NOTES:END -->
