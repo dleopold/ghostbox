@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 05:09'
-updated_date: '2026-07-26 05:38'
+updated_date: '2026-07-26 05:42'
 labels:
   - forbin
   - loop
@@ -65,4 +65,6 @@ Slices 3-4: updated Forbin controller, loop, task-runner, remediation, recovery-
 Full validation: pnpm check, pnpm typecheck, pnpm build, and git diff --check passed. The first pnpm test run had one unrelated agent-browser SIGTERM cleanup timing failure; its focused retry passed, and the complete rerun passed 511/511. TASK-87 focused init/recovery/remediation/materialization coverage remains 264/264. Implementation review is pending before the bounded doc-3/doc-4 Scribe handoff and finalization.
 
 User explicitly declined optional gb-reviewer invocation and instructed finalization to proceed. Review bypass basis: review=ask/user-declined. Full implementation and verification evidence remains unchanged.
+
+Final documentation gate completed: fresh Scribe updated and reread doc-3 and doc-4 only with the remediation receipt lifecycle, glossary, recovery constraints, transport risks, search terms, and evidence. README/source/generated sync was already implementation-owned. Post-documentation git diff --check passed. Documentation drift: no remaining durable drift; recommend milestone-level /map-repo after TASK-79 resumes and completes.
 <!-- SECTION:NOTES:END -->
