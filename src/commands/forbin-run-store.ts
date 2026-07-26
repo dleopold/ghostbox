@@ -6,11 +6,13 @@ import {
 	lstat,
 	mkdir,
 	open,
+	readdir,
 	realpath,
 	rename,
 	rm,
 	stat,
 } from "node:fs/promises";
+import { type Server, createServer } from "node:net";
 import { join, resolve, sep } from "node:path";
 import {
 	type ForbinProductionRunEvent,
@@ -813,8 +815,17 @@ export const FORBIN_PRODUCTION_LEDGER_ASSUMPTIONS = [
 	"A copied tree, restored tree with new filesystem identities, or new clone cannot resume an old journal.",
 ] as const;
 
+export const FORBIN_PRODUCTION_OWNERSHIP_ASSUMPTIONS = [
+	"Live ownership requires Linux abstract Unix-domain sockets and Node.js 20.8 or newer.",
+	"The kernel releases ownership when the foreground process exits, crashes, or closes its only listening handle.",
+	"The abstract endpoint is derived from the linked-worktree repository identity and never creates a filesystem marker.",
+	"Ownership is cooperative process exclusion, not authentication against another process running as the same user.",
+] as const;
+
 const PRODUCTION_JOURNAL_SUFFIX = ".journal";
 const activeProductionAppends = new Set<string>();
+const productionOwnershipServer = Symbol("forbin-production-ownership-server");
+const activeProductionOwnership = new WeakSet<Server>();
 
 export interface ForbinProductionLedgerIssue {
 	code: string;
@@ -873,6 +884,106 @@ export interface ForbinProductionRepositoryIdentity {
 	repositoryIdentityDigest: string;
 }
 
+export interface ForbinProductionRepositoryOwnership {
+	version: typeof FORBIN_PRODUCTION_LEDGER_VERSION;
+	kind: "forbin-production-repository-ownership";
+	repositoryRoot: string;
+	repositoryIdentityDigest: string;
+	endpoint: string;
+	isActive(): boolean;
+	release(): Promise<void>;
+}
+
+interface InternalForbinProductionRepositoryOwnership
+	extends ForbinProductionRepositoryOwnership {
+	[productionOwnershipServer]: Server;
+}
+
+export interface ForbinProductionOwnershipOptions {
+	signal?: AbortSignal;
+}
+
+export interface ForbinProductionOutstandingEffectSummary {
+	effectId: string;
+	taskId: string | null;
+	kind: string;
+	writeCapable: boolean;
+	status: string;
+	sessionId: string | null;
+	messageId: string | null;
+}
+
+export interface ForbinProductionRunSummary {
+	runId: string;
+	integrity: "valid" | "corrupt";
+	issues: ForbinProductionLedgerIssue[];
+	repositoryIdentityDigest: string | null;
+	requestedTaskIds: string[];
+	modes:
+		| import("./forbin-production-run-protocol.js").ForbinProductionRunModes
+		| null;
+	phase: {
+		stage: string;
+		gate: string;
+		cursor: string;
+		awaiting: string | null;
+	} | null;
+	disposition: {
+		kind: "terminal" | "paused" | "active" | "unresolved";
+		outcome: string | null;
+		reconciled: boolean;
+	} | null;
+	outstandingEffects: ForbinProductionOutstandingEffectSummary[];
+	overlapBlockers: string[];
+	worker: {
+		sessionId: string | null;
+		messageId: string | null;
+		status: string;
+	} | null;
+	parentSessionId: string | null;
+	recoveryEvidence: Array<{
+		recoveryId: string;
+		transition: string;
+		disposition: string;
+		inputDigest: string;
+		attempt: number;
+		limit: number | null;
+	}>;
+	receipt: ForbinProductionLedgerReceipt | null;
+}
+
+export interface ForbinProductionRunInventory {
+	version: typeof FORBIN_PRODUCTION_LEDGER_VERSION;
+	kind: "forbin-production-run-inventory";
+	repositoryIdentityDigest: string;
+	runs: ForbinProductionRunSummary[];
+	unexpectedEntries: string[];
+	inventoryDigest: string;
+}
+
+export interface ForbinProductionDeletionCandidate {
+	runId: string;
+	eligible: boolean;
+	reasons: string[];
+	referencedByRunIds: string[];
+	receipt: ForbinProductionLedgerReceipt | null;
+}
+
+export interface ForbinProductionDeletionPreview {
+	version: typeof FORBIN_PRODUCTION_LEDGER_VERSION;
+	kind: "forbin-production-deletion-preview";
+	repositoryIdentityDigest: string;
+	candidates: ForbinProductionDeletionCandidate[];
+	previewDigest: string;
+}
+
+export interface ForbinProductionDeletionResult {
+	version: typeof FORBIN_PRODUCTION_LEDGER_VERSION;
+	kind: "forbin-production-deletion-result";
+	deletedRunIds: string[];
+	previewDigest: string;
+}
+
 interface ForbinProductionLedgerRecordBody {
 	version: typeof FORBIN_PRODUCTION_LEDGER_VERSION;
 	kind: "forbin-production-ledger-record";
@@ -926,6 +1037,392 @@ export async function prepareForbinProductionLedger(
 	}
 }
 
+export async function acquireForbinProductionRepositoryOwnership(
+	repositoryRoot: string,
+	options: ForbinProductionOwnershipOptions = {},
+): Promise<ForbinProductionLedgerResult<ForbinProductionRepositoryOwnership>> {
+	if (process.platform !== "linux") {
+		return productionFailure(
+			"ownership.platform-unsupported",
+			"Live process ownership requires Linux abstract Unix-domain sockets.",
+			"blocked",
+		);
+	}
+	const [major, minor] = process.versions.node.split(".").map(Number);
+	if (!major || major < 20 || (major === 20 && (minor ?? 0) < 8)) {
+		return productionFailure(
+			"ownership.runtime-unsupported",
+			"Live process ownership requires Node.js 20.8 or newer.",
+			"blocked",
+		);
+	}
+	if (options.signal?.aborted) {
+		return productionFailure(
+			"ownership.cancelled",
+			"The launching invocation was already cancelled.",
+			"blocked",
+		);
+	}
+
+	let opened: OpenedProductionLedgerRoot | null = null;
+	let server: Server | null = null;
+	try {
+		opened = await openProductionLedgerRoot(repositoryRoot, true);
+		const repositoryRootPath = resolve(repositoryRoot);
+		const repositoryIdentityDigest = opened.repositoryIdentityDigest;
+		const endpointName = `ghostbox-forbin-${repositoryIdentityDigest}`;
+		if (Buffer.byteLength(endpointName) > 107) {
+			throw new ProductionLedgerError(
+				"ownership.endpoint-too-long",
+				"The derived abstract Unix-domain socket endpoint exceeds the Linux limit.",
+			);
+		}
+		const endpoint = `\0${endpointName}`;
+		server = createServer((socket) => socket.destroy());
+		await new Promise<void>((complete, reject) => {
+			const onError = (error: Error) => {
+				server?.off("listening", onListening);
+				reject(error);
+			};
+			const onListening = () => {
+				server?.off("error", onError);
+				complete();
+			};
+			server?.once("error", onError);
+			server?.once("listening", onListening);
+			server?.listen(endpoint);
+		});
+
+		const ownedServer = server;
+		activeProductionOwnership.add(ownedServer);
+		let released = false;
+		let abortListener: (() => void) | null = null;
+		const release = async () => {
+			if (released) return;
+			released = true;
+			activeProductionOwnership.delete(ownedServer);
+			if (abortListener) {
+				options.signal?.removeEventListener("abort", abortListener);
+			}
+			if (!ownedServer.listening) return;
+			await new Promise<void>((complete) => {
+				ownedServer.close(() => complete());
+			});
+		};
+		ownedServer.once("close", () => {
+			released = true;
+			activeProductionOwnership.delete(ownedServer);
+			if (abortListener) {
+				options.signal?.removeEventListener("abort", abortListener);
+			}
+		});
+		ownedServer.on("error", () => {
+			activeProductionOwnership.delete(ownedServer);
+			ownedServer.close();
+		});
+		abortListener = () => {
+			void release();
+		};
+		options.signal?.addEventListener("abort", abortListener, { once: true });
+
+		const ownership: InternalForbinProductionRepositoryOwnership = {
+			version: FORBIN_PRODUCTION_LEDGER_VERSION,
+			kind: "forbin-production-repository-ownership",
+			repositoryRoot: repositoryRootPath,
+			repositoryIdentityDigest,
+			endpoint: `@${endpointName}`,
+			isActive: () => !released && activeProductionOwnership.has(ownedServer),
+			release,
+			[productionOwnershipServer]: ownedServer,
+		};
+		return productionSuccess(ownership);
+	} catch (error) {
+		if (server?.listening) server.close();
+		if (isErrno(error, "EADDRINUSE")) {
+			return productionFailure(
+				"ownership.already-held",
+				"Another live foreground controller owns this repository identity.",
+				"blocked",
+			);
+		}
+		return productionFailureFrom(error, "ownership.acquire-failed");
+	} finally {
+		await opened?.handle.close();
+	}
+}
+
+export async function listForbinProductionRuns(
+	repositoryRoot: string,
+): Promise<ForbinProductionLedgerResult<ForbinProductionRunInventory>> {
+	let opened: OpenedProductionLedgerRoot | null = null;
+	try {
+		opened = await openProductionLedgerRoot(repositoryRoot, false);
+		const entries = await readdir(opened.rootPath, { withFileTypes: true });
+		const runIds: string[] = [];
+		const unexpectedEntries: string[] = [];
+		for (const entry of entries) {
+			if (
+				entry.isFile() &&
+				entry.name.endsWith(PRODUCTION_JOURNAL_SUFFIX) &&
+				RUN_ID_PATTERN.test(
+					entry.name.slice(0, -PRODUCTION_JOURNAL_SUFFIX.length),
+				)
+			) {
+				runIds.push(entry.name.slice(0, -PRODUCTION_JOURNAL_SUFFIX.length));
+			} else {
+				unexpectedEntries.push(entry.name);
+			}
+		}
+		runIds.sort();
+		unexpectedEntries.sort();
+		const runs: ForbinProductionRunSummary[] = [];
+		for (const runId of runIds) {
+			try {
+				runs.push(
+					summarizeProductionRun(await loadProductionJournal(opened, runId)),
+				);
+			} catch (error) {
+				runs.push({
+					runId,
+					integrity: "corrupt",
+					issues: [productionIssueFrom(error, "inspection.unavailable")],
+					repositoryIdentityDigest: null,
+					requestedTaskIds: [],
+					modes: null,
+					phase: null,
+					disposition: null,
+					outstandingEffects: [],
+					overlapBlockers: [],
+					worker: null,
+					parentSessionId: null,
+					recoveryEvidence: [],
+					receipt: null,
+				});
+			}
+		}
+		const body = {
+			version:
+				FORBIN_PRODUCTION_LEDGER_VERSION as typeof FORBIN_PRODUCTION_LEDGER_VERSION,
+			kind: "forbin-production-run-inventory" as const,
+			repositoryIdentityDigest: opened.repositoryIdentityDigest,
+			runs,
+			unexpectedEntries,
+		};
+		return productionSuccess({
+			...body,
+			inventoryDigest: forbinProductionRunDigest(body),
+		});
+	} catch (error) {
+		return productionFailureFrom(error, "inventory.unavailable");
+	} finally {
+		await opened?.handle.close();
+	}
+}
+
+export async function showForbinProductionRun(
+	repositoryRoot: string,
+	runId: string,
+): Promise<ForbinProductionLedgerResult<ForbinProductionRunSummary>> {
+	if (!RUN_ID_PATTERN.test(runId)) {
+		return productionFailure(
+			"inspection.run-id-invalid",
+			"Run ID must be a safe bounded filename identity.",
+			"terminal",
+		);
+	}
+	const inventory = await listForbinProductionRuns(repositoryRoot);
+	if (!inventory.valid) return inventory;
+	const run = inventory.value.runs.find(
+		(candidate) => candidate.runId === runId,
+	);
+	return run
+		? productionSuccess(run)
+		: productionFailure(
+				"journal.missing",
+				"No durable production journal exists for this run.",
+				"blocked",
+			);
+}
+
+export async function previewForbinProductionRunDeletion(
+	repositoryRoot: string,
+	runIds: string[],
+): Promise<ForbinProductionLedgerResult<ForbinProductionDeletionPreview>> {
+	if (
+		runIds.length === 0 ||
+		new Set(runIds).size !== runIds.length ||
+		runIds.some((runId) => !RUN_ID_PATTERN.test(runId))
+	) {
+		return productionFailure(
+			"deletion.selection-invalid",
+			"Deletion preview requires one or more unique safe run IDs.",
+			"terminal",
+		);
+	}
+	const inventory = await listForbinProductionRuns(repositoryRoot);
+	if (!inventory.valid) return inventory;
+	const candidates = [...runIds].sort().map((runId) => {
+		const run = inventory.value.runs.find((value) => value.runId === runId);
+		const reasons: string[] = [];
+		if (inventory.value.unexpectedEntries.length > 0)
+			reasons.push("repository-unexpected-entries");
+		if (!run) reasons.push("journal-missing");
+		if (run?.integrity === "corrupt") reasons.push("journal-corrupt");
+		if (run?.disposition?.kind !== "terminal") reasons.push("run-non-terminal");
+		if (run?.disposition?.reconciled !== true) reasons.push("run-unreconciled");
+		if ((run?.outstandingEffects.length ?? 0) > 0)
+			reasons.push("outstanding-effects");
+		if ((run?.overlapBlockers.length ?? 0) > 0) reasons.push("overlap-blocked");
+		return {
+			runId,
+			eligible: reasons.length === 0,
+			reasons,
+			referencedByRunIds: [],
+			receipt: run?.receipt ?? null,
+		};
+	});
+	const body = {
+		version:
+			FORBIN_PRODUCTION_LEDGER_VERSION as typeof FORBIN_PRODUCTION_LEDGER_VERSION,
+		kind: "forbin-production-deletion-preview" as const,
+		repositoryIdentityDigest: inventory.value.repositoryIdentityDigest,
+		candidates,
+	};
+	return productionSuccess({
+		...body,
+		previewDigest: forbinProductionRunDigest(body),
+	});
+}
+
+export async function deleteForbinProductionRuns(
+	repositoryRoot: string,
+	input: unknown,
+): Promise<ForbinProductionLedgerResult<ForbinProductionDeletionResult>> {
+	if (!isProductionDeletionPreview(input)) {
+		return productionFailure(
+			"deletion.preview-malformed",
+			"Deletion requires one exact versioned preview value.",
+			"terminal",
+		);
+	}
+	const preview = input;
+	const { previewDigest, ...previewBody } = preview;
+	if (
+		previewDigest !== forbinProductionRunDigest(previewBody) ||
+		preview.candidates.length === 0 ||
+		preview.candidates.some((candidate) => !candidate.eligible)
+	) {
+		return productionFailure(
+			"deletion.preview-ineligible",
+			"Deletion requires an exact preview whose every candidate is eligible.",
+			"blocked",
+		);
+	}
+	const ownership =
+		await acquireForbinProductionRepositoryOwnership(repositoryRoot);
+	if (!ownership.valid) return ownership;
+	try {
+		const current = await previewForbinProductionRunDeletion(
+			repositoryRoot,
+			preview.candidates.map((candidate) => candidate.runId),
+		);
+		if (
+			!current.valid ||
+			canonicalForbinProductionRunJson(current.value) !==
+				canonicalForbinProductionRunJson(preview)
+		) {
+			return productionFailure(
+				"deletion.preview-stale",
+				"The exact preview no longer matches current journal evidence.",
+				"blocked",
+			);
+		}
+		let opened: OpenedProductionLedgerRoot | null = null;
+		try {
+			opened = await openProductionLedgerRoot(repositoryRoot, false);
+			for (const candidate of current.value.candidates) {
+				if (!ownership.value.isActive()) {
+					throw new ProductionLedgerError(
+						"deletion.ownership-lost",
+						"Repository ownership was lost before deletion completed.",
+						"indeterminate",
+					);
+				}
+				const inspection = await loadProductionJournal(opened, candidate.runId);
+				if (
+					candidate.receipt === null ||
+					!sameProductionReceipt(candidate.receipt, inspection.receipt)
+				) {
+					throw new ProductionLedgerError(
+						"deletion.journal-raced",
+						"A deletion candidate changed after its exact preview.",
+						"blocked",
+					);
+				}
+				await rm(productionJournalPath(opened.rootPath, candidate.runId));
+				await opened.handle.sync();
+			}
+			return productionSuccess({
+				version: FORBIN_PRODUCTION_LEDGER_VERSION,
+				kind: "forbin-production-deletion-result",
+				deletedRunIds: current.value.candidates.map(
+					(candidate) => candidate.runId,
+				),
+				previewDigest: current.value.previewDigest,
+			});
+		} finally {
+			await opened?.handle.close();
+		}
+	} catch (error) {
+		return productionFailureFrom(error, "deletion.failed");
+	} finally {
+		await ownership.value.release();
+	}
+}
+
+function isProductionDeletionPreview(
+	value: unknown,
+): value is ForbinProductionDeletionPreview {
+	if (
+		!isRecord(value) ||
+		!hasExactKeys(value, [
+			"version",
+			"kind",
+			"repositoryIdentityDigest",
+			"candidates",
+			"previewDigest",
+		]) ||
+		value.version !== FORBIN_PRODUCTION_LEDGER_VERSION ||
+		value.kind !== "forbin-production-deletion-preview" ||
+		typeof value.repositoryIdentityDigest !== "string" ||
+		typeof value.previewDigest !== "string" ||
+		!Array.isArray(value.candidates)
+	) {
+		return false;
+	}
+	return value.candidates.every(
+		(candidate) =>
+			isRecord(candidate) &&
+			hasExactKeys(candidate, [
+				"runId",
+				"eligible",
+				"reasons",
+				"referencedByRunIds",
+				"receipt",
+			]) &&
+			typeof candidate.runId === "string" &&
+			RUN_ID_PATTERN.test(candidate.runId) &&
+			typeof candidate.eligible === "boolean" &&
+			Array.isArray(candidate.reasons) &&
+			candidate.reasons.every((reason) => typeof reason === "string") &&
+			Array.isArray(candidate.referencedByRunIds) &&
+			candidate.referencedByRunIds.every(
+				(runId) => typeof runId === "string" && RUN_ID_PATTERN.test(runId),
+			) &&
+			(candidate.receipt === null || isRecord(candidate.receipt)),
+	);
+}
+
 export async function inspectForbinProductionRun(
 	repositoryRoot: string,
 	runId: string,
@@ -952,6 +1449,7 @@ export async function appendForbinProductionRunEvent(
 	repositoryRoot: string,
 	event: ForbinProductionRunEvent,
 	expected: ForbinProductionLedgerReceipt | null,
+	ownership: ForbinProductionRepositoryOwnership,
 	options: ForbinProductionLedgerOptions = {},
 ): Promise<ForbinProductionLedgerResult<ForbinProductionLedgerInspection>> {
 	if (!RUN_ID_PATTERN.test(event.runId)) {
@@ -959,6 +1457,13 @@ export async function appendForbinProductionRunEvent(
 			"append.run-id-invalid",
 			"Run ID must be a safe bounded filename identity.",
 			"terminal",
+		);
+	}
+	if (!validProductionOwnership(repositoryRoot, ownership)) {
+		return productionFailure(
+			"append.ownership-required",
+			"A live repository ownership handle is required for every production append.",
+			"blocked",
 		);
 	}
 	const appendKey = `${resolve(repositoryRoot)}\0${event.runId}`;
@@ -1038,6 +1543,13 @@ export async function appendForbinProductionRunEvent(
 		const line = `${canonicalForbinProductionRunJson(record)}\n`;
 		const path = productionJournalPath(opened.rootPath, event.runId);
 		await options.beforeAppend?.();
+		if (!validProductionOwnership(repositoryRoot, ownership)) {
+			throw new ProductionLedgerError(
+				"append.ownership-lost",
+				"Repository ownership was lost before the append write boundary.",
+				"blocked",
+			);
+		}
 		if (!(await rootPathMatches(opened.boundRootPath, opened.identity))) {
 			throw new ProductionLedgerError(
 				"append.root-raced",
@@ -1109,6 +1621,7 @@ export async function appendForbinProductionRecoveryDisposition(
 	repositoryRoot: string,
 	event: ForbinProductionRunEvent,
 	inspection: ForbinProductionLedgerReceipt,
+	ownership: ForbinProductionRepositoryOwnership,
 	options: ForbinProductionLedgerOptions = {},
 ): Promise<ForbinProductionLedgerResult<ForbinProductionLedgerInspection>> {
 	if (event.type !== "recovery.disposition-recorded") {
@@ -1122,6 +1635,7 @@ export async function appendForbinProductionRecoveryDisposition(
 		repositoryRoot,
 		event,
 		inspection,
+		ownership,
 		options,
 	);
 }
@@ -1484,6 +1998,103 @@ function sameProductionReceipt(
 	);
 }
 
+function validProductionOwnership(
+	repositoryRoot: string,
+	ownership: ForbinProductionRepositoryOwnership,
+): ownership is InternalForbinProductionRepositoryOwnership {
+	const candidate = ownership as InternalForbinProductionRepositoryOwnership;
+	return (
+		candidate.kind === "forbin-production-repository-ownership" &&
+		candidate.repositoryRoot === resolve(repositoryRoot) &&
+		typeof candidate.isActive === "function" &&
+		candidate.isActive() &&
+		candidate[productionOwnershipServer] !== undefined &&
+		activeProductionOwnership.has(candidate[productionOwnershipServer])
+	);
+}
+
+function summarizeProductionRun(
+	inspection: ForbinProductionLedgerInspection,
+): ForbinProductionRunSummary {
+	const state = inspection.replay.state;
+	const outstandingEffects = state.effects
+		.filter((entry) => ["intent-recorded", "unresolved"].includes(entry.status))
+		.map((entry) => ({
+			effectId: entry.effect.effectId,
+			taskId: entry.effect.taskId,
+			kind: entry.effect.kind,
+			writeCapable: entry.effect.writeCapable,
+			status: entry.status,
+			sessionId: entry.effect.sessionId,
+			messageId: entry.effect.messageId,
+		}));
+	const overlapBlockers = state.effects
+		.filter(
+			(entry) =>
+				entry.effect.kind === "history.check-overlap" &&
+				(entry.status === "unresolved" ||
+					entry.observation?.resultCode === "history-overlap"),
+		)
+		.map((entry) => entry.effect.effectId);
+	const disposition = state.terminal
+		? {
+				kind: "terminal" as const,
+				outcome: state.terminal.outcome,
+				reconciled: state.terminal.reconciled,
+			}
+		: state.gate === "unresolved"
+			? {
+					kind: "unresolved" as const,
+					outcome: null,
+					reconciled: false,
+				}
+			: state.gate === "owner-paused" || state.gate === "recovery-paused"
+				? {
+						kind: "paused" as const,
+						outcome: null,
+						reconciled: false,
+					}
+				: {
+						kind: "active" as const,
+						outcome: null,
+						reconciled: false,
+					};
+	return {
+		runId: inspection.runId,
+		integrity: "valid",
+		issues: [],
+		repositoryIdentityDigest: inspection.repositoryIdentityDigest,
+		requestedTaskIds: [...state.requestedTaskIds],
+		modes: structuredClone(state.modes),
+		phase: {
+			stage: state.stage,
+			gate: state.gate,
+			cursor: state.cursor,
+			awaiting: state.awaiting,
+		},
+		disposition,
+		outstandingEffects,
+		overlapBlockers,
+		worker: structuredClone(state.worker),
+		parentSessionId: state.parentSessionId,
+		recoveryEvidence: inspection.events.flatMap((event) =>
+			event.type === "recovery.disposition-recorded"
+				? [
+						{
+							recoveryId: event.recovery.recoveryId,
+							transition: event.recovery.transition,
+							disposition: event.recovery.disposition,
+							inputDigest: event.recovery.inputDigest,
+							attempt: event.recovery.attempt,
+							limit: event.recovery.limit,
+						},
+					]
+				: [],
+		),
+		receipt: structuredClone(inspection.receipt),
+	};
+}
+
 function productionJournalPath(root: string, runId: string) {
 	return join(root, `${runId}${PRODUCTION_JOURNAL_SUFFIX}`);
 }
@@ -1551,4 +2162,23 @@ function productionFailureFrom<T>(
 		"The production ledger operation did not complete with a safe acknowledged outcome; inspect before retrying.",
 		"indeterminate",
 	);
+}
+
+function productionIssueFrom(
+	error: unknown,
+	fallbackCode: string,
+): ForbinProductionLedgerIssue {
+	if (error instanceof ProductionLedgerError) {
+		return {
+			code: error.code,
+			message: error.message,
+			disposition: error.disposition,
+		};
+	}
+	return {
+		code: fallbackCode,
+		message:
+			"The production ledger operation did not complete with a safe acknowledged outcome; inspect before retrying.",
+		disposition: "indeterminate",
+	};
 }

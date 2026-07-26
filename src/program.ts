@@ -18,6 +18,12 @@ import {
 } from "./commands/forbin-remediation-bundle.js";
 import { evaluateForbinRemediationInput } from "./commands/forbin-remediation.js";
 import { validateForbinResumeInput } from "./commands/forbin-resume.js";
+import {
+	deleteForbinProductionRuns,
+	listForbinProductionRuns,
+	previewForbinProductionRunDeletion,
+	showForbinProductionRun,
+} from "./commands/forbin-run-store.js";
 import { evaluateForbinSplitLifecycleInput } from "./commands/forbin-split-lifecycle.js";
 import {
 	defaultGlobalProfileDir,
@@ -436,6 +442,106 @@ export function createProgram() {
 			const validation = validateForbinResumeInput(options.input ?? "");
 			console.log(JSON.stringify(validation));
 			if (!validation.valid) process.exitCode = 1;
+		});
+
+	const runs = loop
+		.command("runs")
+		.description(
+			"inspect and explicitly retain or delete production run journals",
+		);
+
+	runs
+		.command("list")
+		.description(
+			"list production run journals without acquiring write authority",
+		)
+		.action(async () => {
+			const result = await listForbinProductionRuns(process.cwd());
+			console.log(JSON.stringify(result));
+			if (!result.valid) process.exitCode = 1;
+		});
+
+	runs
+		.command("show")
+		.description("show one production run without acquiring write authority")
+		.argument("<run-id>", "exact production run identity")
+		.action(async (runId: string) => {
+			const result = await showForbinProductionRun(process.cwd(), runId);
+			console.log(JSON.stringify(result));
+			if (!result.valid) process.exitCode = 1;
+		});
+
+	runs
+		.command("validate")
+		.description("validate all production journals without mutating them")
+		.action(async () => {
+			const result = await listForbinProductionRuns(process.cwd());
+			console.log(JSON.stringify(result));
+			if (
+				!result.valid ||
+				result.value.unexpectedEntries.length > 0 ||
+				result.value.runs.some((run) => run.integrity !== "valid")
+			) {
+				process.exitCode = 1;
+			}
+		});
+
+	runs
+		.command("preview-delete")
+		.description(
+			"preview exact journal deletion eligibility without mutating it",
+		)
+		.argument("<run-ids...>", "one or more exact production run identities")
+		.action(async (runIds: string[]) => {
+			const result = await previewForbinProductionRunDeletion(
+				process.cwd(),
+				runIds,
+			);
+			console.log(JSON.stringify(result));
+			if (!result.valid || result.value.candidates.some((run) => !run.eligible))
+				process.exitCode = 1;
+		});
+
+	runs
+		.command("delete")
+		.description("consume one exact eligible deletion preview")
+		.requiredOption(
+			"--input <json>",
+			"exact result envelope or value emitted by preview-delete",
+		)
+		.action(async (options: { input: string }) => {
+			let parsed: unknown;
+			try {
+				parsed = JSON.parse(options.input);
+			} catch {
+				console.log(
+					JSON.stringify({
+						version: 1,
+						valid: false,
+						value: null,
+						issues: [
+							{
+								code: "deletion.preview-malformed",
+								message: "Deletion preview input must be JSON.",
+								disposition: "terminal",
+							},
+						],
+					}),
+				);
+				process.exitCode = 1;
+				return;
+			}
+			const preview =
+				typeof parsed === "object" &&
+				parsed !== null &&
+				"valid" in parsed &&
+				parsed.valid === true &&
+				"value" in parsed
+					? parsed.value
+					: parsed;
+			const result = await deleteForbinProductionRuns(process.cwd(), preview);
+			console.log(JSON.stringify(result));
+			if (!result.valid) process.exitCode = 1;
 		});
 
 	return program;

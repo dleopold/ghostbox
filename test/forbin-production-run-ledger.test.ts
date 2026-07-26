@@ -27,6 +27,7 @@ import {
 } from "../src/commands/forbin-production-run-protocol.js";
 import {
 	FORBIN_PRODUCTION_LEDGER_ASSUMPTIONS,
+	acquireForbinProductionRepositoryOwnership,
 	appendForbinProductionRecoveryDisposition,
 	appendForbinProductionRunEvent,
 	inspectForbinProductionRun,
@@ -34,8 +35,12 @@ import {
 } from "../src/commands/forbin-run-store.js";
 
 const temporaryParents: string[] = [];
+const ownerships: Array<{ release(): Promise<void> }> = [];
 
 afterEach(async () => {
+	await Promise.all(
+		ownerships.splice(0).map((ownership) => ownership.release()),
+	);
 	await Promise.all(
 		temporaryParents
 			.splice(0)
@@ -74,6 +79,13 @@ async function identity(root: string) {
 	const result = await prepareForbinProductionLedger(root);
 	if (!result.valid) throw new Error(JSON.stringify(result));
 	return result.value.repositoryIdentityDigest;
+}
+
+async function ownership(root: string) {
+	const result = await acquireForbinProductionRepositoryOwnership(root);
+	if (!result.valid) throw new Error(JSON.stringify(result));
+	ownerships.push(result.value);
+	return result.value;
 }
 
 function started(
@@ -134,7 +146,14 @@ function intent(events: ForbinProductionRunEvent[]): ForbinProductionRunEvent {
 
 async function createRun(root: string, runId = "run-task-88-4") {
 	const first = started(await identity(root), runId);
-	const appended = await appendForbinProductionRunEvent(root, first, null);
+	const owner = await ownership(root);
+	const appended = await appendForbinProductionRunEvent(
+		root,
+		first,
+		null,
+		owner,
+	);
+	await owner.release();
 	if (!appended.valid) throw new Error(JSON.stringify(appended));
 	return appended.value;
 }
@@ -163,10 +182,12 @@ describe("Forbin production append-only run ledger", () => {
 		const initial = await createRun(root);
 		const prefix = await readFile(journal(root));
 		const effectIntent = intent(initial.events);
+		const owner = await ownership(root);
 		const appended = await appendForbinProductionRunEvent(
 			root,
 			effectIntent,
 			initial.receipt,
+			owner,
 		);
 		const bytes = await readFile(journal(root));
 
@@ -184,6 +205,7 @@ describe("Forbin production append-only run ledger", () => {
 		const { root } = await repository();
 		const initial = await createRun(root);
 		const effectIntent = intent(initial.events);
+		const owner = await ownership(root);
 		let release: (() => void) | undefined;
 		const held = new Promise<void>((complete) => {
 			release = complete;
@@ -193,6 +215,7 @@ describe("Forbin production append-only run ledger", () => {
 			root,
 			effectIntent,
 			initial.receipt,
+			owner,
 			{
 				beforeAppend: async () => {
 					entered?.();
@@ -204,7 +227,12 @@ describe("Forbin production append-only run ledger", () => {
 			entered = complete;
 		});
 		await expect(
-			appendForbinProductionRunEvent(root, effectIntent, initial.receipt),
+			appendForbinProductionRunEvent(
+				root,
+				effectIntent,
+				initial.receipt,
+				owner,
+			),
 		).resolves.toMatchObject({
 			valid: false,
 			issues: [{ code: "append.concurrent" }],
@@ -212,7 +240,12 @@ describe("Forbin production append-only run ledger", () => {
 		release?.();
 		expect((await active).valid).toBe(true);
 		await expect(
-			appendForbinProductionRunEvent(root, effectIntent, initial.receipt),
+			appendForbinProductionRunEvent(
+				root,
+				effectIntent,
+				initial.receipt,
+				owner,
+			),
 		).resolves.toMatchObject({
 			valid: false,
 			issues: [{ code: "append.prefix-conflict" }],
@@ -228,11 +261,14 @@ describe("Forbin production append-only run ledger", () => {
 		] as const) {
 			const { root } = await repository(corruption);
 			const initial = await createRun(root, `run-${corruption}`);
+			const owner = await ownership(root);
 			await appendForbinProductionRunEvent(
 				root,
 				intent(initial.events),
 				initial.receipt,
+				owner,
 			);
+			await owner.release();
 			const path = journal(root, `run-${corruption}`);
 			const original = await readFile(path, "utf8");
 			const lines = original.trimEnd().split("\n");
@@ -337,11 +373,13 @@ describe("Forbin production append-only run ledger", () => {
 	it("requires read-only evidence before a recovery-only append", async () => {
 		const { root } = await repository();
 		const initial = await createRun(root);
+		const owner = await ownership(root);
 		await expect(
 			appendForbinProductionRecoveryDisposition(
 				root,
 				intent(initial.events),
 				initial.receipt,
+				owner,
 			),
 		).resolves.toMatchObject({
 			valid: false,
@@ -351,6 +389,7 @@ describe("Forbin production append-only run ledger", () => {
 			root,
 			intent(initial.events),
 			initial.receipt,
+			owner,
 		);
 		expect(changed.valid).toBe(true);
 		await expect(
@@ -361,6 +400,7 @@ describe("Forbin production append-only run ledger", () => {
 					type: "recovery.disposition-recorded",
 				} as never,
 				initial.receipt,
+				owner,
 			),
 		).resolves.toMatchObject({
 			valid: false,
@@ -409,11 +449,13 @@ describe("Forbin production append-only run ledger", () => {
 			await writeFile(
 				fixture,
 				[
-					`import { appendForbinProductionRunEvent } from ${JSON.stringify(storeModule)};`,
+					`import { acquireForbinProductionRepositoryOwnership, appendForbinProductionRunEvent } from ${JSON.stringify(storeModule)};`,
 					`const event = ${JSON.stringify(event)};`,
 					"void (async () => {",
 					"const root = process.argv[2];",
-					`await appendForbinProductionRunEvent(root, event, null, { ${
+					"const acquired = await acquireForbinProductionRepositoryOwnership(root);",
+					"if (!acquired.valid) process.exit(5);",
+					`await appendForbinProductionRunEvent(root, event, null, acquired.value, { ${
 						boundary === "before"
 							? "beforeAppend: async () => process.exit(92)"
 							: "afterSync: async () => process.exit(91)"
