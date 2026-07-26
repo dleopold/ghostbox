@@ -4,7 +4,7 @@ title: Productionize the direct-child OpenCode worker executor
 status: In Progress
 assignee: []
 created_date: '2026-07-26 16:02'
-updated_date: '2026-07-26 20:30'
+updated_date: '2026-07-26 20:36'
 labels:
   - forbin
   - loop
@@ -53,4 +53,6 @@ Turn the TASK-88.1 OpenCode host proof into the production typed effect executor
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented compatibility-gated direct-child creation with durable parent identity, authoritative child reconciliation, opaque versioned role-result decoding, and focused lifecycle/protocol/store tests. Tests: focused 36/36; pnpm check; pnpm typecheck; full pnpm test 589/589. Documentation drift: no durable drift; defer /map-repo until TASK-88 completion.
+
+Implemented the separate production-v2 OpenCode host and focused tests. Restored all six prior v1 attempt files manually; their Git diff is empty. Coverage classification: update/add — host authority and lost-ack behaviour have direct regression coverage. Verified focused v2 + frozen-v1 suites 41/41, pnpm check, pnpm typecheck, pnpm build, git diff --check, and full pnpm test 590/590 (a first full run had an unrelated agent-browser SIGTERM cleanup ENOENT; unchanged fresh rerun passed). Documentation drift: no-durable-drift; decision-1/doc-3/doc-4 already establish the production boundary; defer /map-repo until TASK-88 completion.
 <!-- SECTION:NOTES:END -->
