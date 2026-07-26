@@ -60,3 +60,9 @@ Final verification pass: focused v1 store, production protocol, production ledge
 
 Plan correction after implementation research: direct atomic unlink under the live ownership handle is safer than rename-to-tombstone because it creates no temporary artifact that could survive a crash. The exact preview and fresh receipt are revalidated before each unlink and the ledger directory is synced afterward. Since the production ledger never creates temporary writes, unknown entries are not treated as proven non-authoritative and block deletion. This preserves the acceptance boundary without adding cleanup or stale-marker semantics.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added the production repository safety boundary around .gb/forbin. A deterministic Linux abstract AF_UNIX listener now supplies true live-process, linked-worktree identity ownership with kernel crash and signal release, cancellation-aware authority, no stale file, and required ownership for every production append. Added read-only list, show, and validation summaries plus internal gb loop runs commands. Added digest-bound explicit deletion preview and consumption that reacquires ownership and revalidates terminal reconciled journal receipts before unlink, while refusing unsafe or uncertain candidates and never pruning or deleting worker sessions. Added seven focused process, concurrency, linked-worktree, inspection, corruption, deletion, and CLI tests and updated ledger tests for the ownership boundary. Verified focused suites 51/51, full pnpm test 586/586 on the final rerun, pnpm check, pnpm typecheck, pnpm build, and git diff --check. Documentation drift: no-durable-drift. Existing decision-1, doc-3, and doc-4 remain accurate, and map-repo stays deferred until TASK-88 completion.
+<!-- SECTION:FINAL_SUMMARY:END -->
