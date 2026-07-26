@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 05:09'
-updated_date: '2026-07-26 05:21'
+updated_date: '2026-07-26 05:27'
 labels:
   - forbin
   - loop
@@ -57,4 +57,6 @@ Prevent Forbin loop remediation from reconstructing canonical evaluator envelope
 
 <!-- SECTION:NOTES:BEGIN -->
 Slice 1: extracted canonical private handoff byte creation, verified loading, digest/ownership checks, and identity-bound cleanup into src/commands/forbin-private-bundle-store.ts; materialization now delegates to it without changing public schemas or behavior. Coverage classification: retain for materialization, defended by all 14 existing focused bundle tests. Verified pnpm vitest run test/forbin-materialization-bundle.test.ts and pnpm typecheck.
+
+Slice 2: added remediation-specific prepare/evaluate/cleanup private bundle lifecycle and additive gb loop CLI commands. Receipts bind task, explicit attempt, opaque attempt token, canonical bytes, evaluator input/result digests, authorization kind/evidence, and derived finding plan; receipt evaluation returns the complete machine-consumed input/result/plan. Added v1/v2, automatic/approved, binding, repeat-evaluation, tamper, private-file, cross-kind, symlink, missing-bundle, cleanup-race, and cleanup tests. Coverage classification: add. Verified focused bundle tests 24/24, pnpm check, and pnpm typecheck.
 <!-- SECTION:NOTES:END -->
