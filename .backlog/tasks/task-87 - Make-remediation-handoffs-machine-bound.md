@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 05:09'
-updated_date: '2026-07-26 05:14'
+updated_date: '2026-07-26 05:21'
 labels:
   - forbin
   - loop
@@ -52,3 +52,9 @@ Prevent Forbin loop remediation from reconstructing canonical evaluator envelope
 <!-- SECTION:PLAN:BEGIN -->
 1. Extract the proven symlink-free, private-file, digest, identity, and cleanup lifecycle into one internal Forbin handoff bundle store while preserving every existing materialization command, schema, issue, and regression. 2. Add a remediation-specific version-1 preparation envelope and opaque receipt that bind task/attempt identity, exact evaluator input, freshly reproduced evaluator result, effective action/subset, and approval evidence; expose prepare/evaluate/cleanup CLI commands while retaining evaluate-remediation --input unchanged. 3. Update root controller, task-runner, remediation, and loop templates so remediate-task receives only the retained receipt, evaluates it before writes, reports typed missing-receipt evidence, and permits only one proven no-write same-receipt redispatch. 4. Add focused lifecycle, adversarial filesystem, v1/v2 evaluator, CLI, prompt-omission, recovery, compatibility, and cleanup tests; synchronize generated artifacts. 5. Update README and exact durable workflow/risk context with the established contract, run focused and full verification, then complete required review and finalization.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Slice 1: extracted canonical private handoff byte creation, verified loading, digest/ownership checks, and identity-bound cleanup into src/commands/forbin-private-bundle-store.ts; materialization now delegates to it without changing public schemas or behavior. Coverage classification: retain for materialization, defended by all 14 existing focused bundle tests. Verified pnpm vitest run test/forbin-materialization-bundle.test.ts and pnpm typecheck.
+<!-- SECTION:NOTES:END -->
