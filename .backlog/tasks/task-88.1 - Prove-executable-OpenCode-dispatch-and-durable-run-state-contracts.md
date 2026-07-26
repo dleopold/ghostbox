@@ -1,9 +1,11 @@
 ---
 id: TASK-88.1
 title: Prove executable OpenCode dispatch and durable run-state contracts
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-26 05:56'
+updated_date: '2026-07-26 05:56'
 labels:
   - forbin
   - loop
