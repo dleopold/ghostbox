@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:01'
-updated_date: '2026-07-26 19:08'
+updated_date: '2026-07-26 19:12'
 labels:
   - forbin
   - loop
@@ -61,4 +61,6 @@ Implemented the production protocol as an isolated v2 module (src/commands/forbi
 Independent review outcome: changes requested with nine bounded owned findings. Must fix: no-write retry lacked unchanged/no-write/unconsumed proof; resume could erase pending owner approval or orphan an older unresolved effect; successful finalization stopped after one task; remediation cleanup was not strict same-receipt completion barrier; aborted/error reconciliation dead-ended; result-code/effect matrices were incomplete; recovery task binding was missing; focused coverage omitted those paths. No owner-decision domain or excluded storage/host/CLI/cutover scope is required. TASK-88.3 remains In Progress for bounded remediation and fresh re-review.
 
 Review remediation completed across all nine findings. Worker results now carry controller-validated boundary and canonical unchanged-state evidence; same-generation no-write retries use one stable task/material/purpose budget and reject consumed, crossed, unknown, changed, or repeated evidence. Resume rejects pending owner decisions, retains one root unresolved write through nested reconciliation, resolves the full evidence chain, and cannot terminate done while uncertainty or cleanup remains. Finalization now refreshes authoritative pending Backlog work between serial tasks. Materialization/remediation evaluation, result, cleanup, and acknowledgement require the same receipt. Aborted/error reconciliation routes through explicit recovery. Effect/outcome/result-code matrices and recovery task bindings are exact. Added multi-task, approval/decline/defer, pending-gate resume, nested resume, abort/error, no-write, receipt, result-code, recovery-task, and cleanup barrier regressions. Focused production v2 passes 20/20; frozen v1 suites 33/33; pnpm check, pnpm typecheck, full tests 564/564, pnpm build, and git diff --check pass. Coverage classification: update/add.
+
+Fresh re-review still requested changes. Resolved seven prior keys (owner-gate resume, unresolved-root ancestry, serial refresh, receipt cleanup, abort/error recovery, result-code matrix, recovery task binding), but no-write retry remained unsafe because uncertain authorization could be downgraded and remediation retry lost its cleaned receipt. New blockers: pending refresh could return a touched task, resume could clear pending recovery, and approval-gate pause could be reinterpreted as decline. Because this is the second failed review of the remediation slice and touches authority design, implementation pauses for gb-oracle critique before further edits.
 <!-- SECTION:NOTES:END -->
