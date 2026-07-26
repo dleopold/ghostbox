@@ -4,7 +4,7 @@ title: global-profile-core
 status: In Progress
 assignee: []
 created_date: '2026-07-26 01:50'
-updated_date: '2026-07-26 04:31'
+updated_date: '2026-07-26 04:37'
 labels: []
 dependencies:
   - TASK-78
@@ -34,7 +34,7 @@ Verification expectations:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Parent criterion #1: supported managed global profile command and universal defaults without becoming default agent.
+- [x] #1 Parent criterion #1: supported managed global profile command and universal defaults without becoming default agent.
 - [ ] #2 Parent criterion #3: managed ownership and version metadata for idempotent install, conservative upgrade, and safe removal.
 - [ ] #3 Parent criterion #4: complete prompted representative agents retain prompts, modes, visibility, permissions, and safety contracts.
 - [ ] #4 Parent criterion #6: repository-specific Backlog, CodeGraph, AGENTS.md, UI-check, and overrides excluded.
