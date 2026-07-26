@@ -4,7 +4,7 @@ title: Productionize the direct-child OpenCode worker executor
 status: In Progress
 assignee: []
 created_date: '2026-07-26 16:02'
-updated_date: '2026-07-26 20:20'
+updated_date: '2026-07-26 20:24'
 labels:
   - forbin
   - loop
@@ -46,5 +46,8 @@ Turn the TASK-88.1 OpenCode host proof into the production typed effect executor
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Revalidate the host prototype and production executor boundary against decision-1.\n2. Implement direct-child, identity-bound compatibility/effect/result safeguards in the focused host module.\n3. Add focused fake/disposable lifecycle coverage for the required failure and serial cases.\n4. Run focused and project verification; collect criterion evidence.
+1. Revalidated the host API boundary against the current official OpenCode server documentation.
+2. Implemented direct-child, parent-identity, compatibility/effect/result safeguards in the focused host and run-protocol modules.
+3. Added focused fake/disposable lifecycle coverage for parent binding, compatibility, lost acknowledgements, malformed results, stale identities, and serial dispatch.
+4. Ran focused and project verification; collect criterion evidence for review.
 <!-- SECTION:PLAN:END -->
