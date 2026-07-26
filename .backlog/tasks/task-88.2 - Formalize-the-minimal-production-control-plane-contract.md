@@ -1,7 +1,7 @@
 ---
 id: TASK-88.2
 title: Formalize the minimal production control-plane contract
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-26 14:33'
