@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 02:56'
-updated_date: '2026-07-26 03:09'
+updated_date: '2026-07-26 03:17'
 labels:
   - forbin
   - loop
@@ -58,4 +58,6 @@ The Forbin loop remains too brittle for autonomous work. During TASK-79, a remed
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented the core self-correction contract. evaluate-remediation now supports event-derived v2 prior-review snapshots, returns normalized transition-local history and a stable digest, retains v1 compatibility, and classifies the exact cumulative-resolution mistake as one controller-fixable correction requiring canonical review evidence, unchanged state, no write boundary, and unconsumed authorization. Handoff recovery now uses typed transport-omission evidence, canonical record digests, baseline/current task/dependency/repository/approval/generation digests, and explicit write-boundary/authorization state; a qualifying generic blocked result can normalize safely while prose-only blocked remains terminal. Coverage classification: add/update for a new public evaluator contract and recovery lifecycle. Focused remediation/recovery verification passes: 80/80; pnpm typecheck passes.
+
+Completed source/template/generated synchronization and full regression coverage. Event-derived evaluate-remediation v2 is CLI-routed through the existing command and returns normalizedHistory plus historyDigest; legacy v1 remains supported with one exact controller-fixable cumulative-resolution correction and attempt-1 unchanged/no-write recovery evidence. Handoff assembly now uses typed omission codes, canonical record SHA-256 identities, baseline/current state digests, explicit write-boundary and authorization state, and can normalize a qualifying generic blocked result without relying on wording. Updated recovery matrix, Forbin/runner/loop/remediation templates, generated artifacts, README, and TASK-79 regression/refusal tests. Verification passed: focused 283/283, pnpm check, pnpm typecheck, full pnpm test 495/495, pnpm build, and git diff --check.
 <!-- SECTION:NOTES:END -->
