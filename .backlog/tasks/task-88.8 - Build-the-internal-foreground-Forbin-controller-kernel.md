@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:02'
-updated_date: '2026-07-26 22:11'
+updated_date: '2026-07-26 22:15'
 labels:
   - forbin
   - loop
@@ -47,3 +47,9 @@ Integrate the production protocol, ledger, repository ownership, direct-child wo
 - [ ] #8 After each accepted transition that may change eligibility, the kernel obtains the freshly recomputed ready set before selecting another task; a newly unlocked task may be selected before remaining members of an earlier parallel-safe group when no explicit dependency, root-order, fan-in, owner, effect, overlap, or safety barrier prevents it.
 - [ ] #9 When multiple tasks are ready, selection is deterministic and auditable under the approved root-order and tie-break policy, executes exactly one write-capable task at a time, and never treats wave membership itself as a reason to wait for all peers.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Add a production-v2 foreground controller kernel that acquires one repository ownership handle, creates fresh journals from normalized authorization or loads one exact named run, appends only identity-bound reducer-derived intents/events, and releases authority on every exit. 2. Integrate fresh Backlog graph/worktree observation, deterministic ready-task selection, prior-journal mutation-footprint overlap checks, and per-write fresh preflight evidence without persisting a graph or mutating Backlog/Git. Preserve touched and uncertain execution records on named resume while refreshing only pending structure. 3. Integrate the direct-child OpenCode host for compatibility, session creation, canonical handoff dispatch, reconciliation, abort, and decoded worker results; add a read-only compatibility revalidation seam needed by a new process resuming an existing worker without trusting stale in-memory host state. 4. Execute controller-owned recovery dispositions, owner-visible pauses, reducer-derived termination, serial outstanding effects, and cleanup acknowledgements. Return an explicit typed unavailable-phase observation for split, materialization, review, remediation, documentation, finalization, or cleanup adapters not yet integrated; never fall back to prompt orchestration. 5. Add focused integration and subprocess coverage for fresh and named-resume runs, repository ownership conflict/crash release, interruption around intent and acknowledgement boundaries, stale/dirty/ambiguous observations, worker failure/cancellation/indeterminate outcomes, deterministic refreshed selection, retries/no-progress, pauses, skips, unrelated changes, and unavailable later-phase stops. 6. Run focused production protocol/store/host/graph/controller suites, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; then classify documentation drift and finalize while deferring map-repo until TASK-88 completion.
+<!-- SECTION:PLAN:END -->
