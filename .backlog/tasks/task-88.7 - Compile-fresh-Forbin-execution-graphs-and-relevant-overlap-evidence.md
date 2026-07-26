@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:02'
-updated_date: '2026-07-26 21:55'
+updated_date: '2026-07-26 22:02'
 labels:
   - forbin
   - loop
@@ -57,4 +57,6 @@ Implement fresh Backlog and Git observation adapters, the run-local execution gr
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready. Although the graph and overlap contracts are safety-sensitive, the task is bounded to one new pure/read-only module plus focused tests, depends only on completed TASK-88.3, and explicitly excludes persistence, mutation, dispatch, policy duplication, global indexing, and cutover. Fresh code/doc research confirmed production protocol v2 already exposes compile-current, refresh-pending, worktree, and history-overlap effect boundaries but intentionally stores only digests and effect evidence; decision-1 requires this slice to derive an ephemeral current graph. Coverage classification: add, because new graph readiness, observation parsing, resume-preservation, and overlap semantics need direct regression tests.
+
+Implemented src/commands/forbin-execution-graph.ts and test/forbin-execution-graph.test.ts. The read-only Backlog adapter recursively invokes exact task-view JSON reads for roots, dependencies, parents, and children; fingerprints status, criteria, relationships, modified paths, and strict generated-child provenance. The Git adapter observes root, HEAD, branch, and porcelain changed paths including rename pairs. The pure compiler derives a fresh ephemeral dependency graph, inherited prerequisites, deterministic generated-child order, parent fan-in, external completed prerequisites, downstream skips, complete readiness, root-order gates, and metadata-only waves. Named resume preserves only completed/partial/uncertain/write- or authorization-bound task evidence while fresh mode accepts no prior records. The pure overlap evaluator derives task/path relevance from the fresh graph and Backlog observation, excludes only .gb/forbin, and blocks concrete task/path/dirty overlap plus unknown or ambiguous writes while allowing proven unrelated evidence. Coverage classification: add. Verified focused tests 10/10, pnpm check, pnpm typecheck, full tests 610/610, pnpm build, and git diff --check.
 <!-- SECTION:NOTES:END -->
