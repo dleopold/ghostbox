@@ -1,9 +1,11 @@
 ---
 id: TASK-86
 title: Make Forbin remediation recovery flexible and self-correcting
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-26 02:56'
+updated_date: '2026-07-26 02:56'
 labels:
   - forbin
   - loop
