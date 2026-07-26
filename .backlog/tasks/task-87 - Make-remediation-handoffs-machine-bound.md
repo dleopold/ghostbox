@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 05:09'
-updated_date: '2026-07-26 05:27'
+updated_date: '2026-07-26 05:36'
 labels:
   - forbin
   - loop
@@ -59,4 +59,6 @@ Prevent Forbin loop remediation from reconstructing canonical evaluator envelope
 Slice 1: extracted canonical private handoff byte creation, verified loading, digest/ownership checks, and identity-bound cleanup into src/commands/forbin-private-bundle-store.ts; materialization now delegates to it without changing public schemas or behavior. Coverage classification: retain for materialization, defended by all 14 existing focused bundle tests. Verified pnpm vitest run test/forbin-materialization-bundle.test.ts and pnpm typecheck.
 
 Slice 2: added remediation-specific prepare/evaluate/cleanup private bundle lifecycle and additive gb loop CLI commands. Receipts bind task, explicit attempt, opaque attempt token, canonical bytes, evaluator input/result digests, authorization kind/evidence, and derived finding plan; receipt evaluation returns the complete machine-consumed input/result/plan. Added v1/v2, automatic/approved, binding, repeat-evaluation, tamper, private-file, cross-kind, symlink, missing-bundle, cleanup-race, and cleanup tests. Coverage classification: add. Verified focused bundle tests 24/24, pnpm check, and pnpm typecheck.
+
+Slices 3-4: updated Forbin controller, loop, task-runner, remediation, recovery-policy, and generated managed artifacts so remediation workers receive only opaque receipts, evaluate them before writes, use derived plans, and permit only one unchanged no-write same-receipt retry. Added prompt-reconstruction terminal regression and expanded lifecycle/security tests, including disjoint subset and stale receipt identity. README now documents prepare/evaluate/cleanup and hard-stop boundaries. Focused init/recovery/remediation bundle verification passes 250/250 with pnpm check and pnpm typecheck. Durable doc-3/doc-4 synchronization remains for the bounded finalization Scribe handoff.
 <!-- SECTION:NOTES:END -->
