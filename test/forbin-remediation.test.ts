@@ -39,6 +39,19 @@ function validEnvelope() {
 	};
 }
 
+function validEventEnvelope() {
+	const envelope = validEnvelope();
+	const { remediationPasses: _derived, ...finding } = envelope.findings[0];
+	return {
+		version: 2,
+		repairMode: "bounded",
+		task: envelope.task,
+		review: envelope.review,
+		history: { priorReviewFindingKeySets: [] as string[][] },
+		findings: [finding],
+	};
+}
+
 afterEach(() => {
 	vi.restoreAllMocks();
 });
@@ -65,6 +78,229 @@ describe("Forbin remediation evaluator", () => {
 			findings: [],
 		});
 		expect(result).toMatchObject({ valid: true, action: "finalize" });
+	});
+
+	it("derives transition-local remediation history from ordered prior reviews", () => {
+		const current = validEventEnvelope();
+		current.history.priorReviewFindingKeySets = [
+			["global-profile-default-path-xdg", "global-profile-symlink-boundary"],
+		];
+		current.findings[0].key = "global-profile-conservative-upgrade-hash";
+		const currentResult = evaluateForbinRemediation(current);
+		expect(currentResult).toMatchObject({
+			version: 2,
+			valid: true,
+			action: "automatic-repair",
+			normalizedHistory: {
+				completedPasses: 1,
+				resolvedFindingKeys: [
+					"global-profile-default-path-xdg",
+					"global-profile-symlink-boundary",
+				],
+				immediatelyPriorFindingKeys: [
+					"global-profile-default-path-xdg",
+					"global-profile-symlink-boundary",
+				],
+				remediationPassesByFinding: {
+					"global-profile-conservative-upgrade-hash": 0,
+				},
+			},
+		});
+		expect(currentResult.historyDigest).toMatch(/^[a-f0-9]{64}$/);
+
+		const passed = {
+			...validEventEnvelope(),
+			review: { outcome: "passed" },
+			history: {
+				priorReviewFindingKeySets: [
+					[
+						"global-profile-default-path-xdg",
+						"global-profile-symlink-boundary",
+					],
+					["global-profile-conservative-upgrade-hash"],
+				],
+			},
+			findings: [],
+		};
+		const passedResult = evaluateForbinRemediation(passed);
+		expect(passedResult).toMatchObject({
+			version: 2,
+			valid: true,
+			action: "finalize",
+			normalizedHistory: {
+				completedPasses: 2,
+				resolvedFindingKeys: ["global-profile-conservative-upgrade-hash"],
+				immediatelyPriorFindingKeys: [
+					"global-profile-conservative-upgrade-hash",
+				],
+			},
+		});
+	});
+
+	it("classifies cumulative v1 resolved history as one controller-fixable correction", () => {
+		const envelope = validEnvelope();
+		envelope.review = { outcome: "passed" };
+		envelope.findings = [];
+		envelope.history = {
+			completedPasses: 2,
+			previousPassMadeProgress: true,
+			resolvedFindingKeys: ["old-a", "old-b", "immediately-prior"],
+			immediatelyPriorFindingKeys: ["immediately-prior"],
+			newFindingKeyStreak: 0,
+		};
+		(
+			envelope.history as typeof envelope.history & {
+				priorReviewFindingKeySets: string[][];
+			}
+		).priorReviewFindingKeySets = [["old-a", "old-b"], ["immediately-prior"]];
+		const result = evaluateForbinRemediation(envelope);
+		expect(result).toMatchObject({
+			valid: false,
+			action: "repair-controller-and-retry",
+			disposition: "controller-fixable",
+			correction: {
+				kind: "replace-transition-resolved-keys",
+				value: ["immediately-prior"],
+				retryAttempt: "1/1",
+			},
+		});
+
+		const corrected = {
+			...envelope,
+			history: {
+				...envelope.history,
+				resolvedFindingKeys: ["immediately-prior"],
+			},
+			recovery: {
+				attempt: 1,
+				baselineStateDigest: "a".repeat(64),
+				currentStateDigest: "a".repeat(64),
+				canonicalReviewRecordId: "review:g2",
+				canonicalReviewRecordDigest: "b".repeat(64),
+				canonicalRecordAvailable: true,
+				writeBoundaryReached: false,
+				writesObserved: false,
+				authorizationConsumed: false,
+			},
+		};
+		expect(evaluateForbinRemediation(corrected)).toMatchObject({
+			valid: true,
+			action: "finalize",
+			disposition: "proceed",
+		});
+
+		for (const unsafeRecovery of [
+			{ currentStateDigest: "changed" },
+			{ writeBoundaryReached: true },
+			{ writesObserved: true },
+			{ authorizationConsumed: true },
+			{ canonicalRecordAvailable: false },
+		])
+			expect(
+				evaluateForbinRemediation({
+					...corrected,
+					recovery: { ...corrected.recovery, ...unsafeRecovery },
+				}),
+			).toMatchObject({ valid: false, disposition: "terminal" });
+
+		expect(
+			evaluateForbinRemediation({
+				...corrected,
+				history: envelope.history,
+			}),
+		).toMatchObject({
+			valid: false,
+			action: "ineligible",
+			disposition: "terminal",
+			correction: null,
+		});
+	});
+
+	it("keeps reappearing or controller-authored v2 history fields terminal", () => {
+		const reappeared = validEventEnvelope();
+		reappeared.history.priorReviewFindingKeySets = [
+			["criterion-2-policy"],
+			["different-key"],
+		];
+		const reappearedResult = evaluateForbinRemediation(reappeared);
+		expect(reappearedResult).toMatchObject({
+			valid: false,
+			disposition: "terminal",
+		});
+		expect(reappearedResult.errors.map((error) => error.code)).toContain(
+			"history.finding-reappeared",
+		);
+
+		const historicalCycle = validEventEnvelope();
+		historicalCycle.history.priorReviewFindingKeySets = [
+			["criterion-2-policy"],
+			["different-key"],
+			["criterion-2-policy"],
+		];
+		historicalCycle.findings[0].comparison = "narrowed";
+		expect(
+			evaluateForbinRemediation(historicalCycle).errors.map(
+				(error) => error.code,
+			),
+		).toContain("history.finding-reappeared");
+
+		const reviewAfterPassed = validEventEnvelope();
+		reviewAfterPassed.history.priorReviewFindingKeySets = [
+			["first-key"],
+			[],
+			["criterion-2-policy"],
+		];
+		reviewAfterPassed.findings[0].comparison = "narrowed";
+		expect(
+			evaluateForbinRemediation(reviewAfterPassed).errors.map(
+				(error) => error.code,
+			),
+		).toContain("history.review-after-passed");
+
+		const authoredPassCount = {
+			...validEventEnvelope(),
+			history: {
+				priorReviewFindingKeySets: [],
+				completedPasses: 0,
+			},
+		};
+		expect(evaluateForbinRemediation(authoredPassCount)).toMatchObject({
+			valid: false,
+			disposition: "terminal",
+			errors: [expect.objectContaining({ code: "field.unknown" })],
+		});
+	});
+
+	it("derives v2 no-progress and exact task/finding budget boundaries", () => {
+		const noProgress = validEventEnvelope();
+		noProgress.history.priorReviewFindingKeySets = [["criterion-2-policy"]];
+		noProgress.findings[0].comparison = "unchanged";
+		expect(evaluateForbinRemediation(noProgress).action).toBe("no-progress");
+
+		const findingActions = [3, 4].map((passes) => {
+			const envelope = validEventEnvelope();
+			envelope.history.priorReviewFindingKeySets = Array.from(
+				{ length: passes },
+				() => ["criterion-2-policy"],
+			);
+			envelope.findings[0].comparison = "narrowed";
+			return evaluateForbinRemediation(envelope).action;
+		});
+		expect(findingActions).toEqual([
+			"automatic-repair",
+			"per-finding-exhausted",
+		]);
+
+		const taskActions = [11, 12].map((passes) => {
+			const envelope = validEventEnvelope();
+			envelope.history.priorReviewFindingKeySets = Array.from(
+				{ length: passes },
+				(_, index) => [`resolved-${index}`],
+			);
+			envelope.findings[0].key = "current-new-key";
+			return evaluateForbinRemediation(envelope).action;
+		});
+		expect(taskActions).toEqual(["automatic-repair", "task-budget-exhausted"]);
 	});
 
 	it("accepts only the evaluator v1 review outcomes after the complete envelope validates", () => {
@@ -423,11 +659,24 @@ describe("Forbin remediation evaluator", () => {
 			immediatelyPriorFindingKeys: ["different-prior-blocker"],
 			newFindingKeyStreak: 0,
 		};
-		expect(evaluateForbinRemediation(arbitrary).errors).toContainEqual(
+		(
+			arbitrary.history as typeof arbitrary.history & {
+				priorReviewFindingKeySets: string[][];
+			}
+		).priorReviewFindingKeySets = [
+			["canonical-older-blocker"],
+			["different-prior-blocker"],
+		];
+		const arbitraryResult = evaluateForbinRemediation(arbitrary);
+		expect(arbitraryResult.errors).toContainEqual(
 			expect.objectContaining({
 				code: "history.resolved-keys.not-immediately-prior",
 			}),
 		);
+		expect(arbitraryResult).toMatchObject({
+			disposition: "terminal",
+			correction: null,
+		});
 
 		const stale = validEnvelope();
 		stale.history = {
@@ -437,11 +686,16 @@ describe("Forbin remediation evaluator", () => {
 			immediatelyPriorFindingKeys: ["current-prior-blocker"],
 			newFindingKeyStreak: 0,
 		};
-		expect(evaluateForbinRemediation(stale).errors).toContainEqual(
+		const staleResult = evaluateForbinRemediation(stale);
+		expect(staleResult.errors).toContainEqual(
 			expect.objectContaining({
 				code: "history.resolved-keys.not-immediately-prior",
 			}),
 		);
+		expect(staleResult).toMatchObject({
+			disposition: "terminal",
+			correction: null,
+		});
 	});
 
 	it("rejects malformed and structurally incomplete inputs", () => {
@@ -488,6 +742,21 @@ describe("Forbin remediation evaluator", () => {
 				"loop",
 				"evaluate-remediation",
 				"--input",
+				JSON.stringify(validEventEnvelope()),
+			]);
+			expect(process.exitCode).toBeUndefined();
+			expect(JSON.parse(output.mock.calls[1][0] as string)).toMatchObject({
+				version: 2,
+				action: "automatic-repair",
+				normalizedHistory: { completedPasses: 0 },
+			});
+			process.exitCode = undefined;
+			await runCli([
+				"node",
+				"gb",
+				"loop",
+				"evaluate-remediation",
+				"--input",
 				"{",
 			]);
 			expect(process.exitCode).toBe(1);
@@ -501,7 +770,7 @@ describe("Forbin remediation evaluator", () => {
 				JSON.stringify({ ...validEnvelope(), repairMode: null }),
 			]);
 			expect(process.exitCode).toBe(1);
-			expect(JSON.parse(output.mock.calls[2][0] as string)).toMatchObject({
+			expect(JSON.parse(output.mock.calls[3][0] as string)).toMatchObject({
 				valid: false,
 				errors: [{ code: "repair-mode.invalid" }],
 			});

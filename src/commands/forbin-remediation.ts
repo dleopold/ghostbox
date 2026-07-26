@@ -1,11 +1,14 @@
+import { createHash } from "node:crypto";
 import { posix } from "node:path";
 import { FORBIN_REMEDIATION_POLICY } from "../features/forbin-policy.js";
 
 export const FORBIN_REMEDIATION_VERSION = 1;
+export const FORBIN_REMEDIATION_EVENT_VERSION = 2;
 
 export type RemediationAction =
 	| "finalize"
 	| "automatic-repair"
+	| "repair-controller-and-retry"
 	| "subset-repair"
 	| "approval-required"
 	| "disabled"
@@ -28,20 +31,49 @@ export interface RemediationSubsetRepair {
 }
 
 export interface RemediationEvaluationResult {
-	version: typeof FORBIN_REMEDIATION_VERSION;
+	version:
+		| typeof FORBIN_REMEDIATION_VERSION
+		| typeof FORBIN_REMEDIATION_EVENT_VERSION;
 	valid: boolean;
 	action: RemediationAction;
+	disposition: "proceed" | "controller-fixable" | "owner-required" | "terminal";
 	nextAttempt: number | null;
 	subsetRepair: RemediationSubsetRepair | null;
+	correction: RemediationControllerCorrection | null;
+	normalizedHistory: RemediationNormalizedHistory | null;
+	historyDigest: string | null;
 	errors: RemediationIssue[];
 	warnings: RemediationIssue[];
 	limitations: string[];
+}
+
+export interface RemediationControllerCorrection {
+	kind: "replace-transition-resolved-keys";
+	path: "history.resolvedFindingKeys";
+	value: string[];
+	retryAttempt: "1/1";
+	requires: [
+		"canonical-review-record",
+		"unchanged-state-digests",
+		"write-boundary-not-reached",
+		"authorization-not-consumed",
+	];
+}
+
+export interface RemediationNormalizedHistory {
+	completedPasses: number;
+	previousPassMadeProgress: boolean;
+	resolvedFindingKeys: string[];
+	immediatelyPriorFindingKeys: string[];
+	newFindingKeyStreak: number;
+	remediationPassesByFinding: Record<string, number>;
 }
 
 const LIMITATIONS = [
 	"Mechanical evaluation cannot prove semantic criterion or policy mappings, evidence equivalence, correction boundedness, task ownership, approval freshness, or verification adequacy.",
 	"The evaluator is pure and stateless: it does not authorize dispatch, persist attempts, inspect review evidence, or replace controller owner-decision gates.",
 	"Subset disjointness compares only declared paths, criterion or policy mappings, and verification strings exactly; it cannot prove the absence of semantic coupling.",
+	"Version 2 derives transition history mechanically from ordered prior-review finding-key snapshots; semantic re-keying and finding equivalence remain reviewer/controller responsibilities.",
 ];
 
 const comparisonValues = ["new", "narrowed", "unchanged", "regressed"] as const;
@@ -65,6 +97,14 @@ export function evaluateForbinRemediationInput(
 export function evaluateForbinRemediation(
 	input: unknown,
 ): RemediationEvaluationResult {
+	if (isRecord(input) && input.version === FORBIN_REMEDIATION_EVENT_VERSION)
+		return evaluateEventDerivedRemediation(input);
+	return evaluateForbinRemediationV1(input);
+}
+
+function evaluateForbinRemediationV1(
+	input: unknown,
+): RemediationEvaluationResult {
 	const errors: RemediationIssue[] = [];
 	if (!isRecord(input))
 		return invalid([
@@ -80,7 +120,15 @@ export function evaluateForbinRemediation(
 		);
 	rejectUnknownKeys(
 		input,
-		["version", "repairMode", "task", "review", "history", "findings"],
+		[
+			"version",
+			"repairMode",
+			"task",
+			"review",
+			"history",
+			"findings",
+			"recovery",
+		],
 		"$",
 		errors,
 	);
@@ -131,6 +179,7 @@ export function evaluateForbinRemediation(
 				"resolvedFindingKeys",
 				"immediatelyPriorFindingKeys",
 				"newFindingKeyStreak",
+				"priorReviewFindingKeySets",
 			],
 			"history",
 			errors,
@@ -195,6 +244,10 @@ export function evaluateForbinRemediation(
 				"history.newFindingKeyStreak must be a non-negative integer.",
 			),
 		);
+	const priorReviewFindingKeySets =
+		history && Object.hasOwn(history, "priorReviewFindingKeySets")
+			? validateFindingKeyHistory(history.priorReviewFindingKeySets, errors)
+			: null;
 
 	const findings = Array.isArray(input.findings) ? input.findings : null;
 	if (!findings)
@@ -232,6 +285,21 @@ export function evaluateForbinRemediation(
 			),
 		);
 	const currentFindingKeys = new Set(findingKeys);
+	if (priorReviewFindingKeySets) {
+		validateChronologicalFindingHistory(
+			[...priorReviewFindingKeySets, findingKeys],
+			errors,
+		);
+		const provenanceImmediate = priorReviewFindingKeySets.at(-1) ?? [];
+		if (!sameKeySet(provenanceImmediate, immediatelyPriorFindingKeys))
+			errors.push(
+				issue(
+					"history.provenance.immediate-mismatch",
+					"history.priorReviewFindingKeySets",
+					"The final canonical prior-review snapshot must exactly match history.immediatelyPriorFindingKeys.",
+				),
+			);
+	}
 	for (const key of resolvedFindingKeys) {
 		if (currentFindingKeys.has(key))
 			errors.push(
@@ -250,7 +318,19 @@ export function evaluateForbinRemediation(
 				),
 			);
 	}
-	if (errors.length > 0) return invalid(errors);
+	const recovery = parseRecoveryEvidence(input.recovery, errors);
+	if (errors.length > 0) {
+		const correction = controllerHistoryCorrection({
+			errors,
+			resolvedFindingKeys,
+			immediatelyPriorFindingKeys,
+			currentFindingKeys,
+			priorReviewFindingKeySets,
+			recovery,
+		});
+		if (correction) return controllerFixable(errors, correction);
+		return invalid(errors);
+	}
 
 	const validCompletedPasses = completedPasses as number;
 	const nextAttempt = outcome === "must-fix" ? validCompletedPasses + 1 : null;
@@ -333,6 +413,386 @@ export function evaluateForbinRemediation(
 	if (repairMode === "ask")
 		return result("approval-required", nextAttempt, warnings, subsetRepair);
 	return result("subset-repair", nextAttempt, warnings, subsetRepair);
+}
+
+function evaluateEventDerivedRemediation(
+	input: Record<string, unknown>,
+): RemediationEvaluationResult {
+	const errors: RemediationIssue[] = [];
+	rejectUnknownKeys(
+		input,
+		["version", "repairMode", "task", "review", "history", "findings"],
+		"$",
+		errors,
+	);
+	const history = requiredRecord(input, "history", errors);
+	if (history)
+		rejectUnknownKeys(
+			history,
+			["priorReviewFindingKeySets"],
+			"history",
+			errors,
+		);
+	const priorReviewFindingKeySets = validateFindingKeyHistory(
+		history?.priorReviewFindingKeySets,
+		errors,
+	);
+	const findings = Array.isArray(input.findings) ? input.findings : null;
+	if (!findings)
+		errors.push(
+			issue("findings.invalid", "findings", "findings must be an array."),
+		);
+	const currentFindingKeys: string[] = [];
+	for (const [index, finding] of (findings ?? []).entries()) {
+		if (!isRecord(finding)) continue;
+		rejectUnknownKeys(
+			finding,
+			[
+				"key",
+				"evidence",
+				"mapping",
+				"correction",
+				"scope",
+				"paths",
+				"verification",
+				"comparison",
+				"ownerDecisionDomains",
+			],
+			`findings[${index}]`,
+			errors,
+		);
+		if (typeof finding.key === "string" && finding.key.trim().length > 0)
+			currentFindingKeys.push(finding.key);
+	}
+	if (new Set(currentFindingKeys).size !== currentFindingKeys.length)
+		errors.push(
+			issue(
+				"finding-key.duplicate",
+				"findings",
+				"Finding keys must be unique.",
+			),
+		);
+
+	const immediatelyPriorFindingKeys = priorReviewFindingKeySets.at(-1) ?? [];
+	const currentFindingKeySet = new Set(currentFindingKeys);
+	const resolvedFindingKeys = immediatelyPriorFindingKeys.filter(
+		(key) => !currentFindingKeySet.has(key),
+	);
+	validateChronologicalFindingHistory(
+		[...priorReviewFindingKeySets, currentFindingKeys],
+		errors,
+	);
+	const allEarlierKeys = new Set(priorReviewFindingKeySets.flat());
+	for (const [index, finding] of (findings ?? []).entries()) {
+		if (!isRecord(finding) || typeof finding.key !== "string") continue;
+		if (allEarlierKeys.has(finding.key) && finding.comparison === "new")
+			errors.push(
+				issue(
+					"finding.comparison.historical-key-new",
+					`findings[${index}].comparison`,
+					`Historical finding key "${finding.key}" cannot be classified as new.`,
+				),
+			);
+	}
+	if (errors.length > 0)
+		return invalid(errors, FORBIN_REMEDIATION_EVENT_VERSION);
+
+	const remediationPassesByFinding = Object.fromEntries(
+		currentFindingKeys.map((key) => [
+			key,
+			countConsecutivePriorPasses(priorReviewFindingKeySets, key),
+		]),
+	);
+	const previousPassMadeProgress =
+		resolvedFindingKeys.length > 0 ||
+		(findings ?? []).some(
+			(finding) => isRecord(finding) && finding.comparison === "narrowed",
+		);
+	const normalizedHistory: RemediationNormalizedHistory = {
+		completedPasses: priorReviewFindingKeySets.length,
+		previousPassMadeProgress,
+		resolvedFindingKeys,
+		immediatelyPriorFindingKeys,
+		newFindingKeyStreak: deriveNewFindingKeyStreak([
+			...priorReviewFindingKeySets,
+			currentFindingKeys,
+		]),
+		remediationPassesByFinding,
+	};
+	const normalizedFindings = (findings ?? []).map((finding) => ({
+		...(finding as Record<string, unknown>),
+		remediationPasses:
+			remediationPassesByFinding[
+				(finding as Record<string, unknown>).key as string
+			] ?? 0,
+	}));
+	const normalizedEnvelope = {
+		version: FORBIN_REMEDIATION_VERSION,
+		...(Object.hasOwn(input, "repairMode")
+			? { repairMode: input.repairMode }
+			: {}),
+		task: input.task,
+		review: input.review,
+		history: {
+			completedPasses: normalizedHistory.completedPasses,
+			previousPassMadeProgress: normalizedHistory.previousPassMadeProgress,
+			resolvedFindingKeys: normalizedHistory.resolvedFindingKeys,
+			immediatelyPriorFindingKeys:
+				normalizedHistory.immediatelyPriorFindingKeys,
+			newFindingKeyStreak: normalizedHistory.newFindingKeyStreak,
+		},
+		findings: normalizedFindings,
+	};
+	const evaluated = evaluateForbinRemediationV1(normalizedEnvelope);
+	return {
+		...evaluated,
+		version: FORBIN_REMEDIATION_EVENT_VERSION,
+		normalizedHistory,
+		historyDigest: canonicalDigest({
+			priorReviewFindingKeySets,
+			currentFindingKeys,
+			normalizedHistory,
+		}),
+	};
+}
+
+interface RecoveryEvidence {
+	attempt: 1;
+	baselineStateDigest: string;
+	currentStateDigest: string;
+	canonicalReviewRecordId: string;
+	canonicalReviewRecordDigest: string;
+	canonicalRecordAvailable: boolean;
+	writeBoundaryReached: false;
+	writesObserved: false;
+	authorizationConsumed: false;
+}
+
+function parseRecoveryEvidence(
+	value: unknown,
+	errors: RemediationIssue[],
+): RecoveryEvidence | null {
+	if (value === undefined) return null;
+	if (!isRecord(value)) {
+		errors.push(
+			issue("recovery.invalid", "recovery", "recovery must be an object."),
+		);
+		return null;
+	}
+	rejectUnknownKeys(
+		value,
+		[
+			"attempt",
+			"baselineStateDigest",
+			"currentStateDigest",
+			"canonicalReviewRecordId",
+			"canonicalReviewRecordDigest",
+			"canonicalRecordAvailable",
+			"writeBoundaryReached",
+			"writesObserved",
+			"authorizationConsumed",
+		],
+		"recovery",
+		errors,
+	);
+	if (value.attempt !== 1)
+		errors.push(
+			issue(
+				"recovery.attempt.invalid",
+				"recovery.attempt",
+				"A controller correction must be the sole retry attempt 1/1.",
+			),
+		);
+	for (const key of [
+		"baselineStateDigest",
+		"currentStateDigest",
+		"canonicalReviewRecordId",
+	] as const)
+		validateNonEmptyString(value[key], `recovery.${key}`, errors);
+	for (const key of [
+		"baselineStateDigest",
+		"currentStateDigest",
+		"canonicalReviewRecordDigest",
+	] as const)
+		if (typeof value[key] !== "string" || !/^[a-f0-9]{64}$/.test(value[key]))
+			errors.push(
+				issue(
+					"recovery.digest.invalid",
+					`recovery.${key}`,
+					`${key} must be a lowercase SHA-256 digest.`,
+				),
+			);
+	if (value.baselineStateDigest !== value.currentStateDigest)
+		errors.push(
+			issue(
+				"recovery.state-changed",
+				"recovery.currentStateDigest",
+				"Controller correction requires identical baseline and current state digests.",
+			),
+		);
+	if (value.canonicalRecordAvailable !== true)
+		errors.push(
+			issue(
+				"recovery.canonical-record-unavailable",
+				"recovery.canonicalRecordAvailable",
+				"The exact canonical review record must remain available.",
+			),
+		);
+	for (const key of [
+		"writeBoundaryReached",
+		"writesObserved",
+		"authorizationConsumed",
+	] as const)
+		if (value[key] !== false)
+			errors.push(
+				issue(
+					`recovery.${key}.unsafe`,
+					`recovery.${key}`,
+					`${key} must be false for controller correction.`,
+				),
+			);
+	if (errors.some((error) => error.path.startsWith("recovery"))) return null;
+	return value as unknown as RecoveryEvidence;
+}
+
+function controllerHistoryCorrection(input: {
+	errors: RemediationIssue[];
+	resolvedFindingKeys: string[];
+	immediatelyPriorFindingKeys: string[];
+	currentFindingKeys: Set<string>;
+	priorReviewFindingKeySets: string[][] | null;
+	recovery: RecoveryEvidence | null;
+}): RemediationControllerCorrection | null {
+	if (
+		input.recovery !== null ||
+		input.errors.length === 0 ||
+		input.errors.some(
+			(error) => error.code !== "history.resolved-keys.not-immediately-prior",
+		)
+	)
+		return null;
+	if (input.priorReviewFindingKeySets === null) return null;
+	const olderCanonicalKeys = new Set(
+		input.priorReviewFindingKeySets.slice(0, -1).flat(),
+	);
+	const removedKeys = input.resolvedFindingKeys.filter(
+		(key) => !input.immediatelyPriorFindingKeys.includes(key),
+	);
+	if (
+		removedKeys.length === 0 ||
+		removedKeys.some((key) => !olderCanonicalKeys.has(key))
+	)
+		return null;
+	const value = input.resolvedFindingKeys.filter(
+		(key) =>
+			input.immediatelyPriorFindingKeys.includes(key) &&
+			!input.currentFindingKeys.has(key),
+	);
+	return {
+		kind: "replace-transition-resolved-keys",
+		path: "history.resolvedFindingKeys",
+		value,
+		retryAttempt: "1/1",
+		requires: [
+			"canonical-review-record",
+			"unchanged-state-digests",
+			"write-boundary-not-reached",
+			"authorization-not-consumed",
+		],
+	};
+}
+
+function validateFindingKeyHistory(
+	value: unknown,
+	errors: RemediationIssue[],
+): string[][] {
+	if (!Array.isArray(value)) {
+		errors.push(
+			issue(
+				"history.prior-reviews.invalid",
+				"history.priorReviewFindingKeySets",
+				"history.priorReviewFindingKeySets must be an array of prior-review finding-key arrays.",
+			),
+		);
+		return [];
+	}
+	return value.map((entry, index) => {
+		const keys = validateStringArray(
+			entry,
+			`history.priorReviewFindingKeySets[${index}]`,
+			errors,
+		);
+		if (new Set(keys).size !== keys.length)
+			errors.push(
+				issue(
+					"history.prior-review-keys.duplicate",
+					`history.priorReviewFindingKeySets[${index}]`,
+					"Each prior-review finding-key set must contain unique keys.",
+				),
+			);
+		return keys;
+	});
+}
+
+function validateChronologicalFindingHistory(
+	snapshots: string[][],
+	errors: RemediationIssue[],
+): void {
+	const seen = new Set<string>();
+	let active = new Set<string>();
+	for (const [index, snapshot] of snapshots.entries()) {
+		const path =
+			index === snapshots.length - 1
+				? "findings"
+				: `history.priorReviewFindingKeySets[${index}]`;
+		if (index < snapshots.length - 1 && snapshot.length === 0)
+			errors.push(
+				issue(
+					"history.review-after-passed",
+					path,
+					"An empty passed-review snapshot is terminal and cannot be followed by another review.",
+				),
+			);
+		for (const key of snapshot)
+			if (seen.has(key) && !active.has(key))
+				errors.push(
+					issue(
+						"history.finding-reappeared",
+						path,
+						`Finding key "${key}" reappeared after an earlier review resolved it; semantic lineage requires explicit owner/controller judgment.`,
+					),
+				);
+		for (const key of snapshot) seen.add(key);
+		active = new Set(snapshot);
+	}
+}
+
+function sameKeySet(left: string[], right: string[]): boolean {
+	return (
+		left.length === right.length &&
+		left.every((key) => right.includes(key)) &&
+		right.every((key) => left.includes(key))
+	);
+}
+
+function countConsecutivePriorPasses(history: string[][], key: string): number {
+	let count = 0;
+	for (let index = history.length - 1; index >= 0; index -= 1) {
+		if (!history[index].includes(key)) break;
+		count += 1;
+	}
+	return count;
+}
+
+function deriveNewFindingKeyStreak(snapshots: string[][]): number {
+	const seen = new Set<string>();
+	let streak = 0;
+	for (const snapshot of snapshots) {
+		const introduced = snapshot.some((key) => !seen.has(key));
+		for (const key of snapshot) seen.add(key);
+		streak = introduced ? streak + 1 : 0;
+	}
+	return streak;
 }
 
 function findingMappingId(finding: ParsedFinding): string {
@@ -553,25 +1013,86 @@ function result(
 		version: FORBIN_REMEDIATION_VERSION,
 		valid: true,
 		action,
+		disposition:
+			action === "owner-required"
+				? "owner-required"
+				: [
+							"disabled",
+							"ineligible",
+							"no-progress",
+							"regression",
+							"per-finding-exhausted",
+							"task-budget-exhausted",
+						].includes(action)
+					? "terminal"
+					: "proceed",
 		nextAttempt,
 		subsetRepair,
+		correction: null,
+		normalizedHistory: null,
+		historyDigest: null,
 		errors: [],
 		warnings,
 		limitations: LIMITATIONS,
 	};
 }
 
-function invalid(errors: RemediationIssue[]): RemediationEvaluationResult {
+function controllerFixable(
+	errors: RemediationIssue[],
+	correction: RemediationControllerCorrection,
+): RemediationEvaluationResult {
 	return {
 		version: FORBIN_REMEDIATION_VERSION,
 		valid: false,
-		action: "ineligible",
+		action: "repair-controller-and-retry",
+		disposition: "controller-fixable",
 		nextAttempt: null,
 		subsetRepair: null,
+		correction,
+		normalizedHistory: null,
+		historyDigest: null,
 		errors,
 		warnings: [],
 		limitations: LIMITATIONS,
 	};
+}
+
+function invalid(
+	errors: RemediationIssue[],
+	version:
+		| typeof FORBIN_REMEDIATION_VERSION
+		| typeof FORBIN_REMEDIATION_EVENT_VERSION = FORBIN_REMEDIATION_VERSION,
+): RemediationEvaluationResult {
+	return {
+		version,
+		valid: false,
+		action: "ineligible",
+		disposition: "terminal",
+		nextAttempt: null,
+		subsetRepair: null,
+		correction: null,
+		normalizedHistory: null,
+		historyDigest: null,
+		errors,
+		warnings: [],
+		limitations: LIMITATIONS,
+	};
+}
+
+function canonicalDigest(value: unknown): string {
+	return createHash("sha256")
+		.update(JSON.stringify(canonicalize(value)))
+		.digest("hex");
+}
+
+function canonicalize(value: unknown): unknown {
+	if (Array.isArray(value)) return value.map(canonicalize);
+	if (!isRecord(value)) return value ?? null;
+	return Object.fromEntries(
+		Object.keys(value)
+			.sort()
+			.map((key) => [key, canonicalize(value[key])]),
+	);
 }
 
 function issue(code: string, path: string, message: string): RemediationIssue {

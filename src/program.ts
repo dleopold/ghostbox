@@ -14,6 +14,11 @@ import {
 import { evaluateForbinRemediationInput } from "./commands/forbin-remediation.js";
 import { validateForbinResumeInput } from "./commands/forbin-resume.js";
 import { evaluateForbinSplitLifecycleInput } from "./commands/forbin-split-lifecycle.js";
+import {
+	defaultGlobalProfileDir,
+	installGlobalProfile,
+	removeGlobalProfile,
+} from "./commands/global-profile.js";
 import { type InitOptions, initCommand } from "./commands/init.js";
 import { discoverOpencodeModelOptions } from "./commands/model-discovery.js";
 import { runModelTui } from "./commands/model-tui.js";
@@ -103,6 +108,37 @@ export function createProgram() {
 				process.exitCode = 1;
 			}
 		});
+
+	const globalProfile = program
+		.command("global-profile")
+		.description(
+			"install or remove managed Ghostbox workflow artifacts in OpenCode global configuration",
+		);
+
+	for (const operation of ["install", "remove"] as const) {
+		globalProfile
+			.command(operation)
+			.description(
+				`${operation} only Ghostbox-managed global workflow artifacts`,
+			)
+			.option(
+				"--config-dir <path>",
+				"OpenCode global configuration directory (defaults to absolute $XDG_CONFIG_HOME/opencode, or ~/.config/opencode when unset or empty)",
+			)
+			.action(async (options: { configDir?: string }) => {
+				try {
+					const configDir = options.configDir ?? defaultGlobalProfileDir();
+					const result =
+						operation === "install"
+							? await installGlobalProfile(configDir)
+							: await removeGlobalProfile(configDir);
+					log.success(result.message);
+				} catch (error) {
+					log.error(error instanceof Error ? error.message : String(error));
+					process.exitCode = 1;
+				}
+			});
+	}
 
 	model
 		.command("set")

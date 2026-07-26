@@ -44,6 +44,11 @@ describe("Forbin loop recovery transition matrix", () => {
 				12,
 				"barrier",
 			],
+			"remediation.prewrite-controller-correction": [
+				"automatic-recovery",
+				1,
+				"barrier",
+			],
 			"split.proposal-validation-and-approval": [
 				"pause-resume",
 				null,
@@ -97,6 +102,7 @@ describe("Forbin loop recovery transition matrix", () => {
 			"handoff.no-write-assembly-retry",
 			"documentation.stale-classification-reclassification",
 			"remediation.disjoint-subset-repair",
+			"remediation.prewrite-controller-correction",
 		];
 		const actualAutomaticRecoveryKeys = Object.entries(
 			FORBIN_RECOVERY_TRANSITIONS,
@@ -118,6 +124,7 @@ describe("Forbin loop recovery transition matrix", () => {
 			"handoff.no-write-assembly-retry",
 			"fresh read-only documentation reclassification",
 			"bounded repair of a disjoint eligible subset",
+			"mechanically derived remediation-envelope correction",
 		])
 			expect(guidance).toContain(phrase);
 	});
@@ -162,15 +169,17 @@ describe("Forbin loop recovery transition matrix", () => {
 			downstream: "barrier",
 		});
 		for (const requiredEvidence of [
-			"fail-closed no-write response",
-			"unchanged task, dependency, repository, and canonical-record state",
-			"exact available canonical records",
+			"typed handoff.transport-omission",
+			"omitted and canonical record IDs/digests match",
+			"baseline/current task, dependency, repository, approval, and generation digests match",
+			"write boundary is not reached",
+			"authorization is unconsumed",
 			"only the same retained opaque receipt may be resent",
 			"canonical bundle is never reissued or reconstructed",
 		])
 			expect(assembly.cause).toContain(requiredEvidence);
 		for (const terminalBlocker of [
-			"partial writes",
+			"unknown or partial writes",
 			"changed state",
 			"semantic or ownership uncertainty",
 			"unsafe scope",
@@ -182,19 +191,28 @@ describe("Forbin loop recovery transition matrix", () => {
 		expect(assembly.cause).toContain("worker.terminal-results");
 	});
 
+	const baselineDigests = {
+		task: "a".repeat(64),
+		dependencies: "b".repeat(64),
+		repository: "c".repeat(64),
+		approval: "d".repeat(64),
+		generation: "e".repeat(64),
+	};
 	const recoverableScenario: ForbinHandoffAssemblyScenario = {
 		phase: "review",
 		workerResult: "handoff-assembly-no-write",
+		failureCode: "handoff.transport-omission",
 		omittedRecord: "documentation-proposal",
 		canonicalRecordId: "proposal:g1",
+		canonicalRecordDigest: "f".repeat(64),
 		workerReportedMissingRecordId: "proposal:g1",
+		workerReportedMissingRecordDigest: "f".repeat(64),
 		canonicalRecordAvailable: true,
-		writesOccurred: false,
-		taskUnchanged: true,
-		dependenciesUnchanged: true,
-		repositoryUnchanged: true,
-		approvalUnchanged: true,
-		generationUnchanged: true,
+		writeBoundary: "not-reached",
+		writesObserved: false,
+		authorizationConsumed: false,
+		baselineDigests,
+		currentDigests: { ...baselineDigests },
 		semanticCertain: true,
 		ownershipCertain: true,
 		safeScope: true,
@@ -229,12 +247,36 @@ describe("Forbin loop recovery transition matrix", () => {
 		});
 	});
 
+	it("normalizes a typed generic blocked transport omission without trusting status wording", () => {
+		expect(
+			evaluateForbinHandoffAssemblyScenario({
+				...recoverableScenario,
+				phase: "remediation",
+				workerResult: "blocked",
+				omittedRecord: "remediation-envelope",
+				canonicalRecordId: "remediation:g1",
+				canonicalRecordDigest: "1".repeat(64),
+				workerReportedMissingRecordId: "remediation:g1",
+				workerReportedMissingRecordDigest: "1".repeat(64),
+				retryResult: "review-ready",
+			}),
+		).toEqual({
+			transition: "handoff.no-write-assembly-retry",
+			disposition: "automatic-recovery",
+			redispatch: true,
+			retryAttempt: "1/1",
+			nextStep: "resume-remediation",
+		});
+	});
+
 	const recoverableMaterializationScenario: ForbinHandoffAssemblyScenario = {
 		...recoverableScenario,
 		phase: "materialization",
 		omittedRecord: "materialization-receipt",
 		canonicalRecordId: "receipt:bundle-1:digest-1",
+		canonicalRecordDigest: "2".repeat(64),
 		workerReportedMissingRecordId: "receipt:bundle-1:digest-1",
+		workerReportedMissingRecordDigest: "2".repeat(64),
 		bundleAvailable: true,
 		retryRecordId: "receipt:bundle-1:digest-1",
 		retryResult: "materialized",
@@ -255,8 +297,18 @@ describe("Forbin loop recovery transition matrix", () => {
 	it.each([
 		["changed receipt", { retryRecordId: "receipt:bundle-2:digest-2" }],
 		["unavailable bundle", { bundleAvailable: false }],
-		["write before recovery", { writesOccurred: true }],
-		["relevant task drift", { taskUnchanged: false }],
+		["write before recovery", { writesObserved: true }],
+		["write boundary reached", { writeBoundary: "reached" as const }],
+		["authorization consumed", { authorizationConsumed: true }],
+		[
+			"relevant task drift",
+			{
+				currentDigests: {
+					...recoverableScenario.currentDigests,
+					task: "3".repeat(64),
+				},
+			},
+		],
 		["second recovery", { priorRetries: 1 }],
 	] as const)("keeps materialization %s terminal", (_name, mutation) => {
 		expect(
@@ -274,15 +326,66 @@ describe("Forbin loop recovery transition matrix", () => {
 	});
 
 	it.each([
-		["generic blocked response", { workerResult: "blocked" as const }],
-		["partial write", { writesOccurred: true }],
-		["task drift", { taskUnchanged: false }],
-		["dependency drift", { dependenciesUnchanged: false }],
-		["repository drift", { repositoryUnchanged: false }],
-		["stale approval", { approvalUnchanged: false }],
-		["generation drift", { generationUnchanged: false }],
+		[
+			"generic blocked response",
+			{
+				workerResult: "blocked" as const,
+				failureCode: "worker.blocked" as const,
+			},
+		],
+		["partial write", { writesObserved: true }],
+		[
+			"task drift",
+			{
+				currentDigests: {
+					...recoverableScenario.currentDigests,
+					task: "3".repeat(64),
+				},
+			},
+		],
+		[
+			"dependency drift",
+			{
+				currentDigests: {
+					...recoverableScenario.currentDigests,
+					dependencies: "3".repeat(64),
+				},
+			},
+		],
+		[
+			"repository drift",
+			{
+				currentDigests: {
+					...recoverableScenario.currentDigests,
+					repository: "3".repeat(64),
+				},
+			},
+		],
+		[
+			"stale approval",
+			{
+				currentDigests: {
+					...recoverableScenario.currentDigests,
+					approval: "3".repeat(64),
+				},
+			},
+		],
+		[
+			"generation drift",
+			{
+				currentDigests: {
+					...recoverableScenario.currentDigests,
+					generation: "3".repeat(64),
+				},
+			},
+		],
 		["missing canonical record", { canonicalRecordAvailable: false }],
+		["malformed canonical digest", { canonicalRecordDigest: "not-a-digest" }],
 		["mismatched record identity", { workerReportedMissingRecordId: "other" }],
+		[
+			"mismatched record digest",
+			{ workerReportedMissingRecordDigest: "3".repeat(64) },
+		],
 		["semantic uncertainty", { semanticCertain: false }],
 		["ownership uncertainty", { ownershipCertain: false }],
 		["unsafe scope", { safeScope: false }],

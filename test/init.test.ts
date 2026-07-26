@@ -3105,7 +3105,7 @@ describe("forbin templates", () => {
 		);
 		expect(controller).toContain("report selected split and repair modes");
 		expect(controller).toContain(
-			"set `repairMode` to the startup-selected repair value in every envelope",
+			"Set `repairMode` to the startup-selected repair value in every envelope",
 		);
 		expect(controller).toContain("never infer or change it mid-task");
 		expect(controller).toContain("review-ready");
@@ -3117,8 +3117,26 @@ describe("forbin templates", () => {
 			"while the task remains In Progress, unfinalized",
 		);
 		expect(controller).toContain(
-			"gb loop evaluate-remediation --input <exact-v1-json>",
+			"gb loop evaluate-remediation --input <exact-v2-json>",
 		);
+		expect(controller).toContain("history.priorReviewFindingKeySets");
+		expect(controller).toContain("transition-local resolutions");
+		expect(controller).toContain("validates the full chronology");
+		expect(controller).toContain(
+			"every removed key belonged to an older review",
+		);
+		expect(controller).toContain("Missing provenance");
+		expect(controller).toContain("repair-controller-and-retry");
+		expect(controller).toContain('disposition: "controller-fixable"');
+		expect(skill).toContain("Preferred event-derived remediation envelope v2");
+		expect(skill).toContain("normalizedHistory");
+		expect(skill).toContain("historyDigest");
+		expect(skill).toContain("rejects any key that reappears after absence");
+		expect(skill).toContain("any review after an empty passed snapshot");
+		expect(skill).toContain(
+			"arbitrary, stale, or missing provenance is terminal",
+		);
+		expect(skill).toContain("remediationPasses` is derived");
 		for (const prerequisite of [
 			"passed` with empty findings",
 			"existing criterion or established policy",
@@ -4147,8 +4165,11 @@ describe("forbin templates", () => {
 		expect(loop).toContain("before launch or authorization consumption");
 		expect(loop).toContain("handoff.no-write-assembly-retry");
 		expect(loop).toContain("`handoff-assembly-no-write`");
-		expect(loop).toContain("that distinct result alone is covered");
-		expect(loop).toContain("Generic `blocked` remains terminal");
+		expect(loop).toContain("typed `handoff.transport-omission` evidence");
+		expect(loop).toContain(
+			"status wording or prose alone never grants recovery",
+		);
+		expect(loop).toContain("matching baseline/current state digests");
 		expect(loop).toContain("at most one visible fresh-worker redispatch");
 		expect(loop).toContain("never reinterpret semantics");
 		expect(loop).toContain(
@@ -4159,9 +4180,12 @@ describe("forbin templates", () => {
 		);
 		expect(forbin).toContain("Before a loop worker or Scribe dispatch");
 		expect(forbin).toContain("repeated assembly failure remain terminal");
-		expect(runner).toContain("Return `handoff-assembly-no-write` only");
-		expect(runner).toContain("return ordinary `blocked`");
-		expect(runner).toContain("Only the controller may validate and consume");
+		expect(runner).toContain('failureCode: "handoff.transport-omission"');
+		expect(runner).toContain('writeBoundary: "not-reached"');
+		expect(runner).toContain(
+			"baseline/current task, dependency, repository, approval, and generation digests",
+		);
+		expect(runner).toContain("complete typed evidence can qualify either");
 		expect(remediation).toContain("canonical envelope custody");
 
 		// Remediation refresh asserts both transition outcomes distinctly:
@@ -4958,8 +4982,9 @@ describe("forbin templates", () => {
 			expect(skill).toContain(field);
 		}
 		expect(skill).toContain("`paths`");
-		expect(skill).toContain("Exact remediation envelope v1");
-		expect(skill).toContain("version:1,task:{taskId,acceptanceCriteria}");
+		expect(skill).toContain("Preferred event-derived remediation envelope v2");
+		expect(skill).toContain('version:2,repairMode?:"bounded"|"ask"|"off"');
+		expect(skill).toContain("priorReviewFindingKeySets");
 		expect(skill).toContain("mapping:{criterion}|{policy}");
 		expect(skill).toContain("exactly one non-empty `criterion`");
 		expect(skill).toContain("`pass` and `pass-with-nits` to `passed`");
