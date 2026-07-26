@@ -1,9 +1,11 @@
 ---
 id: TASK-87
 title: Make remediation handoffs machine-bound
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-26 05:09'
+updated_date: '2026-07-26 05:09'
 labels:
   - forbin
   - loop
