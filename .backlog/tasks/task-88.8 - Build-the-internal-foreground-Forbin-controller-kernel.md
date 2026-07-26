@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:02'
-updated_date: '2026-07-26 23:24'
+updated_date: '2026-07-26 23:25'
 labels:
   - forbin
   - loop
@@ -37,7 +37,7 @@ Integrate the production protocol, ledger, repository ownership, direct-child wo
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A fresh kernel invocation acquires repository process ownership, creates a new run and journal from normalized owner authorization, compiles current authoritative state, and advances only reducer-derived typed effects.
+- [x] #1 A fresh kernel invocation acquires repository process ownership, creates a new run and journal from normalized owner authorization, compiles current authoritative state, and advances only reducer-derived typed effects.
 - [ ] #2 A named resume selects one exact run, preserves its roots, modes, contract version, authorization and effect history, refreshes only untouched pending structure, and performs no automatic work on process or application restart.
 - [ ] #3 Every write-capable effect is preceded by durable intent and fresh relevant Backlog, Git, host, and prior-history checks; incomplete, stale, conflicting, mismatched, corrupt, or ambiguous evidence produces a visible fail-closed pause or terminal disposition without redispatch.
 - [ ] #4 The kernel enforces one active worker and serial write effects, exact retry and no-progress budgets, downstream skip and parent-barrier outcomes, owner pause and recovery gates, and cleanup acknowledgement tracking across interruption and restart.
