@@ -1,7 +1,7 @@
 ---
 id: TASK-88.4
 title: Build the production append-only Forbin run ledger
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:01'
