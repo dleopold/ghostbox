@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:02'
-updated_date: '2026-07-26 22:03'
+updated_date: '2026-07-26 22:04'
 labels:
   - forbin
   - loop
@@ -39,7 +39,7 @@ Implement fresh Backlog and Git observation adapters, the run-local execution gr
 - [x] #1 Fresh observation adapters obtain exact current Backlog task, dependency, parent, generated-child, criterion, and status evidence plus Git/worktree identity and changed-path evidence without accepting controller assertions.
 - [x] #2 The compiler preserves explicit root order, expands prerequisites, represents external dependencies, inserts generated children deterministically, enforces parent fan-in barriers, and derives downstream skips while keeping the graph ephemeral and reproducible from current authoritative state.
 - [x] #3 Named resume refreshes only pending and unstarted graph structure while preserving recorded completed, partial, uncertain, and authorization-consuming effects; a fresh run does not import or merge a prior graph.
-- [ ] #4 The overlap evaluator compares prior executed or uncertain mutation footprints with fresh relevant task and path evidence before each write-capable boundary, blocks ambiguity or possible overlap, and permits proven unrelated history and dirty-worktree changes.
+- [x] #4 The overlap evaluator compares prior executed or uncertain mutation footprints with fresh relevant task and path evidence before each write-capable boundary, blocks ambiguity or possible overlap, and permits proven unrelated history and dirty-worktree changes.
 - [ ] #5 Relevance and mutation footprints are explicit and auditable, exclude only the exact controller-owned operational subtree, and do not duplicate existing split-lifecycle, remediation, recovery, or materialization policy and digest logic.
 - [ ] #6 Focused tests cover ordered roots, dependencies, external prerequisites, parent fan-in, generated children, downstream skips, fresh versus resumed pending structure, unrelated dirty changes, concrete overlap, unknown writes, and ambiguous history; required project checks pass.
 - [ ] #7 Finalization records a one-line documentation-drift assessment and defers map-repo until TASK-88 completion.
