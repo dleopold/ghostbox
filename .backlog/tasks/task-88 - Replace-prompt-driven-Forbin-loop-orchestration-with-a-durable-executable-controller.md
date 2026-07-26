@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-07-26 05:42'
+updated_date: '2026-07-26 14:28'
 labels:
   - forbin
   - loop
@@ -55,4 +56,5 @@ Eliminate the recurring brittleness caused by primary Forbin reconstructing and 
 - [ ] #10 A read-only shadow mode compares legacy prompt-controller decisions with runtime decisions without dispatching or writing; production cutover has one transition authority, provides an explicit compatibility and rollback policy, preserves supported loop helper command contracts during migration, and never converts an in-flight runtime journal back into prompt-driven state.
 - [ ] #11 Integration and crash-injection tests cover deterministic replay, concurrent-controller rejection, ordered independent tasks, external dependencies, dirty unrelated changes and concrete overlap, every dispatch and acknowledgement boundary, automatic and approved splitting, complete and partial child creation, worker failure and cancellation, no-progress, review and remediation, owner pauses, finalization, restart, and orphaned private-bundle cleanup.
 - [ ] #12 Source templates, generated OpenCode artifacts, README, compact guidance, and durable workflow/risk context describe the executable authority boundary and recovery model consistently; focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass, and finalization records documentation drift and recommends milestone-level /map-repo when appropriate.
+- [ ] #13 Before any follow-up chooses or changes production storage location, retention, lease or fencing recovery, server ownership, state boundaries, authority handoff, compatibility, rollback, or cutover behavior, it conducts a visible owner interview one unresolved decision at a time, presents minimal alternatives and tradeoffs, records explicit approval in the task, and treats prototype defaults or prior text as evidence rather than authorization
 <!-- AC:END -->
