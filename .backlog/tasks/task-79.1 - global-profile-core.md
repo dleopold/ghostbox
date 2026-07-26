@@ -1,0 +1,41 @@
+---
+id: TASK-79.1
+title: global-profile-core
+status: To Do
+assignee: []
+created_date: '2026-07-26 01:50'
+labels: []
+dependencies:
+  - TASK-78
+parent_task_id: TASK-79
+ordinal: 104000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Forbin split child ID: global-profile-core
+Root task ID: TASK-79
+Immediate parent task ID: TASK-79
+Deterministic provenance: forbin-split:v1:64b7ceb9e44f8b07372494c8d83f3ffa6c3770ce2b7cbbfd7fa09bc74431828f
+
+Outcome: Implement the supported global-profile command, managed ownership/version metadata, complete managed agent artifacts, global-only universal defaults, exclusions, and restart guidance.
+
+Delegated parent criteria: #1, #3, #4, #6, #8.
+
+Scope exclusions:
+- Do not change repository-specific Backlog, CodeGraph, AGENTS.md, UI-check, or project override behavior.
+- Do not add model-only or promptless agents.
+
+Verification expectations:
+- Run focused global-profile command and generated-artifact tests.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Parent criterion #1: supported managed global profile command and universal defaults without becoming default agent.
+- [ ] #2 Parent criterion #3: managed ownership and version metadata for idempotent install, conservative upgrade, and safe removal.
+- [ ] #3 Parent criterion #4: complete prompted representative agents retain prompts, modes, visibility, permissions, and safety contracts.
+- [ ] #4 Parent criterion #6: repository-specific Backlog, CodeGraph, AGENTS.md, UI-check, and overrides excluded.
+- [ ] #5 Parent criterion #8: restart guidance after global configuration-time changes.
+<!-- AC:END -->
