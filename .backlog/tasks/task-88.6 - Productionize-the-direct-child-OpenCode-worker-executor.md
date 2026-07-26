@@ -51,3 +51,9 @@ Turn the TASK-88.1 OpenCode host proof into the production typed effect executor
 3. Added focused fake/disposable lifecycle coverage for parent binding, compatibility, lost acknowledgements, malformed results, stale identities, and serial dispatch.
 4. Ran focused and project verification; collect criterion evidence for review.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented compatibility-gated direct-child creation with durable parent identity, authoritative child reconciliation, opaque versioned role-result decoding, and focused lifecycle/protocol/store tests. Tests: focused 36/36; pnpm check; pnpm typecheck; full pnpm test 589/589. Documentation drift: no durable drift; defer /map-repo until TASK-88 completion.
+<!-- SECTION:NOTES:END -->
