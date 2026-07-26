@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:02'
-updated_date: '2026-07-26 21:52'
+updated_date: '2026-07-26 21:55'
 labels:
   - forbin
   - loop
@@ -46,3 +46,9 @@ Implement fresh Backlog and Git observation adapters, the run-local execution gr
 - [ ] #8 After every accepted event that can change eligibility, including task completion or failure, dependency or status change, generated-child materialization, skip propagation, owner decision, and resume or recovery, the compiler refreshes relevant authoritative observations and deterministically recomputes the complete ready set.
 - [ ] #9 Wave or parallel-safe grouping is scheduling metadata only and creates no implicit completion barrier; readiness is blocked only by explicit dependency and root-order rules, parent fan-in, unresolved or uncertain effects, owner gates, and relevant overlap or safety evidence.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Add one bounded production execution-graph module that defines exact Backlog/Git observation evidence, invokes only authoritative read commands through an injectable command adapter, canonicalizes evidence, and excludes only .gb/forbin from repository path relevance. 2. Implement a pure ephemeral compiler over fresh task evidence: preserve explicit root order, expand dependency closure, represent external prerequisites, place provenance-bound generated children deterministically, enforce root-order/dependency/parent fan-in and explicit gates, derive skips, and recompute the full ready set on every call without treating wave metadata as a barrier. 3. Add explicit fresh-versus-named-resume compilation inputs that preserve completed/partial/uncertain/authorization-consuming effect records while replacing only untouched pending structure; never import a prior graph for fresh runs. 4. Implement a pure history-overlap evaluator over audited task/path mutation footprints and fresh task/worktree evidence, blocking unknown or ambiguous relevant effects and concrete overlap while allowing proven unrelated history and dirty paths. Reuse canonical production digests and existing split child provenance rather than policy/helper duplication. 5. Add focused tests for command-derived observations, ordering/dependencies/external prerequisites/generated children/fan-in/skips, repeated eligibility recomputation, resume preservation, wave metadata, unrelated dirty changes, concrete overlap, unknown writes, and ambiguous history. Run focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; then classify documentation drift and finalize.
+<!-- SECTION:PLAN:END -->
