@@ -1,8 +1,24 @@
+import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { constants } from "node:fs";
 import type { FileHandle } from "node:fs/promises";
-import { lstat, mkdir, open, rename, rm } from "node:fs/promises";
+import {
+	lstat,
+	mkdir,
+	open,
+	realpath,
+	rename,
+	rm,
+	stat,
+} from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
+import {
+	type ForbinProductionRunEvent,
+	canonicalForbinProductionRunJson,
+	forbinProductionEventDigest,
+	forbinProductionRunDigest,
+	replayForbinProductionRun,
+} from "./forbin-production-run-protocol.js";
 import {
 	type ForbinRunEffect,
 	type ForbinRunEvent,
@@ -782,4 +798,757 @@ function failure<T>(
 		value: null,
 		issues: [{ code, message, disposition }],
 	};
+}
+
+/**
+ * Production-v2 storage is deliberately additive. The version-1 exports above
+ * remain frozen prototype evidence and are never interpreted as this format.
+ */
+export const FORBIN_PRODUCTION_LEDGER_VERSION = 1;
+export const FORBIN_PRODUCTION_LEDGER_RELATIVE_ROOT = ".gb/forbin";
+export const FORBIN_PRODUCTION_LEDGER_ASSUMPTIONS = [
+	"A move or rename must preserve the worktree and Git common-directory filesystem identities.",
+	"A reboot may resume only when the filesystem preserves device and inode identities; otherwise inspection blocks.",
+	"The store rejects concurrent appends inside one process; repository-wide live-process exclusion is owned by TASK-88.5.",
+	"A copied tree, restored tree with new filesystem identities, or new clone cannot resume an old journal.",
+] as const;
+
+const PRODUCTION_JOURNAL_SUFFIX = ".journal";
+const activeProductionAppends = new Set<string>();
+
+export interface ForbinProductionLedgerIssue {
+	code: string;
+	message: string;
+	disposition: "blocked" | "terminal" | "indeterminate";
+}
+
+export type ForbinProductionLedgerResult<T> =
+	| {
+			version: typeof FORBIN_PRODUCTION_LEDGER_VERSION;
+			valid: true;
+			value: T;
+			issues: [];
+	  }
+	| {
+			version: typeof FORBIN_PRODUCTION_LEDGER_VERSION;
+			valid: false;
+			value: null;
+			issues: ForbinProductionLedgerIssue[];
+	  };
+
+export interface ForbinProductionLedgerReceipt {
+	version: typeof FORBIN_PRODUCTION_LEDGER_VERSION;
+	kind: "forbin-production-ledger-receipt";
+	runId: string;
+	repositoryIdentityDigest: string;
+	journalDevice: number;
+	journalInode: number;
+	byteLength: number;
+	recordCount: number;
+	tailRecordDigest: string;
+	journalDigest: string;
+}
+
+export interface ForbinProductionLedgerInspection {
+	runId: string;
+	repositoryIdentityDigest: string;
+	events: ForbinProductionRunEvent[];
+	replay: Extract<
+		ReturnType<typeof replayForbinProductionRun>,
+		{ valid: true }
+	>;
+	receipt: ForbinProductionLedgerReceipt;
+}
+
+export interface ForbinProductionLedgerOptions {
+	beforeAppend?: () => Promise<void>;
+	afterWriteBeforeSync?: () => Promise<void>;
+	afterSync?: () => Promise<void>;
+}
+
+export interface ForbinProductionRepositoryIdentity {
+	version: typeof FORBIN_PRODUCTION_LEDGER_VERSION;
+	kind: "forbin-production-repository-identity";
+	repositoryRoot: string;
+	repositoryIdentityDigest: string;
+}
+
+interface ForbinProductionLedgerRecordBody {
+	version: typeof FORBIN_PRODUCTION_LEDGER_VERSION;
+	kind: "forbin-production-ledger-record";
+	runId: string;
+	sequence: number;
+	repositoryIdentityDigest: string;
+	previousRecordDigest: string | null;
+	eventDigest: string;
+	event: ForbinProductionRunEvent;
+}
+
+interface ForbinProductionLedgerRecord
+	extends ForbinProductionLedgerRecordBody {
+	recordDigest: string;
+}
+
+interface OpenedProductionLedgerRoot {
+	rootPath: string;
+	boundRootPath: string;
+	identity: FileIdentity;
+	handle: FileHandle;
+	repositoryIdentityDigest: string;
+}
+
+class ProductionLedgerError extends Error {
+	constructor(
+		readonly code: string,
+		message: string,
+		readonly disposition: ForbinProductionLedgerIssue["disposition"] = "terminal",
+	) {
+		super(message);
+	}
+}
+
+export async function prepareForbinProductionLedger(
+	repositoryRoot: string,
+): Promise<ForbinProductionLedgerResult<ForbinProductionRepositoryIdentity>> {
+	let opened: OpenedProductionLedgerRoot | null = null;
+	try {
+		opened = await openProductionLedgerRoot(repositoryRoot, true);
+		return productionSuccess({
+			version: FORBIN_PRODUCTION_LEDGER_VERSION,
+			kind: "forbin-production-repository-identity",
+			repositoryRoot: resolve(repositoryRoot),
+			repositoryIdentityDigest: opened.repositoryIdentityDigest,
+		});
+	} catch (error) {
+		return productionFailureFrom(error, "root.prepare-failed");
+	} finally {
+		await opened?.handle.close();
+	}
+}
+
+export async function inspectForbinProductionRun(
+	repositoryRoot: string,
+	runId: string,
+): Promise<ForbinProductionLedgerResult<ForbinProductionLedgerInspection>> {
+	if (!RUN_ID_PATTERN.test(runId)) {
+		return productionFailure(
+			"inspection.run-id-invalid",
+			"Run ID must be a safe bounded filename identity.",
+			"terminal",
+		);
+	}
+	let opened: OpenedProductionLedgerRoot | null = null;
+	try {
+		opened = await openProductionLedgerRoot(repositoryRoot, false);
+		return productionSuccess(await loadProductionJournal(opened, runId));
+	} catch (error) {
+		return productionFailureFrom(error, "inspection.unavailable");
+	} finally {
+		await opened?.handle.close();
+	}
+}
+
+export async function appendForbinProductionRunEvent(
+	repositoryRoot: string,
+	event: ForbinProductionRunEvent,
+	expected: ForbinProductionLedgerReceipt | null,
+	options: ForbinProductionLedgerOptions = {},
+): Promise<ForbinProductionLedgerResult<ForbinProductionLedgerInspection>> {
+	if (!RUN_ID_PATTERN.test(event.runId)) {
+		return productionFailure(
+			"append.run-id-invalid",
+			"Run ID must be a safe bounded filename identity.",
+			"terminal",
+		);
+	}
+	const appendKey = `${resolve(repositoryRoot)}\0${event.runId}`;
+	if (activeProductionAppends.has(appendKey)) {
+		return productionFailure(
+			"append.concurrent",
+			"Another append is already active for this run at the store boundary.",
+			"blocked",
+		);
+	}
+	activeProductionAppends.add(appendKey);
+	let opened: OpenedProductionLedgerRoot | null = null;
+	try {
+		opened = await openProductionLedgerRoot(repositoryRoot, true);
+		const current = await loadProductionJournalIfPresent(opened, event.runId);
+		if (current === null) {
+			if (expected !== null) {
+				throw new ProductionLedgerError(
+					"append.history-missing",
+					"The expected journal is missing; history is never recreated as clean state.",
+					"blocked",
+				);
+			}
+			if (event.sequence !== 1 || event.type !== "run.started") {
+				throw new ProductionLedgerError(
+					"append.initial-event-invalid",
+					"A new production journal must begin with its exact run.started event.",
+				);
+			}
+		} else {
+			if (
+				expected === null ||
+				!sameProductionReceipt(expected, current.receipt)
+			) {
+				throw new ProductionLedgerError(
+					"append.prefix-conflict",
+					"Append requires an exact fresh read-only journal receipt.",
+					"blocked",
+				);
+			}
+		}
+
+		const events = [...(current?.events ?? []), structuredClone(event)];
+		const replay = replayForbinProductionRun(events);
+		if (!replay.valid) {
+			throw new ProductionLedgerError(
+				"append.replay-invalid",
+				"The appended event must extend the exact deterministic production history.",
+			);
+		}
+		if (
+			events[0]?.type !== "run.started" ||
+			events[0].payload.repositoryIdentityDigest !==
+				opened.repositoryIdentityDigest
+		) {
+			throw new ProductionLedgerError(
+				"append.repository-identity-mismatch",
+				"The run identity does not belong to this exact working tree.",
+				"blocked",
+			);
+		}
+
+		const body: ForbinProductionLedgerRecordBody = {
+			version: FORBIN_PRODUCTION_LEDGER_VERSION,
+			kind: "forbin-production-ledger-record",
+			runId: event.runId,
+			sequence: event.sequence,
+			repositoryIdentityDigest: opened.repositoryIdentityDigest,
+			previousRecordDigest: current?.receipt.tailRecordDigest ?? null,
+			eventDigest: forbinProductionEventDigest(event),
+			event: structuredClone(event),
+		};
+		const record: ForbinProductionLedgerRecord = {
+			...body,
+			recordDigest: forbinProductionRunDigest(body),
+		};
+		const line = `${canonicalForbinProductionRunJson(record)}\n`;
+		const path = productionJournalPath(opened.rootPath, event.runId);
+		await options.beforeAppend?.();
+		if (!(await rootPathMatches(opened.boundRootPath, opened.identity))) {
+			throw new ProductionLedgerError(
+				"append.root-raced",
+				"The private ledger root changed after validation.",
+			);
+		}
+		const handle = await open(
+			path,
+			current === null
+				? constants.O_WRONLY |
+						constants.O_CREAT |
+						constants.O_EXCL |
+						constants.O_NOFOLLOW
+				: constants.O_WRONLY | constants.O_APPEND | constants.O_NOFOLLOW,
+			PRIVATE_FILE_MODE,
+		);
+		try {
+			const state = await handle.stat();
+			if (!isPrivateCurrentUserFile(state)) {
+				throw new ProductionLedgerError(
+					"append.journal-unsafe",
+					"Run journal must remain a private current-user regular file.",
+				);
+			}
+			if (
+				current !== null &&
+				(state.dev !== current.receipt.journalDevice ||
+					state.ino !== current.receipt.journalInode ||
+					state.size !== current.receipt.byteLength)
+			) {
+				throw new ProductionLedgerError(
+					"append.journal-raced",
+					"Journal identity or exact append offset changed after inspection.",
+					"blocked",
+				);
+			}
+			const written = await handle.write(line, null, "utf8");
+			if (written.bytesWritten !== Buffer.byteLength(line)) {
+				throw new ProductionLedgerError(
+					"append.torn-write",
+					"The canonical record write was incomplete; inspection is required.",
+					"indeterminate",
+				);
+			}
+			await options.afterWriteBeforeSync?.();
+			await handle.sync();
+			await options.afterSync?.();
+		} finally {
+			await handle.close();
+		}
+		await opened.handle.sync();
+		if (!(await rootPathMatches(opened.boundRootPath, opened.identity))) {
+			throw new ProductionLedgerError(
+				"append.root-raced",
+				"The private ledger root changed while the record was committed.",
+				"indeterminate",
+			);
+		}
+		return productionSuccess(await loadProductionJournal(opened, event.runId));
+	} catch (error) {
+		return productionFailureFrom(error, "append.outcome-indeterminate");
+	} finally {
+		await opened?.handle.close();
+		activeProductionAppends.delete(appendKey);
+	}
+}
+
+export async function appendForbinProductionRecoveryDisposition(
+	repositoryRoot: string,
+	event: ForbinProductionRunEvent,
+	inspection: ForbinProductionLedgerReceipt,
+	options: ForbinProductionLedgerOptions = {},
+): Promise<ForbinProductionLedgerResult<ForbinProductionLedgerInspection>> {
+	if (event.type !== "recovery.disposition-recorded") {
+		return productionFailure(
+			"recovery.event-invalid",
+			"Manual recovery may append only a typed recovery disposition.",
+			"terminal",
+		);
+	}
+	return appendForbinProductionRunEvent(
+		repositoryRoot,
+		event,
+		inspection,
+		options,
+	);
+}
+
+async function openProductionLedgerRoot(
+	repositoryRoot: string,
+	create: boolean,
+): Promise<OpenedProductionLedgerRoot> {
+	const requested = resolve(repositoryRoot);
+	let physicalRoot: string;
+	try {
+		physicalRoot = await realpath(requested);
+	} catch {
+		throw new ProductionLedgerError(
+			"root.repository-unavailable",
+			"Repository root is unavailable.",
+		);
+	}
+	if (physicalRoot !== requested) {
+		throw new ProductionLedgerError(
+			"root.repository-symlinked",
+			"Repository root must be addressed by its exact physical path.",
+		);
+	}
+	const gitRoot = await runGit(physicalRoot, ["rev-parse", "--show-toplevel"]);
+	if (gitRoot.code !== 0 || resolve(gitRoot.stdout.trim()) !== physicalRoot) {
+		throw new ProductionLedgerError(
+			"root.not-git-root",
+			"Production journals may exist only under the exact Git worktree root.",
+		);
+	}
+	const gbPath = join(physicalRoot, ".gb");
+	const ledgerPath = join(physicalRoot, ".gb", "forbin");
+	await validateProductionDirectoryIfPresent(gbPath, false);
+	await validateProductionDirectoryIfPresent(ledgerPath, false);
+	const tracked = await runGit(physicalRoot, [
+		"ls-files",
+		"--",
+		FORBIN_PRODUCTION_LEDGER_RELATIVE_ROOT,
+	]);
+	if (tracked.code !== 0 || tracked.stdout.trim() !== "") {
+		throw new ProductionLedgerError(
+			"root.tracked-path-conflict",
+			"The private .gb/forbin subtree must contain no tracked paths.",
+		);
+	}
+	const ignored = await runGit(physicalRoot, [
+		"check-ignore",
+		"--quiet",
+		"--no-index",
+		"--",
+		`${FORBIN_PRODUCTION_LEDGER_RELATIVE_ROOT}/.ghostbox-ignore-check`,
+	]);
+	if (ignored.code !== 0) {
+		throw new ProductionLedgerError(
+			"root.not-ignored",
+			"The exact .gb/forbin subtree must be ignored before runtime state is created.",
+			"blocked",
+		);
+	}
+
+	let anchored: OpenedRoot;
+	try {
+		anchored = await openRunRoot(ledgerPath, create);
+	} catch (error) {
+		if (isErrno(error, "ENOENT")) {
+			throw new ProductionLedgerError(
+				"root.missing",
+				"The private production ledger root does not exist.",
+				"blocked",
+			);
+		}
+		throw error;
+	}
+	const handle = anchored.handle;
+	try {
+		const state = await handle.stat();
+		if (!isPrivateCurrentUserDirectory(state)) {
+			throw new ProductionLedgerError(
+				"root.ledger-ownership-invalid",
+				"The .gb/forbin root must be a private current-user directory.",
+			);
+		}
+		const repositoryIdentityDigest =
+			await productionRepositoryIdentity(physicalRoot);
+		return {
+			rootPath: join("/proc/self/fd", String(handle.fd)),
+			boundRootPath: ledgerPath,
+			identity: anchored.identity,
+			handle,
+			repositoryIdentityDigest,
+		};
+	} catch (error) {
+		await handle.close();
+		throw error;
+	}
+}
+
+async function validateProductionDirectoryIfPresent(
+	path: string,
+	privateDirectory: boolean,
+) {
+	try {
+		const state = await lstat(path);
+		if (
+			state.isSymbolicLink() ||
+			!state.isDirectory() ||
+			(typeof process.getuid === "function" &&
+				state.uid !== process.getuid()) ||
+			(privateDirectory && (state.mode & 0o077) !== 0)
+		) {
+			throw new ProductionLedgerError(
+				"root.path-collision",
+				"The private ledger path collides with an unsafe, non-owned, or non-private entry.",
+			);
+		}
+	} catch (error) {
+		if (isErrno(error, "ENOENT")) return;
+		throw error;
+	}
+}
+
+async function productionRepositoryIdentity(repositoryRoot: string) {
+	const common = await runGit(repositoryRoot, [
+		"rev-parse",
+		"--git-common-dir",
+	]);
+	if (common.code !== 0 || common.stdout.trim() === "") {
+		throw new ProductionLedgerError(
+			"root.git-identity-unavailable",
+			"Git common-directory identity is unavailable.",
+		);
+	}
+	const commonPath = await realpath(
+		resolve(repositoryRoot, common.stdout.trim()),
+	);
+	const [worktree, git] = await Promise.all([
+		stat(repositoryRoot),
+		stat(commonPath),
+	]);
+	return forbinProductionRunDigest({
+		kind: "forbin-production-repository-identity",
+		worktreeDevice: worktree.dev,
+		worktreeInode: worktree.ino,
+		gitCommonDevice: git.dev,
+		gitCommonInode: git.ino,
+	});
+}
+
+async function loadProductionJournalIfPresent(
+	root: OpenedProductionLedgerRoot,
+	runId: string,
+): Promise<ForbinProductionLedgerInspection | null> {
+	try {
+		return await loadProductionJournal(root, runId);
+	} catch (error) {
+		if (
+			error instanceof ProductionLedgerError &&
+			error.code === "journal.missing"
+		) {
+			return null;
+		}
+		throw error;
+	}
+}
+
+async function loadProductionJournal(
+	root: OpenedProductionLedgerRoot,
+	runId: string,
+): Promise<ForbinProductionLedgerInspection> {
+	const path = productionJournalPath(root.rootPath, runId);
+	let before: Awaited<ReturnType<typeof lstat>>;
+	try {
+		before = await lstat(path);
+	} catch (error) {
+		if (isErrno(error, "ENOENT")) {
+			throw new ProductionLedgerError(
+				"journal.missing",
+				"No durable production journal exists for this run.",
+				"blocked",
+			);
+		}
+		throw error;
+	}
+	if (!isPrivateCurrentUserFile(before)) {
+		throw new ProductionLedgerError(
+			"journal.ownership-invalid",
+			"Run journal must be a private current-user regular file.",
+		);
+	}
+	const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+	try {
+		const opened = await handle.stat();
+		if (!isPrivateCurrentUserFile(opened) || !sameIdentity(before, opened)) {
+			throw new ProductionLedgerError(
+				"journal.identity-raced",
+				"Run journal identity changed while it was opened.",
+			);
+		}
+		const content = await handle.readFile("utf8");
+		const after = await handle.stat();
+		if (!sameIdentity(opened, after) || opened.size !== after.size) {
+			throw new ProductionLedgerError(
+				"journal.read-raced",
+				"Run journal changed during read-only inspection.",
+				"blocked",
+			);
+		}
+		const records = parseProductionJournal(content, runId);
+		const events = records.map((record) => record.event);
+		const replay = replayForbinProductionRun(events);
+		if (!replay.valid) {
+			throw new ProductionLedgerError(
+				"journal.replay-invalid",
+				"Stored production history fails deterministic protocol replay.",
+			);
+		}
+		if (
+			records.some(
+				(record) =>
+					record.repositoryIdentityDigest !== root.repositoryIdentityDigest,
+			) ||
+			events[0]?.type !== "run.started" ||
+			events[0].payload.repositoryIdentityDigest !==
+				root.repositoryIdentityDigest
+		) {
+			throw new ProductionLedgerError(
+				"journal.repository-identity-mismatch",
+				"Journal belongs to a different working tree or clone.",
+				"blocked",
+			);
+		}
+		const tail = records.at(-1);
+		if (!tail) throw new Error("production journal unexpectedly empty");
+		return {
+			runId,
+			repositoryIdentityDigest: root.repositoryIdentityDigest,
+			events,
+			replay,
+			receipt: {
+				version: FORBIN_PRODUCTION_LEDGER_VERSION,
+				kind: "forbin-production-ledger-receipt",
+				runId,
+				repositoryIdentityDigest: root.repositoryIdentityDigest,
+				journalDevice: opened.dev,
+				journalInode: opened.ino,
+				byteLength: opened.size,
+				recordCount: records.length,
+				tailRecordDigest: tail.recordDigest,
+				journalDigest: forbinProductionRunDigest(records),
+			},
+		};
+	} finally {
+		await handle.close();
+	}
+}
+
+function parseProductionJournal(
+	content: string,
+	runId: string,
+): ForbinProductionLedgerRecord[] {
+	if (content === "" || !content.endsWith("\n")) {
+		throw new ProductionLedgerError(
+			"journal.torn-tail",
+			"Journal is empty or has a torn/truncated final record.",
+		);
+	}
+	const records: ForbinProductionLedgerRecord[] = [];
+	for (const [index, line] of content.slice(0, -1).split("\n").entries()) {
+		let value: unknown;
+		try {
+			value = JSON.parse(line);
+		} catch {
+			throw new ProductionLedgerError(
+				"journal.malformed-record",
+				`Journal record ${index + 1} is not JSON.`,
+			);
+		}
+		if (
+			!isRecord(value) ||
+			value.version !== FORBIN_PRODUCTION_LEDGER_VERSION
+		) {
+			throw new ProductionLedgerError(
+				"journal.version-unsupported",
+				`Journal record ${index + 1} uses an unsupported ledger version.`,
+			);
+		}
+		if (!isProductionLedgerRecord(value)) {
+			throw new ProductionLedgerError(
+				"journal.schema-invalid",
+				`Journal record ${index + 1} does not use the exact production schema.`,
+			);
+		}
+		if (canonicalForbinProductionRunJson(value) !== line) {
+			throw new ProductionLedgerError(
+				"journal.noncanonical",
+				`Journal record ${index + 1} is not canonical.`,
+			);
+		}
+		const { recordDigest, ...body } = value;
+		if (
+			value.runId !== runId ||
+			value.sequence !== index + 1 ||
+			value.event.sequence !== index + 1 ||
+			value.event.runId !== runId ||
+			value.previousRecordDigest !== (records.at(-1)?.recordDigest ?? null) ||
+			value.eventDigest !== forbinProductionEventDigest(value.event) ||
+			recordDigest !== forbinProductionRunDigest(body)
+		) {
+			throw new ProductionLedgerError(
+				"journal.chain-invalid",
+				`Journal record ${index + 1} is reordered, forked, or corrupt.`,
+			);
+		}
+		records.push(value);
+	}
+	return records;
+}
+
+function isProductionLedgerRecord(
+	value: Record<string, unknown>,
+): value is Record<string, unknown> & ForbinProductionLedgerRecord {
+	if (
+		!hasExactKeys(value, [
+			"version",
+			"kind",
+			"runId",
+			"sequence",
+			"repositoryIdentityDigest",
+			"previousRecordDigest",
+			"eventDigest",
+			"event",
+			"recordDigest",
+		]) ||
+		value.kind !== "forbin-production-ledger-record" ||
+		typeof value.runId !== "string" ||
+		!RUN_ID_PATTERN.test(value.runId) ||
+		typeof value.sequence !== "number" ||
+		!Number.isInteger(value.sequence) ||
+		value.sequence <= 0 ||
+		typeof value.repositoryIdentityDigest !== "string" ||
+		(value.previousRecordDigest !== null &&
+			typeof value.previousRecordDigest !== "string") ||
+		typeof value.eventDigest !== "string" ||
+		typeof value.recordDigest !== "string" ||
+		!isRecord(value.event)
+	) {
+		return false;
+	}
+	return true;
+}
+
+function sameProductionReceipt(
+	left: ForbinProductionLedgerReceipt,
+	right: ForbinProductionLedgerReceipt,
+) {
+	return (
+		canonicalForbinProductionRunJson(left) ===
+		canonicalForbinProductionRunJson(right)
+	);
+}
+
+function productionJournalPath(root: string, runId: string) {
+	return join(root, `${runId}${PRODUCTION_JOURNAL_SUFFIX}`);
+}
+
+function isPrivateCurrentUserDirectory(value: {
+	isSymbolicLink(): boolean;
+	isDirectory(): boolean;
+	mode: number;
+	uid: number;
+}) {
+	return (
+		!value.isSymbolicLink() &&
+		value.isDirectory() &&
+		(value.mode & 0o077) === 0 &&
+		(typeof process.getuid !== "function" || value.uid === process.getuid())
+	);
+}
+
+async function runGit(cwd: string, args: string[]) {
+	return new Promise<{ code: number | null; stdout: string }>((complete) => {
+		const child = spawn("git", args, {
+			cwd,
+			stdio: ["ignore", "pipe", "ignore"],
+		});
+		let stdout = "";
+		child.stdout.on("data", (chunk) => {
+			stdout += String(chunk);
+		});
+		child.on("error", () => complete({ code: null, stdout }));
+		child.on("close", (code) => complete({ code, stdout }));
+	});
+}
+
+function productionSuccess<T>(value: T): ForbinProductionLedgerResult<T> {
+	return {
+		version: FORBIN_PRODUCTION_LEDGER_VERSION,
+		valid: true,
+		value,
+		issues: [],
+	};
+}
+
+function productionFailure<T>(
+	code: string,
+	message: string,
+	disposition: ForbinProductionLedgerIssue["disposition"],
+): ForbinProductionLedgerResult<T> {
+	return {
+		version: FORBIN_PRODUCTION_LEDGER_VERSION,
+		valid: false,
+		value: null,
+		issues: [{ code, message, disposition }],
+	};
+}
+
+function productionFailureFrom<T>(
+	error: unknown,
+	fallbackCode: string,
+): ForbinProductionLedgerResult<T> {
+	if (error instanceof ProductionLedgerError) {
+		return productionFailure(error.code, error.message, error.disposition);
+	}
+	return productionFailure(
+		fallbackCode,
+		"The production ledger operation did not complete with a safe acknowledged outcome; inspect before retrying.",
+		"indeterminate",
+	);
 }

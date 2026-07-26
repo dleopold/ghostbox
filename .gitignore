@@ -3,6 +3,7 @@ dist/
 .DS_Store
 *.log
 .artifacts/
+.gb/forbin/
 
 # Claude Code local session settings
 .claude/settings.local.json
