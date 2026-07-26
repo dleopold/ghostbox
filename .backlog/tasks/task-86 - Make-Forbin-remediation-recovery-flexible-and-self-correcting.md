@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 02:56'
-updated_date: '2026-07-26 03:31'
+updated_date: '2026-07-26 03:34'
 labels:
   - forbin
   - loop
@@ -64,4 +64,6 @@ Implemented the core self-correction contract. evaluate-remediation now supports
 Completed source/template/generated synchronization and full regression coverage. Event-derived evaluate-remediation v2 is CLI-routed through the existing command and returns normalizedHistory plus historyDigest; legacy v1 remains supported with one exact controller-fixable cumulative-resolution correction and attempt-1 unchanged/no-write recovery evidence. Handoff assembly now uses typed omission codes, canonical record SHA-256 identities, baseline/current state digests, explicit write-boundary and authorization state, and can normalize a qualifying generic blocked result without relying on wording. Updated recovery matrix, Forbin/runner/loop/remediation templates, generated artifacts, README, and TASK-79 regression/refusal tests. Verification passed: focused 283/283, pnpm check, pnpm typecheck, full pnpm test 495/495, pnpm build, and git diff --check.
 
 Independent review requested changes: task86-v1-correction-lacks-canonical-provenance and task86-v2-history-sequence-not-validated. Both are bounded owned correctness/safety findings with no owner-decision domain. Durable doc-3/doc-4 proposal remains pending and must bind the remediated generation.
+
+Review remediation addressed task86-v1-correction-lacks-canonical-provenance and task86-v2-history-sequence-not-validated. Legacy v1 controller correction now requires retained prior-review provenance: every dropped key must occur in an older canonical snapshot and the final snapshot must match immediatelyPriorFindingKeys; arbitrary, stale, or missing provenance stays terminal. V2 now validates the complete chronology, rejects key reappearance after absence and reviews after an empty passed snapshot, and derives budgets only from valid sequences. Added preferred-v2 no-progress and exact 3/4 per-finding and 11/12 task-budget boundaries plus provenance/refusal regressions; synchronized templates, generated artifacts, README, and init assertions. Focused remediation/recovery/init verification passes 284/284 with pnpm check and pnpm typecheck.
 <!-- SECTION:NOTES:END -->
