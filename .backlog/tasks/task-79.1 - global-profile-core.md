@@ -4,7 +4,7 @@ title: global-profile-core
 status: In Progress
 assignee: []
 created_date: '2026-07-26 01:50'
-updated_date: '2026-07-26 01:57'
+updated_date: '2026-07-26 02:29'
 labels: []
 dependencies:
   - TASK-78
@@ -44,7 +44,7 @@ Verification expectations:
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Add a focused global-profile command and ownership/version manifest using only global OpenCode profile paths. 2. Reuse existing complete managed agent, command, and skill templates to install global artifacts and universal global defaults while excluding repository-specific features. 3. Add conservative managed-file operations for idempotent install, upgrade, and removal without overwriting unmanaged files. 4. Run focused command/template verification plus static checks and record criterion evidence.
+1. Correct approved XDG default resolution and CLI help. 2. Reject duplicate/incomplete manifests and descendant symlink traversal before global-profile mutation. 3. Add focused regression coverage and run the required verification suite.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
