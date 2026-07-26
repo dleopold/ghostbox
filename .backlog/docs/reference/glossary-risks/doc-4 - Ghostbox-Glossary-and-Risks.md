@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-26 14:01'
+updated_date: '2026-07-26 15:48'
 tags:
   - ghostbox
   - glossary
@@ -29,12 +29,18 @@ tags:
 - Generation-keyed automatic recovery: side-effect-free or exactly bounded mechanical action tied to material input generation; unchanged input cannot repeat it or hide oscillation/no progress.
 - documentation-required: the finalization transition entered only after passed review or a legitimate bypass and before finalize-task. It pauses the same task while fresh bounded durable documentation is updated.
 - Unchanged finalization envelope: reviewed or bypassed finalization evidence that must still match after durable-output rereads before finalize-task can run.
-- Durable run journal: versioned append-only canonical event record whose prefix must be byte-identical at every later revision; it supports typed identity-bound replay and restart inspection, not worker-selected transitions.
-- Host effect boundary: the point at which the executable prototype has durably recorded an effect intent before OpenCode I/O. prompt_async and abort acknowledgements are observations, not transition authority, and are not proven idempotent.
-- Outstanding-effect restart stop: fail-closed restart result for any effect without proven completion, including an abort. It prohibits automatic redispatch because the prior effect may have happened.
-- Exact-version compatibility: the prototype accepts only the supported OpenCode 1.18.5 health/version contract and the gb-task-runner subagent role; mismatch or unknown host behavior blocks dispatch.
-- No-steal lease: digest-bound exclusive private-store ownership that rejects concurrent controllers and does not automatically take over a stale lease.
+- Durable run journal (TASK-88.1 prototype): versioned append-only canonical event record whose prefix must be byte-identical at every later revision; it supports typed identity-bound replay and restart inspection, not worker-selected transitions.
+- Host effect boundary (TASK-88.1 prototype): the point at which the executable prototype has durably recorded an effect intent before OpenCode I/O. prompt_async and abort acknowledgements are observations, not transition authority, and are not proven idempotent.
+- Outstanding-effect restart stop (TASK-88.1 prototype): fail-closed restart result for any effect without proven completion, including an abort. It prohibits automatic redispatch because the prior effect may have happened.
+- Exact-version compatibility (TASK-88.1 prototype): the prototype accepts only the supported OpenCode 1.18.5 health/version contract and the gb-task-runner subagent role; mismatch or unknown host behavior blocks dispatch.
+- No-steal lease (TASK-88.1 prototype): digest-bound exclusive private-store ownership that rejects concurrent controllers and does not automatically take over a stale lease.
 - Session limitation: a fresh OpenCode session supplies role, repository, message, and lifecycle correlation; it is not a security or process-isolation boundary.
+- Fresh run: a production invocation that creates a new run and journal, compiles current in-scope work from current Backlog state, and treats prior journals as reference-only continuous safety history rather than importing their graph.
+- Named resume: explicit continuation of one recorded production run. It preserves its identity, roots, modes, contract version, and effect record, may refresh only pending untouched structure, and is never permission to replay or reinterpret completed, partial, or uncertain effects.
+- Continuous safety history: prior run journals consulted before each relevant write boundary for unresolved or potentially overlapping task, Backlog, or Git effects. Proven unrelated history does not block; ambiguity or possible overlap stops the relevant work for reconciliation.
+- Live-process ownership: production-exclusive repository control held only by the active foreground controller process and automatically released by operating-system process exit, crash, or termination. Sessions, workers, journals, and stale markers cannot retain it.
+- Direct-child worker binding: every newly launched production role worker is a direct child of the active main Forbin session for navigation and inspection only. It inherits neither conversation context nor transition authority; after cross-session resume only new workers bind to the current parent.
+- Production safety ledger: the owner-approved per-run versioned append-only durable file journal under untracked repository-root .gb/forbin/. It commits intent before external I/O, detects corrupt/incomplete/reordered records, and appends recovery dispositions without rewriting history. It is not TASK-88.1 production activation.
 
 ## Risk Register
 
@@ -56,6 +62,18 @@ A host acknowledgement can be lost after an effect begins; treating prompt_async
 
 Mitigation: TASK-88.1 records intent before I/O, requires exact OpenCode 1.18.5 health and role compatibility, uses one fresh parentless directory-bound session and caller-preallocated message identity, and reconciles with exact session/status/message reads. Missing acknowledgement, unproven cancellation, stale observation, mismatch, malformed result, or ambiguity blocks rather than redispatches. The private prototype atomically persists an append-only canonical journal and rejects concurrent or stale-lease takeover. Restart blocks every outstanding effect. The session remains non-security correlation only; live provider/model prompts, SSE ordering/replay, server-replacement persistence, production retention, and fencing guarantees remain unsupported.
 
+### Production Recovery And Authority (TASK-88.2)
+
+A fresh run could duplicate an unresolved prior effect, named resume could replay or reinterpret execution, a stale marker could become a lock, or a journal loss/corruption could either stop unrelated work unnecessarily or permit unsafe overlap. Broadening the foreground topology to long-lived or multi-writer operation would invalidate its safety assumptions.
+
+Mitigation: a fresh run uses current Backlog-derived work while prior journals remain continuous relevant safety history; named resume preserves its recorded effect history and only refreshes untouched pending structure. Process restart is non-continuing. Ownership belongs solely to the live foreground process and releases on exit/crash/termination; release never erases uncertainty. Missing, corrupt, or incomplete history fails closed only for potentially overlapping work, while proven unrelated work may proceed. Manual recovery begins read-only and appends evidence-bound disposition without rewriting history. .gb/forbin/ is untracked private runtime state with one durable append-only journal per run; active, blocked, uncertain, and unresolved journals have no automatic deletion or time pruning.
+
+### Non-Activated Production Branches
+
+Treating an owner-approved minimum as approval for a daemon, controller-owned server, parallel/multiple writers, failover, distributed lease/fencing/heartbeat, automatic takeover/resume/pruning, prompt fallback, journal merge, remote recovery, telemetry, or duplicated authority would introduce unreviewed split-brain, retention, and recovery risks.
+
+Mitigation: TASK-88.2 explicitly leaves these branches non-activated. Any implementation need for one returns to owner decision; this contract itself performs no implementation or cutover.
+
 ### Generation-Bound Documentation Authority
 
 Stale documentation evidence can route obsolete work or permit a documentation change to masquerade as unchanged implementation evidence.
@@ -70,10 +88,11 @@ Mitigation: direct UI checks remain explicit opt-in and block on incomplete appr
 
 ## Suggested Search Terms And Freshness
 
-Search for remediation bundle, receipt-only recovery, split lifecycle evaluator, relevant-state digest, write-boundary consumption, child provenance, documentation generation, documentation-required, durable run journal, host effect boundary, outstanding-effect restart stop, OpenCode 1.18.5, exact-version compatibility, no-steal lease, stale lease, non-security session, prompt_async, abort uncertainty, and gb-task-runner.
+Search for remediation bundle, receipt-only recovery, split lifecycle evaluator, relevant-state digest, write-boundary consumption, child provenance, documentation generation, documentation-required, durable run journal, host effect boundary, outstanding-effect restart stop, OpenCode 1.18.5, exact-version compatibility, no-steal lease, stale lease, non-security session, prompt_async, abort uncertainty, gb-task-runner, minimal production control-plane, fresh run, named resume, continuous safety history, live-process ownership, direct-child worker, .gb/forbin, terminal journal deletion, and non-activated branches.
 
 ## Evidence
 
 - Current loop contract: src/features/forbin.ts, src/features/forbin-policy.ts, src/features/permissions.ts, src/program.ts, and src/features/agents.ts.
 - Remediation and split boundaries: src/commands/forbin-private-bundle-store.ts, src/commands/forbin-remediation-bundle.ts, src/commands/forbin-split-lifecycle.ts, and src/commands/forbin-materialization-bundle.ts.
 - TASK-88.1 prototype evidence: src/commands/opencode-worker-host.ts, src/commands/forbin-run-protocol.ts, and src/commands/forbin-run-store.ts; test/opencode-worker-host.test.ts, test/forbin-host-boundary.test.ts, test/forbin-run-protocol.test.ts, and test/forbin-run-store.test.ts. Focused 33/33, check, typecheck, full 544/544, build, diff-check, exact non-model OpenCode 1.18.5 probe, and independent final review passed.
+- TASK-88.2 owner-approved production contract (no implementation or cutover) and decision-1, Adopt the minimal production Forbin control-plane contract.
