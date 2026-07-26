@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 05:09'
-updated_date: '2026-07-26 05:42'
+updated_date: '2026-07-26 05:43'
 labels:
   - forbin
   - loop
@@ -43,7 +43,7 @@ Prevent Forbin loop remediation from reconstructing canonical evaluator envelope
 - [x] #5 The same retained receipt supports at most one unchanged-state no-write transport-omission redispatch, while missing, malformed, symlinked, non-private, stale, mismatched, tampered, write-crossed, repeated, semantic, owner, or unsafe cases remain terminal
 - [x] #6 Existing evaluate-remediation input compatibility, remediation history/budget semantics, serial queue behavior, and unrelated worktree preservation remain unchanged
 - [x] #7 Automated tests cover prepare/evaluate/cleanup, v1 and v2 envelopes, private-file and digest enforcement, same-receipt recovery, prompt omission regression, tampering, missing bundle, stale identity, cleanup refusal, and terminal recovery boundaries
-- [ ] #8 Source templates, generated Forbin loop/task-runner/remediation artifacts, README, and durable workflow/risk context are synchronized with the machine-bound remediation handoff contract
+- [x] #8 Source templates, generated Forbin loop/task-runner/remediation artifacts, README, and durable workflow/risk context are synchronized with the machine-bound remediation handoff contract
 - [ ] #9 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization records documentation drift and recommends milestone-level /map-repo when appropriate
 <!-- AC:END -->
 
