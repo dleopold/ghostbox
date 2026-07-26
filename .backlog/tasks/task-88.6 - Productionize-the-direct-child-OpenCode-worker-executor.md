@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:02'
-updated_date: '2026-07-26 21:04'
+updated_date: '2026-07-26 21:07'
 labels:
   - forbin
   - loop
@@ -58,4 +58,6 @@ Implemented compatibility-gated direct-child creation with durable parent identi
 Implemented the separate production-v2 OpenCode host and focused tests. Restored all six prior v1 attempt files manually; their Git diff is empty. Coverage classification: update/add — host authority and lost-ack behaviour have direct regression coverage. Verified focused v2 + frozen-v1 suites 41/41, pnpm check, pnpm typecheck, pnpm build, git diff --check, and full pnpm test 590/590 (a first full run had an unrelated agent-browser SIGTERM cleanup ENOENT; unchanged fresh rerun passed). Documentation drift: no-durable-drift; decision-1/doc-3/doc-4 already establish the production boundary; defer /map-repo until TASK-88 completion.
 
 Remediated the six production-v2 review findings directly: protocol effects now persist compatibility-attestation, active-parent, and canonical-handoff identities; create is a recorded non-idempotent write; host preflight is enforced across lifecycle effects; child creation uses before/after parent-child evidence and at-most-once attempts; dispatch verifies exact canonical JSON before transport; reconcile decodes exact OpenCode errors and one complete role-specific result. Coverage disposition: update/add. Focused production host + production protocol tests pass 35/35; typecheck passes.
+
+Verification after remediation: focused production-v2 host/protocol 37/37; frozen-v1 host/protocol/store boundary 33/33 within combined 68/68; pnpm check; pnpm typecheck; pnpm build; git diff --check. First full pnpm test hit the known unrelated agent-browser SIGTERM cleanup race (597/598); the isolated failing test passed, then an unchanged full rerun passed 598/598. Added a no-model disposable HTTP lifecycle covering preflight, parent/child creation, dispatch, and authoritative result reconciliation.
 <!-- SECTION:NOTES:END -->
