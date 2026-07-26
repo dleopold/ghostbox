@@ -35,7 +35,7 @@ Verification expectations:
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Parent criterion #1: supported managed global profile command and universal defaults without becoming default agent.
-- [ ] #2 Parent criterion #3: managed ownership and version metadata for idempotent install, conservative upgrade, and safe removal.
+- [x] #2 Parent criterion #3: managed ownership and version metadata for idempotent install, conservative upgrade, and safe removal.
 - [ ] #3 Parent criterion #4: complete prompted representative agents retain prompts, modes, visibility, permissions, and safety contracts.
 - [ ] #4 Parent criterion #6: repository-specific Backlog, CodeGraph, AGENTS.md, UI-check, and overrides excluded.
 - [ ] #5 Parent criterion #8: restart guidance after global configuration-time changes.
