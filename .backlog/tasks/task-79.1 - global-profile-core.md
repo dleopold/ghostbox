@@ -60,3 +60,9 @@ Execution revalidation: inspected committed global-profile implementation and fo
 
 Execution revalidation (current generation): inspected src/commands/global-profile.ts, src/program.ts, and test/global-profile.test.ts; no additional task-owned defect or edit was needed. Passed focused global-profile tests (8/8), pnpm check, pnpm typecheck, pnpm test (496/496), pnpm build, and git diff --check. TASK-78 remains Done. Documentation drift: no durable drift; source/test coverage is implementation-owned. Task remains In Progress for independent re-review.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Finalized managed global-profile install/remove with conservative ownership validation, complete reusable artifacts, repository-specific exclusions, and restart guidance. Passed independent review; verified focused tests (8/8), pnpm check, pnpm typecheck, pnpm test (496/496), pnpm build, and git diff --check. Documentation drift: no durable drift; source/test coverage is implementation-owned. Recommend /map-repo after the milestone.
+<!-- SECTION:FINAL_SUMMARY:END -->
