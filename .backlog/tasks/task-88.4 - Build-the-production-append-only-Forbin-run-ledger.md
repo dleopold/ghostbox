@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:01'
-updated_date: '2026-07-26 19:44'
+updated_date: '2026-07-26 19:51'
 labels:
   - forbin
   - loop
@@ -53,4 +53,6 @@ Implement the production durable custody layer for the TASK-88.3 protocol under 
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready. TASK-88.3 and decision-1 fix the authority and single-file append-only boundary; implementation is high-risk but bounded to the existing store module, its focused tests, and one narrow ignore rule, with v1 prototype behavior retained and no process ownership, dispatch, queue, inspection CLI, retention, database, index, backup, cross-machine resume, or cutover. Encoding/repository research selects canonical NDJSON records chained by record and protocol-event digests, and filesystem dev/inode identities for the real worktree plus Git common directory: this survives rename/move of the same tree and rejects copied/new-clone journals under the documented same-filesystem reboot assumption. Linked worktrees remain distinct by worktree identity without a registry. Coverage classification: add/update because durability and corruption behavior requires direct crash/filesystem regression tests.
+
+Implemented the production-v2 ledger additively in src/commands/forbin-run-store.ts while retaining all TASK-88.1 APIs. The store prepares only an exact ignored, untracked, private .gb/forbin root beneath the physical Git worktree; /proc/fd anchoring plus O_NOFOLLOW and identity rereads reject symlink/path/root races. Repository identity hashes worktree and Git-common-directory filesystem identities, preserving same-tree relocation while rejecting copied/new-clone history. Each event is one canonical NDJSON record with ledger version, exact sequence, protocol-event digest, previous-record digest, repository identity, and record digest; append requires a fresh read-only receipt, validates deterministic v2 replay and the immutable byte prefix, writes once with append/exclusive creation, fsyncs file and directory, and reports pre/post-boundary uncertainty without rewriting. Added a recovery-only receipt-bound API, explicit reboot/relocation assumptions, the narrow .gb/forbin/ ignore rule, and nine focused filesystem/crash tests. Coverage classification: add/update. Focused production ledger, v1 store, v2 protocol, and host-boundary suites pass 44/44; pnpm check and pnpm typecheck pass.
 <!-- SECTION:NOTES:END -->
