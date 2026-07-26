@@ -4,7 +4,7 @@ title: global-profile-core
 status: In Progress
 assignee: []
 created_date: '2026-07-26 01:50'
-updated_date: '2026-07-26 03:55'
+updated_date: '2026-07-26 04:31'
 labels: []
 dependencies:
   - TASK-78
@@ -57,4 +57,6 @@ Remediation pass 1 addressed global-profile-default-path-xdg, global-profile-man
 Remediation pass 2 addressed global-profile-conservative-upgrade-hash in src/commands/global-profile.ts and test/global-profile.test.ts. Before any install write, recorded artifacts now must match their manifest SHA-256 hashes; changed marker-bearing artifacts are refused and the focused regression confirms no overwrite. Passed pnpm vitest run test/global-profile.test.ts (8/8), pnpm check, pnpm typecheck, pnpm test (487/487), pnpm build, and git diff --check. Documentation drift: no durable drift; source/test coverage is implementation-owned. Task remains In Progress for independent re-review.
 
 Execution revalidation: inspected committed global-profile implementation and focused coverage; no additional task-owned defect found, so no source edit was needed. Passed pnpm vitest run test/global-profile.test.ts (8/8), pnpm check, pnpm typecheck, pnpm test (496/496), pnpm build, and git diff --check. Documentation drift: no durable drift; source/test coverage remains implementation-owned. Task remains In Progress for independent re-review.
+
+Execution revalidation (current generation): inspected src/commands/global-profile.ts, src/program.ts, and test/global-profile.test.ts; no additional task-owned defect or edit was needed. Passed focused global-profile tests (8/8), pnpm check, pnpm typecheck, pnpm test (496/496), pnpm build, and git diff --check. TASK-78 remains Done. Documentation drift: no durable drift; source/test coverage is implementation-owned. Task remains In Progress for independent re-review.
 <!-- SECTION:NOTES:END -->
