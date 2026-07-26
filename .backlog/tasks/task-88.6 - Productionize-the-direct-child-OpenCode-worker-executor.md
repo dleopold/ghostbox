@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:02'
-updated_date: '2026-07-26 21:07'
+updated_date: '2026-07-26 21:41'
 labels:
   - forbin
   - loop
@@ -60,4 +60,6 @@ Implemented the separate production-v2 OpenCode host and focused tests. Restored
 Remediated the six production-v2 review findings directly: protocol effects now persist compatibility-attestation, active-parent, and canonical-handoff identities; create is a recorded non-idempotent write; host preflight is enforced across lifecycle effects; child creation uses before/after parent-child evidence and at-most-once attempts; dispatch verifies exact canonical JSON before transport; reconcile decodes exact OpenCode errors and one complete role-specific result. Coverage disposition: update/add. Focused production host + production protocol tests pass 35/35; typecheck passes.
 
 Verification after remediation: focused production-v2 host/protocol 37/37; frozen-v1 host/protocol/store boundary 33/33 within combined 68/68; pnpm check; pnpm typecheck; pnpm build; git diff --check. First full pnpm test hit the known unrelated agent-browser SIGTERM cleanup race (597/598); the isolated failing test passed, then an unchanged full rerun passed 598/598. Added a no-model disposable HTTP lifecycle covering preflight, parent/child creation, dispatch, and authoritative result reconciliation.
+
+Second review returned three must-fix findings. After required Oracle critique and direct inspection of official OpenCode v1.18.5 session schema/processor source, corrected them: worker results now bind immutable dispatch identity while result events bind the later observing reconcile effect, including resumed-generation reconciliation and an exact observation-result digest link; dispatch sends a canonical envelope exposing that origin identity to the worker; error decoding now accepts the exact v1.18.5 union and legitimate completed timestamps while rejecting malformed/contradictory shapes; host/protocol tests cover completion-wins and abort-wins cancellation races with one abort and exact request counts. Focused tests pass 39/39; typecheck passes.
 <!-- SECTION:NOTES:END -->
