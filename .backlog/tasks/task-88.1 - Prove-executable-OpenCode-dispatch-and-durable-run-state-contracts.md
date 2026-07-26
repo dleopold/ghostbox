@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 05:56'
-updated_date: '2026-07-26 06:08'
+updated_date: '2026-07-26 06:13'
 labels:
   - forbin
   - loop
@@ -58,4 +58,6 @@ Establish the two foundations required before TASK-88 can be decomposed safely: 
 
 <!-- SECTION:NOTES:BEGIN -->
 Slice 1: added a strict version-1 run/event/effect/observation protocol with canonical hashing, contiguous digest-chained replay, pure deterministic next-effect derivation, absorbing/fail-closed transitions, pre-persisted write-capable dispatch intent, indeterminate-dispatch reconciliation without redispatch, and typed future helper boundaries that do not execute queue phases. Coverage classification: add, because the new durable public contract requires direct regression defense. Verified focused protocol tests 6/6, pnpm typecheck, and pnpm check.
+
+Slice 2: added an exact OpenCode 1.18.5 worker-host contract over injected HTTP transport. It validates health/version and one subagent-capable role, creates one fresh parentless directory-bound session, submits one caller-chosen message identity through prompt_async, treats lost dispatch/abort acknowledgements as indeterminate with no automatic repeat, and reconciles through exact session/status/message reads where idle alone is never completion. Added a bounded redirect-refusing Node fetch transport and local HTTP contract coverage. Coverage classification: add. Verified host/protocol tests 14/14, pnpm typecheck, and pnpm check.
 <!-- SECTION:NOTES:END -->
