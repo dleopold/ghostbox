@@ -36,7 +36,7 @@ Implement fresh Backlog and Git observation adapters, the run-local execution gr
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Fresh observation adapters obtain exact current Backlog task, dependency, parent, generated-child, criterion, and status evidence plus Git/worktree identity and changed-path evidence without accepting controller assertions.
+- [x] #1 Fresh observation adapters obtain exact current Backlog task, dependency, parent, generated-child, criterion, and status evidence plus Git/worktree identity and changed-path evidence without accepting controller assertions.
 - [ ] #2 The compiler preserves explicit root order, expands prerequisites, represents external dependencies, inserts generated children deterministically, enforces parent fan-in barriers, and derives downstream skips while keeping the graph ephemeral and reproducible from current authoritative state.
 - [ ] #3 Named resume refreshes only pending and unstarted graph structure while preserving recorded completed, partial, uncertain, and authorization-consuming effects; a fresh run does not import or merge a prior graph.
 - [ ] #4 The overlap evaluator compares prior executed or uncertain mutation footprints with fresh relevant task and path evidence before each write-capable boundary, blocks ambiguity or possible overlap, and permits proven unrelated history and dirty-worktree changes.
