@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-26 14:00'
+updated_date: '2026-07-26 15:47'
 tags:
   - ghostbox
   - workflows
@@ -47,6 +47,20 @@ The host prototype supports exactly OpenCode 1.18.5 after a non-model health gat
 
 The run protocol and private store prototypes provide typed identity-bound run/effect/observation records, deterministic replay, an append-only canonical journal, atomic persistence, and an exclusive no-steal lease. A session is correlation and lifecycle evidence, not a security or process boundary. Stale leases are deliberately not auto-stolen. The Linux /proc-anchored store is not yet a production retention or fencing policy.
 
+## Approved Production Control-Plane Boundary (TASK-88.2)
+
+The owner-approved production contract is recorded in decision-1. It supersedes only production-choice implications of TASK-88.1; TASK-88.1 remains prototype evidence and no controller, cutover, or implementation is activated.
+
+Authority remains deliberately narrow: chat owns owner intent, approval, clarification, pauses, and recovery decisions; Backlog owns task scope, plans, criteria, relationships, progress, and status; Git/worktree owns repository state. The controller may own only active-run sequencing, effects, authorization consumption, worker lifecycle, retries, pauses, cleanup, and outcomes, without duplicating the other authorities. Prompt Forbin remains authoritative until required shadow/crash/restart evidence and host compatibility pass, no legacy loop is active, and the owner explicitly approves cutover. Owner-only rollback affects future runs; unresolved journals never become prompt-derived state.
+
+A default loop starts a fresh run/journal and compiles current in-scope work from current Backlog state. A named resume continues one run with its recorded identity, roots, modes, contract version, and effects; it refreshes only pending untouched structure and never replays or reinterprets completed, partial, or uncertain effects. Process restart does no work automatically. Prior journals are continuous reference-only safety history: before a relevant write, unresolved or ambiguous overlap blocks that work, while proven unrelated history does not block a new run.
+
+The production topology is an explicitly invoked foreground gb process using a compatibility-gated, externally owned OpenCode server. One live controller process owns one repository and one write-capable worker/effect proceeds at a time; process exit, crash, termination, or loss of the launching Forbin invocation releases ownership. Sessions, workers, journals, and stale markers never retain it. Each new role-scoped worker is a direct child of the active main Forbin session for visibility only; it receives only its bounded handoff, not parent chat context or transition authority. After cross-session resume, only newly created workers attach to the new active parent.
+
+Production runtime history is private, untracked repository-root .gb/forbin/ state: one versioned append-only durable file journal per run, intent committed before external I/O, corruption detection, and append-only recovery dispositions. It has no persisted graph, second index, database, or service. Active, blocked, uncertain, or unresolved journals are never automatically deleted or time-pruned. An operator may delete only fully terminal, reconciled, unreferenced runs through an explicit previewed command; read-only inspection must expose identity, roots/modes, phase/disposition, outstanding effects or overlap blockers, worker/parent identities, and integrity/recovery evidence.
+
+Non-activated branches are controller-managed/per-run servers, a daemon or scheduler, multiple controllers or parallel writers, distributed leases/heartbeats/fencing/failover, automatic takeover/resume/pruning/session deletion, prompt fallback, journal import/merge, remote backup/cross-machine resume, dashboards/telemetry, and duplicated chat/Backlog/Git state. Any need for one returns to owner decision.
+
 ## Documentation Handoffs
 
 Documentation impact is source-generated-sync, durable-doc-drift, durable-decision-drift, managed-agents-drift, or no-durable-drift. Each classification and final-phase documentation-required proposal binds implementation state and focused verification, a fresh task reread, a dependency snapshot, and the documentation baseline for every named output. Material changes supersede prior evidence without mutating its audit record.
@@ -59,11 +73,12 @@ Scribe curates compact, high-density, non-derivable durable context and cites ra
 
 ## Suggested Search Terms And Freshness
 
-Search for concrete overlapping edit, changed paths, bounded recovery disposition, canonical handoff custody, remediation bundle, remediation receipt, split lifecycle evaluator, relevant-state digest, write-boundary consumption, child provenance, split-manifest revision, documentation generation, documentation-required, review preservation, executable controller foundation, OpenCode 1.18.5, gb-task-runner, prompt_async, outstanding-effect restart stop, canonical run journal, no-steal lease, and visible prompt controller.
+Search for concrete overlapping edit, changed paths, bounded recovery disposition, canonical handoff custody, remediation bundle, remediation receipt, split lifecycle evaluator, relevant-state digest, write-boundary consumption, child provenance, split-manifest revision, documentation generation, documentation-required, review preservation, executable controller foundation, OpenCode 1.18.5, gb-task-runner, prompt_async, outstanding-effect restart stop, canonical run journal, no-steal lease, visible prompt controller, minimal production control-plane, fresh graph, named resume, continuous safety history, direct-child worker, process ownership, and .gb/forbin.
 
 ## Evidence
 
 - Current loop contract: src/features/forbin.ts, src/features/forbin-policy.ts, src/features/permissions.ts, src/program.ts, and src/features/agents.ts.
 - Remediation and split boundaries: src/commands/forbin-private-bundle-store.ts, src/commands/forbin-remediation-bundle.ts, src/commands/forbin-split-lifecycle.ts, and src/commands/forbin-materialization-bundle.ts, with their focused tests.
 - Executable-controller proof (prototype only): src/commands/opencode-worker-host.ts, src/commands/forbin-run-protocol.ts, and src/commands/forbin-run-store.ts; test/opencode-worker-host.test.ts, test/forbin-host-boundary.test.ts, test/forbin-run-protocol.test.ts, and test/forbin-run-store.test.ts. TASK-88.1 records focused 33/33, check, typecheck, full 544/544, build, diff-check, exact non-model host probe, and passed final review.
+- Production contract (not an implementation or cutover): TASK-88.2 final owner-approved contract and decision-1, Adopt the minimal production Forbin control-plane contract.
 - Published contract: README.md, AGENTS.md, and regenerated .opencode agent templates.
