@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 02:56'
-updated_date: '2026-07-26 03:02'
+updated_date: '2026-07-26 03:09'
 labels:
   - forbin
   - loop
@@ -53,3 +53,9 @@ The Forbin loop remains too brittle for autonomous work. During TASK-79, a remed
 
 6. Use evaluate-remediation v2 with prior-review key snapshots to derive completed passes, immediately prior keys, transition-local resolutions, progress, novelty streak, and per-finding pass counts; retain v1 compatibility and classify the exact cumulative-resolution defect as one controller-fixable retry with explicit unchanged/no-write evidence. 7. Replace boolean/status-only handoff recovery with typed transport-omission evidence, canonical record digests, baseline/current state digests, and explicit write-boundary/authorization state so a qualified generic blocked result can normalize safely while prose-only blocked remains terminal.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented the core self-correction contract. evaluate-remediation now supports event-derived v2 prior-review snapshots, returns normalized transition-local history and a stable digest, retains v1 compatibility, and classifies the exact cumulative-resolution mistake as one controller-fixable correction requiring canonical review evidence, unchanged state, no write boundary, and unconsumed authorization. Handoff recovery now uses typed transport-omission evidence, canonical record digests, baseline/current task/dependency/repository/approval/generation digests, and explicit write-boundary/authorization state; a qualifying generic blocked result can normalize safely while prose-only blocked remains terminal. Coverage classification: add/update for a new public evaluator contract and recovery lifecycle. Focused remediation/recovery verification passes: 80/80; pnpm typecheck passes.
+<!-- SECTION:NOTES:END -->
