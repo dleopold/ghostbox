@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 05:56'
-updated_date: '2026-07-26 06:33'
+updated_date: '2026-07-26 13:40'
 labels:
   - forbin
   - loop
@@ -64,4 +64,6 @@ Slice 2: added an exact OpenCode 1.18.5 worker-host contract over injected HTTP 
 Slice 3: added an independent private run-store prototype with exact canonical journal documents, fresh replay and derived-state validation, atomic temp-write/file-fsync/rename/directory-fsync commits, revision conflict checks, symlink-free private roots, digest-bound exclusive lease receipts, and no automatic stale-lease takeover. Restart inspection distinguishes held leases and outstanding write-capable effects; both remain blocked rather than inferred safe. A subprocess crash after durable rename proves the new generation is inspectable while the orphaned lease remains blocking. TASK-87 bundle files were unchanged. Coverage classification: add. Verified all TASK-88.1 focused tests 21/21, pnpm typecheck, and pnpm check.
 
 Slice 4: integrated reducer-derived effects with host evidence through exact repository, role, session, message, run, generation, effect, and payload-digest bindings. Dispatch effects now preallocate their message identity before persistence. Added one end-to-end executable proof that commits every intent before host I/O, loses the prompt acknowledgement, performs no redispatch, reconciles the exact completed message, and leaves an inspectable journal. Strengthened abort authorization/evidence, duplicate observation rejection, contradictory compatibility/session/terminal evidence refusal, and lease-root binding after read-only tester findings; fresh tester recheck found no remaining must-fix issue. Coverage classification: add/update. Focused verification passes 26/26 with pnpm typecheck and pnpm check.
+
+Full implementation validation passes: TASK-88.1 focused tests 26/26, pnpm check, pnpm typecheck, pnpm test 537/537, pnpm build, and git diff --check. A live non-mutating OpenCode 1.18.5 --pure compatibility gate confirmed health version 1.18.5 and exactly one gb-task-runner agent in subagent mode; no live provider/model prompt was issued. Independent implementation review and the opt-in live provider lifecycle decision remain pending before finalization.
 <!-- SECTION:NOTES:END -->
