@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:02'
-updated_date: '2026-07-26 21:41'
+updated_date: '2026-07-26 21:45'
 labels:
   - forbin
   - loop
@@ -62,4 +62,6 @@ Remediated the six production-v2 review findings directly: protocol effects now 
 Verification after remediation: focused production-v2 host/protocol 37/37; frozen-v1 host/protocol/store boundary 33/33 within combined 68/68; pnpm check; pnpm typecheck; pnpm build; git diff --check. First full pnpm test hit the known unrelated agent-browser SIGTERM cleanup race (597/598); the isolated failing test passed, then an unchanged full rerun passed 598/598. Added a no-model disposable HTTP lifecycle covering preflight, parent/child creation, dispatch, and authoritative result reconciliation.
 
 Second review returned three must-fix findings. After required Oracle critique and direct inspection of official OpenCode v1.18.5 session schema/processor source, corrected them: worker results now bind immutable dispatch identity while result events bind the later observing reconcile effect, including resumed-generation reconciliation and an exact observation-result digest link; dispatch sends a canonical envelope exposing that origin identity to the worker; error decoding now accepts the exact v1.18.5 union and legitimate completed timestamps while rejecting malformed/contradictory shapes; host/protocol tests cover completion-wins and abort-wins cancellation races with one abort and exact request counts. Focused tests pass 39/39; typecheck passes.
+
+Final verification: focused production-v2 host/protocol 39/39, pnpm check, pnpm typecheck, pnpm build, full pnpm test 600/600, and git diff --check all pass. Fresh independent re-review passed with no must-fix findings and confirmed frozen-v1 files have no diff. Documentation drift: no-durable-drift; decision-1/doc-3/doc-4 remain accurate, and /map-repo stays deferred until TASK-88 completion.
 <!-- SECTION:NOTES:END -->
