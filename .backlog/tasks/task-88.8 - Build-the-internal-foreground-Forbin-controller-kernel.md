@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:02'
-updated_date: '2026-07-26 23:25'
+updated_date: '2026-07-26 23:26'
 labels:
   - forbin
   - loop
@@ -67,3 +67,9 @@ Remediated the four independent-review blockers with Oracle-guided fail-closed b
 
 Final remediation closed all subsequent review findings: cancellation abort blocked/lost-ack paths reconcile authoritatively and cannot terminalize with live worker custody; exact-but-empty prior mutation paths remain ambiguous; receipt evaluation/cleanup failures preserve custody in a named-only recovery pause; suspended recovery survives cleanup retry and resumes its original terminal disposition; correction-plus-resume is rejected before and after cleanup recovery disposition. Final independent re-review passed with no must-fix findings. Final verification: pnpm check and pnpm typecheck pass; focused production controller/protocol/store/host/graph/control suites pass; the first full pnpm test run had one unrelated agent-browser SIGTERM cleanup fixture ENOENT while 640 tests passed, the exact fixture passed in isolation, and an unchanged fresh full rerun passed 641/641; pnpm build and git diff --check pass. Documentation drift: no-durable-drift because decision-1, doc-3, and doc-4 already define the foreground single-owner, serial-effect, fresh/named-resume, continuous-history, cleanup-custody, and non-cutover boundaries; defer map-repo until TASK-88 completion.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Built the internal production-v2 foreground Forbin controller kernel without CLI cutover. The kernel now owns one live repository process and one reducer-derived serial effect, creates fresh journals, performs exact named resume from durable boundary classifiers, refreshes ephemeral Backlog/Git/history evidence, revalidates OpenCode compatibility, dispatches one direct-child worker, reconciles cancellation and uncertain effects without redispatch, preserves retry/no-progress/owner gates, and tracks cleanup reread/acknowledgement custody across restart. Missing later lifecycle adapters stop at explicit typed boundaries with no prompt fallback. Added 21 kernel integration tests plus protocol and host regressions for ownership conflict, clean/write/worker-result/recovery/termination interruption boundaries, active-worker cancellation, stale and ambiguous history, unrelated dirty work, deterministic refreshed selection, unknown write outcomes, cleanup retry custody, and named-only recovery. Independent review passed after bounded remediation. Verified pnpm check, pnpm typecheck, focused production suites, full pnpm test 641/641 on the final unchanged rerun, pnpm build, and git diff --check. Documentation drift: no-durable-drift; decision-1/doc-3/doc-4 remain accurate and map-repo is deferred until TASK-88 completion.
+<!-- SECTION:FINAL_SUMMARY:END -->
