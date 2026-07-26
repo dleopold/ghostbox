@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-25 14:49'
-updated_date: '2026-07-25 18:07'
+updated_date: '2026-07-26 01:45'
 labels: []
 dependencies:
   - TASK-78
@@ -32,3 +32,9 @@ Provide a user-level Ghostbox profile under the supported global OpenCode config
 - [ ] #10 README and durable workflow context document the global-profile ownership, precedence, migration, and restart contracts
 - [ ] #11 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Define conservative global-profile ownership, installation, upgrade, and removal behavior. 2. Implement the supported CLI surface and managed global artifacts while preserving repository-specific exclusions. 3. Add focused tests for installation, conflicts, idempotence, upgrade/removal, precedence, and isolation. 4. Update required ownership/precedence/migration documentation and verify the complete contract.
+<!-- SECTION:PLAN:END -->
