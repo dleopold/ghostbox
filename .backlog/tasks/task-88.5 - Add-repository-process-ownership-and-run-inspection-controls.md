@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:02'
-updated_date: '2026-07-26 19:58'
+updated_date: '2026-07-26 20:03'
 labels:
   - forbin
   - loop
@@ -42,3 +42,15 @@ Add the repository-scoped operational safety boundary around the production ledg
 - [ ] #6 Subprocess and concurrency tests prove repository-wide exclusion, crash release, signal handling, read-only inspection during ownership, linked-worktree behavior, and deletion eligibility; required project checks pass.
 - [ ] #7 Finalization records a one-line documentation-drift assessment and defers map-repo until TASK-88 completion.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Extend the production store with Linux and Node >=20.8 repository ownership backed only by a deterministic abstract Unix-domain socket derived from the existing linked-worktree repository identity. Expose an AbortSignal-bound foreground handle and fail closed on unsupported platforms, runtime, or EADDRINUSE, with no filesystem marker, lease, retry, or takeover. 2. Add read-only repository inventory, show, and validation summaries over every production journal, including roots and modes, stage, gate, cursor and terminal disposition, outstanding and overlap evidence, worker and parent identities, integrity, receipts, and recovery records without acquiring ownership or mutating runtime state. 3. Add preview-bound explicit deletion. Inventory exact eligible terminal reconciled unreferenced journals and proven deletion tombstones, refuse every active, blocked, uncertain, unresolved, corrupt, or non-terminal candidate, then acquire repository ownership and revalidate exact receipts and digests before rename-and-remove. Never prune automatically or delete worker sessions. 4. Wire internal gb loop run-inspection, validation, deletion-preview, and preview-consumption commands without activating or cutting over the production controller. 5. Add focused unit, subprocess, signal and crash, concurrency, linked-worktree, read-only-during-ownership, corruption, and deletion-eligibility tests while retaining v1, protocol, and ledger regressions. 6. Run focused suites, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check. Classify documentation drift and finalize without map-repo.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preflight classification: ready. The work is safety-critical but bounded to the existing production ledger and protocol surface, one internal CLI command group, and focused tests. No controller dispatch, queue transition, worker lifecycle, cutover, lease, heartbeat, daemon, takeover, resume, or pruning is included. Research rejected PID or stale-file ownership because it violates live-process crash-release semantics. Built-in node:net Linux abstract AF_UNIX ownership, documented since Node 20.8, is kernel-held, repository-identity scoped, leaves no filesystem residue, and releases when process file descriptors close. Unsupported runtime or platform is a fail-closed capability result rather than an inactive fallback branch. Coverage classification: add/update because the new process and destructive-operation boundaries require direct subprocess and filesystem regression defense.
+<!-- SECTION:NOTES:END -->
