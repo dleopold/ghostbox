@@ -1,9 +1,10 @@
 ---
 id: TASK-88.6
 title: Productionize the direct-child OpenCode worker executor
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-07-26 16:02'
+updated_date: '2026-07-26 20:20'
 labels:
   - forbin
   - loop
