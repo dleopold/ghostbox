@@ -1,0 +1,45 @@
+---
+id: TASK-88.8
+title: Build the internal foreground Forbin controller kernel
+status: To Do
+assignee: []
+created_date: '2026-07-26 16:02'
+labels:
+  - forbin
+  - loop
+  - controller
+  - runtime
+dependencies:
+  - TASK-88.5
+  - TASK-88.6
+  - TASK-88.7
+references:
+  - src/commands/forbin-run-protocol.ts
+  - src/commands/forbin-run-store.ts
+  - src/commands/opencode-worker-host.ts
+documentation:
+  - decision-1
+  - doc-3
+  - doc-4
+parent_task_id: TASK-88
+priority: high
+type: enhancement
+ordinal: 119000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Integrate the production protocol, ledger, repository ownership, direct-child worker executor, and fresh authoritative observations into an internal foreground controller kernel. The kernel owns only active-run sequencing, typed effects, authorization consumption, worker lifecycle, retries, pauses, cleanup, and outcomes; it never directly edits code, Backlog, or Git and never accepts worker output as transition authority. Implement fresh-run and explicitly named-resume execution with one active controller, one outstanding effect, and one serial write-capable worker or effect. Later split, review, remediation, documentation, and finalization phase ports may block until their dedicated tasks integrate them; they must not silently skip or use prompt fallback. This task does not expose the production default CLI, run a daemon, add parallel writers, automatically resume or take over, infer uncertain results, or authorize cutover.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A fresh kernel invocation acquires repository process ownership, creates a new run and journal from normalized owner authorization, compiles current authoritative state, and advances only reducer-derived typed effects.
+- [ ] #2 A named resume selects one exact run, preserves its roots, modes, contract version, authorization and effect history, refreshes only untouched pending structure, and performs no automatic work on process or application restart.
+- [ ] #3 Every write-capable effect is preceded by durable intent and fresh relevant Backlog, Git, host, and prior-history checks; incomplete, stale, conflicting, mismatched, corrupt, or ambiguous evidence produces a visible fail-closed pause or terminal disposition without redispatch.
+- [ ] #4 The kernel enforces one active worker and serial write effects, exact retry and no-progress budgets, downstream skip and parent-barrier outcomes, owner pause and recovery gates, and cleanup acknowledgement tracking across interruption and restart.
+- [ ] #5 Unavailable later lifecycle phase adapters stop explicitly at their typed boundary, and the kernel has no prompt-controller fallback, direct Backlog or Git mutation, controller-managed server, background mode, or second source of truth.
+- [ ] #6 Integration and subprocess tests cover fresh runs, named resume, repository ownership conflict, interruption at every intent and acknowledgement boundary, worker failure and cancellation, stale observations, retries, no-progress, owner pauses, skips, and unrelated dirty changes; required project checks pass.
+- [ ] #7 Finalization records a one-line documentation-drift assessment and defers map-repo until TASK-88 completion.
+<!-- AC:END -->
