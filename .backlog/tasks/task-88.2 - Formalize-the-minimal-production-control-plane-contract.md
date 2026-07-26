@@ -38,7 +38,7 @@ Before any production controller implementation or further TASK-88 decomposition
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 The visible interview resolves and records explicit owner approval for source-of-truth boundaries during current, transition, and final operation across text chat, Backlog, Git, and any controller-owned state
-- [ ] #2 After source-of-truth approval, the interview resolves write authority, the condition for any authority cutover, who may authorize rollback, and which state must never be reconstructed from chat; no cutover is implied by TASK-88.1
+- [x] #2 After source-of-truth approval, the interview resolves write authority, the condition for any authority cutover, who may authorize rollback, and which state must never be reconstructed from chat; no cutover is implied by TASK-88.1
 - [ ] #3 After authority approval, the contract classifies candidate state as owner-authored, externally authoritative, derived, or transient and identifies only the minimum safety-critical facts that require machine custody
 - [ ] #4 After state boundaries are approved, the owner decides runtime and server ownership plus permitted controller and writer topology; a new daemon, server, multi-writer model, failover path, or background service is not assumed
 - [ ] #5 Lease, locking, or fencing is selected only if the approved writer topology requires it; otherwise the contract records not required plus the exact future condition that would activate reconsideration
