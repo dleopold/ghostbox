@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-07-26 04:40'
+updated_date: '2026-07-26 04:41'
 labels: []
 dependencies:
   - TASK-78
@@ -45,3 +45,9 @@ Verification expectations:
 <!-- SECTION:PLAN:BEGIN -->
 1. Inspect the global-profile ownership and configuration merge interfaces plus focused tests. 2. Add conservative unmanaged configuration/name-collision diagnostics and project-over-global precedence validation without changing profile artifacts. 3. Run focused regression coverage and record criterion evidence.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Added a read-only global-profile diagnose interface: it reports documented deep-merge global→project precedence, treats project same-name workflow files as expected source-derived overrides, and refuses malformed non-object config diagnostics without mutation. Coverage classification: update (extended focused global-profile regression coverage). Verified focused tests (10/10), pnpm check, pnpm typecheck, pnpm test (498/498), pnpm build, and git diff --check.
+<!-- SECTION:NOTES:END -->
