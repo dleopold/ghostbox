@@ -21,6 +21,11 @@ documentation:
   - decision-1
   - doc-3
   - doc-4
+modified_files:
+  - src/commands/forbin-production-run-protocol.ts
+  - src/commands/opencode-production-worker-host.ts
+  - test/forbin-production-run-protocol.test.ts
+  - test/opencode-production-worker-host.test.ts
 parent_task_id: TASK-88
 priority: high
 type: enhancement
