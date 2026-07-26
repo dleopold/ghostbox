@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:02'
-updated_date: '2026-07-26 22:35'
+updated_date: '2026-07-26 22:45'
 labels:
   - forbin
   - loop
@@ -60,4 +60,6 @@ Integrate the production protocol, ledger, repository ownership, direct-child wo
 Preflight classification: ready. The task is safety-critical and spans protocol/store/host/graph seams, so exploration used gb-scout, but implementation remains bounded to one new internal kernel, one narrow host revalidation seam, and focused tests; dedicated later lifecycle phase adapters, public default CLI cutover, server management, prompt fallback, Backlog/Git mutation, and parallel writers remain explicitly excluded. Dependencies TASK-88.5, TASK-88.6, and TASK-88.7 are Done, the worktree is clean, and decision-1/doc-3/doc-4 confirm the foreground single-owner/serial-effect authority boundary. Coverage classification: add/update because the new orchestration and restart/interruption safety boundaries require direct integration and subprocess regression defense.
 
 Implemented the internal production-v2 foreground kernel in src/commands/forbin-production-controller.ts. It acquires OS-backed repository ownership before journal creation/resume, appends only exact reducer-derived intents and identity-bound observations/results/dispositions/terminations, compiles fresh ephemeral Backlog graphs, observes Git and prior journals before writes, selects the complete deterministic ready set serially, supports explicit owner decisions, and releases ownership on every exit. Named resume preserves roots/modes/history, refreshes pending structure, reconciles unresolved worker effects without redispatch, and now safely recovers the narrow durable worker-result and cleanup-acknowledgement journal gaps. Integrated the existing direct-child host with read-only fresh compatibility revalidation for cross-process resume. Missing split/materialization/review/remediation/documentation/finalization/cleanup adapters return typed blocked observations and terminal recovery rather than prompt fallback. Coverage classification remains add/update: added 12 kernel integration tests and one host revalidation regression; existing protocol/store/graph/subprocess suites provide reducer budgets, crash release, corrupt journal, and host lifecycle coverage. Focused production controller/protocol/store/host/graph suites pass 86/86 before the final additions; final full verification passes pnpm check, pnpm typecheck, pnpm test 631/631, pnpm build, and git diff --check.
+
+Independent gb-reviewer verdict: must-fix. Four material gaps block finalization: named resume does not yet cover every durable controller boundary; cancellation can release repository ownership before external execution stops; prior-run task evidence absent from the current graph is incorrectly marked complete and may miss shared-path overlap; and cleanup acknowledgement does not require/bind explicit post-cleanup reread evidence. Remediation remains within the owned kernel/protocol/tests; finalization is paused pending focused fixes, regression coverage, full verification, and re-review.
 <!-- SECTION:NOTES:END -->
