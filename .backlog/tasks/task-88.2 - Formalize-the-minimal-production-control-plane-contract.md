@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 14:33'
-updated_date: '2026-07-26 14:36'
+updated_date: '2026-07-26 14:40'
 labels:
   - forbin
   - loop
@@ -60,4 +60,6 @@ Before any production controller implementation or further TASK-88 decomposition
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready. This is a bounded architecture-contract interview with no implementation, technology selection, or child creation. TASK-88.1 is Done and supplies prototype evidence only. Current durable guidance confirms the visible prompt controller remains authoritative until separately approved cutover; Backlog owns task plans/progress, Git owns repository state, chat owns clarification/owner decisions, and the prototype journal/host/store defaults are not production authorization. Decisions list is empty, so each production checkpoint requires fresh explicit owner approval. Coverage classification: none, because this task changes no code; verification will be the sequential approval record, task reread, contract-to-criteria mapping, and bounded documentation classification.
+
+Owner-approved Checkpoint 1 — source-of-truth boundaries (visible approval: yes). Current: chat owns owner decisions, approvals, clarification, and prompt-driven loop control; Backlog owns task scope, plans, dependencies, criteria, progress, and status; Git/worktree owns repository state; TASK-88.1 controller artifacts are non-authoritative prototype evidence. Transition: those three authorities remain unchanged and controller output is read-only shadow evidence until a separately approved cutover. Final: chat retains owner intent/approval/pause/clarification authority, Backlog retains task authority, Git retains repository authority, and controller-owned state becomes authoritative only for safety-critical active-run execution sequencing, effects, authorization consumption, worker lifecycle, retries, pauses, cleanup, and terminal outcomes. It must not duplicate task content or Git state. Clarification accepted: only this execution-bookkeeping authority is changing.
 <!-- SECTION:NOTES:END -->
