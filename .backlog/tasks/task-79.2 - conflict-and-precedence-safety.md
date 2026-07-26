@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@gb-task-runner'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-07-26 04:46'
+updated_date: '2026-07-26 04:58'
 labels: []
 dependencies:
   - TASK-78
@@ -52,4 +52,6 @@ Verification expectations:
 Added a read-only global-profile diagnose interface: it reports documented deep-merge global→project precedence, treats project same-name workflow files as expected source-derived overrides, and refuses malformed non-object config diagnostics without mutation. Coverage classification: update (extended focused global-profile regression coverage). Verified focused tests (10/10), pnpm check, pnpm typecheck, pnpm test (498/498), pnpm build, and git diff --check.
 
 Remediation pass 1 addressed TASK-79.2-project-config-root-path in src/commands/global-profile.ts, src/program.ts, and test/global-profile.test.ts. Project precedence now reads repository-root opencode.json; .opencode/opencode.json is covered as an unsupported decoy while .opencode remains artifact-only. Passed pnpm vitest run test/global-profile.test.ts (10/10), pnpm check, pnpm typecheck, and git diff --check. Task remains In Progress for independent re-review.
+
+Remediation pass 2 addressed TASK-79.2-project-config-root-path and TASK-79.2-artifact-alias-precedence. Added runtime dependency jsonc-parser ^3.3.1; diagnose now reads supported global, repository-root, and later .opencode JSON/JSONC sources in precedence order, rejects every parser error, returns frozen diagnostic arrays, and detects singular/plural agent and command alias collisions by artifact identity. Updated package.json, pnpm-lock.yaml, src/commands/global-profile.ts, and test/global-profile.test.ts. Passed focused tests (11/11), pnpm check, pnpm typecheck, pnpm test (499/499), pnpm build, and git diff --check. Durable README.md/doc-3 precedence and diagnostics documentation remains deferred to TASK-79.5. Task remains In Progress for independent re-review.
 <!-- SECTION:NOTES:END -->
