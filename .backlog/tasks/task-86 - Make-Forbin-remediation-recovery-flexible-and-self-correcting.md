@@ -45,3 +45,9 @@ The Forbin loop remains too brittle for autonomous work. During TASK-79, a remed
 - [ ] #9 README and durable workflow/risk context document flexible self-correction boundaries, remaining hard stops, and why autonomous loop liveness does not override safety.
 - [ ] #10 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization includes a one-line documentation-drift note and milestone-level /map-repo guidance.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Map the current remediation evaluator, handoff-assembly recovery, controller templates, generated artifacts, tests, and durable contracts against the two TASK-79 failure traces. 2. Define one versioned evidence-driven self-correction contract that canonicalizes transition-local history, classifies deterministic pre-authorization defects as controller-fixable, permits one unchanged-state correction, and preserves every semantic, owner, safety, write, staleness, repetition, and budget hard stop. 3. Implement the pure CLI/policy support and synchronize root controller, worker/remediation templates, generated managed artifacts, and runtime routing without weakening serial, UI-check, split, review, documentation, or git boundaries. 4. Add regressions for both TASK-79 failures and all required refusal cases, then update README and durable workflow/risk context with established behavior. 5. Run focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; complete required review/documentation finalization gates.
+<!-- SECTION:PLAN:END -->
