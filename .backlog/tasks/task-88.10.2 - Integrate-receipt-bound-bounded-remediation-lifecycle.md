@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 03:42'
-updated_date: '2026-07-27 05:21'
+updated_date: '2026-07-27 05:24'
 labels:
   - forbin
   - loop
@@ -49,7 +49,7 @@ Make must-fix findings route through the existing TASK-87 versioned remediation 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Extend the production review/remediation evidence model so must-fix results carry exact evaluator-shaped findings and the journal retains ordered finding history, evaluator input/result digests, authorization, repository/task scope, allowed paths, budgets, and intent-before-write custody. 2. Extend the existing TASK-87 private remediation bundle additively for production custody and authoritative exact-receipt cleanup while preserving legacy v1 preparation compatibility and pure evaluator policy ownership. 3. Bind the exact remediation generation before intent, execute prepare/evaluate through the existing bundle APIs, retain the opaque receipt, dispatch one fresh serial remediation worker from receipt-only handoff, and fail closed on stale/malformed/mismatched/partial/unknown evidence. 4. Add focused bundle, protocol, controller, worker-host, budget, owner-gate, crash/restart, and cleanup regressions; run focused tests, pnpm check, pnpm typecheck, pnpm test, and git diff --check. 5. Complete required independent review, classify documentation drift, and finalize without entering TASK-88.10.3 invalidation/re-review scope.
+1. Correct generation assembly to use canonical criterion indices and derive allowed paths only from the existing evaluator-selected finding set, with bundle-level exact matching and mixed subset tests. 2. Make remediation preparation crash-recoverable by deriving one deterministic private bundle identity from the intent-bound custody, accepting only byte-identical existing bytes, and routing named resume of an unresolved prepare through the same retained generation and receipt. 3. Route the one allowed same-receipt no-write retry back through receipt evaluation so controller preflight freshly compares Backlog, task fingerprint, repository identity, and worktree custody before any redispatch; changed or unavailable evidence marks exact cleanup and stops. 4. Re-run focused evaluator/bundle/protocol/controller/host tests, pnpm check, pnpm typecheck, full tests, and diff-check; then obtain a fresh independent review. 5. Finalize with no-durable-drift unless verification establishes an exact bounded documentation change; do not enter TASK-88.10.3 re-review invalidation scope.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
