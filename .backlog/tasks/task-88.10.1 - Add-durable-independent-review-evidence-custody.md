@@ -38,7 +38,7 @@ Make each post-implementation or post-fan-in review a fresh independent runtime-
 - [x] #2 Review results are accepted only when they match the active request and reviewer independence requirements; stale, malformed, mismatched, replayed, or self-review evidence fails closed
 - [x] #3 Clean review, must-fix review, reviewer failure, stale evidence, replay, self-review, and crash/restart boundaries have focused protocol and controller regression coverage
 - [x] #4 Review-mode owner gates and serial worker guarantees remain intact without granting reviewers transition authority
-- [ ] #5 Required focused checks pass and finalization records one-line documentation drift while deferring map-repo until TASK-88
+- [x] #5 Required focused checks pass and finalization records one-line documentation drift while deferring map-repo until TASK-88
 <!-- AC:END -->
 
 ## Implementation Plan
