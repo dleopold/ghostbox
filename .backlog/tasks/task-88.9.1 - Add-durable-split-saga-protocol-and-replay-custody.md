@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 23:43'
-updated_date: '2026-07-26 23:50'
+updated_date: '2026-07-27 00:06'
 labels:
   - forbin
   - loop
@@ -56,4 +56,6 @@ Extend the internal production-v2 run contract so one split proposal and its sub
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready. The parent was deliberately split into serial safety slices; this child is now bounded to the production protocol, append-only replay custody, and focused tests. It excludes controller/host worker routing, Backlog writes, post-materialization verification, cleanup execution, generated templates, public CLI cutover, and parallel writers. Dependency TASK-88.8 is Done and the worktree is clean. Existing decision-1/doc-3/doc-4 establish the exact authority and fail-closed replay boundaries. Coverage classification: add/update because new status-specific event evidence, reducer transitions, legacy compatibility stops, owner authorization variants, and interruption points require direct protocol and ledger regression defense.
+
+Implemented the durable protocol/replay slice in src/commands/forbin-production-run-protocol.ts. Added additive production-v2 split proposal, lifecycle evaluation, and split-authorization evidence; reducer-owned splitSaga custody with immutable origin identity, exact effective manifest and derived validator/lifecycle results, revision evidence, and automatic/approved authorization variants; an intent binder that persists the exact lifecycle generation before evaluation; fresh helper revalidation of all observation evidence; approval only after lifecycle evaluation and an approval-satisfied second evaluation; stale-approval invalidation; and explicit fail-closed handling for legacy digest-only proposal or helper evidence. Revision-required state is durably preserved and pauses at the intentionally unavailable worker-routing boundary for TASK-88.9.2. No controller/host routing, Backlog writes, cleanup execution, generated templates, or cutover were added. Coverage disposition: add/update. Expanded focused protocol fixtures and regressions for automatic, approved-and-run, approved-create-and-stop, relevant-state drift, exact proposal mismatch, revision evidence, clean/interrupted named resume, legacy replay, and forged derived evidence. Focused production protocol/ledger/controller/host suites passed 76/76 before the tester addition; manifest/lifecycle/materialization helper suites passed 77/77; gb-tester added one bounded forged/legacy evaluation regression and reported the protocol suite passing 33/33 with no production blocker.
 <!-- SECTION:NOTES:END -->
