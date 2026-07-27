@@ -64,3 +64,9 @@ Final bounded review correction strengthened the clean custody test to independe
 
 Fresh independent final review passed with no findings. All retained review keys are resolved. Final evidence: exact review request/result custody and every active/clean-resume route inspected; focused protocol/controller 73/73; pnpm check; pnpm typecheck; full suite 672/672 before assertion-only tightening; post-tightening focused/check/typecheck/diff-check pass. Documentation drift: no-durable-drift; decision-1, doc-3, and doc-4 already cover the authority, seriality, durable journal, and no-cutover boundaries. Map-repo remains deferred until TASK-88 completion.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added durable independent-review custody to the production run protocol. Every review request now binds exact run, generation, task, pass, fresh repository observation, implementation evidence and identity, and a controller-owned reviewer identity; results fail closed on malformed, stale, mismatched, replayed, reused, or self-review evidence. Automatic, approved ask-mode, post-remediation, owner-pause, and clean-resume paths refresh worktree evidence before review while preserving serial owner gates. Regression coverage now includes clean and must-fix paths, reviewer failure, exact custody, replay across passes, legacy request-less evidence, and review-boundary restart. Verified with focused tests 73/73, pnpm check, pnpm typecheck, full suite 672/672, git diff --check, and a final independent review with no findings. No durable documentation drift; map-repo deferred until TASK-88.
+<!-- SECTION:FINAL_SUMMARY:END -->
