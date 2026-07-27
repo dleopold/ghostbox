@@ -1,7 +1,21 @@
 import {
+	type ManifestValidationResult,
+	validateForbinManifest,
+} from "./forbin-manifest.js";
+import type { ForbinMaterializationReceipt } from "./forbin-materialization-bundle.js";
+import {
+	type ForbinMaterializationVerificationEvidence,
+	evaluateForbinMaterializationVerification,
+	isForbinMaterializationVerificationEvidence,
+} from "./forbin-materialization-verification.js";
+import {
 	canonicalBundleDigest,
 	canonicalBundleJson,
 } from "./forbin-private-bundle-store.js";
+import {
+	type ForbinSplitLifecycleResult,
+	evaluateForbinSplitLifecycle,
+} from "./forbin-split-lifecycle.js";
 
 export const FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION = 2;
 
@@ -56,6 +70,7 @@ export type ForbinProductionPurpose =
 	| "abort-worker"
 	| "evaluate-recovery"
 	| "split-task"
+	| "revise-split"
 	| "materialize-split"
 	| "review-task"
 	| "remediate-task"
@@ -121,6 +136,8 @@ export type ForbinProductionWorkerResultStatus =
 	| "done"
 	| "review-ready"
 	| "split-proposed"
+	| "split-revised"
+	| "revision-stopped"
 	| "needs-split"
 	| "partial"
 	| "blocked"
@@ -161,6 +178,43 @@ export interface ForbinProductionEffectPayload {
 		generation: number;
 		payloadDigest: string;
 	} | null;
+	/** Additive v2 field; absent only in journals created before split custody. */
+	splitLifecycleInput?: unknown;
+	/** Additive v2 field; absent only in journals created before split custody. */
+	splitLifecycleInputDigest?: string | null;
+}
+
+export interface ForbinProductionSplitProposalEvidence {
+	version: 1;
+	implementationEdits: false;
+	manifest: unknown;
+	manifestDigest: string;
+}
+
+export interface ForbinProductionSplitEvaluationEvidence {
+	version: 1;
+	input: unknown;
+	inputDigest: string;
+	manifestValidation: ManifestValidationResult;
+	manifestValidationDigest: string;
+	result: ForbinSplitLifecycleResult;
+	resultDigest: string;
+}
+
+export type ForbinProductionSplitAuthorizationKind =
+	| "automatic"
+	| "approved-and-run"
+	| "approved-create-and-stop";
+
+export interface ForbinProductionSplitAuthorization {
+	kind: ForbinProductionSplitAuthorizationKind;
+	attemptToken: string;
+	manifestDigest: string;
+	validatorResultDigest: string;
+	relevantStateDigest: string;
+	authorizationDigest: string;
+	status: "available" | "consumed" | "uncertain" | "invalidated";
+	writeBoundary: "not-reached" | "crossed" | "unknown";
 }
 
 export interface ForbinProductionEffect {
@@ -201,6 +255,39 @@ export interface ForbinProductionObservation {
 	receiptDigest: string | null;
 	writeBoundary: "not-reached" | "crossed" | "unknown";
 	writesObserved: boolean;
+	/** Exact helper evidence; absent only in legacy production-v2 journals. */
+	splitEvaluation?: ForbinProductionSplitEvaluationEvidence | null;
+	/** Exact opaque receipt; present only after materialization preparation. */
+	materializationReceipt?: ForbinMaterializationReceipt | null;
+	/** Exact authoritative child-provenance reread and deterministic result. */
+	materializationVerification?: ForbinMaterializationVerificationEvidence | null;
+}
+
+export interface ForbinProductionSplitRevisionResult {
+	version: 1;
+	status: "replacement" | "revision-stopped";
+	attempt: number;
+	limit: number;
+	replacementManifest: unknown | null;
+	replacementManifestDigest: string | null;
+	reasonCode: string | null;
+	evidence: unknown | null;
+}
+
+export interface ForbinProductionMaterializationResult {
+	version: 1;
+	receipt: ForbinMaterializationReceipt;
+	receiptDigest: string;
+	helperInputDigest: string;
+	helperResultDigest: string;
+	writeOutcome:
+		| "none"
+		| "complete"
+		| "partial"
+		| "conflict"
+		| "mismatch"
+		| "unknown";
+	createdTaskIds: string[];
 }
 
 export interface ForbinProductionWorkerResult {
@@ -213,6 +300,8 @@ export interface ForbinProductionWorkerResult {
 	role: string;
 	purpose:
 		| "execute-task"
+		| "revise-split"
+		| "materialize-split"
 		| "review-task"
 		| "remediate-task"
 		| "document-task"
@@ -233,6 +322,10 @@ export interface ForbinProductionWorkerResult {
 		writesObserved: false;
 		authorizationConsumed: false;
 	} | null;
+	/** Exact pre-edit proposal; absent only in legacy production-v2 journals. */
+	splitProposal?: ForbinProductionSplitProposalEvidence | null;
+	splitRevision?: ForbinProductionSplitRevisionResult | null;
+	materialization?: ForbinProductionMaterializationResult | null;
 }
 
 export interface ForbinProductionOwnerDecision {
@@ -248,6 +341,11 @@ export interface ForbinProductionOwnerDecision {
 	authorizationDigest: string;
 	materialGenerationDigest: string;
 	targetEffectId: string | null;
+	/** Required for split approval and forbidden for every other subject. */
+	splitAuthorizationKind?:
+		| "approved-and-run"
+		| "approved-create-and-stop"
+		| null;
 }
 
 export interface ForbinProductionRecoveryRecord {
@@ -407,8 +505,60 @@ interface ForbinProductionExpectedOwnerDecision {
 	inputDigest: string;
 }
 
+export interface ForbinProductionSplitSagaState {
+	origin: {
+		runId: string;
+		generation: number;
+		effectId: string;
+		taskId: string;
+		resultId: string;
+	};
+	proposal: ForbinProductionSplitProposalEvidence;
+	effectiveManifest: unknown;
+	manifestDigest: string;
+	manifestValidation: ManifestValidationResult | null;
+	lifecycleInput: unknown | null;
+	lifecycleInputDigest: string | null;
+	lifecycleResult: ForbinSplitLifecycleResult | null;
+	lifecycleResultDigest: string | null;
+	revisionEvidence: Array<{
+		inputDigest: string;
+		resultDigest: string;
+		revisionAttempt: string | null;
+	}>;
+	revisionTransition: {
+		rejectedManifest: unknown;
+		validatorIssues: unknown[];
+		attempts: number;
+		priorSignatures: string[];
+		replacementManifest: unknown | null;
+	} | null;
+	materializationRecoveryAttempts: number;
+	materializationVerification: {
+		receiptDigest: string;
+		materializationResultDigest: string;
+		createdTaskIds: string[];
+		verificationResultDigest: string | null;
+		backlogEvidenceDigest: string | null;
+		status:
+			| "reported"
+			| "verified"
+			| "rejected"
+			| "cleaned"
+			| "create-and-stop-paused";
+	} | null;
+	authorization: ForbinProductionSplitAuthorization | null;
+	status:
+		| "proposed"
+		| "evaluated"
+		| "revision-required"
+		| "authorized"
+		| "legacy-evidence-blocked";
+}
+
 interface ForbinProductionPendingCleanup {
 	receiptDigest: string;
+	receipt?: ForbinMaterializationReceipt;
 	sourceEffectId: string;
 	resultDigest: string | null;
 	ready: boolean;
@@ -489,11 +639,13 @@ export interface ForbinProductionRunState {
 		hostCompatibility: string | null;
 	};
 	lastWorkerResult: ForbinProductionWorkerResult | null;
+	splitSaga: ForbinProductionSplitSagaState | null;
 	awaiting:
 		| "worker-result"
 		| "owner-decision"
 		| "recovery-disposition"
 		| "cleanup-acknowledgement"
+		| "materialization-verification"
 		| "termination"
 		| null;
 	expectedOwnerDecision: ForbinProductionExpectedOwnerDecision | null;
@@ -591,6 +743,38 @@ export function bindForbinProductionCanonicalHandoff(
 	const payload: ForbinProductionEffectPayload = {
 		...effect.payload,
 		canonicalHandoffDigest: forbinProductionRunDigest(canonicalHandoff),
+	};
+	return {
+		...effect,
+		payload,
+		payloadDigest: forbinProductionPayloadDigest(payload),
+	};
+}
+
+/**
+ * Specializes the reducer-derived split helper intent with the exact lifecycle
+ * generation that must be journaled before evaluation. The controller may
+ * assemble this value from fresh reads, but replay never reconstructs it.
+ */
+export function bindForbinProductionSplitLifecycle(
+	effect: ForbinProductionEffect,
+	lifecycleInput: unknown,
+): ForbinProductionEffect {
+	if (
+		effect.kind !== "helper.evaluate-split" ||
+		effect.payload.splitLifecycleInputDigest !== null
+	) {
+		throw new Error(
+			"Split lifecycle binding requires one unbound helper.evaluate-split effect.",
+		);
+	}
+	if (!isRecord(lifecycleInput)) {
+		throw new Error("Split lifecycle input must be one exact object envelope.");
+	}
+	const payload: ForbinProductionEffectPayload = {
+		...effect.payload,
+		splitLifecycleInput: lifecycleInput,
+		splitLifecycleInputDigest: forbinProductionRunDigest(lifecycleInput),
 	};
 	return {
 		...effect,
@@ -817,7 +1001,7 @@ function descriptorForCursor(state: ForbinProductionRunState): {
 				? {
 						kind: "bundle.evaluate-materialization",
 						purpose: "materialize-split",
-						role: "gb-task-runner",
+						role: "controller",
 						taskId,
 						targetEffectId: pending.sourceEffectId,
 						receiptDigest: pending.receiptDigest,
@@ -923,13 +1107,20 @@ function buildEffect(
 		}),
 		authorizationDigest: state.authorization.digest,
 		targetEffectId: descriptor.targetEffectId ?? null,
-		receiptDigest: descriptor.receiptDigest ?? null,
+		receiptDigest:
+			descriptor.receiptDigest ??
+			(state.activePurpose === "materialize-split"
+				? ([...state.pendingCleanup].reverse().find((item) => item.receipt)
+						?.receiptDigest ?? null)
+				: null),
 		compatibilityAttestationDigest: workerEffectKinds.includes(descriptor.kind)
 			? state.externalDigests.hostCompatibility
 			: null,
 		parentSessionId,
 		canonicalHandoffDigest,
 		workerDispatchBinding,
+		splitLifecycleInput: null,
+		splitLifecycleInputDigest: null,
 	};
 	const sessionId = workerEffectKinds.includes(descriptor.kind)
 		? state.worker.sessionId
@@ -1012,6 +1203,7 @@ function initialState(
 			hostCompatibility: null,
 		},
 		lastWorkerResult: null,
+		splitSaga: null,
 		awaiting: null,
 		expectedOwnerDecision: null,
 		expectedRecovery: null,
@@ -1114,6 +1306,13 @@ function applyResume(
 		state.expectedRecovery?.transition === "cleanup.retry-required";
 	const cleanupRetryResume =
 		cleanupRetryPending && event.payload.resumeKind === "named";
+	const materializationVerificationResume =
+		state.gate === "recovery-paused" &&
+		state.awaiting === "materialization-verification" &&
+		state.pause?.subject ===
+			"split.materialization-reported-awaiting-verification" &&
+		state.splitSaga?.materializationVerification?.status === "reported" &&
+		event.payload.resumeKind === "named";
 	const cleanContinuation =
 		state.gate === "running" &&
 		state.outstandingEffectId === null &&
@@ -1140,6 +1339,8 @@ function applyResume(
 		(state.awaiting === "worker-result" && !workerResultGap) ||
 		(state.awaiting === "cleanup-acknowledgement" &&
 			!cleanupAcknowledgementGap) ||
+		(state.awaiting === "materialization-verification" &&
+			!materializationVerificationResume) ||
 		(state.awaiting === "termination" && !terminationGap) ||
 		(cleanupRetryTransition && event.payload.resumeKind !== "named") ||
 		canonicalForbinProductionRunJson(event.payload.requestedTaskIds) !==
@@ -1201,6 +1402,13 @@ function applyResume(
 		state.unresolvedEffectIds[0] ??
 		workerResultGap?.effect.payload.targetEffectId ??
 		null;
+	const targetEffect = target ? effectEntry(state, target)?.effect : null;
+	const materializationVerificationRetry =
+		event.payload.resumeKind === "named" &&
+		targetEffect?.kind === "bundle.evaluate-materialization";
+	const materializationCleanupRetry =
+		event.payload.resumeKind === "named" &&
+		targetEffect?.kind === "bundle.cleanup";
 	if (state.outstandingEffectId) {
 		const entry = effectEntry(state, state.outstandingEffectId);
 		if (!entry || entry.status !== "intent-recorded") {
@@ -1230,7 +1438,16 @@ function applyResume(
 	state.externalDigests.pendingStructure = event.payload.pendingStructureDigest;
 	state.externalDigests.backlog = event.payload.pendingStructureDigest;
 	state.resumeTargetEffectId = state.rootUnresolvedEffectId;
-	if (cleanupRetryResume) {
+	if (materializationVerificationResume) {
+		state.gate = "running";
+		state.awaiting = null;
+		state.pause = null;
+		state.expectedOwnerDecision = null;
+		state.stage = "scheduling";
+		state.activeRole = "controller";
+		state.activePurpose = "materialize-split";
+		state.cursor = "evaluate-materialization";
+	} else if (cleanupRetryResume) {
 		for (const pending of state.pendingCleanup) {
 			if (pending.ready) pending.cleanupEffectId = null;
 		}
@@ -1245,6 +1462,25 @@ function applyResume(
 		terminationGap
 	) {
 		state.gate = "running";
+		state.pause = null;
+		state.expectedOwnerDecision = null;
+		state.cursor = "wait";
+	} else if (materializationVerificationRetry) {
+		state.gate = "running";
+		state.awaiting = null;
+		state.pause = null;
+		state.expectedOwnerDecision = null;
+		state.activeRole = "controller";
+		state.activePurpose = "materialize-split";
+		state.cursor = "evaluate-materialization";
+	} else if (materializationCleanupRetry) {
+		const pending = pendingForReceipt(
+			state,
+			targetEffect?.payload.receiptDigest ?? null,
+		);
+		if (pending) pending.cleanupEffectId = null;
+		state.gate = "running";
+		state.awaiting = null;
 		state.pause = null;
 		state.expectedOwnerDecision = null;
 		state.cursor = "wait";
@@ -1332,6 +1568,10 @@ function applyIntent(
 			"Intent must exactly equal the reducer-derived next effect.",
 		];
 	}
+	if (event.effect.kind === "helper.evaluate-split") {
+		const splitIssue = validateSplitLifecycleIntent(state, event.effect);
+		if (splitIssue) return splitIssue;
+	}
 	state.effects.push({
 		effect: event.effect,
 		status: "intent-recorded",
@@ -1392,6 +1632,7 @@ function applyObservation(
 		];
 	}
 	const contractIssue = validateObservationContract(
+		state,
 		entry.effect,
 		event.observation,
 	);
@@ -1409,6 +1650,12 @@ function applyObservation(
 					? "uncertain"
 					: "available";
 		recordTerminalAuthorization(state);
+	}
+	if (
+		entry.effect.kind === "bundle.evaluate-materialization" &&
+		event.observation.outcome !== "indeterminate"
+	) {
+		resolveReceiptBoundEffects(state, entry.effect);
 	}
 	if (
 		entry.effect.kind === "worker.abort" &&
@@ -1455,6 +1702,14 @@ function applyObservation(
 		pending.resultDigest = event.observation.resultDigest;
 		pending.ready = true;
 		pending.afterCursor = "evaluate-recovery";
+		if (
+			entry.effect.kind === "bundle.evaluate-materialization" &&
+			state.splitSaga?.materializationVerification
+		) {
+			state.splitSaga.materializationVerification.verificationResultDigest =
+				event.observation.resultDigest;
+			state.splitSaga.materializationVerification.status = "rejected";
+		}
 		setExpectedRecovery(state, {
 			transition: "receipt-evaluation.fail-closed",
 			disposition: "terminal-stop",
@@ -1555,6 +1810,24 @@ function applySuccessfulObservation(
 			state.externalDigests.backlog = observation.resultDigest;
 			if (effect.kind === "backlog.refresh-pending") {
 				state.externalDigests.pendingStructure = observation.evidenceDigest;
+			}
+			if (
+				effect.kind === "backlog.refresh-pending" &&
+				state.splitSaga?.authorization?.kind === "approved-create-and-stop" &&
+				state.splitSaga.materializationVerification?.status === "cleaned"
+			) {
+				state.splitSaga.materializationVerification.status =
+					"create-and-stop-paused";
+				state.gate = "owner-paused";
+				state.cursor = "wait";
+				state.pause = {
+					subject: "split.materialization-created-and-stopped",
+					evidenceDigest: observation.resultDigest,
+					kind: "owner-pause",
+					continuationStage: "scheduling",
+					continuationCursor: "refresh-pending-backlog",
+				};
+				break;
 			}
 			state.activeTaskId = observation.nextTaskId;
 			if (!observation.nextTaskId) {
@@ -1659,29 +1932,114 @@ function applySuccessfulObservation(
 			state.awaiting = "recovery-disposition";
 			state.cursor = "wait";
 			break;
-		case "helper.evaluate-split":
-			if (observation.resultCode === "split-materialize") {
+		case "helper.evaluate-split": {
+			const evidence = observation.splitEvaluation;
+			const saga = state.splitSaga;
+			if (!evidence || !saga) {
+				if (saga) saga.status = "legacy-evidence-blocked";
+				setExpectedRecovery(state, {
+					transition: "split.legacy-evaluation-unavailable",
+					disposition: "terminal-stop",
+					inputDigest: observation.resultDigest,
+					budgetKey: `split-legacy-evaluation:${effect.effectId}`,
+					limit: null,
+					downstream: "barrier",
+					nextCursor: null,
+					terminalOutcome: "blocked",
+					reasonDigest: observation.resultDigest,
+				});
+				break;
+			}
+			saga.manifestValidation = structuredClone(evidence.manifestValidation);
+			saga.lifecycleInput = structuredClone(evidence.input);
+			saga.lifecycleInputDigest = evidence.inputDigest;
+			saga.lifecycleResult = structuredClone(evidence.result);
+			saga.lifecycleResultDigest = evidence.resultDigest;
+			saga.status = "evaluated";
+			if (evidence.result.revisionAttempt !== null) {
+				saga.revisionEvidence.push({
+					inputDigest: evidence.inputDigest,
+					resultDigest: evidence.resultDigest,
+					revisionAttempt: evidence.result.revisionAttempt,
+				});
+			}
+			if (
+				observation.resultCode === "split-materialize" &&
+				saga.revisionTransition?.replacementManifest
+			) {
+				const replacement = saga.revisionTransition.replacementManifest;
+				const replacementValidation = validateForbinManifest(replacement);
+				if (!replacementValidation.valid) {
+					return [
+						"split.replacement-invalid",
+						"event.observation.splitEvaluation.input.revision.replacementManifest",
+						"A reviser replacement must pass full manifest validation before becoming effective.",
+					];
+				}
+				saga.effectiveManifest = structuredClone(replacement);
+				saga.manifestDigest = forbinProductionRunDigest(replacement);
+				saga.manifestValidation = replacementValidation;
+				saga.lifecycleInput = null;
+				saga.lifecycleInputDigest = null;
+				saga.lifecycleResult = null;
+				saga.lifecycleResultDigest = null;
+				saga.revisionTransition = null;
+				saga.status = "proposed";
+				state.cursor = "evaluate-split";
+				break;
+			}
+			if (
+				observation.resultCode === "split-materialize" &&
+				saga.authorization !== null
+			) {
+				saga.status = "authorized";
 				state.cursor = "prepare-materialization";
-			} else if (observation.resultCode === "split-owner-required") {
+			} else if (
+				observation.resultCode === "split-materialize" &&
+				state.modes.splitMode === "bounded" &&
+				evidence.manifestValidation.automaticEligible
+			) {
+				saga.authorization = automaticSplitAuthorization(state, saga, evidence);
+				saga.status = "authorized";
+				state.cursor = "prepare-materialization";
+			} else if (
+				observation.resultCode === "split-owner-required" ||
+				observation.resultCode === "split-materialize"
+			) {
 				setOwnerDecision(
 					state,
 					"split-approval",
 					effect.effectId,
-					observation.resultDigest,
+					splitAuthorizationBindingDigest(state, saga, evidence),
 				);
 			} else if (observation.resultCode === "split-revision-required") {
-				setExpectedRecovery(state, {
-					transition: "split.revision",
-					disposition: "automatic-recovery",
-					inputDigest: observation.resultDigest,
-					budgetKey: `split-revision:${state.activeTaskId}`,
-					limit: 2,
-					downstream: "barrier",
-					nextCursor: "evaluate-split",
-					terminalOutcome: null,
-					reasonDigest: observation.resultDigest,
-				});
+				if (saga.authorization) saga.authorization.status = "invalidated";
+				saga.status = "revision-required";
+				const revision = isRecord(evidence.input)
+					? evidence.input.revision
+					: null;
+				if (!isRecord(revision) || !Array.isArray(revision.validatorIssues)) {
+					return [
+						"split.revision-evidence-missing",
+						"event.observation.splitEvaluation.input.revision",
+						"Revision routing requires the exact evaluator-accepted rejected generation.",
+					];
+				}
+				saga.revisionTransition = {
+					rejectedManifest: structuredClone(revision.rejectedManifest),
+					validatorIssues: structuredClone(revision.validatorIssues),
+					attempts:
+						typeof revision.attempts === "number" ? revision.attempts : 0,
+					priorSignatures: Array.isArray(revision.priorSignatures)
+						? revision.priorSignatures.filter(
+								(value): value is string => typeof value === "string",
+							)
+						: [],
+					replacementManifest: null,
+				};
+				startSplitWorker(state, "gb-split-reviser", "revise-split");
 			} else {
+				if (saga.authorization) saga.authorization.status = "invalidated";
 				setExpectedRecovery(state, {
 					transition: "split.stop",
 					disposition: "terminal-stop",
@@ -1695,9 +2053,16 @@ function applySuccessfulObservation(
 				});
 			}
 			break;
+		}
 		case "bundle.prepare-materialization":
 		case "bundle.prepare-remediation":
-			if (!observation.receiptDigest) {
+			if (
+				!observation.receiptDigest ||
+				(effect.kind === "bundle.prepare-materialization" &&
+					(!observation.materializationReceipt ||
+						forbinProductionRunDigest(observation.materializationReceipt) !==
+							observation.receiptDigest))
+			) {
 				return [
 					"observation.receipt-missing",
 					"event.observation.receiptDigest",
@@ -1706,6 +2071,9 @@ function applySuccessfulObservation(
 			}
 			state.pendingCleanup.push({
 				receiptDigest: observation.receiptDigest,
+				...(observation.materializationReceipt
+					? { receipt: structuredClone(observation.materializationReceipt) }
+					: {}),
 				sourceEffectId: effect.effectId,
 				resultDigest: null,
 				ready: false,
@@ -1716,26 +2084,32 @@ function applySuccessfulObservation(
 				cleanupEffectId: null,
 				suspendedRecovery: null,
 			});
-			state.cursor =
-				effect.kind === "bundle.prepare-materialization"
-					? "evaluate-materialization"
-					: "evaluate-remediation";
+			if (effect.kind === "bundle.prepare-materialization") {
+				startSplitWorker(state, "gb-task-runner", "materialize-split");
+			} else {
+				state.cursor = "evaluate-remediation";
+			}
 			break;
 		case "bundle.evaluate-materialization": {
 			const pending = pendingForReceipt(state, effect.payload.receiptDigest);
-			if (!pending) return missingReceiptIssue();
+			const verification = observation.materializationVerification;
+			const custody = state.splitSaga?.materializationVerification;
+			if (!pending || !verification || !custody) return missingReceiptIssue();
+			resolveReceiptBoundEffects(state, effect);
 			pending.resultDigest = observation.resultDigest;
 			pending.ready = true;
-			pending.afterCursor =
-				observation.resultCode === "materialized"
-					? "refresh-pending-backlog"
-					: "evaluate-recovery";
-			if (observation.resultCode === "materialized") {
+			custody.verificationResultDigest = verification.resultDigest;
+			custody.backlogEvidenceDigest = verification.result.backlogEvidenceDigest;
+			custody.status = verification.result.valid ? "verified" : "rejected";
+			pending.afterCursor = verification.result.valid
+				? "refresh-pending-backlog"
+				: "evaluate-recovery";
+			if (verification.result.valid) {
 				state.stage = "scheduling";
-				state.cursor = "refresh-pending-backlog";
+				state.cursor = "wait";
 			} else {
 				setExpectedRecovery(state, {
-					transition: "materialization.stop",
+					transition: "materialization.verification-failed",
 					disposition: "terminal-stop",
 					inputDigest: observation.resultDigest,
 					budgetKey: `materialization:${state.activeTaskId}`,
@@ -1756,6 +2130,7 @@ function applySuccessfulObservation(
 			state.cursor = "wait";
 			break;
 		case "bundle.cleanup":
+			resolveReceiptBoundEffects(state, effect);
 			state.awaiting = "cleanup-acknowledgement";
 			state.cursor = "wait";
 			break;
@@ -1815,7 +2190,10 @@ function applyWorkerResult(
 		recordTerminalAuthorization(state);
 	}
 	trackProgress(state, result);
-	if ((state.noProgressCounts[result.taskId] ?? 0) >= 3) {
+	if (
+		result.purpose !== "materialize-split" &&
+		(state.noProgressCounts[result.taskId] ?? 0) >= 3
+	) {
 		setExpectedRecovery(state, {
 			transition: "worker.no-progress-exhausted",
 			disposition: "terminal-stop",
@@ -1828,9 +2206,42 @@ function applyWorkerResult(
 			reasonDigest: result.controlDigest,
 		});
 		markRemediationCleanupReady(state, result);
+		markMaterializationCleanupReady(state, result);
 		return null;
 	}
 	if (result.status === "handoff-assembly-no-write") {
+		if (result.purpose === "materialize-split") {
+			const saga = state.splitSaga;
+			if (!saga || saga.materializationRecoveryAttempts >= 1) {
+				setExpectedRecovery(state, {
+					transition: "materialization.no-write-recovery-exhausted",
+					disposition: "terminal-stop",
+					inputDigest: result.controlDigest,
+					budgetKey: `materialization-no-write:${result.taskId}`,
+					limit: null,
+					downstream: "barrier",
+					nextCursor: null,
+					terminalOutcome: "blocked",
+					reasonDigest: result.controlDigest,
+				});
+				markMaterializationCleanupReady(state, result);
+				return null;
+			}
+			saga.materializationRecoveryAttempts += 1;
+			setExpectedRecovery(state, {
+				transition: "materialization.same-receipt-no-write-retry",
+				disposition: "automatic-recovery",
+				inputDigest:
+					result.recoveryEvidence?.inputDigest ?? result.controlDigest,
+				budgetKey: `materialization-no-write:${result.taskId}`,
+				limit: 1,
+				downstream: "barrier",
+				nextCursor: "observe-worktree",
+				terminalOutcome: null,
+				reasonDigest: result.controlDigest,
+			});
+			return null;
+		}
 		setExpectedRecovery(state, {
 			transition: "handoff.no-write-assembly-stop",
 			disposition: "terminal-stop",
@@ -1851,6 +2262,12 @@ function applyWorkerResult(
 			break;
 		case "review-task":
 			applyReviewResult(state, result);
+			break;
+		case "revise-split":
+			applySplitRevisionResult(state, result);
+			break;
+		case "materialize-split":
+			applySplitMaterializationResult(state, result);
 			break;
 		case "remediate-task":
 			applyRemediationResult(state, result);
@@ -1902,14 +2319,43 @@ function applyTaskWorkerResult(
 				...result,
 				status: "needs-split",
 			});
-		} else if (state.modes.splitMode === "ask") {
-			setOwnerDecision(
-				state,
-				"split-approval",
-				result.effectId,
-				result.controlDigest,
-			);
+		} else if (!result.splitProposal) {
+			state.splitSaga = null;
+			setExpectedRecovery(state, {
+				transition: "split.legacy-evidence-unavailable",
+				disposition: "terminal-stop",
+				inputDigest: result.controlDigest,
+				budgetKey: `split-legacy:${result.effectId}`,
+				limit: null,
+				downstream: "barrier",
+				nextCursor: null,
+				terminalOutcome: "blocked",
+				reasonDigest: result.controlDigest,
+			});
 		} else {
+			state.splitSaga = {
+				origin: {
+					runId: result.runId,
+					generation: result.generation,
+					effectId: result.effectId,
+					taskId: result.taskId,
+					resultId: result.resultId,
+				},
+				proposal: structuredClone(result.splitProposal),
+				effectiveManifest: structuredClone(result.splitProposal.manifest),
+				manifestDigest: result.splitProposal.manifestDigest,
+				manifestValidation: null,
+				lifecycleInput: null,
+				lifecycleInputDigest: null,
+				lifecycleResult: null,
+				lifecycleResultDigest: null,
+				revisionEvidence: [],
+				revisionTransition: null,
+				materializationRecoveryAttempts: 0,
+				materializationVerification: null,
+				authorization: null,
+				status: "proposed",
+			};
 			state.cursor = "evaluate-split";
 		}
 		return;
@@ -1920,6 +2366,98 @@ function applyTaskWorkerResult(
 		return;
 	}
 	setTerminalWorkerRecovery(state, result);
+}
+
+function applySplitRevisionResult(
+	state: ForbinProductionRunState,
+	result: ForbinProductionWorkerResult,
+): void {
+	const saga = state.splitSaga;
+	const revision = result.splitRevision;
+	if (
+		!saga ||
+		!revision ||
+		result.status === "revision-stopped" ||
+		revision.status === "revision-stopped"
+	) {
+		setTerminalWorkerRecovery(state, {
+			...result,
+			status: "blocked",
+		});
+		return;
+	}
+	saga.revisionTransition = saga.revisionTransition
+		? {
+				...saga.revisionTransition,
+				replacementManifest: structuredClone(revision.replacementManifest),
+			}
+		: null;
+	saga.status = "proposed";
+	saga.authorization = null;
+	state.activeRole = "controller";
+	state.activePurpose = "split-task";
+	state.cursor = "evaluate-split";
+}
+
+function applySplitMaterializationResult(
+	state: ForbinProductionRunState,
+	result: ForbinProductionWorkerResult,
+): void {
+	const saga = state.splitSaga;
+	const materialization = result.materialization;
+	if (!saga?.authorization || !materialization) {
+		setTerminalWorkerRecovery(state, { ...result, status: "blocked" });
+		return;
+	}
+	if (
+		result.writeBoundary === "unknown" ||
+		materialization.writeOutcome === "unknown"
+	) {
+		saga.authorization.status = "uncertain";
+		saga.authorization.writeBoundary = "unknown";
+	} else if (result.writeBoundary === "crossed") {
+		saga.authorization.status = "consumed";
+		saga.authorization.writeBoundary = "crossed";
+	}
+	const pending = pendingForReceipt(state, materialization.receiptDigest);
+	if (pending) pending.resultDigest = result.controlDigest;
+	if (
+		result.status === "materialized" &&
+		materialization.writeOutcome === "complete" &&
+		result.writeBoundary === "crossed"
+	) {
+		saga.materializationVerification = {
+			receiptDigest: materialization.receiptDigest,
+			materializationResultDigest: result.controlDigest,
+			createdTaskIds: [...materialization.createdTaskIds],
+			verificationResultDigest: null,
+			backlogEvidenceDigest: null,
+			status: "reported",
+		};
+		state.gate = "recovery-paused";
+		state.awaiting = "materialization-verification";
+		state.cursor = "wait";
+		state.pause = {
+			subject: "split.materialization-reported-awaiting-verification",
+			evidenceDigest: result.controlDigest,
+			kind: "recovery",
+			continuationStage: null,
+			continuationCursor: null,
+		};
+		return;
+	}
+	setExpectedRecovery(state, {
+		transition: `materialization.${materialization.writeOutcome}`,
+		disposition: "terminal-stop",
+		inputDigest: result.controlDigest,
+		budgetKey: `materialization:${result.taskId}:${materialization.receiptDigest}`,
+		limit: null,
+		downstream: "barrier",
+		nextCursor: null,
+		terminalOutcome: result.status === "failed" ? "failed" : "blocked",
+		reasonDigest: result.controlDigest,
+	});
+	markMaterializationCleanupReady(state, result);
 }
 
 function applyReviewResult(
@@ -2076,6 +2614,60 @@ function applyOwnerDecision(
 	}
 	state.decisionIds.push(decision.decisionId);
 	if (decision.decision === "approve") {
+		if (decision.subject === "split-approval") {
+			const saga = state.splitSaga;
+			const evidence = saga?.lifecycleResult
+				? {
+						version: 1 as const,
+						input: saga.lifecycleInput,
+						inputDigest: saga.lifecycleInputDigest,
+						manifestValidation: saga.manifestValidation,
+						manifestValidationDigest: saga.manifestValidation
+							? forbinProductionRunDigest(saga.manifestValidation)
+							: null,
+						result: saga.lifecycleResult,
+						resultDigest: saga.lifecycleResultDigest,
+					}
+				: null;
+			if (
+				!saga ||
+				!evidence ||
+				!isRecord(evidence.input) ||
+				!digest(evidence.inputDigest) ||
+				!evidence.manifestValidation ||
+				!digest(evidence.manifestValidationDigest) ||
+				!digest(evidence.resultDigest) ||
+				!decision.splitAuthorizationKind ||
+				decision.authorizationDigest !==
+					splitAuthorizationBindingDigest(
+						state,
+						saga,
+						evidence as ForbinProductionSplitEvaluationEvidence,
+					)
+			) {
+				return [
+					"owner-decision.split-authorization-invalid",
+					"event.decision",
+					"Split approval must bind the exact validated manifest, lifecycle generation, relevant state, and authorization kind.",
+				];
+			}
+			saga.authorization = {
+				kind: decision.splitAuthorizationKind,
+				attemptToken: splitAttemptToken(
+					state,
+					saga,
+					evidence as ForbinProductionSplitEvaluationEvidence,
+				),
+				manifestDigest: saga.manifestDigest,
+				validatorResultDigest: evidence.manifestValidationDigest,
+				relevantStateDigest: evidence.result.relevantStateDigest
+					.current as string,
+				authorizationDigest: decision.authorizationDigest,
+				status: "available",
+				writeBoundary: "not-reached",
+			};
+			saga.status = "authorized";
+		}
 		state.expectedOwnerDecision = null;
 		state.awaiting = null;
 		state.gate = "running";
@@ -2121,14 +2713,38 @@ function ownerDecisionCombinationAllowed(
 	decision: ForbinProductionOwnerDecision,
 ): boolean {
 	if (decision.subject === "pause-run") {
-		return decision.decision === "pause" && decision.targetEffectId === null;
+		return (
+			decision.decision === "pause" &&
+			decision.targetEffectId === null &&
+			(decision.splitAuthorizationKind === undefined ||
+				decision.splitAuthorizationKind === null)
+		);
 	}
 	if (decision.subject === "abort-worker") {
-		return decision.decision === "approve" && decision.targetEffectId !== null;
+		return (
+			decision.decision === "approve" &&
+			decision.targetEffectId !== null &&
+			(decision.splitAuthorizationKind === undefined ||
+				decision.splitAuthorizationKind === null)
+		);
+	}
+	if (decision.subject === "split-approval") {
+		return (
+			["approve", "decline", "defer"].includes(decision.decision) &&
+			decision.targetEffectId !== null &&
+			(decision.decision === "approve"
+				? ["approved-and-run", "approved-create-and-stop"].includes(
+						String(decision.splitAuthorizationKind),
+					)
+				: decision.splitAuthorizationKind === undefined ||
+					decision.splitAuthorizationKind === null)
+		);
 	}
 	return (
 		["approve", "decline", "defer"].includes(decision.decision) &&
-		decision.targetEffectId !== null
+		decision.targetEffectId !== null &&
+		(decision.splitAuthorizationKind === undefined ||
+			decision.splitAuthorizationKind === null)
 	);
 }
 
@@ -2238,6 +2854,14 @@ function applyCleanupAcknowledgement(
 	}
 	state.acknowledgementIds.push(ack.acknowledgementId);
 	const suspendedRecovery = pending.suspendedRecovery;
+	if (
+		pending.receipt &&
+		state.splitSaga?.materializationVerification?.receiptDigest ===
+			ack.receiptDigest &&
+		state.splitSaga.materializationVerification.status === "verified"
+	) {
+		state.splitSaga.materializationVerification.status = "cleaned";
+	}
 	state.pendingCleanup = state.pendingCleanup.filter(
 		(item) => item.receiptDigest !== ack.receiptDigest,
 	);
@@ -2339,6 +2963,24 @@ function setOwnerDecision(
 	};
 }
 
+function startSplitWorker(
+	state: ForbinProductionRunState,
+	role: "gb-split-reviser" | "gb-task-runner",
+	purpose: "revise-split" | "materialize-split",
+): void {
+	state.stage = "task-work";
+	state.activeRole = role;
+	state.activePurpose = purpose;
+	state.worker = {
+		sessionId: null,
+		messageId: null,
+		parentSessionId: null,
+		canonicalHandoffDigest: null,
+		status: "not-created",
+	};
+	state.cursor = "check-host-compatibility";
+}
+
 function setPendingTerminal(
 	state: ForbinProductionRunState,
 	outcome: ForbinProductionTerminalOutcome,
@@ -2397,6 +3039,21 @@ function markRemediationCleanupReady(
 		result.status === "review-ready" ? "review-task" : "evaluate-recovery";
 }
 
+function markMaterializationCleanupReady(
+	state: ForbinProductionRunState,
+	result: ForbinProductionWorkerResult,
+): void {
+	if (result.purpose !== "materialize-split" || !result.receiptDigest) return;
+	const pending = pendingForReceipt(state, result.receiptDigest);
+	if (!pending) return;
+	pending.resultDigest = result.controlDigest;
+	pending.ready = true;
+	pending.afterCursor = "evaluate-recovery";
+	pending.suspendedRecovery = state.expectedRecovery
+		? structuredClone(state.expectedRecovery)
+		: null;
+}
+
 function resolveTargetEffect(
 	state: ForbinProductionRunState,
 	targetEffectId: string | null,
@@ -2423,7 +3080,32 @@ function resolveTargetEffect(
 	state.resumeTargetEffectId = null;
 }
 
+function resolveReceiptBoundEffects(
+	state: ForbinProductionRunState,
+	effect: ForbinProductionEffect,
+): void {
+	const resolvedIds = new Set<string>();
+	for (const entry of state.effects) {
+		if (
+			entry.status === "unresolved" &&
+			entry.effect.kind === effect.kind &&
+			entry.effect.payload.receiptDigest === effect.payload.receiptDigest
+		) {
+			entry.status = "resolved-by-evidence";
+			entry.resolutionEffectId = effect.effectId;
+			resolvedIds.add(entry.effect.effectId);
+		}
+	}
+	if (resolvedIds.size === 0) return;
+	state.unresolvedEffectIds = state.unresolvedEffectIds.filter(
+		(id) => !resolvedIds.has(id),
+	);
+	state.rootUnresolvedEffectId = null;
+	state.resumeTargetEffectId = null;
+}
+
 function validateObservationContract(
+	state: ForbinProductionRunState,
 	effect: ForbinProductionEffect,
 	observation: ForbinProductionObservation,
 ): [string, string, string] | null {
@@ -2449,6 +3131,26 @@ function validateObservationContract(
 		];
 	}
 	if (
+		effect.kind === "helper.evaluate-split" &&
+		observation.outcome === "helper-complete" &&
+		observation.splitEvaluation !== undefined &&
+		observation.splitEvaluation !== null
+	) {
+		const splitIssue = validateSplitEvaluationObservation(effect, observation);
+		if (splitIssue) return splitIssue;
+	}
+	if (
+		effect.kind === "bundle.evaluate-materialization" &&
+		observation.outcome === "helper-complete"
+	) {
+		const verificationIssue = validateMaterializationVerificationObservation(
+			state,
+			effect,
+			observation,
+		);
+		if (verificationIssue) return verificationIssue;
+	}
+	if (
 		[
 			"bundle.evaluate-materialization",
 			"bundle.evaluate-remediation",
@@ -2468,7 +3170,8 @@ function validateObservationContract(
 				observation.writesObserved)) ||
 		(effect.writeCapable &&
 			!failureOutcomes.includes(observation.outcome) &&
-			observation.writeBoundary === "not-reached")
+			observation.writeBoundary === "not-reached" &&
+			effect.kind !== "bundle.cleanup")
 	) {
 		return [
 			"observation.write-boundary-invalid",
@@ -2501,6 +3204,159 @@ function validateObservationContract(
 		];
 	}
 	return null;
+}
+
+function validateSplitEvaluationObservation(
+	effect: ForbinProductionEffect,
+	observation: ForbinProductionObservation,
+): [string, string, string] | null {
+	const evidence = observation.splitEvaluation;
+	if (
+		!evidence ||
+		!isRecord(evidence.input) ||
+		!isRecord(effect.payload.splitLifecycleInput) ||
+		effect.payload.splitLifecycleInputDigest !== evidence.inputDigest ||
+		canonicalForbinProductionRunJson(effect.payload.splitLifecycleInput) !==
+			canonicalForbinProductionRunJson(evidence.input)
+	) {
+		return [
+			"split.evaluation-input-mismatch",
+			"event.observation.splitEvaluation.input",
+			"Split evaluation must bind the exact intent-persisted lifecycle generation.",
+		];
+	}
+	const manifestValidation = validateForbinManifest(evidence.input.manifest);
+	const result = evaluateForbinSplitLifecycle(evidence.input);
+	if (
+		canonicalForbinProductionRunJson(manifestValidation) !==
+			canonicalForbinProductionRunJson(evidence.manifestValidation) ||
+		canonicalForbinProductionRunJson(result) !==
+			canonicalForbinProductionRunJson(evidence.result) ||
+		observation.evidenceDigest !== evidence.inputDigest ||
+		observation.resultDigest !== evidence.resultDigest ||
+		observation.resultCode !== splitResultCode(result)
+	) {
+		return [
+			"split.evaluation-derived-evidence-mismatch",
+			"event.observation.splitEvaluation",
+			"Split evaluation evidence must exactly equal freshly derived validator and lifecycle results.",
+		];
+	}
+	return null;
+}
+
+function validateMaterializationVerificationObservation(
+	state: ForbinProductionRunState,
+	effect: ForbinProductionEffect,
+	observation: ForbinProductionObservation,
+): [string, string, string] | null {
+	const evidence = observation.materializationVerification;
+	const saga = state.splitSaga;
+	const pending = pendingForReceipt(state, effect.payload.receiptDigest);
+	const custody = saga?.materializationVerification;
+	if (
+		!evidence ||
+		!isForbinMaterializationVerificationEvidence(evidence) ||
+		!saga ||
+		!pending ||
+		!custody ||
+		custody.status !== "reported" ||
+		evidence.input.parentTaskId !== state.activeTaskId ||
+		evidence.input.receiptDigest !== pending.receiptDigest ||
+		evidence.input.materializationResultDigest !== pending.resultDigest ||
+		canonicalForbinProductionRunJson(evidence.input.manifest) !==
+			canonicalForbinProductionRunJson(saga.effectiveManifest) ||
+		canonicalForbinProductionRunJson(evidence.input.createdTaskIds) !==
+			canonicalForbinProductionRunJson(custody.createdTaskIds) ||
+		!isRecord(saga.lifecycleInput) ||
+		canonicalForbinProductionRunJson(evidence.input.expectedState) !==
+			canonicalForbinProductionRunJson(saga.lifecycleInput.expectedState)
+	) {
+		return [
+			"materialization.verification-evidence-invalid",
+			"event.observation.materializationVerification",
+			"Materialization verification must bind the exact receipt, worker result, manifest, expected state, created task set, and authoritative reread.",
+		];
+	}
+	const result = evaluateForbinMaterializationVerification(evidence.input);
+	if (
+		canonicalForbinProductionRunJson(result) !==
+			canonicalForbinProductionRunJson(evidence.result) ||
+		observation.evidenceDigest !== evidence.inputDigest ||
+		observation.resultDigest !== evidence.resultDigest ||
+		observation.resultCode !==
+			(result.valid ? "materialized" : "materialization-stopped")
+	) {
+		return [
+			"materialization.verification-derived-evidence-mismatch",
+			"event.observation.materializationVerification",
+			"Materialization verification evidence must exactly equal the freshly derived authoritative result.",
+		];
+	}
+	return null;
+}
+
+function splitResultCode(
+	result: ForbinSplitLifecycleResult,
+): ForbinProductionObservationResultCode {
+	switch (result.action) {
+		case "proceed":
+		case "inspect-known-materialization-and-continue":
+			return "split-materialize";
+		case "request-owner":
+			return "split-owner-required";
+		case "dispatch-split-reviser":
+			return "split-revision-required";
+		default:
+			return "split-stop";
+	}
+}
+
+function splitAuthorizationBindingDigest(
+	state: ForbinProductionRunState,
+	saga: ForbinProductionSplitSagaState,
+	evidence: ForbinProductionSplitEvaluationEvidence,
+): string {
+	return forbinProductionRunDigest({
+		version: 1,
+		origin: saga.origin,
+		manifestDigest: saga.manifestDigest,
+		validatorResultDigest: evidence.manifestValidationDigest,
+		relevantStateDigest: evidence.result.relevantStateDigest.current,
+		lifecycleResultDigest: evidence.resultDigest,
+	});
+}
+
+function splitAttemptToken(
+	state: ForbinProductionRunState,
+	saga: ForbinProductionSplitSagaState,
+	evidence: ForbinProductionSplitEvaluationEvidence,
+): string {
+	return forbinProductionRunDigest({
+		version: 1,
+		origin: saga.origin,
+		manifestDigest: saga.manifestDigest,
+		validatorResultDigest: evidence.manifestValidationDigest,
+		relevantStateDigest: evidence.result.relevantStateDigest.current,
+		purpose: "materialize-split-once",
+	});
+}
+
+function automaticSplitAuthorization(
+	state: ForbinProductionRunState,
+	saga: ForbinProductionSplitSagaState,
+	evidence: ForbinProductionSplitEvaluationEvidence,
+): ForbinProductionSplitAuthorization {
+	return {
+		kind: "automatic",
+		attemptToken: splitAttemptToken(state, saga, evidence),
+		manifestDigest: saga.manifestDigest,
+		validatorResultDigest: evidence.manifestValidationDigest,
+		relevantStateDigest: evidence.result.relevantStateDigest.current as string,
+		authorizationDigest: splitAuthorizationBindingDigest(state, saga, evidence),
+		status: "available",
+		writeBoundary: "not-reached",
+	};
 }
 
 function observationResultCodeAllowed(
@@ -2560,6 +3416,31 @@ function effectMatchesDerivedIntent(
 	expected: ForbinProductionEffect,
 	actual: ForbinProductionEffect,
 ): boolean {
+	if (expected.kind === "helper.evaluate-split") {
+		if (
+			expected.payload.splitLifecycleInputDigest !== null ||
+			!digest(actual.payload.splitLifecycleInputDigest) ||
+			!isRecord(actual.payload.splitLifecycleInput) ||
+			actual.payload.splitLifecycleInputDigest !==
+				forbinProductionRunDigest(actual.payload.splitLifecycleInput)
+		) {
+			return false;
+		}
+		const reboundPayload: ForbinProductionEffectPayload = {
+			...expected.payload,
+			splitLifecycleInput: actual.payload.splitLifecycleInput,
+			splitLifecycleInputDigest: actual.payload.splitLifecycleInputDigest,
+		};
+		const rebound: ForbinProductionEffect = {
+			...expected,
+			payload: reboundPayload,
+			payloadDigest: forbinProductionPayloadDigest(reboundPayload),
+		};
+		return (
+			canonicalForbinProductionRunJson(rebound) ===
+			canonicalForbinProductionRunJson(actual)
+		);
+	}
 	if (expected.kind !== "worker.dispatch") {
 		return (
 			canonicalForbinProductionRunJson(expected) ===
@@ -2585,6 +3466,35 @@ function effectMatchesDerivedIntent(
 		canonicalForbinProductionRunJson(rebound) ===
 		canonicalForbinProductionRunJson(actual)
 	);
+}
+
+function validateSplitLifecycleIntent(
+	state: ForbinProductionRunState,
+	effect: ForbinProductionEffect,
+): [string, string, string] | null {
+	const saga = state.splitSaga;
+	const input = effect.payload.splitLifecycleInput;
+	if (
+		!saga ||
+		!isRecord(input) ||
+		!digest(effect.payload.splitLifecycleInputDigest) ||
+		effect.taskId !== state.activeTaskId ||
+		canonicalForbinProductionRunJson(input.manifest) !==
+			canonicalForbinProductionRunJson(saga.effectiveManifest) ||
+		(input.approvalSatisfied === true) !==
+			((saga.authorization?.kind === "approved-and-run" ||
+				saga.authorization?.kind === "approved-create-and-stop") &&
+				saga.authorization.status === "available") ||
+		forbinProductionRunDigest(input) !==
+			effect.payload.splitLifecycleInputDigest
+	) {
+		return [
+			"split.lifecycle-intent-invalid",
+			"event.effect.payload.splitLifecycleInput",
+			"Split evaluation intent must bind the exact durable proposal generation and lifecycle input.",
+		];
+	}
+	return null;
 }
 
 function eventMatchesObservation(
@@ -2683,6 +3593,104 @@ function workerResultEvidenceValid(
 	effect: ForbinProductionEffect,
 	result: ForbinProductionWorkerResult,
 ): boolean {
+	if (result.purpose === "revise-split") {
+		const transition = state.splitSaga?.revisionTransition;
+		const expectedReplacement = transition
+			? mechanicallyRevisedManifest(transition.rejectedManifest)
+			: null;
+		return (
+			transition !== null &&
+			transition !== undefined &&
+			result.receiptDigest === null &&
+			result.recoveryEvidence === null &&
+			result.writeBoundary === "not-reached" &&
+			!result.writesObserved &&
+			parseSplitRevisionResult(result.splitRevision) &&
+			result.splitRevision.attempt === transition.attempts + 1 &&
+			result.splitRevision.limit === 2 &&
+			((result.status === "split-revised" &&
+				result.splitRevision.status === "replacement" &&
+				expectedReplacement !== null &&
+				canonicalForbinProductionRunJson(
+					result.splitRevision.replacementManifest,
+				) === canonicalForbinProductionRunJson(expectedReplacement)) ||
+				(result.status === "revision-stopped" &&
+					result.splitRevision.status === "revision-stopped")) &&
+			(result.materialization === undefined ||
+				result.materialization === null) &&
+			(result.splitProposal === undefined || result.splitProposal === null)
+		);
+	}
+	if (result.purpose === "materialize-split") {
+		const pending = [...state.pendingCleanup]
+			.reverse()
+			.find((item) => item.receipt);
+		if (
+			!pending?.receipt ||
+			result.receiptDigest !== pending.receiptDigest ||
+			(result.splitRevision !== undefined && result.splitRevision !== null) ||
+			(result.splitProposal !== undefined && result.splitProposal !== null)
+		) {
+			return false;
+		}
+		if (result.status === "handoff-assembly-no-write") {
+			const evidence = result.recoveryEvidence;
+			return (
+				evidence !== null &&
+				result.materialization == null &&
+				result.writeBoundary === "not-reached" &&
+				!result.writesObserved &&
+				evidence.writeBoundary === "not-reached" &&
+				!evidence.writesObserved &&
+				!evidence.authorizationConsumed &&
+				evidence.authorizationDigest === state.authorization.digest &&
+				evidence.authorizationDigest === effect.payload.authorizationDigest &&
+				evidence.inputDigest === effect.payload.inputDigest &&
+				effect.payload.materialGenerationDigest ===
+					state.externalDigests.materialGeneration &&
+				evidence.baselineStateDigest === evidence.currentStateDigest
+			);
+		}
+		if (!parseMaterializationResult(result.materialization)) return false;
+		if (
+			result.materialization.receiptDigest !== pending.receiptDigest ||
+			result.materialization.helperInputDigest !==
+				state.splitSaga?.lifecycleInputDigest ||
+			result.materialization.helperResultDigest !==
+				state.splitSaga?.lifecycleResultDigest ||
+			canonicalForbinProductionRunJson(result.materialization.receipt) !==
+				canonicalForbinProductionRunJson(pending.receipt)
+		) {
+			return false;
+		}
+		return result.materialization.writeOutcome === "unknown"
+			? result.writeBoundary === "unknown"
+			: result.materialization.writeOutcome === "none"
+				? result.writeBoundary === "not-reached" && !result.writesObserved
+				: result.writeBoundary === "crossed" && result.writesObserved;
+	}
+	if (result.status === "split-proposed") {
+		if (result.splitProposal === undefined) {
+			return result.receiptDigest === null && result.recoveryEvidence === null;
+		}
+		return (
+			result.purpose === "execute-task" &&
+			result.writeBoundary === "not-reached" &&
+			!result.writesObserved &&
+			result.recoveryEvidence === null &&
+			parseSplitProposalEvidence(result.splitProposal) &&
+			result.receiptDigest === null
+		);
+	}
+	if (result.splitProposal !== undefined && result.splitProposal !== null) {
+		return false;
+	}
+	if (
+		(result.splitRevision !== undefined && result.splitRevision !== null) ||
+		(result.materialization !== undefined && result.materialization !== null)
+	) {
+		return false;
+	}
 	if (result.purpose === "remediate-task") {
 		if (
 			!effect.payload.receiptDigest ||
@@ -2719,10 +3727,44 @@ function workerResultEvidenceValid(
 	return result.writeBoundary === "crossed";
 }
 
+function mechanicallyRevisedManifest(
+	rejectedManifest: unknown,
+): unknown | null {
+	if (!isRecord(rejectedManifest)) return null;
+	const validation = validateForbinManifest(rejectedManifest);
+	if (!validation.revisionEligible) return null;
+	const revised = structuredClone(rejectedManifest);
+	if (!isRecord(revised)) return null;
+	if (
+		validation.errors.some(
+			(error) => error.code === "criterion.duplicate-within-child",
+		)
+	) {
+		if (!Array.isArray(revised.children)) return null;
+		for (const child of revised.children) {
+			if (!isRecord(child) || !Array.isArray(child.criteria)) return null;
+			child.criteria = [...new Set(child.criteria)];
+		}
+	}
+	if (validation.orderCorrection) {
+		revised.executionOrder = [...validation.orderCorrection.executionOrder];
+		revised.resultingQueue = [...validation.orderCorrection.resultingQueue];
+	}
+	return validateForbinManifest(revised).valid ? revised : null;
+}
+
 const workerResultMatrix: Record<
 	ForbinProductionWorkerResult["purpose"],
 	ForbinProductionWorkerResultStatus[]
 > = {
+	"revise-split": ["split-revised", "revision-stopped"],
+	"materialize-split": [
+		"materialized",
+		"materialization-stopped",
+		"handoff-assembly-no-write",
+		"blocked",
+		"failed",
+	],
 	"execute-task": [
 		"done",
 		"review-ready",
@@ -2770,7 +3812,6 @@ const writeCapableEffectKinds: ForbinProductionEffectKind[] = [
 	"worker.dispatch",
 	"worker.abort",
 	"bundle.prepare-materialization",
-	"bundle.evaluate-materialization",
 	"bundle.prepare-remediation",
 	"bundle.evaluate-remediation",
 	"worker.document",
@@ -3139,17 +4180,21 @@ function parseEffectPayload(
 ): value is ForbinProductionEffectPayload {
 	return (
 		isRecord(value) &&
-		hasExactKeys(value, [
-			"materialGenerationDigest",
-			"inputDigest",
-			"authorizationDigest",
-			"targetEffectId",
-			"receiptDigest",
-			"compatibilityAttestationDigest",
-			"parentSessionId",
-			"canonicalHandoffDigest",
-			"workerDispatchBinding",
-		]) &&
+		hasRequiredAndAllowedKeys(
+			value,
+			[
+				"materialGenerationDigest",
+				"inputDigest",
+				"authorizationDigest",
+				"targetEffectId",
+				"receiptDigest",
+				"compatibilityAttestationDigest",
+				"parentSessionId",
+				"canonicalHandoffDigest",
+				"workerDispatchBinding",
+			],
+			["splitLifecycleInput", "splitLifecycleInputDigest"],
+		) &&
 		digest(value.materialGenerationDigest) &&
 		digest(value.inputDigest) &&
 		(value.authorizationDigest === null || digest(value.authorizationDigest)) &&
@@ -3160,7 +4205,14 @@ function parseEffectPayload(
 		(value.parentSessionId === null || nonEmpty(value.parentSessionId)) &&
 		(value.canonicalHandoffDigest === null ||
 			digest(value.canonicalHandoffDigest)) &&
-		parseWorkerDispatchBinding(value.workerDispatchBinding)
+		parseWorkerDispatchBinding(value.workerDispatchBinding) &&
+		(!("splitLifecycleInputDigest" in value) ||
+			value.splitLifecycleInputDigest === null ||
+			digest(value.splitLifecycleInputDigest)) &&
+		(!digest(value.splitLifecycleInputDigest) ||
+			(isRecord(value.splitLifecycleInput) &&
+				value.splitLifecycleInputDigest ===
+					forbinProductionRunDigest(value.splitLifecycleInput)))
 	);
 }
 
@@ -3179,6 +4231,19 @@ function effectPayloadBindingValid(
 	kind: ForbinProductionEffectKind,
 	payload: ForbinProductionEffectPayload,
 ): boolean {
+	const splitInputDigest = payload.splitLifecycleInputDigest ?? null;
+	if (kind === "helper.evaluate-split") {
+		if (
+			splitInputDigest !== null &&
+			(!isRecord(payload.splitLifecycleInput) ||
+				splitInputDigest !==
+					forbinProductionRunDigest(payload.splitLifecycleInput))
+		) {
+			return false;
+		}
+	} else if (splitInputDigest !== null || payload.splitLifecycleInput != null) {
+		return false;
+	}
 	if (kind === "host.check-compatibility") {
 		return (
 			payload.compatibilityAttestationDigest === null &&
@@ -3225,28 +4290,36 @@ function parseObservation(
 ): value is ForbinProductionObservation {
 	if (
 		!isRecord(value) ||
-		!hasExactKeys(value, [
-			"version",
-			"observationId",
-			"effectId",
-			"runId",
-			"generation",
-			"taskId",
-			"role",
-			"purpose",
-			"kind",
-			"payloadDigest",
-			"outcome",
-			"resultCode",
-			"evidenceDigest",
-			"resultDigest",
-			"sessionId",
-			"messageId",
-			"nextTaskId",
-			"receiptDigest",
-			"writeBoundary",
-			"writesObserved",
-		])
+		!hasRequiredAndAllowedKeys(
+			value,
+			[
+				"version",
+				"observationId",
+				"effectId",
+				"runId",
+				"generation",
+				"taskId",
+				"role",
+				"purpose",
+				"kind",
+				"payloadDigest",
+				"outcome",
+				"resultCode",
+				"evidenceDigest",
+				"resultDigest",
+				"sessionId",
+				"messageId",
+				"nextTaskId",
+				"receiptDigest",
+				"writeBoundary",
+				"writesObserved",
+			],
+			[
+				"splitEvaluation",
+				"materializationReceipt",
+				"materializationVerification",
+			],
+		)
 	)
 		return false;
 	return (
@@ -3275,7 +4348,46 @@ function parseObservation(
 		["not-reached", "crossed", "unknown"].includes(
 			String(value.writeBoundary),
 		) &&
-		typeof value.writesObserved === "boolean"
+		typeof value.writesObserved === "boolean" &&
+		(!("splitEvaluation" in value) ||
+			value.splitEvaluation === null ||
+			parseSplitEvaluationEvidence(value.splitEvaluation)) &&
+		(!("materializationReceipt" in value) ||
+			value.materializationReceipt === null ||
+			parseMaterializationReceipt(value.materializationReceipt)) &&
+		(!("materializationVerification" in value) ||
+			value.materializationVerification === null ||
+			isForbinMaterializationVerificationEvidence(
+				value.materializationVerification,
+			))
+	);
+}
+
+function parseSplitEvaluationEvidence(
+	value: unknown,
+): value is ForbinProductionSplitEvaluationEvidence {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"version",
+			"input",
+			"inputDigest",
+			"manifestValidation",
+			"manifestValidationDigest",
+			"result",
+			"resultDigest",
+		]) &&
+		value.version === 1 &&
+		isRecord(value.input) &&
+		digest(value.inputDigest) &&
+		value.inputDigest === forbinProductionRunDigest(value.input) &&
+		isRecord(value.manifestValidation) &&
+		digest(value.manifestValidationDigest) &&
+		value.manifestValidationDigest ===
+			forbinProductionRunDigest(value.manifestValidation) &&
+		isRecord(value.result) &&
+		digest(value.resultDigest) &&
+		value.resultDigest === forbinProductionRunDigest(value.result)
 	);
 }
 
@@ -3284,24 +4396,28 @@ function parseWorkerResult(
 ): value is ForbinProductionWorkerResult {
 	return (
 		isRecord(value) &&
-		hasExactKeys(value, [
-			"version",
-			"resultId",
-			"effectId",
-			"runId",
-			"generation",
-			"taskId",
-			"role",
-			"purpose",
-			"payloadDigest",
-			"status",
-			"controlDigest",
-			"progressDigest",
-			"receiptDigest",
-			"writeBoundary",
-			"writesObserved",
-			"recoveryEvidence",
-		]) &&
+		hasRequiredAndAllowedKeys(
+			value,
+			[
+				"version",
+				"resultId",
+				"effectId",
+				"runId",
+				"generation",
+				"taskId",
+				"role",
+				"purpose",
+				"payloadDigest",
+				"status",
+				"controlDigest",
+				"progressDigest",
+				"receiptDigest",
+				"writeBoundary",
+				"writesObserved",
+				"recoveryEvidence",
+			],
+			["splitProposal", "splitRevision", "materialization"],
+		) &&
 		value.version === FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION &&
 		nonEmpty(value.resultId) &&
 		nonEmpty(value.effectId) &&
@@ -3323,7 +4439,119 @@ function parseWorkerResult(
 			String(value.writeBoundary),
 		) &&
 		typeof value.writesObserved === "boolean" &&
-		parseWorkerRecoveryEvidence(value.recoveryEvidence)
+		parseWorkerRecoveryEvidence(value.recoveryEvidence) &&
+		(!("splitProposal" in value) ||
+			value.splitProposal === null ||
+			parseSplitProposalEvidence(value.splitProposal)) &&
+		(!("splitRevision" in value) ||
+			value.splitRevision === null ||
+			parseSplitRevisionResult(value.splitRevision)) &&
+		(!("materialization" in value) ||
+			value.materialization === null ||
+			parseMaterializationResult(value.materialization))
+	);
+}
+
+function parseSplitRevisionResult(
+	value: unknown,
+): value is ForbinProductionSplitRevisionResult {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"version",
+			"status",
+			"attempt",
+			"limit",
+			"replacementManifest",
+			"replacementManifestDigest",
+			"reasonCode",
+			"evidence",
+		]) &&
+		value.version === 1 &&
+		["replacement", "revision-stopped"].includes(String(value.status)) &&
+		positiveInteger(value.attempt) &&
+		positiveInteger(value.limit) &&
+		(value.status === "replacement"
+			? isRecord(value.replacementManifest) &&
+				digest(value.replacementManifestDigest) &&
+				value.replacementManifestDigest ===
+					forbinProductionRunDigest(value.replacementManifest) &&
+				value.reasonCode === null
+			: value.replacementManifest === null &&
+				value.replacementManifestDigest === null &&
+				nonEmpty(value.reasonCode))
+	);
+}
+
+function parseMaterializationResult(
+	value: unknown,
+): value is ForbinProductionMaterializationResult {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"version",
+			"receipt",
+			"receiptDigest",
+			"helperInputDigest",
+			"helperResultDigest",
+			"writeOutcome",
+			"createdTaskIds",
+		]) &&
+		value.version === 1 &&
+		parseMaterializationReceipt(value.receipt) &&
+		digest(value.receiptDigest) &&
+		value.receiptDigest === forbinProductionRunDigest(value.receipt) &&
+		digest(value.helperInputDigest) &&
+		digest(value.helperResultDigest) &&
+		["none", "complete", "partial", "conflict", "mismatch", "unknown"].includes(
+			String(value.writeOutcome),
+		) &&
+		Array.isArray(value.createdTaskIds) &&
+		value.createdTaskIds.every(nonEmpty) &&
+		new Set(value.createdTaskIds).size === value.createdTaskIds.length &&
+		(value.writeOutcome !== "partial" || value.createdTaskIds.length > 0)
+	);
+}
+
+function parseMaterializationReceipt(
+	value: unknown,
+): value is ForbinMaterializationReceipt {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"version",
+			"kind",
+			"bundleId",
+			"bundleDigest",
+			"taskId",
+			"attemptToken",
+		]) &&
+		value.version === 1 &&
+		value.kind === "forbin-materialization-receipt" &&
+		/^[a-f0-9]{32}$/.test(String(value.bundleId)) &&
+		digest(value.bundleDigest) &&
+		nonEmpty(value.taskId) &&
+		nonEmpty(value.attemptToken)
+	);
+}
+
+function parseSplitProposalEvidence(
+	value: unknown,
+): value is ForbinProductionSplitProposalEvidence {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"version",
+			"implementationEdits",
+			"manifest",
+			"manifestDigest",
+		]) &&
+		value.version === 1 &&
+		value.implementationEdits === false &&
+		isRecord(value.manifest) &&
+		value.manifest.version === 1 &&
+		digest(value.manifestDigest) &&
+		value.manifestDigest === forbinProductionRunDigest(value.manifest)
 	);
 }
 
@@ -3355,15 +4583,19 @@ function parseOwnerDecision(
 ): value is ForbinProductionOwnerDecision {
 	return (
 		isRecord(value) &&
-		hasExactKeys(value, [
-			"version",
-			"decisionId",
-			"subject",
-			"decision",
-			"authorizationDigest",
-			"materialGenerationDigest",
-			"targetEffectId",
-		]) &&
+		hasRequiredAndAllowedKeys(
+			value,
+			[
+				"version",
+				"decisionId",
+				"subject",
+				"decision",
+				"authorizationDigest",
+				"materialGenerationDigest",
+				"targetEffectId",
+			],
+			["splitAuthorizationKind"],
+		) &&
 		value.version === FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION &&
 		nonEmpty(value.decisionId) &&
 		OWNER_SUBJECTS.includes(
@@ -3372,7 +4604,12 @@ function parseOwnerDecision(
 		["approve", "decline", "defer", "pause"].includes(String(value.decision)) &&
 		digest(value.authorizationDigest) &&
 		digest(value.materialGenerationDigest) &&
-		(value.targetEffectId === null || nonEmpty(value.targetEffectId))
+		(value.targetEffectId === null || nonEmpty(value.targetEffectId)) &&
+		(!("splitAuthorizationKind" in value) ||
+			value.splitAuthorizationKind === null ||
+			["approved-and-run", "approved-create-and-stop"].includes(
+				String(value.splitAuthorizationKind),
+			))
 	);
 }
 
@@ -3450,6 +4687,7 @@ const PURPOSES: ForbinProductionPurpose[] = [
 	"abort-worker",
 	"evaluate-recovery",
 	"split-task",
+	"revise-split",
 	"materialize-split",
 	"review-task",
 	"remediate-task",
@@ -3519,6 +4757,8 @@ const WORKER_RESULTS: ForbinProductionWorkerResultStatus[] = [
 	"done",
 	"review-ready",
 	"split-proposed",
+	"split-revised",
+	"revision-stopped",
 	"needs-split",
 	"partial",
 	"blocked",
@@ -3535,6 +4775,8 @@ const WORKER_RESULTS: ForbinProductionWorkerResultStatus[] = [
 
 const WORKER_PURPOSES: ForbinProductionWorkerResult["purpose"][] = [
 	"execute-task",
+	"revise-split",
+	"materialize-split",
 	"review-task",
 	"remediate-task",
 	"document-task",
@@ -3570,6 +4812,19 @@ function hasExactKeys(value: Record<string, unknown>, keys: string[]): boolean {
 	return (
 		actual.length === expected.length &&
 		actual.every((key, index) => key === expected[index])
+	);
+}
+
+function hasRequiredAndAllowedKeys(
+	value: Record<string, unknown>,
+	required: string[],
+	optional: string[],
+): boolean {
+	const actual = Object.keys(value);
+	const allowed = new Set([...required, ...optional]);
+	return (
+		required.every((key) => key in value) &&
+		actual.every((key) => allowed.has(key))
 	);
 }
 

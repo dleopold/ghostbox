@@ -12,6 +12,7 @@ import {
 	isPrivateBundleId,
 	loadPrivateBundleBytes,
 	removePrivateBundleBytes,
+	verifyPrivateBundlePathAbsent,
 } from "./forbin-private-bundle-store.js";
 import {
 	type ForbinSplitLifecycleResult,
@@ -91,6 +92,8 @@ export interface ForbinMaterializationBundleCleanupResult {
 	version: typeof FORBIN_MATERIALIZATION_BUNDLE_VERSION;
 	valid: boolean;
 	removed: boolean;
+	absenceVerified: boolean;
+	alreadyAbsent: boolean;
 	issues: ForbinMaterializationBundleIssue[];
 }
 
@@ -115,7 +118,9 @@ interface ForbinMaterializationBundle {
 	helperResultDigest: string;
 }
 
-interface BundleOptions extends PrivateBundleStoreOptions {}
+interface BundleOptions extends PrivateBundleStoreOptions {
+	allowAlreadyAbsent?: boolean;
+}
 
 export async function prepareForbinMaterializationBundleInput(
 	input: string,
@@ -347,10 +352,29 @@ export async function cleanupForbinMaterializationBundleReceiptInput(
 ): Promise<ForbinMaterializationBundleCleanupResult> {
 	const loaded = await loadBundle(receiptInput, options);
 	if ("issue" in loaded) {
+		const receipt = parseReceipt(receiptInput);
+		if (options.allowAlreadyAbsent && receipt) {
+			const absence = await verifyPrivateBundlePathAbsent(
+				receipt.bundleId,
+				options,
+			);
+			if (absence.valid && absence.absent) {
+				return {
+					version: FORBIN_MATERIALIZATION_BUNDLE_VERSION,
+					valid: true,
+					removed: true,
+					absenceVerified: true,
+					alreadyAbsent: true,
+					issues: [],
+				};
+			}
+		}
 		return {
 			version: FORBIN_MATERIALIZATION_BUNDLE_VERSION,
 			valid: false,
 			removed: false,
+			absenceVerified: false,
+			alreadyAbsent: false,
 			issues: [loaded.issue],
 		};
 	}
@@ -360,6 +384,8 @@ export async function cleanupForbinMaterializationBundleReceiptInput(
 			version: FORBIN_MATERIALIZATION_BUNDLE_VERSION,
 			valid: false,
 			removed: false,
+			absenceVerified: false,
+			alreadyAbsent: false,
 			issues: [
 				issue(
 					cleanup.issue.code,
@@ -370,10 +396,33 @@ export async function cleanupForbinMaterializationBundleReceiptInput(
 			],
 		};
 	}
+	const absence = await verifyPrivateBundlePathAbsent(
+		loaded.receipt.bundleId,
+		options,
+	);
+	if (!absence.valid || !absence.absent) {
+		return {
+			version: FORBIN_MATERIALIZATION_BUNDLE_VERSION,
+			valid: false,
+			removed: false,
+			absenceVerified: false,
+			alreadyAbsent: false,
+			issues: [
+				issue(
+					"bundle.cleanup-reread-failed",
+					"bundle",
+					"Cleanup did not produce an authoritative absent reread for the exact receipt path.",
+					"terminal",
+				),
+			],
+		};
+	}
 	return {
 		version: FORBIN_MATERIALIZATION_BUNDLE_VERSION,
 		valid: true,
 		removed: true,
+		absenceVerified: true,
+		alreadyAbsent: false,
 		issues: [],
 	};
 }

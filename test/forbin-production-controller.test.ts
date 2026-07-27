@@ -19,6 +19,7 @@ import {
 	acquireForbinProductionRepositoryOwnership,
 	inspectForbinProductionRun,
 } from "../src/commands/forbin-run-store.js";
+import { splitChildProvenance } from "../src/commands/forbin-split-lifecycle.js";
 import type { OpencodeProductionWorkerHost } from "../src/commands/opencode-production-worker-host.js";
 
 const execute = promisify(execFile);
@@ -41,6 +42,31 @@ const ATTESTATION = {
 	roleMode: "subagent",
 } as const;
 const ATTESTATION_DIGEST = digest(ATTESTATION);
+
+function splitManifest() {
+	return {
+		version: 1,
+		splitMode: "bounded",
+		lineage: { rootTaskId: "TASK-88.8", immediateParentTaskId: "TASK-88.8" },
+		splitDepth: 1,
+		invocationGeneratedTaskUsage: 0,
+		rationale: "Controller materialization routing fixture.",
+		parentCriteria: ["1"],
+		children: [
+			{
+				id: "protocol",
+				outcome: "Materialize the bounded protocol child.",
+				criteria: ["1"],
+				scopeExclusions: ["No unrelated work."],
+				verification: ["Run focused tests."],
+				dependsOn: [],
+				inheritedPrerequisites: [],
+			},
+		],
+		executionOrder: ["protocol"],
+		resultingQueue: ["protocol", "TASK-88.8"],
+	};
+}
 
 afterEach(async () => {
 	await Promise.all(
@@ -1263,6 +1289,357 @@ describe("Forbin production foreground controller", () => {
 		expect(
 			inspected.value.replay.state.effects.filter(
 				(entry) => entry.effect.kind === "worker.reconcile",
+			),
+		).toHaveLength(2);
+	});
+
+	it("pauses after materialization then rejects a missing authoritative child set", async () => {
+		const root = await repository();
+		const handoffs: unknown[] = [];
+		const adapters = phaseAdapters();
+		adapters["worker.reconcile"] = async (effect, context) => {
+			const binding = effect.payload.workerDispatchBinding;
+			const origin = context.state.effects.find(
+				(entry) => entry.effect.effectId === binding?.effectId,
+			)?.effect;
+			if (!origin) throw new Error("dispatch origin required");
+			if (origin.purpose === "execute-task") {
+				const manifest = splitManifest();
+				const worker: ForbinProductionWorkerResult = {
+					...directWorkerResult(origin, "split-proposed", "not-reached"),
+					purpose: "execute-task",
+					writesObserved: false,
+					splitProposal: {
+						version: 1,
+						implementationEdits: false,
+						manifest,
+						manifestDigest: digest(manifest),
+					},
+				};
+				return {
+					observation: observation(effect, "worker-completed", {
+						result: worker,
+					}),
+					workerResult: worker,
+				};
+			}
+			if (origin.purpose !== "materialize-split") {
+				throw new Error(`unexpected purpose ${origin.purpose}`);
+			}
+			const pending = [...context.state.pendingCleanup]
+				.reverse()
+				.find((entry) => entry.receipt);
+			const saga = context.state.splitSaga;
+			if (
+				!pending?.receipt ||
+				!saga?.lifecycleInputDigest ||
+				!saga.lifecycleResultDigest
+			) {
+				throw new Error("materialization custody required");
+			}
+			const materialization = {
+				version: 1 as const,
+				receipt: pending.receipt,
+				receiptDigest: pending.receiptDigest,
+				helperInputDigest: saga.lifecycleInputDigest,
+				helperResultDigest: saga.lifecycleResultDigest,
+				writeOutcome: "complete" as const,
+				createdTaskIds: ["TASK-88.8.1"],
+			};
+			const worker: ForbinProductionWorkerResult = {
+				...directWorkerResult(origin, "materialized", "crossed"),
+				purpose: "materialize-split",
+				receiptDigest: pending.receiptDigest,
+				materialization,
+			};
+			return {
+				observation: observation(effect, "worker-completed", {
+					result: worker,
+				}),
+				workerResult: worker,
+			};
+		};
+		const controller = new ForbinProductionController({
+			repositoryRoot: root,
+			createHost: fakeHost,
+			buildCanonicalHandoff: (_effect, context) => {
+				const handoff = { version: 2, taskId: context.state.activeTaskId };
+				handoffs.push(handoff);
+				return handoff;
+			},
+			readCommand: readCommand("To Do"),
+			phaseAdapters: adapters,
+		});
+		const result = await controller.run(fresh("run-split-materializer"));
+		expect(result).toMatchObject({
+			status: "recovery-paused",
+			state: {
+				awaiting: "materialization-verification",
+				splitSaga: {
+					authorization: { kind: "automatic", status: "consumed" },
+				},
+				pendingCleanup: [{ ready: false }],
+			},
+		});
+		expect(handoffs).toEqual([{ version: 2, taskId: "TASK-88.8" }]);
+		const resumed = new ForbinProductionController({
+			repositoryRoot: root,
+			createHost: fakeHost,
+			buildCanonicalHandoff: () => {
+				throw new Error("verification-pending resume must not dispatch");
+			},
+			readCommand: readCommand("To Do"),
+			phaseAdapters: adapters,
+		});
+		await expect(
+			resumed.run({
+				kind: "named-resume",
+				runId: "run-split-materializer",
+				parentSessionId: "new-parent",
+				authorizationDigest: digest("materializer-resume-authorization"),
+				materialGenerationDigest: digest("materializer-resume-generation"),
+			}),
+		).resolves.toMatchObject({
+			status: "blocked",
+			issues: [],
+			state: {
+				terminal: { outcome: "blocked", reconciled: true },
+				pendingCleanup: [],
+				splitSaga: {
+					materializationVerification: { status: "rejected" },
+				},
+			},
+		});
+		const inspected = await inspectForbinProductionRun(
+			root,
+			"run-split-materializer",
+		);
+		if (!inspected.valid) throw new Error(JSON.stringify(inspected));
+		const materializationEffects = inspected.value.replay.state.effects
+			.map((entry) => entry.effect.kind)
+			.filter((kind) =>
+				["bundle.evaluate-materialization", "bundle.cleanup"].includes(kind),
+			);
+		expect(materializationEffects).toEqual([
+			"bundle.evaluate-materialization",
+			"bundle.cleanup",
+		]);
+	});
+
+	it("verifies exact children, cleans the receipt, and recompiles the fresh child queue", async () => {
+		const root = await repository();
+		const provenance = splitChildProvenance(splitManifest())?.[0]?.provenance;
+		if (!provenance) throw new Error("generated provenance required");
+		let materialized = false;
+		const backlogRead: NonNullable<
+			ForbinProductionControllerOptions["readCommand"]
+		> = async (command, args, cwd) => {
+			if (command === "backlog") {
+				const taskId = args[2] as string;
+				if (taskId === "TASK-88.8.1") {
+					return JSON.stringify({
+						schemaVersion: 1,
+						kind: "task-view",
+						task: {
+							id: taskId,
+							status: "To Do",
+							parentTaskId: "TASK-88.8",
+							dependencies: [],
+							subtasks: [],
+							modifiedFiles: [],
+							description: `generated\nForbin-Generated-Child-Provenance: ${provenance}\n`,
+							acceptanceCriteria: [],
+						},
+					});
+				}
+				return JSON.stringify({
+					schemaVersion: 1,
+					kind: "task-view",
+					task: {
+						id: "TASK-88.8",
+						status: "To Do",
+						parentTaskId: null,
+						dependencies: [],
+						subtasks: materialized ? ["TASK-88.8.1"] : [],
+						modifiedFiles: ["owned.ts"],
+						description: "bounded controller test",
+						acceptanceCriteria: [{ index: 1, text: "done", checked: false }],
+					},
+				});
+			}
+			const result = await execute(command, args, { cwd, encoding: "buffer" });
+			return Buffer.isBuffer(result.stdout)
+				? result.stdout.toString("utf8")
+				: result.stdout;
+		};
+		const adapters = phaseAdapters();
+		let freshHostsCreated = 0;
+		const createFreshHost = () => {
+			freshHostsCreated += 1;
+			return fakeHost();
+		};
+		adapters["worker.reconcile"] = async (effect, context) => {
+			const binding = effect.payload.workerDispatchBinding;
+			const origin = context.state.effects.find(
+				(entry) => entry.effect.effectId === binding?.effectId,
+			)?.effect;
+			if (!origin) throw new Error("dispatch origin required");
+			if (origin.purpose === "execute-task") {
+				const manifest = splitManifest();
+				const worker: ForbinProductionWorkerResult = {
+					...directWorkerResult(origin, "split-proposed", "not-reached"),
+					purpose: "execute-task",
+					writesObserved: false,
+					splitProposal: {
+						version: 1,
+						implementationEdits: false,
+						manifest,
+						manifestDigest: digest(manifest),
+					},
+				};
+				return {
+					observation: observation(effect, "worker-completed", {
+						result: worker,
+					}),
+					workerResult: worker,
+				};
+			}
+			const pending = [...context.state.pendingCleanup]
+				.reverse()
+				.find((entry) => entry.receipt);
+			const saga = context.state.splitSaga;
+			if (
+				origin.purpose !== "materialize-split" ||
+				!pending?.receipt ||
+				!saga?.lifecycleInputDigest ||
+				!saga.lifecycleResultDigest
+			) {
+				throw new Error("materialization custody required");
+			}
+			materialized = true;
+			const materialization = {
+				version: 1 as const,
+				receipt: pending.receipt,
+				receiptDigest: pending.receiptDigest,
+				helperInputDigest: saga.lifecycleInputDigest,
+				helperResultDigest: saga.lifecycleResultDigest,
+				writeOutcome: "complete" as const,
+				createdTaskIds: ["TASK-88.8.1"],
+			};
+			const worker: ForbinProductionWorkerResult = {
+				...directWorkerResult(origin, "materialized", "crossed"),
+				purpose: "materialize-split",
+				receiptDigest: pending.receiptDigest,
+				materialization,
+			};
+			return {
+				observation: observation(effect, "worker-completed", {
+					result: worker,
+				}),
+				workerResult: worker,
+			};
+		};
+		const first = new ForbinProductionController({
+			repositoryRoot: root,
+			createHost: createFreshHost,
+			buildCanonicalHandoff: (_effect, context) => ({
+				version: 2,
+				taskId: context.state.activeTaskId,
+			}),
+			readCommand: backlogRead,
+			phaseAdapters: adapters,
+		});
+		expect(await first.run(fresh("run-split-verified"))).toMatchObject({
+			status: "recovery-paused",
+			state: { awaiting: "materialization-verification" },
+		});
+		expect(freshHostsCreated).toBe(2);
+		const cleanupInterrupted = new ForbinProductionController({
+			repositoryRoot: root,
+			createHost: fakeHost,
+			buildCanonicalHandoff: () => {
+				throw new Error("fresh queue must stop before child dispatch");
+			},
+			readCommand: backlogRead,
+			phaseAdapters: adapters,
+			hooks: {
+				afterEffect: async (execution) => {
+					if (execution.observation.kind === "bundle.cleanup") {
+						throw new Error("simulated crash after exact cleanup removal");
+					}
+				},
+			},
+		});
+		await expect(
+			cleanupInterrupted.run({
+				kind: "named-resume",
+				runId: "run-split-verified",
+				parentSessionId: "verified-resume-parent",
+				authorizationDigest: digest("verified-resume-authorization"),
+				materialGenerationDigest: digest("verified-resume-generation"),
+			}),
+		).rejects.toThrow("simulated crash after exact cleanup removal");
+		const afterRemoval = await inspectForbinProductionRun(
+			root,
+			"run-split-verified",
+		);
+		if (!afterRemoval.valid) throw new Error(JSON.stringify(afterRemoval));
+		expect(afterRemoval.value.replay.state).toMatchObject({
+			outstandingEffectId: expect.any(String),
+			pendingCleanup: [{ ready: true, cleanupEffectId: expect.any(String) }],
+		});
+
+		const resumed = new ForbinProductionController({
+			repositoryRoot: root,
+			createHost: fakeHost,
+			buildCanonicalHandoff: () => {
+				throw new Error("fresh queue must stop before child dispatch");
+			},
+			readCommand: backlogRead,
+			phaseAdapters: adapters,
+			hooks: {
+				afterObservation: async (value) => {
+					if (value.kind === "backlog.refresh-pending") {
+						throw new Error("stop after fresh queue recompilation");
+					}
+				},
+			},
+		});
+		await expect(
+			resumed.run({
+				kind: "named-resume",
+				runId: "run-split-verified",
+				parentSessionId: "verified-cleanup-retry-parent",
+				authorizationDigest: digest("verified-cleanup-retry-authorization"),
+				materialGenerationDigest: digest("verified-cleanup-retry-generation"),
+			}),
+		).rejects.toThrow("stop after fresh queue recompilation");
+		const inspected = await inspectForbinProductionRun(
+			root,
+			"run-split-verified",
+		);
+		if (!inspected.valid) throw new Error(JSON.stringify(inspected));
+		expect(inspected.value.replay.state).toMatchObject({
+			activeTaskId: "TASK-88.8.1",
+			cursor: "observe-worktree",
+			touchedTaskIds: ["TASK-88.8", "TASK-88.8.1"],
+			pendingCleanup: [],
+			splitSaga: {
+				materializationVerification: { status: "cleaned" },
+			},
+		});
+		expect(
+			inspected.value.replay.state.effects.map((entry) => entry.effect.kind),
+		).toEqual(
+			expect.arrayContaining([
+				"bundle.evaluate-materialization",
+				"bundle.cleanup",
+				"backlog.refresh-pending",
+			]),
+		);
+		expect(
+			inspected.value.replay.state.effects.filter(
+				(entry) => entry.effect.kind === "bundle.cleanup",
 			),
 		).toHaveLength(2);
 	});

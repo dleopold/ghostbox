@@ -1010,6 +1010,14 @@ function dispatchBindingMatches(effect: ForbinProductionEffect): boolean {
 
 function allowedStatus(purpose: unknown, status: unknown): boolean {
 	const statuses: Record<string, string[]> = {
+		"revise-split": ["split-revised", "revision-stopped"],
+		"materialize-split": [
+			"materialized",
+			"materialization-stopped",
+			"handoff-assembly-no-write",
+			"blocked",
+			"failed",
+		],
 		"execute-task": [
 			"done",
 			"review-ready",
@@ -1049,6 +1057,45 @@ function workerResultEvidenceMatches(
 	result: ForbinProductionWorkerResult,
 	effect: ForbinProductionEffect,
 ): boolean {
+	if (result.purpose === "revise-split") {
+		return (
+			result.receiptDigest === null &&
+			result.writeBoundary === "not-reached" &&
+			!result.writesObserved &&
+			result.recoveryEvidence === null &&
+			result.splitRevision != null &&
+			result.materialization == null
+		);
+	}
+	if (result.purpose === "materialize-split") {
+		if (
+			!effect.payload.receiptDigest ||
+			result.receiptDigest !== effect.payload.receiptDigest
+		) {
+			return false;
+		}
+		if (result.status === "handoff-assembly-no-write") {
+			const evidence = result.recoveryEvidence;
+			return (
+				evidence !== null &&
+				result.materialization == null &&
+				result.writeBoundary === "not-reached" &&
+				!result.writesObserved &&
+				evidence.writeBoundary === "not-reached" &&
+				!evidence.writesObserved &&
+				!evidence.authorizationConsumed &&
+				evidence.authorizationDigest === effect.payload.authorizationDigest &&
+				evidence.inputDigest === effect.payload.inputDigest &&
+				evidence.baselineStateDigest === evidence.currentStateDigest
+			);
+		}
+		if (!result.materialization) return false;
+		return result.materialization.writeOutcome === "unknown"
+			? result.writeBoundary === "unknown"
+			: result.materialization.writeOutcome === "none"
+				? result.writeBoundary === "not-reached" && !result.writesObserved
+				: result.writeBoundary === "crossed" && result.writesObserved;
+	}
 	if (result.purpose === "remediate-task") {
 		if (
 			!effect.payload.receiptDigest ||

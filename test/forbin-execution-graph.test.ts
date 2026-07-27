@@ -91,7 +91,7 @@ describe("fresh authoritative observations", () => {
 				dependencies: [],
 				subtasks: [],
 				modifiedFiles: ["src/child.ts"],
-				description: `child\nForbin-Generated-Child-Provenance: ${"a".repeat(64)}\n`,
+				description: `child\nForbin-Generated-Child-Provenance: forbin-split:v1:${"a".repeat(64)}\n`,
 				acceptanceCriteria: [
 					{ index: 1, text: "child criterion", checked: false },
 				],
@@ -121,7 +121,7 @@ describe("fresh authoritative observations", () => {
 			result.tasks.find((entry) => entry.taskId === "TASK-1.1"),
 		).toMatchObject({
 			parentTaskId: "TASK-1",
-			generatedChildProvenance: "a".repeat(64),
+			generatedChildProvenance: `forbin-split:v1:${"a".repeat(64)}`,
 			criteria: [{ index: 1, text: "child criterion", checked: false }],
 		});
 		expect(result.evidenceDigest).toMatch(/^[a-f0-9]{64}$/);
@@ -215,12 +215,12 @@ describe("ephemeral execution graph compilation", () => {
 		const externalDone = task("TASK-9", { status: "Done" });
 		const child1 = task("TASK-1.1", {
 			parentTaskId: "TASK-1",
-			generatedChildProvenance: "b".repeat(64),
+			generatedChildProvenance: `forbin-split:v1:${"b".repeat(64)}`,
 		});
 		const child2 = task("TASK-1.2", {
 			parentTaskId: "TASK-1",
 			dependencyTaskIds: ["TASK-1.1"],
-			generatedChildProvenance: "c".repeat(64),
+			generatedChildProvenance: `forbin-split:v1:${"c".repeat(64)}`,
 		});
 		const graph = compileForbinExecutionGraph({
 			mode: "fresh",

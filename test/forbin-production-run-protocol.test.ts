@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { validateForbinManifest } from "../src/commands/forbin-manifest.js";
+import {
+	type ForbinMaterializationVerificationEvidence,
+	buildForbinMaterializationVerificationEvidence,
+} from "../src/commands/forbin-materialization-verification.js";
 import {
 	FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION,
 	type ForbinProductionCleanupAcknowledgement,
 	type ForbinProductionEffect,
+	type ForbinProductionObservation,
 	type ForbinProductionObservationOutcome,
 	type ForbinProductionObservationResultCode,
 	type ForbinProductionOwnerDecision,
@@ -13,13 +19,79 @@ import {
 	type ForbinProductionWorkerResult,
 	type ForbinProductionWorkerResultStatus,
 	bindForbinProductionCanonicalHandoff,
+	bindForbinProductionSplitLifecycle,
 	canonicalForbinProductionRunJson,
 	forbinProductionEventDigest,
 	forbinProductionRunDigest,
 	replayForbinProductionRun,
 } from "../src/commands/forbin-production-run-protocol.js";
+import { evaluateForbinSplitLifecycle } from "../src/commands/forbin-split-lifecycle.js";
 
 const digest = (value: unknown) => forbinProductionRunDigest(value);
+
+function splitManifest(splitMode: "bounded" | "ask" = "bounded") {
+	return {
+		version: 1,
+		splitMode,
+		lineage: {
+			rootTaskId: "TASK-88.3",
+			immediateParentTaskId: "TASK-88.3",
+		},
+		splitDepth: 1,
+		invocationGeneratedTaskUsage: 0,
+		rationale: "Protocol custody fixtures.",
+		parentCriteria: ["1", "2"],
+		children: [
+			{
+				id: "protocol",
+				outcome: "Add exact protocol custody.",
+				criteria: ["1"],
+				scopeExclusions: ["No worker routing."],
+				verification: ["Run protocol tests."],
+				dependsOn: [],
+				inheritedPrerequisites: [],
+			},
+			{
+				id: "replay",
+				outcome: "Defend replay boundaries.",
+				criteria: ["2"],
+				scopeExclusions: ["No Backlog writes."],
+				verification: ["Run replay tests."],
+				dependsOn: ["protocol"],
+				inheritedPrerequisites: [],
+			},
+		],
+		executionOrder: ["protocol", "replay"],
+		resultingQueue: ["protocol", "replay", "TASK-88.3"],
+	};
+}
+
+function splitState() {
+	return {
+		parent: { id: "TASK-88.3", fingerprint: "parent:g1" },
+		lineage: [],
+		prerequisites: [],
+		generatedChildren: [],
+		downstreamBarriers: [],
+	};
+}
+
+function splitInput(splitMode: "bounded" | "ask" = "bounded") {
+	return {
+		version: 1,
+		manifest: splitManifest(splitMode),
+		expectedState: splitState(),
+		currentState: splitState(),
+		transport: {
+			complete: true,
+			writeBoundaryCrossed: false,
+			writeOutcome: "none",
+			controllerRepairAttempts: 0,
+			repairKind: "none",
+			deterministicRepairAvailable: false,
+		},
+	};
+}
 
 function started(
 	modes: Partial<ForbinProductionRunStartedEvent["payload"]["modes"]> = {},
@@ -68,7 +140,48 @@ function next(events: ForbinProductionRunEvent[]): ForbinProductionEffect {
 				role: effect.role,
 				purpose: effect.purpose,
 			})
-		: effect;
+		: effect.kind === "helper.evaluate-split"
+			? bindForbinProductionSplitLifecycle(effect, {
+					...splitInput(
+						replay.state.modes.splitMode === "ask" ? "ask" : "bounded",
+					),
+					manifest:
+						replay.state.splitSaga?.effectiveManifest ??
+						splitManifest(
+							replay.state.modes.splitMode === "ask" ? "ask" : "bounded",
+						),
+					...(replay.state.splitSaga?.revisionTransition
+						? {
+								revision: {
+									requested: true,
+									attempts: replay.state.splitSaga.revisionTransition.attempts,
+									rejectedManifest:
+										replay.state.splitSaga.revisionTransition.rejectedManifest,
+									validatorIssues:
+										replay.state.splitSaga.revisionTransition.validatorIssues,
+									priorSignatures:
+										replay.state.splitSaga.revisionTransition.priorSignatures,
+									semanticScopePreserved: true,
+									ownerDecisionRequired: false,
+									safe: true,
+									...(replay.state.splitSaga.revisionTransition
+										.replacementManifest
+										? {
+												replacementManifest:
+													replay.state.splitSaga.revisionTransition
+														.replacementManifest,
+											}
+										: {}),
+								},
+							}
+						: {}),
+					...(replay.state.splitSaga?.authorization?.kind.startsWith(
+						"approved-",
+					)
+						? { approvalSatisfied: true }
+						: {}),
+				})
+			: effect;
 }
 
 function appendIntent(
@@ -109,11 +222,52 @@ function appendObservation(
 		writeBoundary?: "not-reached" | "crossed" | "unknown";
 		writesObserved?: boolean;
 		resultDigest?: string;
+		splitEvaluation?: null;
+		materializationReceipt?: ForbinProductionObservation["materializationReceipt"];
+		materializationVerification?: ForbinMaterializationVerificationEvidence | null;
 	} = { outcome: "read-complete" },
 ): ForbinProductionRunEvent[] {
 	const previous = events.at(-1) as ForbinProductionRunEvent;
 	const writeBoundary =
 		options.writeBoundary ?? (effect.writeCapable ? "crossed" : "not-reached");
+	const lifecycleInput = effect.payload.splitLifecycleInput;
+	const lifecycleResult =
+		effect.kind === "helper.evaluate-split" &&
+		options.outcome === "helper-complete" &&
+		options.splitEvaluation !== null
+			? evaluateForbinSplitLifecycle(lifecycleInput)
+			: null;
+	const manifestValidation =
+		lifecycleResult &&
+		typeof lifecycleInput === "object" &&
+		lifecycleInput !== null &&
+		"manifest" in lifecycleInput
+			? validateForbinManifest(lifecycleInput.manifest)
+			: null;
+	const splitEvaluation =
+		lifecycleResult && manifestValidation
+			? {
+					version: 1 as const,
+					input: lifecycleInput,
+					inputDigest: digest(lifecycleInput),
+					manifestValidation,
+					manifestValidationDigest: digest(manifestValidation),
+					result: lifecycleResult,
+					resultDigest: digest(lifecycleResult),
+				}
+			: null;
+	const derivedSplitCode = lifecycleResult
+		? lifecycleResult.action === "proceed" ||
+			lifecycleResult.action === "inspect-known-materialization-and-continue"
+			? "split-materialize"
+			: lifecycleResult.action === "request-owner"
+				? "split-owner-required"
+				: lifecycleResult.action === "dispatch-split-reviser"
+					? "split-revision-required"
+					: "split-stop"
+		: null;
+	const materializationVerification =
+		options.materializationVerification ?? null;
 	const observation = {
 		version: 2 as const,
 		observationId: `observation-${events.length + 1}`,
@@ -126,9 +280,23 @@ function appendObservation(
 		kind: effect.kind,
 		payloadDigest: effect.payloadDigest,
 		outcome: options.outcome,
-		resultCode: options.resultCode ?? "none",
-		evidenceDigest: digest({ evidence: events.length + 1 }),
-		resultDigest: options.resultDigest ?? digest({ result: events.length + 1 }),
+		resultCode:
+			options.resultCode ??
+			derivedSplitCode ??
+			(materializationVerification
+				? materializationVerification.result.valid
+					? "materialized"
+					: "materialization-stopped"
+				: "none"),
+		evidenceDigest:
+			splitEvaluation?.inputDigest ??
+			materializationVerification?.inputDigest ??
+			digest({ evidence: events.length + 1 }),
+		resultDigest:
+			options.resultDigest ??
+			splitEvaluation?.resultDigest ??
+			materializationVerification?.resultDigest ??
+			digest({ result: events.length + 1 }),
 		sessionId:
 			options.sessionId === undefined ? effect.sessionId : options.sessionId,
 		messageId:
@@ -137,6 +305,9 @@ function appendObservation(
 		receiptDigest: options.receiptDigest ?? null,
 		writeBoundary,
 		writesObserved: options.writesObserved ?? effect.writeCapable,
+		splitEvaluation,
+		materializationReceipt: options.materializationReceipt ?? null,
+		materializationVerification,
 	};
 	return [
 		...events,
@@ -203,6 +374,136 @@ function runWorkerFromScheduling(
 	return completed;
 }
 
+function throughMaterializerStart(): {
+	events: ForbinProductionRunEvent[];
+	receipt: NonNullable<ForbinProductionObservation["materializationReceipt"]>;
+} {
+	const completed = throughWorkerCompleted();
+	const proposed = appendWorkerResult(
+		completed.events,
+		completed.effect,
+		"split-proposed",
+	);
+	const evaluated = applyEffect(proposed.events, {
+		outcome: "helper-complete",
+	});
+	const replay = replayForbinProductionRun(evaluated.events);
+	if (!replay.valid || !replay.state.splitSaga?.authorization) {
+		throw new Error("automatic split authorization required");
+	}
+	const receipt = {
+		version: 1 as const,
+		kind: "forbin-materialization-receipt" as const,
+		bundleId: "a".repeat(32),
+		bundleDigest: digest("materialization-bundle"),
+		taskId: "TASK-88.3",
+		attemptToken: replay.state.splitSaga.authorization.attemptToken,
+	};
+	const prepared = applyEffect(evaluated.events, {
+		outcome: "bundle-prepared",
+		receiptDigest: digest(receipt),
+		materializationReceipt: receipt,
+	});
+	return { events: prepared.events, receipt };
+}
+
+function throughRevisedMaterializerStart(progressDigest: string): {
+	events: ForbinProductionRunEvent[];
+	receipt: NonNullable<ForbinProductionObservation["materializationReceipt"]>;
+} {
+	const completed = throughWorkerCompleted();
+	const rejected = splitManifest();
+	rejected.children[0].criteria = ["1", "1"];
+	const validator = validateForbinManifest(rejected);
+	let events = appendWorkerResult(
+		completed.events,
+		completed.effect,
+		"split-proposed",
+		{
+			progressDigest,
+			splitProposal: {
+				version: 1,
+				implementationEdits: false,
+				manifest: rejected,
+				manifestDigest: digest(rejected),
+			},
+		},
+	).events;
+	let replay = replayForbinProductionRun(events);
+	if (!replay.valid || !replay.nextEffects[0]) {
+		throw new Error("revision lifecycle effect required");
+	}
+	const lifecycleInput = {
+		...splitInput(),
+		manifest: rejected,
+		revision: {
+			requested: true,
+			attempts: 0,
+			rejectedManifest: rejected,
+			validatorIssues: validator.issues,
+			priorSignatures: [],
+			semanticScopePreserved: true,
+			ownerDecisionRequired: false,
+			safe: true,
+		},
+	};
+	const lifecycleEffect = bindForbinProductionSplitLifecycle(
+		replay.nextEffects[0],
+		lifecycleInput,
+	);
+	events = appendObservation(
+		appendIntent(events, lifecycleEffect),
+		lifecycleEffect,
+		{ outcome: "helper-complete" },
+	);
+	({ events } = applyEffect(events, { outcome: "compatible" }));
+	({ events } = applyEffect(events, {
+		outcome: "session-created",
+		sessionId: "no-progress-reviser",
+	}));
+	({ events } = applyEffect(events, { outcome: "dispatch-accepted" }));
+	const revisedWorker = applyEffect(events, { outcome: "worker-completed" });
+	const replacement = splitManifest();
+	events = appendWorkerResult(
+		revisedWorker.events,
+		revisedWorker.effect,
+		"split-revised",
+		{
+			progressDigest,
+			splitRevision: {
+				version: 1,
+				status: "replacement",
+				attempt: 1,
+				limit: 2,
+				replacementManifest: replacement,
+				replacementManifestDigest: digest(replacement),
+				reasonCode: null,
+				evidence: { correctedErrors: ["criterion.duplicate-within-child"] },
+			},
+		},
+	).events;
+	events = applyEffect(events, { outcome: "helper-complete" }).events;
+	events = applyEffect(events, { outcome: "helper-complete" }).events;
+	replay = replayForbinProductionRun(events);
+	if (!replay.valid || !replay.state.splitSaga?.authorization) {
+		throw new Error("revised materialization authorization required");
+	}
+	const receipt = {
+		version: 1 as const,
+		kind: "forbin-materialization-receipt" as const,
+		bundleId: "d".repeat(32),
+		bundleDigest: digest("revised-materialization-bundle"),
+		taskId: "TASK-88.3",
+		attemptToken: replay.state.splitSaga.authorization.attemptToken,
+	};
+	events = applyEffect(events, {
+		outcome: "bundle-prepared",
+		receiptDigest: digest(receipt),
+		materializationReceipt: receipt,
+	}).events;
+	return { events, receipt };
+}
+
 function appendWorkerResult(
 	events: ForbinProductionRunEvent[],
 	effect: ForbinProductionEffect,
@@ -213,6 +514,9 @@ function appendWorkerResult(
 		writeBoundary?: "not-reached" | "crossed" | "unknown";
 		writesObserved?: boolean;
 		recoveryEvidence?: ForbinProductionWorkerResult["recoveryEvidence"];
+		splitProposal?: ForbinProductionWorkerResult["splitProposal"];
+		splitRevision?: ForbinProductionWorkerResult["splitRevision"];
+		materialization?: ForbinProductionWorkerResult["materialization"];
 	} = {},
 ): {
 	events: ForbinProductionRunEvent[];
@@ -230,9 +534,27 @@ function appendWorkerResult(
 	if (!origin) throw new Error("worker result origin required");
 	const writeBoundary =
 		options.writeBoundary ??
-		(origin.purpose === "review-task" || status === "handoff-assembly-no-write"
+		(origin.purpose === "review-task" ||
+		origin.purpose === "revise-split" ||
+		status === "handoff-assembly-no-write" ||
+		status === "split-proposed"
 			? "not-reached"
 			: "crossed");
+	const proposal =
+		status === "split-proposed"
+			? (options.splitProposal ?? {
+					version: 1 as const,
+					implementationEdits: false as const,
+					manifest: splitManifest(
+						replay.state.modes.splitMode === "ask" ? "ask" : "bounded",
+					),
+					manifestDigest: digest(
+						splitManifest(
+							replay.state.modes.splitMode === "ask" ? "ask" : "bounded",
+						),
+					),
+				})
+			: null;
 	const noWriteStateDigest = digest({
 		taskId: origin.taskId,
 		inputDigest: origin.payload.inputDigest,
@@ -268,6 +590,9 @@ function appendWorkerResult(
 							authorizationConsumed: false,
 						}
 					: null,
+		splitProposal: proposal,
+		splitRevision: options.splitRevision ?? null,
+		materialization: options.materialization ?? null,
 	};
 	const boundEvents =
 		effect.kind === "worker.reconcile"
@@ -447,6 +772,21 @@ function appendCleanupAcknowledgement(
 			acknowledgement,
 		},
 	];
+}
+
+function cleanupAndTerminate(
+	events: ForbinProductionRunEvent[],
+	receiptDigest: string,
+) {
+	const cleanup = applyEffect(events, {
+		outcome: "cleanup-removed",
+		resultCode: "cleanup-removed",
+		receiptDigest,
+	});
+	let completed = appendCleanupAcknowledgement(cleanup.events, cleanup.effect);
+	completed = evaluateAndRecordRecovery(completed);
+	completed = appendTermination(completed);
+	return replayForbinProductionRun(completed);
 }
 
 function appendTermination(
@@ -733,7 +1073,7 @@ describe("Forbin production run protocol v2", () => {
 		});
 	});
 
-	it("routes bounded split materialization through same-receipt cleanup before refresh", () => {
+	it("retains the exact prepared receipt and starts one fresh materializer", () => {
 		const completed = throughWorkerCompleted();
 		const result = appendWorkerResult(
 			completed.events,
@@ -744,32 +1084,874 @@ describe("Forbin production run protocol v2", () => {
 			outcome: "helper-complete",
 			resultCode: "split-materialize",
 		});
-		const receiptDigest = digest("materialization-receipt");
+		const splitReplay = replayForbinProductionRun(split.events);
+		expect(splitReplay).toMatchObject({
+			valid: true,
+			state: {
+				splitSaga: {
+					status: "authorized",
+					authorization: { kind: "automatic", status: "available" },
+				},
+			},
+		});
+		const receipt = {
+			version: 1 as const,
+			kind: "forbin-materialization-receipt" as const,
+			bundleId: "a".repeat(32),
+			bundleDigest: digest("materialization-bundle"),
+			taskId: "TASK-88.3",
+			attemptToken:
+				splitReplay.valid && splitReplay.state.splitSaga?.authorization
+					? splitReplay.state.splitSaga.authorization.attemptToken
+					: "missing",
+		};
+		const receiptDigest = digest(receipt);
 		const prepared = applyEffect(split.events, {
 			outcome: "bundle-prepared",
 			receiptDigest,
+			materializationReceipt: receipt,
 		});
-		const evaluated = applyEffect(prepared.events, {
-			outcome: "helper-complete",
-			resultCode: "materialized",
-			receiptDigest,
-		});
-		const cleanup = applyEffect(evaluated.events, {
-			outcome: "cleanup-removed",
-			resultCode: "cleanup-removed",
-			receiptDigest,
-		});
-		const events = appendCleanupAcknowledgement(cleanup.events, cleanup.effect);
-		const replay = replayForbinProductionRun(events);
+		const replay = replayForbinProductionRun(prepared.events);
 
 		expect(replay).toMatchObject({
 			valid: true,
 			state: {
-				stage: "scheduling",
-				pendingCleanup: [],
-				cursor: "refresh-pending-backlog",
+				activePurpose: "materialize-split",
+				activeRole: "gb-task-runner",
+				pendingCleanup: [{ receiptDigest, receipt, ready: false }],
+				cursor: "check-host-compatibility",
 			},
-			nextEffects: [{ kind: "backlog.refresh-pending" }],
+			nextEffects: [{ kind: "host.check-compatibility" }],
+		});
+	});
+
+	it("permits one unchanged same-receipt no-write materializer retry", () => {
+		const prepared = throughMaterializerStart();
+		let events = prepared.events;
+		({ events } = applyEffect(events, { outcome: "compatible" }));
+		({ events } = applyEffect(events, {
+			outcome: "session-created",
+			sessionId: "materializer-session-1",
+		}));
+		({ events } = applyEffect(events, { outcome: "dispatch-accepted" }));
+		const completed = applyEffect(events, { outcome: "worker-completed" });
+		const beforeRetry = replayForbinProductionRun(completed.events);
+		if (!beforeRetry.valid) throw new Error("materializer replay required");
+		const dispatch = [...beforeRetry.state.effects]
+			.reverse()
+			.find(
+				(entry) =>
+					entry.effect.kind === "worker.dispatch" &&
+					entry.effect.purpose === "materialize-split",
+			)?.effect;
+		if (!dispatch) throw new Error("materializer dispatch required");
+		const unchanged = digest("materializer-unchanged-state");
+		for (const recoveryEvidence of [
+			{
+				inputDigest: digest("wrong-materializer-input"),
+				baselineStateDigest: unchanged,
+				currentStateDigest: unchanged,
+				authorizationDigest: beforeRetry.state.authorization.digest,
+				writeBoundary: "not-reached" as const,
+				writesObserved: false as const,
+				authorizationConsumed: false as const,
+			},
+			{
+				inputDigest: dispatch.payload.inputDigest,
+				baselineStateDigest: unchanged,
+				currentStateDigest: unchanged,
+				authorizationDigest: digest("wrong-materializer-authorization"),
+				writeBoundary: "not-reached" as const,
+				writesObserved: false as const,
+				authorizationConsumed: false as const,
+			},
+		]) {
+			expect(
+				replayForbinProductionRun(
+					appendWorkerResult(
+						completed.events,
+						completed.effect,
+						"handoff-assembly-no-write",
+						{
+							receiptDigest: digest(prepared.receipt),
+							recoveryEvidence,
+						},
+					).events,
+				),
+			).toMatchObject({
+				valid: false,
+				issues: [{ code: "worker-result.invalid" }],
+			});
+		}
+		const stopped = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"handoff-assembly-no-write",
+			{ receiptDigest: digest(prepared.receipt) },
+		);
+		expect(replayForbinProductionRun(stopped.events)).toMatchObject({
+			valid: true,
+			state: {
+				splitSaga: { materializationRecoveryAttempts: 1 },
+				expectedRecovery: {
+					transition: "materialization.same-receipt-no-write-retry",
+					disposition: "automatic-recovery",
+				},
+			},
+			nextEffects: [{ kind: "helper.evaluate-recovery" }],
+		});
+		events = evaluateAndRecordRecovery(stopped.events);
+		const replay = replayForbinProductionRun(events);
+		expect(replay).toMatchObject({
+			valid: true,
+			nextEffects: [
+				{
+					kind: "git.observe-worktree",
+					payload: { receiptDigest: digest(prepared.receipt) },
+				},
+			],
+		});
+		({ events } = applyEffect(events, { outcome: "read-complete" }));
+		({ events } = applyEffect(events, {
+			outcome: "read-complete",
+			resultCode: "history-clear",
+		}));
+		({ events } = applyEffect(events, { outcome: "compatible" }));
+		({ events } = applyEffect(events, {
+			outcome: "session-created",
+			sessionId: "materializer-session-2",
+		}));
+		({ events } = applyEffect(events, { outcome: "dispatch-accepted" }));
+		const secondCompleted = applyEffect(events, {
+			outcome: "worker-completed",
+		});
+		const exhausted = appendWorkerResult(
+			secondCompleted.events,
+			secondCompleted.effect,
+			"handoff-assembly-no-write",
+			{ receiptDigest: digest(prepared.receipt) },
+		);
+		expect(replayForbinProductionRun(exhausted.events)).toMatchObject({
+			valid: true,
+			state: {
+				expectedRecovery: {
+					transition: "materialization.no-write-recovery-exhausted",
+					disposition: "terminal-stop",
+				},
+				pendingCleanup: [{ ready: true }],
+			},
+			nextEffects: [{ kind: "bundle.cleanup" }],
+		});
+		expect(
+			cleanupAndTerminate(exhausted.events, digest(prepared.receipt)),
+		).toMatchObject({
+			valid: true,
+			state: {
+				pendingCleanup: [],
+				terminal: { outcome: "blocked", reconciled: true },
+			},
+		});
+	});
+
+	it("preserves the full opaque receipt across named resume before materializer launch", () => {
+		const prepared = throughMaterializerStart();
+		const replay = replayForbinProductionRun(
+			appendResume(prepared.events, "named"),
+		);
+		expect(replay).toMatchObject({
+			valid: true,
+			state: {
+				generation: 2,
+				activePurpose: "materialize-split",
+				pendingCleanup: [
+					{
+						receipt: prepared.receipt,
+						receiptDigest: digest(prepared.receipt),
+					},
+				],
+			},
+			nextEffects: [
+				{
+					kind: "host.check-compatibility",
+					payload: { receiptDigest: digest(prepared.receipt) },
+				},
+			],
+		});
+	});
+
+	it("keeps materializer retry custody ahead of generic no-progress exhaustion", () => {
+		const sharedProgress = digest("shared-revision-materializer-progress");
+		const prepared = throughRevisedMaterializerStart(sharedProgress);
+		let events = prepared.events;
+		({ events } = applyEffect(events, { outcome: "compatible" }));
+		({ events } = applyEffect(events, {
+			outcome: "session-created",
+			sessionId: "materializer-no-progress-1",
+		}));
+		({ events } = applyEffect(events, { outcome: "dispatch-accepted" }));
+		let completed = applyEffect(events, { outcome: "worker-completed" });
+		let stopped = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"handoff-assembly-no-write",
+			{
+				receiptDigest: digest(prepared.receipt),
+				progressDigest: sharedProgress,
+			},
+		);
+		events = evaluateAndRecordRecovery(stopped.events);
+		({ events } = applyEffect(events, { outcome: "read-complete" }));
+		({ events } = applyEffect(events, {
+			outcome: "read-complete",
+			resultCode: "history-clear",
+		}));
+		({ events } = applyEffect(events, { outcome: "compatible" }));
+		({ events } = applyEffect(events, {
+			outcome: "session-created",
+			sessionId: "materializer-no-progress-2",
+		}));
+		({ events } = applyEffect(events, { outcome: "dispatch-accepted" }));
+		completed = applyEffect(events, { outcome: "worker-completed" });
+		stopped = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"handoff-assembly-no-write",
+			{
+				receiptDigest: digest(prepared.receipt),
+				progressDigest: sharedProgress,
+			},
+		);
+		expect(replayForbinProductionRun(stopped.events)).toMatchObject({
+			valid: true,
+			state: {
+				expectedRecovery: {
+					transition: "materialization.no-write-recovery-exhausted",
+					disposition: "terminal-stop",
+				},
+				pendingCleanup: [{ ready: true }],
+			},
+			nextEffects: [{ kind: "bundle.cleanup" }],
+		});
+		expect(
+			cleanupAndTerminate(stopped.events, digest(prepared.receipt)),
+		).toMatchObject({
+			valid: true,
+			state: {
+				pendingCleanup: [],
+				terminal: { outcome: "blocked", reconciled: true },
+			},
+		});
+	});
+
+	it("marks split authority uncertain and forbids retry after an unknown materializer write", () => {
+		const prepared = throughMaterializerStart();
+		let events = prepared.events;
+		({ events } = applyEffect(events, { outcome: "compatible" }));
+		({ events } = applyEffect(events, {
+			outcome: "session-created",
+			sessionId: "materializer-session-unknown",
+		}));
+		({ events } = applyEffect(events, { outcome: "dispatch-accepted" }));
+		const completed = applyEffect(events, { outcome: "worker-completed" });
+		const replay = replayForbinProductionRun(completed.events);
+		if (
+			!replay.valid ||
+			!replay.state.splitSaga?.lifecycleInputDigest ||
+			!replay.state.splitSaga.lifecycleResultDigest
+		) {
+			throw new Error("materialization saga required");
+		}
+		const stopped = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"materialization-stopped",
+			{
+				receiptDigest: digest(prepared.receipt),
+				writeBoundary: "unknown",
+				writesObserved: false,
+				materialization: {
+					version: 1,
+					receipt: prepared.receipt,
+					receiptDigest: digest(prepared.receipt),
+					helperInputDigest: replay.state.splitSaga.lifecycleInputDigest,
+					helperResultDigest: replay.state.splitSaga.lifecycleResultDigest,
+					writeOutcome: "unknown",
+					createdTaskIds: [],
+				},
+			},
+		);
+		expect(replayForbinProductionRun(stopped.events)).toMatchObject({
+			valid: true,
+			state: {
+				splitSaga: {
+					authorization: { status: "uncertain", writeBoundary: "unknown" },
+				},
+				expectedRecovery: {
+					transition: "materialization.unknown",
+					disposition: "terminal-stop",
+				},
+			},
+			nextEffects: [{ kind: "bundle.cleanup" }],
+		});
+		expect(
+			cleanupAndTerminate(stopped.events, digest(prepared.receipt)),
+		).toMatchObject({
+			valid: true,
+			state: {
+				pendingCleanup: [],
+				terminal: { outcome: "blocked", reconciled: true },
+			},
+		});
+	});
+
+	it.each(["partial", "conflict", "mismatch"] as const)(
+		"fail-closes consumed split authority after a %s materialization result",
+		(writeOutcome) => {
+			const prepared = throughMaterializerStart();
+			let events = prepared.events;
+			({ events } = applyEffect(events, { outcome: "compatible" }));
+			({ events } = applyEffect(events, {
+				outcome: "session-created",
+				sessionId: `materializer-session-${writeOutcome}`,
+			}));
+			({ events } = applyEffect(events, { outcome: "dispatch-accepted" }));
+			const completed = applyEffect(events, { outcome: "worker-completed" });
+			const replay = replayForbinProductionRun(completed.events);
+			if (
+				!replay.valid ||
+				!replay.state.splitSaga?.lifecycleInputDigest ||
+				!replay.state.splitSaga.lifecycleResultDigest
+			) {
+				throw new Error("materialization saga required");
+			}
+			const stopped = appendWorkerResult(
+				completed.events,
+				completed.effect,
+				"materialization-stopped",
+				{
+					receiptDigest: digest(prepared.receipt),
+					materialization: {
+						version: 1,
+						receipt: prepared.receipt,
+						receiptDigest: digest(prepared.receipt),
+						helperInputDigest: replay.state.splitSaga.lifecycleInputDigest,
+						helperResultDigest: replay.state.splitSaga.lifecycleResultDigest,
+						writeOutcome,
+						createdTaskIds: writeOutcome === "partial" ? ["TASK-88.3.1"] : [],
+					},
+				},
+			);
+			expect(replayForbinProductionRun(stopped.events)).toMatchObject({
+				valid: true,
+				state: {
+					splitSaga: {
+						authorization: { status: "consumed", writeBoundary: "crossed" },
+					},
+					expectedRecovery: {
+						transition: `materialization.${writeOutcome}`,
+						disposition: "terminal-stop",
+					},
+				},
+				nextEffects: [{ kind: "bundle.cleanup" }],
+			});
+			expect(
+				cleanupAndTerminate(stopped.events, digest(prepared.receipt)),
+			).toMatchObject({
+				valid: true,
+				state: {
+					pendingCleanup: [],
+					terminal: { outcome: "blocked", reconciled: true },
+				},
+			});
+		},
+	);
+
+	it("rejects a materializer result that swaps the opaque receipt", () => {
+		const prepared = throughMaterializerStart();
+		let events = prepared.events;
+		({ events } = applyEffect(events, { outcome: "compatible" }));
+		({ events } = applyEffect(events, {
+			outcome: "session-created",
+			sessionId: "materializer-session-receipt-swap",
+		}));
+		({ events } = applyEffect(events, { outcome: "dispatch-accepted" }));
+		const completed = applyEffect(events, { outcome: "worker-completed" });
+		const replay = replayForbinProductionRun(completed.events);
+		if (
+			!replay.valid ||
+			!replay.state.splitSaga?.lifecycleInputDigest ||
+			!replay.state.splitSaga.lifecycleResultDigest
+		) {
+			throw new Error("materialization saga required");
+		}
+		const swappedReceipt = { ...prepared.receipt, bundleId: "b".repeat(32) };
+		const result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"materialization-stopped",
+			{
+				receiptDigest: digest(prepared.receipt),
+				materialization: {
+					version: 1,
+					receipt: swappedReceipt,
+					receiptDigest: digest(swappedReceipt),
+					helperInputDigest: replay.state.splitSaga.lifecycleInputDigest,
+					helperResultDigest: replay.state.splitSaga.lifecycleResultDigest,
+					writeOutcome: "mismatch",
+					createdTaskIds: [],
+				},
+			},
+		);
+		expect(replayForbinProductionRun(result.events)).toMatchObject({
+			valid: false,
+			issues: [{ code: "worker-result.invalid" }],
+		});
+	});
+
+	it("records approved-create-and-stop separately from approved-and-run", () => {
+		const completed = throughWorkerCompleted({ splitMode: "ask" });
+		const result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"split-proposed",
+		);
+		result.events = applyEffect(result.events, {
+			outcome: "helper-complete",
+		}).events;
+		let replay = replayForbinProductionRun(result.events);
+		if (!replay.valid || !replay.state.expectedOwnerDecision) {
+			throw new Error("owner gate required");
+		}
+		result.events = appendOwnerDecision(result.events, {
+			version: 2,
+			decisionId: "decision-create-and-stop",
+			subject: "split-approval",
+			decision: "approve",
+			splitAuthorizationKind: "approved-create-and-stop",
+			authorizationDigest: replay.state.expectedOwnerDecision.inputDigest,
+			materialGenerationDigest: replay.state.externalDigests.materialGeneration,
+			targetEffectId: replay.state.expectedOwnerDecision.targetEffectId,
+		});
+		result.events = applyEffect(result.events, {
+			outcome: "helper-complete",
+		}).events;
+		replay = replayForbinProductionRun(result.events);
+		expect(replay).toMatchObject({
+			valid: true,
+			state: {
+				cursor: "prepare-materialization",
+				splitSaga: {
+					authorization: { kind: "approved-create-and-stop" },
+				},
+			},
+		});
+	});
+
+	it("builds typed verification evidence for approved-create-and-stop materialization", () => {
+		const completed = throughWorkerCompleted({ splitMode: "ask" });
+		let events = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"split-proposed",
+		).events;
+		({ events } = applyEffect(events, { outcome: "helper-complete" }));
+		let replay = replayForbinProductionRun(events);
+		if (!replay.valid || !replay.state.expectedOwnerDecision) {
+			throw new Error("owner gate required");
+		}
+		events = appendOwnerDecision(events, {
+			version: 2,
+			decisionId: "decision-create-stop-pause",
+			subject: "split-approval",
+			decision: "approve",
+			splitAuthorizationKind: "approved-create-and-stop",
+			authorizationDigest: replay.state.expectedOwnerDecision.inputDigest,
+			materialGenerationDigest: replay.state.externalDigests.materialGeneration,
+			targetEffectId: replay.state.expectedOwnerDecision.targetEffectId,
+		});
+		({ events } = applyEffect(events, { outcome: "helper-complete" }));
+		replay = replayForbinProductionRun(events);
+		if (!replay.valid || !replay.state.splitSaga?.authorization) {
+			throw new Error("authorized materialization required");
+		}
+		const receipt = {
+			version: 1 as const,
+			kind: "forbin-materialization-receipt" as const,
+			bundleId: "c".repeat(32),
+			bundleDigest: digest("approved-create-stop-bundle"),
+			taskId: "TASK-88.3",
+			attemptToken: replay.state.splitSaga.authorization.attemptToken,
+		};
+		({ events } = applyEffect(events, {
+			outcome: "bundle-prepared",
+			receiptDigest: digest(receipt),
+			materializationReceipt: receipt,
+		}));
+		({ events } = applyEffect(events, { outcome: "compatible" }));
+		({ events } = applyEffect(events, {
+			outcome: "session-created",
+			sessionId: "create-stop-materializer",
+		}));
+		({ events } = applyEffect(events, { outcome: "dispatch-accepted" }));
+		const reconciled = applyEffect(events, { outcome: "worker-completed" });
+		replay = replayForbinProductionRun(reconciled.events);
+		if (
+			!replay.valid ||
+			!replay.state.splitSaga?.lifecycleInputDigest ||
+			!replay.state.splitSaga.lifecycleResultDigest
+		) {
+			throw new Error("materialization custody required");
+		}
+		const materialized = appendWorkerResult(
+			reconciled.events,
+			reconciled.effect,
+			"materialized",
+			{
+				receiptDigest: digest(receipt),
+				materialization: {
+					version: 1,
+					receipt,
+					receiptDigest: digest(receipt),
+					helperInputDigest: replay.state.splitSaga.lifecycleInputDigest,
+					helperResultDigest: replay.state.splitSaga.lifecycleResultDigest,
+					writeOutcome: "complete",
+					createdTaskIds: ["TASK-88.3.1", "TASK-88.3.2"],
+				},
+			},
+		);
+		const provenance = evaluateForbinSplitLifecycle({
+			...splitInput("ask"),
+			approvalSatisfied: true,
+		}).childProvenance;
+		if (provenance.length !== 2) throw new Error("child provenance required");
+		const tasks = [
+			{
+				taskId: "TASK-88.3",
+				status: "To Do",
+				parentTaskId: null,
+				dependencyTaskIds: [],
+				subtaskIds: ["TASK-88.3.1", "TASK-88.3.2"],
+				modifiedPaths: [],
+				generatedChildProvenance: null,
+				criteria: [],
+				fingerprint: digest("materialized-parent"),
+			},
+			...provenance.map((entry, index) => ({
+				taskId: `TASK-88.3.${index + 1}`,
+				status: "To Do",
+				parentTaskId: "TASK-88.3",
+				dependencyTaskIds: index === 0 ? [] : ["TASK-88.3.1"],
+				subtaskIds: [],
+				modifiedPaths: [],
+				generatedChildProvenance: entry.provenance,
+				criteria: [],
+				fingerprint: digest(`materialized-child-${index + 1}`),
+			})),
+		];
+		const canonicalTasks = tasks.map(
+			({ fingerprint: _fingerprint, ...task }) => ({
+				...task,
+				fingerprint: digest(task),
+			}),
+		);
+		const verification = buildForbinMaterializationVerificationEvidence({
+			version: 1,
+			parentTaskId: "TASK-88.3",
+			receiptDigest: digest(receipt),
+			materializationResultDigest: materialized.result.controlDigest,
+			manifest: splitManifest("ask"),
+			createdTaskIds: ["TASK-88.3.1", "TASK-88.3.2"],
+			expectedState: splitState(),
+			backlog: {
+				version: 1,
+				requestedTaskIds: ["TASK-88.3"],
+				tasks: canonicalTasks,
+				evidenceDigest: digest({
+					requestedTaskIds: ["TASK-88.3"],
+					tasks: canonicalTasks,
+				}),
+			},
+		});
+		expect(verification.result).toMatchObject({
+			valid: true,
+			status: "verified",
+		});
+		expect(verification.input).toMatchObject({
+			parentTaskId: "TASK-88.3",
+			receiptDigest: digest(receipt),
+			materializationResultDigest: materialized.result.controlDigest,
+			createdTaskIds: ["TASK-88.3.1", "TASK-88.3.2"],
+		});
+		events = appendResume(materialized.events, "named");
+		const interruptedVerification = next(events);
+		events = appendIntent(events, interruptedVerification);
+		events = appendResume(events, "named");
+		expect(replayForbinProductionRun(events)).toMatchObject({
+			valid: true,
+			nextEffects: [
+				{
+					kind: "bundle.evaluate-materialization",
+					writeCapable: false,
+				},
+			],
+		});
+		({ events } = applyEffect(events, {
+			outcome: "helper-complete",
+			receiptDigest: digest(receipt),
+			materializationVerification: verification,
+		}));
+		replay = replayForbinProductionRun(events);
+		expect(replay).toMatchObject({
+			valid: true,
+			state: {
+				unresolvedEffectIds: [],
+				pendingCleanup: [{ ready: true }],
+				splitSaga: {
+					materializationVerification: { status: "verified" },
+				},
+			},
+			nextEffects: [{ kind: "bundle.cleanup" }],
+		});
+		events = appendResume(events, "named");
+		const interruptedCleanup = next(events);
+		events = appendIntent(events, interruptedCleanup);
+		events = appendResume(events, "named");
+		expect(replayForbinProductionRun(events)).toMatchObject({
+			valid: true,
+			nextEffects: [{ kind: "bundle.cleanup" }],
+		});
+		const cleanup = applyEffect(events, {
+			outcome: "cleanup-removed",
+			resultCode: "cleanup-removed",
+			receiptDigest: digest(receipt),
+		});
+		events = appendResume(cleanup.events, "named");
+		expect(replayForbinProductionRun(events)).toMatchObject({
+			valid: true,
+			state: { awaiting: "cleanup-acknowledgement" },
+			nextEffects: [],
+		});
+		events = appendCleanupAcknowledgement(events, cleanup.effect);
+		events = appendResume(events, "named");
+		({ events } = applyEffect(events, {
+			outcome: "read-complete",
+			nextTaskId: "TASK-88.3.1",
+		}));
+		expect(replayForbinProductionRun(events)).toMatchObject({
+			valid: true,
+			state: {
+				gate: "owner-paused",
+				cursor: "wait",
+				activeTaskId: "TASK-88.3",
+				touchedTaskIds: ["TASK-88.3"],
+				pendingCleanup: [],
+				pause: { subject: "split.materialization-created-and-stopped" },
+				splitSaga: {
+					materializationVerification: {
+						status: "create-and-stop-paused",
+					},
+				},
+			},
+			nextEffects: [],
+		});
+	});
+
+	it("invalidates approved split authority when relevant state drifts", () => {
+		const completed = throughWorkerCompleted({ splitMode: "ask" });
+		const result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"split-proposed",
+		);
+		let events = applyEffect(result.events, {
+			outcome: "helper-complete",
+		}).events;
+		let replay = replayForbinProductionRun(events);
+		if (!replay.valid || !replay.state.expectedOwnerDecision) {
+			throw new Error("owner gate required");
+		}
+		events = appendOwnerDecision(events, {
+			version: 2,
+			decisionId: "decision-before-drift",
+			subject: "split-approval",
+			decision: "approve",
+			splitAuthorizationKind: "approved-and-run",
+			authorizationDigest: replay.state.expectedOwnerDecision.inputDigest,
+			materialGenerationDigest: replay.state.externalDigests.materialGeneration,
+			targetEffectId: replay.state.expectedOwnerDecision.targetEffectId,
+		});
+		replay = replayForbinProductionRun(events);
+		if (!replay.valid || !replay.nextEffects[0])
+			throw new Error("split effect");
+		const drifted = {
+			...splitInput("ask"),
+			approvalSatisfied: true,
+			currentState: {
+				...splitState(),
+				parent: { id: "TASK-88.3", fingerprint: "parent:g2" },
+			},
+		};
+		const effect = bindForbinProductionSplitLifecycle(
+			replay.nextEffects[0],
+			drifted,
+		);
+		events = appendObservation(appendIntent(events, effect), effect, {
+			outcome: "helper-complete",
+		});
+		expect(replayForbinProductionRun(events)).toMatchObject({
+			valid: true,
+			state: {
+				splitSaga: {
+					authorization: { status: "invalidated" },
+				},
+				expectedRecovery: {
+					transition: "split.stop",
+					disposition: "terminal-stop",
+				},
+			},
+		});
+	});
+
+	it("rejects forged validator evidence and fail-closes a legacy helper evaluation", () => {
+		const completed = throughWorkerCompleted();
+		const result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"split-proposed",
+		);
+		const evaluated = applyEffect(result.events, {
+			outcome: "helper-complete",
+		}).events;
+
+		const forged = structuredClone(evaluated);
+		const forgedObservation = forged.at(-1);
+		if (
+			forgedObservation?.type !== "effect.observed" ||
+			!forgedObservation.observation.splitEvaluation
+		) {
+			throw new Error("split evaluation evidence required");
+		}
+		forgedObservation.observation.splitEvaluation.manifestValidation.automaticEligible = false;
+		forgedObservation.observation.splitEvaluation.manifestValidationDigest =
+			digest(forgedObservation.observation.splitEvaluation.manifestValidation);
+		expect(replayForbinProductionRun(forged)).toMatchObject({
+			valid: false,
+			issues: [{ code: "split.evaluation-derived-evidence-mismatch" }],
+		});
+
+		const legacy = structuredClone(evaluated);
+		const legacyObservation = legacy.at(-1);
+		if (legacyObservation?.type !== "effect.observed") {
+			throw new Error("split evaluation observation required");
+		}
+		const { splitEvaluation: _splitEvaluation, ...legacyObservationValue } =
+			legacyObservation.observation;
+		legacyObservation.observation = legacyObservationValue;
+		expect(replayForbinProductionRun(legacy)).toMatchObject({
+			valid: true,
+			state: {
+				splitSaga: { status: "legacy-evidence-blocked" },
+				expectedRecovery: {
+					transition: "split.legacy-evaluation-unavailable",
+					disposition: "terminal-stop",
+				},
+			},
+			nextEffects: [{ kind: "helper.evaluate-recovery" }],
+		});
+	});
+
+	it("keeps legacy digest-only split results inspectable but fail-closed", () => {
+		const completed = throughWorkerCompleted();
+		const result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"split-proposed",
+		);
+		const legacy = structuredClone(result.events);
+		const event = legacy.at(-1);
+		if (!event || event.type !== "worker.result-recorded") {
+			throw new Error("worker result event required");
+		}
+		const { splitProposal: _splitProposal, ...legacyResult } = event.result;
+		event.result = legacyResult;
+		event.payloadDigest = digest(event.result);
+		const observationEvent = legacy.at(-2);
+		if (!observationEvent || observationEvent.type !== "effect.observed") {
+			throw new Error("worker observation required");
+		}
+		observationEvent.observation.resultDigest = digest(event.result);
+		event.previousDigest = forbinProductionEventDigest(observationEvent);
+		const replay = replayForbinProductionRun(legacy);
+		expect(replay).toMatchObject({
+			valid: true,
+			state: {
+				splitSaga: null,
+				expectedRecovery: {
+					transition: "split.legacy-evidence-unavailable",
+					disposition: "terminal-stop",
+				},
+			},
+			nextEffects: [{ kind: "helper.evaluate-recovery" }],
+		});
+	});
+
+	it("rejects lifecycle intent that does not match the durable proposal", () => {
+		const completed = throughWorkerCompleted();
+		const result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"split-proposed",
+		);
+		const replay = replayForbinProductionRun(result.events);
+		if (!replay.valid || !replay.nextEffects[0])
+			throw new Error("split effect");
+		const mismatched = splitInput();
+		mismatched.manifest.rationale = "A different unapproved proposal.";
+		const effect = bindForbinProductionSplitLifecycle(
+			replay.nextEffects[0],
+			mismatched,
+		);
+		expect(
+			replayForbinProductionRun(appendIntent(result.events, effect)),
+		).toMatchObject({
+			valid: false,
+			issues: [{ code: "split.lifecycle-intent-invalid" }],
+		});
+	});
+
+	it("preserves exact split custody across clean and interrupted named resume", () => {
+		const completed = throughWorkerCompleted();
+		const result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"split-proposed",
+		);
+		const beforeIntent = replayForbinProductionRun(
+			appendResume(result.events, "named"),
+		);
+		expect(beforeIntent).toMatchObject({
+			valid: true,
+			state: {
+				generation: 2,
+				splitSaga: {
+					origin: { generation: 1, taskId: "TASK-88.3" },
+					status: "proposed",
+				},
+			},
+		});
+
+		const effect = next(result.events);
+		const intended = appendIntent(result.events, effect);
+		const afterIntent = replayForbinProductionRun(
+			appendResume(intended, "named"),
+		);
+		expect(afterIntent).toMatchObject({
+			valid: true,
+			state: {
+				generation: 2,
+				splitSaga: { status: "proposed" },
+				unresolvedEffectIds: [effect.effectId],
+			},
 		});
 	});
 
@@ -780,6 +1962,9 @@ describe("Forbin production run protocol v2", () => {
 			completed.effect,
 			"split-proposed",
 		);
+		result.events = applyEffect(result.events, {
+			outcome: "helper-complete",
+		}).events;
 		let replay = replayForbinProductionRun(result.events);
 		expect(replay).toMatchObject({
 			valid: true,
@@ -795,6 +1980,7 @@ describe("Forbin production run protocol v2", () => {
 			decisionId: "decision-wrong",
 			subject: "split-approval",
 			decision: "approve",
+			splitAuthorizationKind: "approved-and-run",
 			authorizationDigest: digest("wrong"),
 			materialGenerationDigest: replay.state.externalDigests.materialGeneration,
 			targetEffectId: expected.targetEffectId,
@@ -818,6 +2004,21 @@ describe("Forbin production run protocol v2", () => {
 			state: { gate: "running", cursor: "evaluate-split" },
 			nextEffects: [{ kind: "helper.evaluate-split" }],
 		});
+		result.events = applyEffect(result.events, {
+			outcome: "helper-complete",
+		}).events;
+		replay = replayForbinProductionRun(result.events);
+		expect(replay).toMatchObject({
+			valid: true,
+			state: {
+				gate: "running",
+				cursor: "prepare-materialization",
+				splitSaga: {
+					authorization: { kind: "approved-and-run", status: "available" },
+				},
+			},
+			nextEffects: [{ kind: "bundle.prepare-materialization" }],
+		});
 	});
 
 	it("rejects named and correction resumes while an exact owner decision is pending", () => {
@@ -827,9 +2028,12 @@ describe("Forbin production run protocol v2", () => {
 			completed.effect,
 			"split-proposed",
 		);
+		const evaluated = applyEffect(result.events, {
+			outcome: "helper-complete",
+		});
 		for (const resumeKind of ["named", "correction-plus-resume"] as const) {
 			expect(
-				replayForbinProductionRun(appendResume(result.events, resumeKind)),
+				replayForbinProductionRun(appendResume(evaluated.events, resumeKind)),
 			).toMatchObject({
 				valid: false,
 				issues: [{ code: "resume.invalid-state" }],
@@ -924,11 +2128,12 @@ describe("Forbin production run protocol v2", () => {
 
 	it("rejects authority-invalid owner subject and decision combinations", () => {
 		const completed = throughWorkerCompleted({ splitMode: "ask" });
-		const split = appendWorkerResult(
+		const proposed = appendWorkerResult(
 			completed.events,
 			completed.effect,
 			"split-proposed",
 		);
+		const split = applyEffect(proposed.events, { outcome: "helper-complete" });
 		const splitReplay = replayForbinProductionRun(split.events);
 		if (!splitReplay.valid || !splitReplay.state.expectedOwnerDecision) {
 			throw new Error("split owner gate required");
@@ -1510,39 +2715,156 @@ describe("Forbin production run protocol v2", () => {
 		});
 	});
 
-	it("enforces generation-keyed split retry budgets without repeating unchanged recovery", () => {
+	it("durably records bounded revision evidence and starts one fresh reviser", () => {
 		const completed = throughWorkerCompleted();
+		const rejected = splitManifest();
+		rejected.children[0].criteria = ["1", "1"];
+		const validator = validateForbinManifest(rejected);
 		const result = appendWorkerResult(
 			completed.events,
 			completed.effect,
 			"split-proposed",
+			{
+				splitProposal: {
+					version: 1,
+					implementationEdits: false,
+					manifest: rejected,
+					manifestDigest: digest(rejected),
+				},
+			},
 		);
-		const unchangedDigest = digest("unchanged-split-input");
-		let events = result.events;
-		for (let attempt = 1; attempt <= 2; attempt += 1) {
-			events = applyEffect(events, {
-				outcome: "helper-complete",
-				resultCode: "split-revision-required",
-				resultDigest: unchangedDigest,
-			}).events;
-			events = evaluateAndRecordRecovery(events);
-			expect(replayForbinProductionRun(events)).toMatchObject({
-				valid: true,
-				nextEffects: [{ kind: "helper.evaluate-split" }],
+		const replay = replayForbinProductionRun(result.events);
+		if (!replay.valid || !replay.nextEffects[0])
+			throw new Error("split effect");
+		const lifecycleInput = {
+			...splitInput(),
+			manifest: rejected,
+			revision: {
+				requested: true,
+				attempts: 0,
+				rejectedManifest: rejected,
+				validatorIssues: validator.issues,
+				priorSignatures: [],
+				semanticScopePreserved: true,
+				ownerDecisionRequired: false,
+				safe: true,
+			},
+		};
+		const effect = bindForbinProductionSplitLifecycle(
+			replay.nextEffects[0],
+			lifecycleInput,
+		);
+		const intended = appendIntent(result.events, effect);
+		let events = appendObservation(intended, effect, {
+			outcome: "helper-complete",
+		});
+		expect(replayForbinProductionRun(events)).toMatchObject({
+			valid: true,
+			state: {
+				splitSaga: {
+					status: "revision-required",
+					revisionEvidence: [{ revisionAttempt: "1/2" }],
+				},
+				activeRole: "gb-split-reviser",
+				activePurpose: "revise-split",
+				cursor: "check-host-compatibility",
+			},
+			nextEffects: [{ kind: "host.check-compatibility" }],
+		});
+		({ events } = applyEffect(events, { outcome: "compatible" }));
+		({ events } = applyEffect(events, {
+			outcome: "session-created",
+			sessionId: "split-reviser-session",
+		}));
+		({ events } = applyEffect(events, { outcome: "dispatch-accepted" }));
+		const revisedWorker = applyEffect(events, { outcome: "worker-completed" });
+		const replacement = splitManifest();
+		const semanticMutations = [
+			(current: ReturnType<typeof splitManifest>) => {
+				current.lineage.rootTaskId = "TASK-99";
+			},
+			(current: ReturnType<typeof splitManifest>) => {
+				current.children[0].outcome = "Changed semantic outcome";
+			},
+			(current: ReturnType<typeof splitManifest>) => {
+				current.children[0].criteria = ["2"];
+			},
+			(current: ReturnType<typeof splitManifest>) => {
+				Object.assign(current.children[0], {
+					inheritedPrerequisites: ["TASK-77"],
+				});
+			},
+			(current: ReturnType<typeof splitManifest>) => {
+				current.children[0].scopeExclusions = ["Changed scope exclusion"];
+			},
+		];
+		for (const mutate of semanticMutations) {
+			const changed = splitManifest();
+			mutate(changed);
+			expect(
+				replayForbinProductionRun(
+					appendWorkerResult(
+						revisedWorker.events,
+						revisedWorker.effect,
+						"split-revised",
+						{
+							splitRevision: {
+								version: 1,
+								status: "replacement",
+								attempt: 1,
+								limit: 2,
+								replacementManifest: changed,
+								replacementManifestDigest: digest(changed),
+								reasonCode: null,
+								evidence: null,
+							},
+						},
+					).events,
+				),
+			).toMatchObject({
+				valid: false,
+				issues: [{ code: "worker-result.invalid" }],
 			});
 		}
-		events = applyEffect(events, {
-			outcome: "helper-complete",
-			resultCode: "split-revision-required",
-			resultDigest: unchangedDigest,
-		}).events;
-		const evaluated = applyEffect(events, {
-			outcome: "helper-complete",
-			resultCode: "recovery-confirmed",
-		}).events;
-		expect(replayForbinProductionRun(appendRecovery(evaluated))).toMatchObject({
-			valid: false,
-			issues: [{ code: "recovery.budget-exhausted" }],
+		events = appendWorkerResult(
+			revisedWorker.events,
+			revisedWorker.effect,
+			"split-revised",
+			{
+				splitRevision: {
+					version: 1,
+					status: "replacement",
+					attempt: 1,
+					limit: 2,
+					replacementManifest: replacement,
+					replacementManifestDigest: digest(replacement),
+					reasonCode: null,
+					evidence: { correctedErrors: ["criterion.duplicate-within-child"] },
+				},
+			},
+		).events;
+		events = applyEffect(events, { outcome: "helper-complete" }).events;
+		expect(replayForbinProductionRun(events)).toMatchObject({
+			valid: true,
+			state: {
+				splitSaga: {
+					status: "proposed",
+					manifestDigest: digest(replacement),
+					revisionTransition: null,
+				},
+				cursor: "evaluate-split",
+			},
+			nextEffects: [{ kind: "helper.evaluate-split" }],
+		});
+		events = applyEffect(events, { outcome: "helper-complete" }).events;
+		expect(replayForbinProductionRun(events)).toMatchObject({
+			valid: true,
+			state: {
+				splitSaga: {
+					status: "authorized",
+					authorization: { kind: "automatic" },
+				},
+			},
 		});
 	});
 

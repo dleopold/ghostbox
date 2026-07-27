@@ -587,4 +587,39 @@ describe("Forbin materialization bundles", () => {
 			issues: [expect.objectContaining({ code: "bundle.unavailable" })],
 		});
 	});
+
+	it("accepts an exact same-receipt cleanup retry only after authoritative absence", async () => {
+		const root = await temporaryRoot();
+		const prepared = await prepareForbinMaterializationBundle(
+			preparationInput(),
+			{
+				root,
+				bundleId: "abababababababababababababababab",
+			},
+		);
+		const receipt = JSON.stringify(prepared.receipt);
+		expect(
+			await cleanupForbinMaterializationBundleReceiptInput(receipt, { root }),
+		).toMatchObject({
+			valid: true,
+			removed: true,
+			absenceVerified: true,
+			alreadyAbsent: false,
+		});
+		expect(
+			await cleanupForbinMaterializationBundleReceiptInput(receipt, { root }),
+		).toMatchObject({ valid: false, removed: false, alreadyAbsent: false });
+		expect(
+			await cleanupForbinMaterializationBundleReceiptInput(receipt, {
+				root,
+				allowAlreadyAbsent: true,
+			}),
+		).toMatchObject({
+			valid: true,
+			removed: true,
+			absenceVerified: true,
+			alreadyAbsent: true,
+			issues: [],
+		});
+	});
 });

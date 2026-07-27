@@ -145,7 +145,7 @@ export interface ForbinOverlapEvaluation {
 }
 
 const GENERATED_PROVENANCE_PATTERN =
-	/(?:^|\n)Forbin-Generated-Child-Provenance:\s*([a-f0-9]{64})(?:\n|$)/;
+	/(?:^|\n)Forbin-Generated-Child-Provenance:\s*((?:forbin-split:v1:)?[a-f0-9]{64})(?:\n|$)/;
 
 export async function observeForbinBacklog(
 	cwd: string,

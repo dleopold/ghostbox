@@ -10,6 +10,13 @@ import {
 	observeForbinBacklog,
 	observeForbinWorktree,
 } from "./forbin-execution-graph.js";
+import { validateForbinManifest } from "./forbin-manifest.js";
+import {
+	cleanupForbinMaterializationBundleReceiptInput,
+	evaluateForbinMaterializationBundleReceiptInput,
+	prepareForbinMaterializationBundle,
+} from "./forbin-materialization-bundle.js";
+import { buildForbinMaterializationVerificationEvidence } from "./forbin-materialization-verification.js";
 import {
 	FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION,
 	type ForbinProductionCleanupAcknowledgement,
@@ -26,6 +33,7 @@ import {
 	type ForbinProductionRunState,
 	type ForbinProductionWorkerResult,
 	bindForbinProductionCanonicalHandoff,
+	bindForbinProductionSplitLifecycle,
 	canonicalForbinProductionRunJson,
 	forbinProductionEventDigest,
 	forbinProductionRunDigest,
@@ -40,6 +48,7 @@ import {
 	inspectForbinProductionRun,
 	listForbinProductionRuns,
 } from "./forbin-run-store.js";
+import { evaluateForbinSplitLifecycle } from "./forbin-split-lifecycle.js";
 import type {
 	OpencodeProductionHostResult,
 	OpencodeProductionReconciliation,
@@ -153,16 +162,12 @@ const DIGEST = /^[a-f0-9]{64}$/;
 const REPOSITORY_MUTATION_KINDS = new Set<ForbinProductionEffect["kind"]>([
 	"worker.dispatch",
 	"bundle.prepare-materialization",
-	"bundle.evaluate-materialization",
 	"bundle.prepare-remediation",
 	"bundle.evaluate-remediation",
 	"worker.document",
 	"worker.finalize",
 ]);
 const LATER_PHASE_KINDS = new Set<ForbinProductionEffect["kind"]>([
-	"helper.evaluate-split",
-	"bundle.prepare-materialization",
-	"bundle.evaluate-materialization",
 	"worker.review",
 	"bundle.prepare-remediation",
 	"bundle.evaluate-remediation",
@@ -511,11 +516,36 @@ export class ForbinProductionController {
 				);
 			}
 			let effect = derived[0] as ForbinProductionEffect;
+			if (effect.kind === "helper.evaluate-split") {
+				try {
+					effect = bindForbinProductionSplitLifecycle(
+						effect,
+						await this.#buildSplitLifecycleInput(state),
+					);
+				} catch (error) {
+					return failure(
+						state.runId,
+						"blocked",
+						[
+							{
+								code: "split.lifecycle-assembly-failed",
+								message:
+									error instanceof Error
+										? error.message
+										: "unknown split error",
+							},
+						],
+						state,
+					);
+				}
+			}
 			if (effect.kind === "worker.dispatch") {
-				const handoff = await this.#options.buildCanonicalHandoff(
-					effect,
-					this.#context(state),
-				);
+				const handoff =
+					this.#splitWorkerHandoff(effect, state) ??
+					(await this.#options.buildCanonicalHandoff(
+						effect,
+						this.#context(state),
+					));
 				effect = bindForbinProductionCanonicalHandoff(effect, handoff);
 				this.#handoffs.set(effect.effectId, handoff);
 			}
@@ -575,6 +605,131 @@ export class ForbinProductionController {
 			if (!(await this.#completeControllerOwnedTransition(execution)))
 				return this.#appendFailure(state.runId);
 		}
+	}
+
+	async #buildSplitLifecycleInput(
+		state: ForbinProductionRunState,
+	): Promise<Record<string, unknown>> {
+		const saga = state.splitSaga;
+		if (!saga || !state.activeTaskId) {
+			throw new Error("Exact split saga and active parent are required.");
+		}
+		const fresh = await observeForbinBacklog(
+			this.#options.repositoryRoot,
+			state.requestedTaskIds,
+			this.#options.readCommand,
+		);
+		const currentState = relevantSplitState(fresh, state.activeTaskId);
+		const priorInput = isRecord(saga.lifecycleInput)
+			? saga.lifecycleInput
+			: null;
+		const expectedState =
+			priorInput && isRecord(priorInput.expectedState)
+				? priorInput.expectedState
+				: currentState;
+		const validation = validateForbinManifest(saga.effectiveManifest);
+		const revision = saga.revisionTransition
+			? {
+					requested: true,
+					attempts: saga.revisionTransition.attempts,
+					rejectedManifest: saga.revisionTransition.rejectedManifest,
+					validatorIssues: saga.revisionTransition.validatorIssues,
+					priorSignatures: saga.revisionTransition.priorSignatures,
+					semanticScopePreserved: true,
+					ownerDecisionRequired: false,
+					safe: true,
+					...(saga.revisionTransition.replacementManifest
+						? {
+								replacementManifest:
+									saga.revisionTransition.replacementManifest,
+							}
+						: {}),
+				}
+			: !validation.valid && validation.revisionClassification === "eligible"
+				? {
+						requested: true,
+						attempts: saga.revisionEvidence.length,
+						rejectedManifest: saga.effectiveManifest,
+						validatorIssues: validation.issues,
+						priorSignatures: [],
+						semanticScopePreserved: true,
+						ownerDecisionRequired: false,
+						safe: true,
+					}
+				: null;
+		this.#backlog = fresh;
+		return {
+			version: 1,
+			manifest: saga.effectiveManifest,
+			expectedState,
+			currentState,
+			transport: {
+				complete: true,
+				writeBoundaryCrossed: false,
+				writeOutcome: "none",
+				controllerRepairAttempts: 0,
+				repairKind: "none",
+				deterministicRepairAvailable: false,
+			},
+			...(revision ? { revision } : {}),
+			...(saga.authorization?.kind.startsWith("approved-") &&
+			saga.authorization.status === "available"
+				? { approvalSatisfied: true }
+				: {}),
+		};
+	}
+
+	#splitWorkerHandoff(
+		effect: ForbinProductionEffect,
+		state: ForbinProductionRunState,
+	): unknown | null {
+		if (effect.purpose === "revise-split") {
+			const transition = state.splitSaga?.revisionTransition;
+			if (!transition)
+				throw new Error("Exact split revision evidence is missing.");
+			return {
+				version: 1,
+				role: "revise-split",
+				taskId: effect.taskId,
+				attempt: transition.attempts + 1,
+				limit: 2,
+				rejectedManifest: transition.rejectedManifest,
+				validatorIssues: transition.validatorIssues,
+				priorSignatures: transition.priorSignatures,
+				outputContract: {
+					protocolVersion: FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION,
+					identitySource: "outer-dispatch-envelope",
+					statuses: ["split-revised", "revision-stopped"],
+					evidenceField: "splitRevision",
+					writeBoundary: "not-reached",
+				},
+			};
+		}
+		if (effect.purpose === "materialize-split") {
+			const pending = [...state.pendingCleanup]
+				.reverse()
+				.find((entry) => entry.receipt);
+			if (!pending?.receipt)
+				throw new Error("Exact materialization receipt is missing.");
+			return {
+				version: 1,
+				role: "materialize-split",
+				taskId: effect.taskId,
+				receipt: pending.receipt,
+				directCommands: ["backlog task view", "backlog task create"],
+				outputContract: {
+					protocolVersion: FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION,
+					identitySource: "outer-dispatch-envelope",
+					statuses: [
+						"materialized",
+						"materialization-stopped",
+						"handoff-assembly-no-write",
+					],
+					evidenceField: "materialization",
+				},
+			};
+		}
+		return null;
 	}
 
 	async #preflightAndExecute(
@@ -676,6 +831,9 @@ export class ForbinProductionController {
 		effect: ForbinProductionEffect,
 		state: ForbinProductionRunState,
 	): Promise<ForbinProductionEffectExecution> {
+		if (effect.kind === "host.check-compatibility") {
+			this.#hosts.set(effect.role, this.#options.createHost(effect.role));
+		}
 		const adapter = this.#options.phaseAdapters?.[effect.kind];
 		try {
 			if (adapter) return await adapter(effect, this.#context(state));
@@ -777,6 +935,228 @@ export class ForbinProductionController {
 						await this.#host(effect.role).abort(effect),
 						effect,
 					);
+				case "helper.evaluate-split": {
+					const input = effect.payload.splitLifecycleInput;
+					if (!isRecord(input)) {
+						return {
+							observation: blockedObservation(
+								effect,
+								"split.lifecycle-input-missing",
+								{},
+							),
+						};
+					}
+					const manifestValidation = validateForbinManifest(input.manifest);
+					const result = evaluateForbinSplitLifecycle(input);
+					const inputDigest = forbinProductionRunDigest(input);
+					const resultDigest = forbinProductionRunDigest(result);
+					const splitEvaluation = {
+						version: 1 as const,
+						input,
+						inputDigest,
+						manifestValidation,
+						manifestValidationDigest:
+							forbinProductionRunDigest(manifestValidation),
+						result,
+						resultDigest,
+					};
+					return {
+						observation: observation(effect, "helper-complete", {
+							resultCode: splitLifecycleResultCode(result.action),
+							evidence: input,
+							result,
+							evidenceDigest: inputDigest,
+							resultDigest,
+							splitEvaluation,
+						}),
+					};
+				}
+				case "bundle.prepare-materialization": {
+					const saga = state.splitSaga;
+					const authorization = saga?.authorization;
+					if (
+						!effect.taskId ||
+						!authorization ||
+						authorization.status !== "available" ||
+						!isRecord(saga.lifecycleInput) ||
+						!saga.manifestValidation
+					) {
+						return {
+							observation: blockedObservation(
+								effect,
+								"materialization.saga-incomplete",
+								{},
+							),
+						};
+					}
+					const prepared = await prepareForbinMaterializationBundle({
+						version: 1,
+						taskId: effect.taskId,
+						attemptToken: authorization.attemptToken,
+						authorization: {
+							kind: authorization.kind,
+							approvalEvidence:
+								authorization.kind === "automatic"
+									? null
+									: { digest: authorization.authorizationDigest },
+							approvedManifest:
+								authorization.kind === "automatic"
+									? null
+									: saga.effectiveManifest,
+							approvedValidatorResult:
+								authorization.kind === "automatic"
+									? null
+									: saga.manifestValidation,
+						},
+						lifecycleInput: saga.lifecycleInput,
+					});
+					if (!prepared.valid || !prepared.receipt) {
+						return {
+							observation: blockedObservation(
+								effect,
+								"materialization.prepare-rejected",
+								prepared,
+							),
+						};
+					}
+					const receiptDigest = forbinProductionRunDigest(prepared.receipt);
+					return {
+						observation: observation(effect, "bundle-prepared", {
+							evidence: prepared,
+							result: prepared,
+							receiptDigest,
+							writeBoundary: "crossed",
+							writesObserved: true,
+							materializationReceipt: prepared.receipt,
+						}),
+					};
+				}
+				case "bundle.evaluate-materialization": {
+					const saga = state.splitSaga;
+					const custody = saga?.materializationVerification;
+					const pending = state.pendingCleanup.find(
+						(item) => item.receiptDigest === effect.payload.receiptDigest,
+					);
+					if (
+						!effect.taskId ||
+						!pending?.receipt ||
+						!pending.resultDigest ||
+						!custody ||
+						custody.status !== "reported" ||
+						!isRecord(saga?.lifecycleInput)
+					) {
+						return {
+							observation: blockedObservation(
+								effect,
+								"materialization.verification-custody-missing",
+								{},
+							),
+						};
+					}
+					const receiptInput = canonicalForbinProductionRunJson(
+						pending.receipt,
+					);
+					const bundle =
+						await evaluateForbinMaterializationBundleReceiptInput(receiptInput);
+					if (
+						!bundle.valid ||
+						bundle.helperInputDigest !== saga.lifecycleInputDigest ||
+						bundle.helperResultDigest !== saga.lifecycleResultDigest
+					) {
+						return {
+							observation: blockedObservation(
+								effect,
+								"materialization.bundle-evaluation-rejected",
+								bundle,
+							),
+						};
+					}
+					const backlog = await observeForbinBacklog(
+						this.#options.repositoryRoot,
+						state.requestedTaskIds,
+						this.#options.readCommand,
+					);
+					const verification = buildForbinMaterializationVerificationEvidence({
+						version: 1,
+						parentTaskId: effect.taskId,
+						receiptDigest: pending.receiptDigest,
+						materializationResultDigest: custody.materializationResultDigest,
+						manifest: saga.effectiveManifest,
+						createdTaskIds: custody.createdTaskIds,
+						expectedState: saga.lifecycleInput.expectedState,
+						backlog,
+					});
+					this.#backlog = backlog;
+					return {
+						observation: observation(effect, "helper-complete", {
+							resultCode: verification.result.valid
+								? "materialized"
+								: "materialization-stopped",
+							evidence: verification.input,
+							result: verification.result,
+							evidenceDigest: verification.inputDigest,
+							resultDigest: verification.resultDigest,
+							receiptDigest: pending.receiptDigest,
+							materializationVerification: verification,
+						}),
+					};
+				}
+				case "bundle.cleanup": {
+					const pending = state.pendingCleanup.find(
+						(item) => item.receiptDigest === effect.payload.receiptDigest,
+					);
+					if (!pending?.receipt) {
+						return {
+							observation: blockedObservation(
+								effect,
+								"cleanup.receipt-custody-missing",
+								{},
+							),
+						};
+					}
+					const receiptInput = canonicalForbinProductionRunJson(
+						pending.receipt,
+					);
+					const priorCleanupAttempt = state.effects.some(
+						(entry) =>
+							entry.effect.effectId !== effect.effectId &&
+							entry.effect.kind === "bundle.cleanup" &&
+							entry.effect.payload.receiptDigest === pending.receiptDigest,
+					);
+					const cleanup = await cleanupForbinMaterializationBundleReceiptInput(
+						receiptInput,
+						{
+							allowAlreadyAbsent: priorCleanupAttempt,
+						},
+					);
+					if (!cleanup.valid || !cleanup.removed || !cleanup.absenceVerified) {
+						return {
+							observation: blockedObservation(
+								effect,
+								"cleanup.receipt-removal-unverified",
+								cleanup,
+							),
+						};
+					}
+					const reread = {
+						version: 1,
+						receipt: pending.receipt,
+						receiptDigest: pending.receiptDigest,
+						status: "absent",
+						alreadyAbsent: cleanup.alreadyAbsent,
+					};
+					return {
+						observation: observation(effect, "cleanup-removed", {
+							resultCode: "cleanup-removed",
+							evidence: reread,
+							result: cleanup,
+							receiptDigest: pending.receiptDigest,
+							writeBoundary: cleanup.alreadyAbsent ? "not-reached" : "crossed",
+							writesObserved: !cleanup.alreadyAbsent,
+						}),
+						cleanupRereadDigest: forbinProductionRunDigest(reread),
+					};
+				}
 				case "helper.evaluate-recovery":
 					return {
 						observation: observation(effect, "helper-complete", {
@@ -1273,6 +1653,9 @@ function observation(
 		writesObserved?: boolean;
 		sessionId?: string | null;
 		messageId?: string | null;
+		splitEvaluation?: ForbinProductionObservation["splitEvaluation"];
+		materializationReceipt?: ForbinProductionObservation["materializationReceipt"];
+		materializationVerification?: ForbinProductionObservation["materializationVerification"];
 	},
 ): ForbinProductionObservation {
 	return {
@@ -1300,7 +1683,109 @@ function observation(
 		receiptDigest: options.receiptDigest ?? null,
 		writeBoundary: options.writeBoundary ?? "not-reached",
 		writesObserved: options.writesObserved ?? false,
+		splitEvaluation: options.splitEvaluation ?? null,
+		materializationReceipt: options.materializationReceipt ?? null,
+		materializationVerification: options.materializationVerification ?? null,
 	};
+}
+
+function relevantSplitState(
+	backlog: ForbinBacklogObservation,
+	parentTaskId: string,
+): Record<string, unknown> {
+	const byId = new Map(backlog.tasks.map((task) => [task.taskId, task]));
+	const parent = byId.get(parentTaskId);
+	if (!parent) throw new Error("Fresh split parent evidence is unavailable.");
+	const lineage = [];
+	let cursor = parent.parentTaskId;
+	const seen = new Set<string>();
+	while (cursor) {
+		if (seen.has(cursor)) throw new Error("Split lineage contains a cycle.");
+		seen.add(cursor);
+		const task = byId.get(cursor);
+		if (!task)
+			throw new Error(`Split lineage evidence is missing for ${cursor}.`);
+		lineage.push({ id: task.taskId, fingerprint: task.fingerprint });
+		cursor = task.parentTaskId;
+	}
+	const prerequisiteIds = new Set(parent.dependencyTaskIds);
+	const pending = [...parent.dependencyTaskIds];
+	while (pending.length > 0) {
+		const id = pending.shift() as string;
+		const task = byId.get(id);
+		if (!task)
+			throw new Error(`Split prerequisite evidence is missing for ${id}.`);
+		for (const dependency of task.dependencyTaskIds) {
+			if (!prerequisiteIds.has(dependency)) {
+				prerequisiteIds.add(dependency);
+				pending.push(dependency);
+			}
+		}
+	}
+	const generatedChildren = parent.subtaskIds.flatMap((id) => {
+		const task = byId.get(id);
+		if (!task?.generatedChildProvenance) return [];
+		return [
+			{
+				id,
+				taskId: id,
+				fingerprint: task.fingerprint,
+				provenance: task.generatedChildProvenance,
+			},
+		];
+	});
+	const relevantIds = new Set([
+		parentTaskId,
+		...lineage.map((entry) => entry.id),
+		...prerequisiteIds,
+		...parent.subtaskIds,
+	]);
+	const downstreamBarriers = backlog.tasks
+		.filter(
+			(task) =>
+				!relevantIds.has(task.taskId) &&
+				task.dependencyTaskIds.some((id) =>
+					[parentTaskId, ...parent.subtaskIds].includes(id),
+				),
+		)
+		.map((task) => ({ id: task.taskId, fingerprint: task.fingerprint }));
+	const included = new Set([
+		...relevantIds,
+		...downstreamBarriers.map((entry) => entry.id),
+	]);
+	return {
+		parent: { id: parent.taskId, fingerprint: parent.fingerprint },
+		lineage,
+		prerequisites: [...prerequisiteIds]
+			.sort()
+			.map((id) => ({ id, fingerprint: byId.get(id)?.fingerprint as string })),
+		generatedChildren: generatedChildren.sort((left, right) =>
+			left.taskId.localeCompare(right.taskId),
+		),
+		downstreamBarriers: downstreamBarriers.sort((left, right) =>
+			left.id.localeCompare(right.id),
+		),
+		unrelatedActiveTasks: backlog.tasks
+			.filter((task) => !included.has(task.taskId))
+			.map((task) => ({ id: task.taskId, fingerprint: task.fingerprint })),
+	};
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function splitLifecycleResultCode(
+	action: ReturnType<typeof evaluateForbinSplitLifecycle>["action"],
+): ForbinProductionObservationResultCode {
+	if (
+		["proceed", "inspect-known-materialization-and-continue"].includes(action)
+	) {
+		return "split-materialize";
+	}
+	if (action === "request-owner") return "split-owner-required";
+	if (action === "dispatch-split-reviser") return "split-revision-required";
+	return "split-stop";
 }
 
 function blockedObservation(

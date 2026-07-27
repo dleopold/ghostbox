@@ -45,6 +45,10 @@ export type PrivateBundleCleanupResult =
 	| { valid: true; removed: true }
 	| { valid: false; removed: false; issue: PrivateBundleStoreIssue };
 
+export type PrivateBundleAbsenceResult =
+	| { valid: true; absent: boolean }
+	| { valid: false; absent: false; issue: PrivateBundleStoreIssue };
+
 interface BundleFileIdentity {
 	dev: number;
 	ino: number;
@@ -230,6 +234,51 @@ export async function removePrivateBundleBytes(
 				code: "bundle.cleanup-failed",
 				path: "bundle",
 				message: `The owned bundle could not be removed: ${errorMessage(error)}`,
+			},
+		};
+	}
+}
+
+export async function verifyPrivateBundlePathAbsent(
+	bundleId: string,
+	options: PrivateBundleStoreOptions = {},
+): Promise<PrivateBundleAbsenceResult> {
+	if (!isPrivateBundleId(bundleId)) {
+		return {
+			valid: false,
+			absent: false,
+			issue: {
+				code: "bundle.identity-mismatch",
+				path: "bundle",
+				message: "Bundle ID is not a valid private bundle identity.",
+			},
+		};
+	}
+	const root = options.root ?? FORBIN_HANDOFF_BUNDLE_ROOT;
+	try {
+		const openedRoot = await openBundleRoot(root, false);
+		try {
+			if (!(await rootPathMatches(root, openedRoot.identity))) {
+				throw new Error("bundle root path changed before absence reread");
+			}
+			try {
+				await lstat(anchoredBundlePath(openedRoot.handle, bundleId));
+				return { valid: true, absent: false };
+			} catch (error) {
+				if (isErrno(error, "ENOENT")) return { valid: true, absent: true };
+				throw error;
+			}
+		} finally {
+			await openedRoot.handle.close();
+		}
+	} catch (error) {
+		return {
+			valid: false,
+			absent: false,
+			issue: {
+				code: "bundle.absence-reread-failed",
+				path: "bundle",
+				message: `The exact bundle path could not be reread: ${errorMessage(error)}`,
 			},
 		};
 	}
