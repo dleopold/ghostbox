@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 03:42'
-updated_date: '2026-07-27 06:09'
+updated_date: '2026-07-27 06:10'
 labels:
   - forbin
   - loop
@@ -41,7 +41,7 @@ Complete the review/remediation controller saga by invalidating prior review evi
 - [x] #2 Meaning-preserving and meaning-changing outcomes are distinguished by exact runtime evidence; ambiguous or stale evidence fails closed rather than preserving review
 - [x] #3 Fresh re-review uses a new reviewer lifecycle and exact post-remediation repository and implementation evidence, with no reviewer or remediation worker transition authority
 - [x] #4 No-progress, equivalent repeated failure, regression, stale relevant state, exhausted budgets, owner uncertainty, unknown writes, malformed results, and partial cleanup produce explicit bounded pause or terminal dispositions
-- [ ] #5 Cleanup acknowledgement precedes re-review or terminal progression and binds the exact remediation receipt and authoritative absence reread
+- [x] #5 Cleanup acknowledgement precedes re-review or terminal progression and binds the exact remediation receipt and authoritative absence reread
 - [ ] #6 End-to-end controller tests cover clean review, findings, bounded repair, invalidation, fresh re-review, reviewer/remediator failure, budgets, no-progress, regression, owner pause, stale state, every effect boundary, restart, and cleanup
 - [ ] #7 Required project checks pass and finalization records one-line documentation drift while deferring map-repo until TASK-88
 <!-- AC:END -->
