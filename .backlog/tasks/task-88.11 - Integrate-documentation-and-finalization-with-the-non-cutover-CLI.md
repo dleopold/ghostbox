@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:03'
-updated_date: '2026-07-27 13:18'
+updated_date: '2026-07-27 13:20'
 labels:
   - forbin
   - loop
@@ -44,3 +44,9 @@ Complete the internal controller lifecycle with bounded documentation routing, t
 - [ ] #6 Focused and integration tests cover no-drift and Scribe routes, finalization success and refusal, stale task state, changed Git evidence, terminal cleanup, CLI inspection and deletion, managed-template synchronization, and documentation drift; required checks including build and git diff --check pass.
 - [ ] #7 Finalization records a one-line documentation-drift assessment and explicitly defers milestone-level map-repo until the TASK-88 implementation sequence is complete.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preflight classification: needs-split. The task spans three serial safety-critical contract migrations across the production-v2 protocol/replay schema, controller adapters, direct-child host results, authoritative Backlog/Git observations, private journal retention controls, CLI wiring, managed workflow templates/generated artifacts, durable docs, and crash/integration coverage. Current code already has journal list/show/validate and preview-delete/delete controls plus skeletal worker.document/worker.finalize transitions, but it does not yet establish the fresh generation-bound Scribe route, authoritative finalization write/reread lifecycle, meaning-change invalidation, read-only shadow entry, or the exact preview-cleanup/cleanup public contract required here. Implementing these together in one focused context risks mixing documentation authority, task-status authority, terminal cleanup, and non-cutover CLI exposure. No implementation files were edited; TASK-88.10 is Done, the worktree is clean, and decision-1/doc-3/doc-4 preserve prompt-controller authority until owner-gated cutover. Proposed serial split: (1) durable documentation classification/Scribe-routing saga with fresh task, Git diff, dependency, output-baseline, exact identity, typed result, reread, and review-invalidation custody; (2) fresh direct-child finalization saga with authoritative Backlog/Git rereads, criterion/test evidence, existing scoped Backlog writes, terminal outcomes, cleanup acknowledgements, and stale/changed-evidence refusal; (3) stable non-cutover run list/show/validate/preview-cleanup/cleanup plus read-only shadow CLI, synchronized source/generated templates, README/AGENTS/doc-3/doc-4, and focused/end-to-end integration coverage. Coverage classification: add/update, because each new protocol transition, host result, authoritative reread boundary, cleanup/retention action, CLI exit-code/output contract, shadow refusal, and managed-template synchronization path requires regression tests.
+<!-- SECTION:NOTES:END -->
