@@ -41,7 +41,7 @@ Integrate the approved comparison contract into the non-cutover shadow CLI so on
 - [x] #4 Fresh-run and named-resume comparisons cover queue, split, review, remediation, documentation, finalization, inspection, and cleanup proposals without changing the normal prompt-authoritative loop workflow
 - [x] #5 Stale observations, changed repository state, malformed or mismatched identities, unsupported host/platform evidence, legacy ambiguity, and executable refusal fail closed and remain visible rather than being normalized into parity
 - [x] #6 Focused integration tests prove output and exit contracts, source-state byte preservation, zero dispatch and writes, no authority acquisition, same-input determinism, and all oracle outcomes
-- [ ] #7 Source/generated public guidance is not broadened in this slice beyond exact CLI contract synchronization; owner cutover review and durable evidence conclusions remain downstream
+- [x] #7 Source/generated public guidance is not broadened in this slice beyond exact CLI contract synchronization; owner cutover review and durable evidence conclusions remain downstream
 <!-- AC:END -->
 
 ## Implementation Plan
