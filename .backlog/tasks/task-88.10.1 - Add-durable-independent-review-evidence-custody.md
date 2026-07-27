@@ -1,9 +1,10 @@
 ---
 id: TASK-88.10.1
 title: Add durable independent-review evidence custody
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-07-27 03:42'
+updated_date: '2026-07-27 03:44'
 labels:
   - forbin
   - loop
