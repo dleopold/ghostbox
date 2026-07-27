@@ -41,3 +41,9 @@ Preflight classification: ready. Investigation found a test-fixture race: the ch
 
 Corrected the fixture handshake so the child emits readiness from the lifecycle run callback, after runOwnedResourceLifecycle has installed its signal handlers. The delayed cleanup, second SIGTERM, preserved terminal signal, and cleanup marker assertions are unchanged. Verification: focused test passed 20 consecutive process-level runs; pnpm check passed; pnpm typecheck passed; full pnpm test passed 678/678; git diff --check passed. An initial attempt to use unsupported Vitest --repeat failed before running tests, so repetition used an explicit 20-run shell loop. Documentation drift: no-durable-drift; this is test synchronization only and existing project guidance remains accurate.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Stabilized the agent-browser SIGTERM cleanup regression by moving the child readiness handshake inside the lifecycle run callback, guaranteeing signal handlers are installed before the parent sends SIGTERM while retaining cleanup-before-reraise and second-signal assertions. Verified with 20 consecutive focused process runs, pnpm check, pnpm typecheck, full suite 678/678, and git diff --check. No durable documentation drift.
+<!-- SECTION:FINAL_SUMMARY:END -->
