@@ -1,0 +1,42 @@
+---
+id: TASK-88.12.1
+title: Define the shadow comparison contract and parity oracle
+status: To Do
+assignee: []
+created_date: '2026-07-27 19:18'
+labels:
+  - forbin
+  - loop
+  - controller
+  - shadow
+dependencies: []
+references:
+  - src/commands/forbin-production-controller.ts
+  - src/commands/forbin-production-run-protocol.ts
+  - test/forbin-production-run-controls.test.ts
+documentation:
+  - decision-1
+  - doc-3
+  - doc-4
+parent_task_id: TASK-88.12
+priority: high
+type: task
+ordinal: 134000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Define the versioned, normalized input and pure comparison semantics that let the read-only production-v2 shadow compare one explicit legacy prompt-controller proposal with one executable-controller proposal over the same owner request and fresh authoritative observations. The oracle must classify exact parity, approved intentional differences, legacy ambiguity, executable refusal, and unsafe divergence across the full loop decision vocabulary without dispatching, writing, consuming authorization, or becoming transition authority. Chat remains authoritative for owner intent and approval, Backlog for task state and relationships, Git/worktree for repository state, and the journal only for existing safety-critical runtime history. decision-1 and completed TASK-88 children are constraints, not cutover authorization. No storage, lease, host, compatibility, rollback, or cutover policy change is approved. Keep the contract minimal: every field and classification must map to a named TASK-88.12 comparison requirement; reject duplicated source-of-truth state and speculative extensibility.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A versioned normalized envelope binds the exact owner request, legacy proposal, executable proposal, fresh Backlog/Git/runtime observations, compatibility policy, and canonical identities needed for comparison without copying authoritative state into a new store
+- [ ] #2 A pure deterministic oracle classifies exact parity, approved intentional difference, legacy ambiguity, executable refusal, and unsafe divergence with typed reasons and byte-stable output for equivalent canonical input
+- [ ] #3 The comparison vocabulary covers ordered roots, dependencies, skips, parent fan-in, splitting, review, remediation, documentation, finalization, pauses, retries, and cleanup, and rejects missing, stale, mismatched, unsupported, or ambiguous evidence fail-closed
+- [ ] #4 Approved intentional differences require explicit current owner-approved policy evidence; task text, defaults, prototype behavior, and completion never imply approval
+- [ ] #5 The contract has no dispatch, Backlog/Git write, authorization-consumption, journal-transition, cutover, fallback, or rollback capability and cannot be interpreted as transition authority
+- [ ] #6 Focused tests cover every classification, canonical determinism, identity/evidence mismatch, unsupported behavior, unsafe divergence, and no-authority invariants
+- [ ] #7 Finalization records coverage as add/update, documents remaining non-assumptions and risks, and preserves TASK-88.12 and production cutover as downstream owner-gated work
+<!-- AC:END -->
