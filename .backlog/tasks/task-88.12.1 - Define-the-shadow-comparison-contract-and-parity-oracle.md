@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:18'
-updated_date: '2026-07-27 19:48'
+updated_date: '2026-07-27 19:49'
 labels:
   - forbin
   - loop
@@ -35,7 +35,7 @@ Define the versioned, normalized input and pure comparison semantics that let th
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A versioned normalized envelope binds the exact owner request, legacy proposal, executable proposal, fresh Backlog/Git/runtime observations, compatibility policy, and canonical identities needed for comparison without copying authoritative state into a new store
-- [ ] #2 A pure deterministic oracle classifies exact parity, approved intentional difference, legacy ambiguity, executable refusal, and unsafe divergence with typed reasons and byte-stable output for equivalent canonical input
+- [x] #2 A pure deterministic oracle classifies exact parity, approved intentional difference, legacy ambiguity, executable refusal, and unsafe divergence with typed reasons and byte-stable output for equivalent canonical input
 - [ ] #3 The comparison vocabulary covers ordered roots, dependencies, skips, parent fan-in, splitting, review, remediation, documentation, finalization, pauses, retries, and cleanup, and rejects missing, stale, mismatched, unsupported, or ambiguous evidence fail-closed
 - [ ] #4 Approved intentional differences require explicit current owner-approved policy evidence; task text, defaults, prototype behavior, and completion never imply approval
 - [ ] #5 The contract has no dispatch, Backlog/Git write, authorization-consumption, journal-transition, cutover, fallback, or rollback capability and cannot be interpreted as transition authority
