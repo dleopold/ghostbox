@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:19'
-updated_date: '2026-07-27 21:58'
+updated_date: '2026-07-27 22:01'
 labels:
   - forbin
   - loop
@@ -13,6 +13,7 @@ labels:
   - cutover
 dependencies:
   - TASK-88.12.3
+  - TASK-88.12.5
 references:
   - src/features/forbin.ts
   - src/program.ts
