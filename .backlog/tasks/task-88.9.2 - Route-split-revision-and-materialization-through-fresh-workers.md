@@ -38,7 +38,7 @@ Integrate the durable split saga with the existing direct-child OpenCode host an
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The controller invokes split analysis only for an exact durable pre-edit proposal, assembles fresh relevant-state evidence, calls the supported lifecycle evaluator, and maps every action and disposition without duplicating helper policy.
+- [x] #1 The controller invokes split analysis only for an exact durable pre-edit proposal, assembles fresh relevant-state evidence, calls the supported lifecycle evaluator, and maps every action and disposition without duplicating helper policy.
 - [ ] #2 A revision-eligible lifecycle result dispatches one fresh gb-split-reviser with exact rejected-generation evidence; every replacement is journaled, fully revalidated, bounded by durable attempt and no-progress evidence, and cannot change scope, lineage, ownership, or acceptance meaning.
 - [ ] #3 Materialization preparation uses the supported bundle helper, persists exact intent and the opaque receipt before materializer session creation or dispatch, and binds the receipt to the exact run, generation, parent, manifest, prerequisite, lineage, relevant-state, authorization, and attempt identities.
 - [ ] #4 The materializer is one fresh gb-task-runner reached through compatibility, session, dispatch, and reconciliation effects; its handoff contains only the retained receipt plus bounded role/task command context and never reconstructs stored manifest, lifecycle, validator, approval, state, or provenance data.
