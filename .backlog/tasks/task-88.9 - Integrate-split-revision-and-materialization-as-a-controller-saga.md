@@ -1,7 +1,7 @@
 ---
 id: TASK-88.9
 title: Integrate split revision and materialization as a controller saga
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:03'
