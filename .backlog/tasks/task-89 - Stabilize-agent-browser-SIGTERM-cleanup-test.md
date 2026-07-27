@@ -1,7 +1,7 @@
 ---
 id: TASK-89
 title: Stabilize agent-browser SIGTERM cleanup test
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-27 12:52'
