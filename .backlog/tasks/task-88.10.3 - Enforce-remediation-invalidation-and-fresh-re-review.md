@@ -61,3 +61,9 @@ Implemented the focused invalidation/re-review slice. Production-v2 worker resul
 
 Final verification: focused remediation/evaluator/bundle/protocol/controller/ledger/controls/host coverage passes 167/167; pnpm check; pnpm typecheck; full pnpm test 678/678; git diff --check. The post-remediation restart regression resumes at generation 2 with a new reviewer identity and rejects pass-1 evidence; the controller integration proves receipt cleanup and acknowledgement precede the fresh pass. Existing evaluator/protocol regressions retain owner gates, budget exhaustion, no-progress, regression, stale-state, unknown-write, malformed-result, partial-cleanup, and effect-boundary terminal behavior. Documentation drift: no-durable-drift; decision-1, doc-3, and doc-4 already state authority separation, serial receipt-only remediation, acknowledgement-gated cleanup, fail-closed recovery, fresh review custody, and no-cutover. Defer map-repo until TASK-88.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added exact receipt-bound remediation meaning evidence and durable invalidation custody to production-v2 replay. Meaning-changing repair now invalidates every prior review request, clears remediation authority, requires absence-verified acknowledged cleanup, captures fresh post-repair repository evidence, and permits documentation only after a new independent review pass; preserving, stale, ambiguous, contradictory, malformed, failure, budget, no-progress, regression, restart, and cleanup cases remain explicit fail-closed evidence. Updated host validation and end-to-end protocol/controller regressions, including generation-2 restart and stale pass replay rejection. Verified with focused 167/167, pnpm check, pnpm typecheck, full suite 678/678, and git diff --check. No durable documentation drift; map-repo deferred until TASK-88.
+<!-- SECTION:FINAL_SUMMARY:END -->
