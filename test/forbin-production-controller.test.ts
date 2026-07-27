@@ -1,5 +1,12 @@
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import {
+	mkdir,
+	mkdtemp,
+	readFile,
+	readdir,
+	rm,
+	writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -14,6 +21,7 @@ import {
 	type ForbinProductionObservation,
 	type ForbinProductionRunState,
 	type ForbinProductionWorkerResult,
+	forbinProductionFileBytesDigest,
 	forbinProductionRunDigest,
 } from "../src/commands/forbin-production-run-protocol.js";
 import { cleanupForbinRemediationBundleReceiptInput } from "../src/commands/forbin-remediation-bundle.js";
@@ -108,6 +116,8 @@ function taskView(
 	taskId: string,
 	status: string,
 	modifiedFiles = ["owned.ts"],
+	dependencies: string[] = [],
+	description = "bounded controller test",
 ) {
 	return JSON.stringify({
 		schemaVersion: 1,
@@ -116,13 +126,150 @@ function taskView(
 			id: taskId,
 			status,
 			parentTaskId: null,
-			dependencies: [],
+			dependencies,
 			subtasks: [],
 			modifiedFiles,
-			description: "bounded controller test",
+			description,
 			acceptanceCriteria: [{ index: 1, text: "done", checked: false }],
 		},
 	});
+}
+
+async function seedDocumentationOutput(root: string) {
+	await mkdir(join(root, ".backlog", "docs"), { recursive: true });
+	await writeFile(join(root, ".backlog", "docs", "doc-3.md"), "baseline\n");
+	await execute("git", ["add", ".backlog/docs/doc-3.md"], { cwd: root });
+	await execute(
+		"git",
+		[
+			"-c",
+			"user.name=Ghostbox Test",
+			"-c",
+			"user.email=ghostbox@example.invalid",
+			"commit",
+			"--quiet",
+			"-m",
+			"documentation baseline",
+		],
+		{ cwd: root },
+	);
+}
+
+function documentationTaskFingerprint(
+	taskId: string,
+	status: string,
+	dependencies: string[],
+	description = "bounded controller test",
+) {
+	return digest({
+		taskId,
+		status,
+		parentTaskId: null,
+		dependencyTaskIds: dependencies,
+		subtaskIds: [],
+		modifiedPaths: ["owned.ts"],
+		generatedChildProvenance: null,
+		criteria: [{ index: 1, text: "done", checked: false }],
+	});
+}
+
+async function liveDocumentationEvidence(
+	root: string,
+	taskId: string,
+	implementationEvidenceDigest: string,
+	tasks: Record<
+		string,
+		{ status: string; dependencies: string[]; description?: string }
+	>,
+	changedPaths: string[],
+) {
+	const headCommit = (
+		await execute("git", ["rev-parse", "HEAD"], { cwd: root })
+	).stdout.trim();
+	const branch = (
+		await execute("git", ["symbolic-ref", "--quiet", "--short", "HEAD"], {
+			cwd: root,
+		})
+	).stdout.trim();
+	const task = tasks[taskId];
+	if (!task) throw new Error("task evidence required");
+	const dependencies = task.dependencies.map((dependencyTaskId) => {
+		const dependency = tasks[dependencyTaskId];
+		if (!dependency) throw new Error("dependency evidence required");
+		return {
+			taskId: dependencyTaskId,
+			status: dependency.status,
+			fingerprint: documentationTaskFingerprint(
+				dependencyTaskId,
+				dependency.status,
+				dependency.dependencies,
+				dependency.description,
+			),
+		};
+	});
+	const durableContextBaselines = [
+		{
+			identity: "doc-3",
+			path: ".backlog/docs/doc-3.md",
+			baselineDigest: digest(
+				await readFile(join(root, ".backlog", "docs", "doc-3.md"), "utf8"),
+			),
+		},
+	];
+	const changedPathBaselines = await Promise.all(
+		changedPaths.map(async (path) => ({
+			path,
+			digest: forbinProductionFileBytesDigest(await readFile(join(root, path))),
+		})),
+	);
+	const withoutDigest = {
+		version: 1 as const,
+		taskId,
+		taskFingerprint: documentationTaskFingerprint(
+			taskId,
+			task.status,
+			task.dependencies,
+			task.description,
+		),
+		dependencies,
+		dependencySnapshotDigest: digest(dependencies),
+		headCommit,
+		repositoryObservationDigest: digest({
+			repositoryRoot: root,
+			headCommit,
+			branch: branch || null,
+			changedPaths,
+		}),
+		changedPaths,
+		changedPathBaselines,
+		implementationEvidenceDigest,
+		focusedVerificationDigest: digest("focused controller verification"),
+		durableContextDigest: digest(durableContextBaselines),
+		durableContextBaselines,
+		outputBaselines: durableContextBaselines,
+	};
+	const generation = {
+		...withoutDigest,
+		generationDigest: digest(withoutDigest),
+	};
+	return {
+		version: 1 as const,
+		impact: "durable-drift" as const,
+		generation,
+		proposal: {
+			version: 1 as const,
+			taskId,
+			generation,
+			classifications: ["durable-doc-drift" as const],
+			impact: "durable-drift" as const,
+			evidence: {
+				durableContextDigest: generation.durableContextDigest,
+				focusedVerificationDigest: generation.focusedVerificationDigest,
+			},
+			requestedOutputs: durableContextBaselines,
+			taskDependencySnapshot: dependencies,
+		},
+	};
 }
 
 function readCommand(status: string | (() => string)) {
@@ -144,10 +291,12 @@ function observation(
 	outcome: ForbinProductionObservation["outcome"],
 	options: {
 		result?: unknown;
+		resultCode?: ForbinProductionObservation["resultCode"];
 		sessionId?: string | null;
 		writeBoundary?: "not-reached" | "crossed" | "unknown";
 		writesObserved?: boolean;
 		receiptDigest?: string | null;
+		documentationVerification?: ForbinProductionObservation["documentationVerification"];
 	} = {},
 ): ForbinProductionObservation {
 	const result = options.result ?? { outcome, effectId: effect.effectId };
@@ -163,16 +312,24 @@ function observation(
 		kind: effect.kind,
 		payloadDigest: effect.payloadDigest,
 		outcome,
-		resultCode: "none",
+		resultCode: options.resultCode ?? "none",
 		evidenceDigest: digest({ evidence: result }),
 		resultDigest: digest(result),
 		sessionId:
-			options.sessionId === undefined ? effect.sessionId : options.sessionId,
-		messageId: effect.messageId,
+			options.sessionId === undefined
+				? effect.kind === "worker.document"
+					? `scribe-session:${effect.effectId}`
+					: effect.sessionId
+				: options.sessionId,
+		messageId:
+			effect.kind === "worker.document"
+				? `scribe-message:${effect.effectId}`
+				: effect.messageId,
 		nextTaskId: null,
 		receiptDigest: options.receiptDigest ?? null,
 		writeBoundary: options.writeBoundary ?? "not-reached",
 		writesObserved: options.writesObserved ?? false,
+		documentationVerification: options.documentationVerification ?? null,
 	};
 }
 
@@ -185,6 +342,7 @@ function workerResult(
 		(entry) => entry.effect.effectId === binding?.effectId,
 	)?.effect;
 	if (!origin) throw new Error("dispatch origin required");
+	const controlDigest = digest({ control: origin.effectId });
 	return {
 		version: 2,
 		resultId: `${origin.effectId}:result`,
@@ -196,12 +354,16 @@ function workerResult(
 		purpose: "execute-task",
 		payloadDigest: origin.payloadDigest,
 		status: "review-ready",
-		controlDigest: digest({ control: origin.effectId }),
+		controlDigest,
 		progressDigest: digest({ progress: origin.effectId }),
 		receiptDigest: null,
 		writeBoundary: "crossed",
 		writesObserved: true,
 		recoveryEvidence: null,
+		documentationEvidence: documentationFixture(
+			origin.taskId as string,
+			controlDigest,
+		),
 	};
 }
 
@@ -216,6 +378,12 @@ function directWorkerResult(
 	},
 ): ForbinProductionWorkerResult {
 	const controlDigest = digest({ control: effect.effectId, status });
+	const documentationEvidence =
+		(effect.purpose === "execute-task" &&
+			(status === "review-ready" || status === "done")) ||
+		(effect.purpose === "remediate-task" && status === "review-ready")
+			? documentationFixture(effect.taskId as string, controlDigest)
+			: null;
 	return {
 		version: 2,
 		resultId: `${effect.effectId}:result`,
@@ -280,6 +448,105 @@ function directWorkerResult(
 						verificationDigest: digest("focused controller verification"),
 					}
 				: null,
+		documentationEvidence,
+		documentationResultEvidence:
+			effect.purpose === "document-task" &&
+			status === "documentation-completed" &&
+			effect.payload.documentationEvidence?.proposal
+				? documentationResultFixture(
+						effect.payload.documentationEvidence.proposal,
+						`scribe-session:${effect.effectId}`,
+						`scribe-message:${effect.effectId}`,
+					)
+				: null,
+	};
+}
+
+function documentationFixture(
+	taskId: string,
+	implementationEvidenceDigest: string,
+) {
+	const dependencies: Array<{
+		taskId: string;
+		status: string;
+		fingerprint: string;
+	}> = [];
+	const output = {
+		identity: "doc-3",
+		path: ".backlog/docs/doc-3.md",
+		baselineDigest: digest("controller documentation baseline"),
+	};
+	const durableContextBaselines = [output];
+	const withoutDigest = {
+		version: 1 as const,
+		taskId,
+		taskFingerprint: digest({ taskId, state: "controller fixture" }),
+		dependencies,
+		dependencySnapshotDigest: digest(dependencies),
+		headCommit: "a".repeat(40),
+		repositoryObservationDigest: digest("controller repository observation"),
+		changedPaths: ["owned.ts"],
+		changedPathBaselines: [
+			{
+				path: "owned.ts",
+				digest: forbinProductionFileBytesDigest(
+					"owned implementation baseline",
+				),
+			},
+		],
+		implementationEvidenceDigest,
+		focusedVerificationDigest: digest("controller focused verification"),
+		durableContextDigest: digest(durableContextBaselines),
+		durableContextBaselines,
+		outputBaselines: [output],
+	};
+	const generation = {
+		...withoutDigest,
+		generationDigest: digest(withoutDigest),
+	};
+	return {
+		version: 1 as const,
+		impact: "durable-drift" as const,
+		generation,
+		proposal: {
+			version: 1 as const,
+			taskId,
+			generation,
+			classifications: ["durable-doc-drift" as const],
+			impact: "durable-drift" as const,
+			evidence: {
+				durableContextDigest: generation.durableContextDigest,
+				focusedVerificationDigest: generation.focusedVerificationDigest,
+			},
+			requestedOutputs: [output],
+			taskDependencySnapshot: dependencies,
+		},
+	};
+}
+
+function documentationResultFixture(
+	proposal: NonNullable<
+		NonNullable<
+			ForbinProductionWorkerResult["documentationEvidence"]
+		>["proposal"]
+	>,
+	sessionId = "scribe-session",
+	messageId = "scribe-message",
+) {
+	return {
+		version: 1 as const,
+		proposalDigest: digest(proposal),
+		generationDigest: proposal.generation.generationDigest,
+		sessionId,
+		messageId,
+		classification: "review-preserving" as const,
+		outputs: proposal.requestedOutputs.map((output) => ({
+			...output,
+			resultDigest: digest(`controller-updated:${output.identity}`),
+			outcome: "updated" as const,
+		})),
+		changedPaths: proposal.requestedOutputs.map((output) => output.path),
+		verificationDigest: digest("controller documentation verification"),
 	};
 }
 
@@ -313,6 +580,60 @@ function phaseAdapters(): NonNullable<
 	ForbinProductionControllerOptions["phaseAdapters"]
 > {
 	return {
+		"documentation.observe-generation": async (
+			effect: ForbinProductionEffect,
+			context: ForbinProductionEffectContext,
+		) => {
+			const evidence = effect.payload.documentationEvidence;
+			if (!evidence || !effect.payload.documentationPhase)
+				throw new Error("documentation evidence required");
+			const result = context.state.documentation.resultEvidence;
+			const verification = {
+				version: 1 as const,
+				phase: effect.payload.documentationPhase,
+				valid: true,
+				taskFingerprint: evidence.generation.taskFingerprint,
+				dependencySnapshotDigest: evidence.generation.dependencySnapshotDigest,
+				headCommit: evidence.generation.headCommit,
+				repositoryObservationDigest:
+					evidence.generation.repositoryObservationDigest,
+				changedPaths: result
+					? [
+							...new Set([
+								...evidence.generation.changedPaths,
+								...result.changedPaths,
+							]),
+						].sort()
+					: evidence.generation.changedPaths,
+				changedPathDigests: evidence.generation.changedPathBaselines.map(
+					(baseline) => ({
+						...baseline,
+					}),
+				),
+				outputDigests: [
+					...new Map(
+						[
+							...evidence.generation.durableContextBaselines,
+							...evidence.generation.outputBaselines,
+						].map((output) => [`${output.identity}\0${output.path}`, output]),
+					).values(),
+				].map((output) => ({
+					identity: output.identity,
+					path: output.path,
+					digest:
+						result?.outputs.find((item) => item.identity === output.identity)
+							?.resultDigest ?? output.baselineDigest,
+				})),
+				issues: [],
+			};
+			return {
+				observation: observation(effect, "read-complete", {
+					result: verification,
+					resultCode: "documentation-verified",
+					documentationVerification: verification,
+				}),
+			};
+		},
 		"host.check-compatibility": async (effect: ForbinProductionEffect) => ({
 			observation: observation(effect, "compatible", { result: ATTESTATION }),
 		}),
@@ -559,6 +880,350 @@ describe("Forbin production foreground controller", () => {
 		expect(result.state.authorization).toMatchObject({
 			status: "uncertain",
 			writeBoundary: "unknown",
+		});
+	});
+
+	it("blocks stale task, Git, and output baselines before Scribe can run", async () => {
+		const root = await repository();
+		let documentCalls = 0;
+		const adapters = phaseAdapters();
+		adapters["documentation.observe-generation"] = undefined;
+		adapters["worker.review"] = async (effect) => {
+			const result = directWorkerResult(effect, "passed", "not-reached");
+			return {
+				observation: observation(effect, "worker-completed", { result }),
+				workerResult: result,
+			};
+		};
+		adapters["worker.document"] = async () => {
+			documentCalls += 1;
+			throw new Error("stale documentation must not reach Scribe");
+		};
+		const controller = new ForbinProductionController({
+			repositoryRoot: root,
+			createHost: fakeHost,
+			buildCanonicalHandoff: (effect) => ({ taskId: effect.taskId }),
+			readCommand: readCommand("To Do"),
+			readDocumentationOutput: async () => "changed documentation output",
+			phaseAdapters: adapters,
+		});
+		const result = await controller.run(fresh("run-documentation-stale"));
+
+		expect(result.status).toBe("blocked");
+		expect(documentCalls).toBe(0);
+		if (!result.state) throw new Error(JSON.stringify(result));
+		const verification = result.state.effects.find(
+			(entry) => entry.effect.kind === "documentation.observe-generation",
+		)?.observation?.documentationVerification;
+		expect(verification).toMatchObject({
+			phase: "pre-dispatch",
+			valid: false,
+			issues: expect.arrayContaining([
+				"task-stale",
+				"head-commit-stale",
+				"repository-observation-stale",
+				"changed-paths-stale",
+				"output-baseline-stale:doc-3",
+			]),
+		});
+	});
+
+	it.each([
+		["omitted", "dependency-set-mismatch"],
+		["extra", "dependency-set-mismatch"],
+		["status-stale", "dependency-snapshot-stale"],
+		["fingerprint-stale", "dependency-snapshot-stale"],
+	] as const)(
+		"blocks %s authoritative dependency evidence before Scribe",
+		async (change, expectedIssue) => {
+			const root = await repository();
+			await seedDocumentationOutput(root);
+			let documentCalls = 0;
+			const tasks: Record<
+				string,
+				{ status: string; dependencies: string[]; description?: string }
+			> = {
+				"TASK-88.8": { status: "To Do", dependencies: ["TASK-99"] },
+				"TASK-99": { status: "Done", dependencies: [] },
+				"TASK-100": { status: "Done", dependencies: [] },
+			};
+			const adapters = phaseAdapters();
+			adapters["documentation.observe-generation"] = undefined;
+			adapters["worker.reconcile"] = async (effect, context) => {
+				const result = workerResult(effect, context);
+				result.documentationEvidence = await liveDocumentationEvidence(
+					root,
+					effect.taskId as string,
+					result.controlDigest,
+					tasks,
+					[],
+				);
+				return {
+					observation: observation(effect, "worker-completed", { result }),
+					workerResult: result,
+				};
+			};
+			adapters["worker.review"] = async (effect) => {
+				if (change === "omitted") tasks["TASK-88.8"]?.dependencies.splice(0);
+				if (change === "extra")
+					tasks["TASK-88.8"]?.dependencies.push("TASK-100");
+				if (change === "status-stale" && tasks["TASK-99"])
+					tasks["TASK-99"].status = "In Progress";
+				if (change === "fingerprint-stale")
+					tasks["TASK-99"]?.dependencies.push("TASK-100");
+				const result = directWorkerResult(effect, "passed", "not-reached");
+				return {
+					observation: observation(effect, "worker-completed", { result }),
+					workerResult: result,
+				};
+			};
+			adapters["worker.document"] = async () => {
+				documentCalls += 1;
+				throw new Error("stale dependency evidence must not reach Scribe");
+			};
+			const controller = new ForbinProductionController({
+				repositoryRoot: root,
+				createHost: fakeHost,
+				buildCanonicalHandoff: (effect) => ({ taskId: effect.taskId }),
+				readCommand: async (command, args, cwd) => {
+					if (command === "backlog") {
+						const taskId = args[2] as string;
+						const task = tasks[taskId];
+						if (!task) throw new Error(`missing task fixture ${taskId}`);
+						return taskView(
+							taskId,
+							task.status,
+							["owned.ts"],
+							task.dependencies,
+							task.description,
+						);
+					}
+					const result = await execute(command, args, {
+						cwd,
+						encoding: "buffer",
+					});
+					return Buffer.isBuffer(result.stdout)
+						? result.stdout.toString("utf8")
+						: result.stdout;
+				},
+				phaseAdapters: adapters,
+			});
+			const result = await controller.run(fresh(`run-dependency-${change}`));
+
+			expect(result.status).toBe("blocked");
+			expect(documentCalls).toBe(0);
+			if (!result.state) throw new Error(JSON.stringify(result));
+			expect(
+				result.state.effects.find(
+					(entry) => entry.effect.kind === "documentation.observe-generation",
+				)?.observation?.documentationVerification,
+			).toMatchObject({
+				phase: "pre-dispatch",
+				valid: false,
+				issues: expect.arrayContaining([expectedIssue]),
+			});
+		},
+	);
+
+	it("blocks post-Scribe byte drift with identical lossy UTF-8 decoding", async () => {
+		const root = await repository();
+		await seedDocumentationOutput(root);
+		await writeFile(join(root, "unrelated.ts"), Uint8Array.of(0x80));
+		const tasks = {
+			"TASK-88.8": { status: "To Do", dependencies: [] as string[] },
+		};
+		let finalizerCalls = 0;
+		const adapters = phaseAdapters();
+		adapters["documentation.observe-generation"] = undefined;
+		adapters["worker.reconcile"] = async (effect, context) => {
+			const result = workerResult(effect, context);
+			result.documentationEvidence = await liveDocumentationEvidence(
+				root,
+				effect.taskId as string,
+				result.controlDigest,
+				tasks,
+				["unrelated.ts"],
+			);
+			return {
+				observation: observation(effect, "worker-completed", { result }),
+				workerResult: result,
+			};
+		};
+		adapters["worker.review"] = async (effect) => {
+			const result = directWorkerResult(effect, "passed", "not-reached");
+			return {
+				observation: observation(effect, "worker-completed", { result }),
+				workerResult: result,
+			};
+		};
+		adapters["worker.document"] = async (effect) => {
+			await writeFile(join(root, "unrelated.ts"), Uint8Array.of(0x81));
+			await writeFile(join(root, ".backlog", "docs", "doc-3.md"), "updated\n");
+			const result = directWorkerResult(
+				effect,
+				"documentation-completed",
+				"crossed",
+			);
+			const proposal = effect.payload.documentationEvidence?.proposal;
+			if (!proposal || !result.documentationResultEvidence)
+				throw new Error("documentation proposal required");
+			result.documentationResultEvidence = {
+				...result.documentationResultEvidence,
+				outputs: proposal.requestedOutputs.map((output) => ({
+					...output,
+					resultDigest: digest("updated\n"),
+					outcome: "updated" as const,
+				})),
+				changedPaths: [".backlog/docs/doc-3.md"],
+			};
+			return {
+				observation: observation(effect, "worker-completed", {
+					result,
+					writeBoundary: "crossed",
+					writesObserved: true,
+				}),
+				workerResult: result,
+			};
+		};
+		adapters["worker.finalize"] = async () => {
+			finalizerCalls += 1;
+			throw new Error("post-Scribe drift must not preserve review");
+		};
+		const controller = new ForbinProductionController({
+			repositoryRoot: root,
+			createHost: fakeHost,
+			buildCanonicalHandoff: (effect) => ({ taskId: effect.taskId }),
+			readCommand: async (command, args, cwd) => {
+				if (command === "backlog") {
+					const taskId = args[2] as string;
+					const task = tasks[taskId as keyof typeof tasks];
+					if (!task) throw new Error(`missing task fixture ${taskId}`);
+					return taskView(taskId, task.status, ["owned.ts"], task.dependencies);
+				}
+				const result = await execute(command, args, {
+					cwd,
+					encoding: "buffer",
+				});
+				return Buffer.isBuffer(result.stdout)
+					? result.stdout.toString("utf8")
+					: result.stdout;
+			},
+			phaseAdapters: adapters,
+		});
+		const result = await controller.run(fresh("run-post-scribe-content-drift"));
+
+		expect(result.status).toBe("blocked");
+		expect(finalizerCalls).toBe(0);
+		if (!result.state) throw new Error(JSON.stringify(result));
+		const postVerification = result.state.effects
+			.filter(
+				(entry) => entry.effect.kind === "documentation.observe-generation",
+			)
+			.at(-1)?.observation?.documentationVerification;
+		expect(postVerification).toMatchObject({
+			phase: "post-result",
+			valid: false,
+			issues: expect.arrayContaining([
+				"unauthorized-path-changed:unrelated.ts",
+			]),
+		});
+		expect(result.state.review.invalidatedRequestDigests).toHaveLength(1);
+	});
+
+	it("refreshes documentation evidence on resume before Scribe dispatch", async () => {
+		const root = await repository();
+		await seedDocumentationOutput(root);
+		const tasks = {
+			"TASK-88.8": { status: "To Do", dependencies: [] as string[] },
+			"TASK-88.7": { status: "Done", dependencies: [] as string[] },
+		};
+		let documentCalls = 0;
+		const adapters = phaseAdapters();
+		adapters["documentation.observe-generation"] = undefined;
+		adapters["worker.reconcile"] = async (effect, context) => {
+			const result = workerResult(effect, context);
+			result.documentationEvidence = await liveDocumentationEvidence(
+				root,
+				effect.taskId as string,
+				result.controlDigest,
+				tasks,
+				[],
+			);
+			return {
+				observation: observation(effect, "worker-completed", { result }),
+				workerResult: result,
+			};
+		};
+		adapters["worker.review"] = async (effect) => {
+			const result = directWorkerResult(effect, "passed", "not-reached");
+			return {
+				observation: observation(effect, "worker-completed", { result }),
+				workerResult: result,
+			};
+		};
+		adapters["worker.document"] = async () => {
+			documentCalls += 1;
+			throw new Error("stale documentation evidence must block before Scribe");
+		};
+		const options = (): ForbinProductionControllerOptions => ({
+			repositoryRoot: root,
+			createHost: fakeHost,
+			buildCanonicalHandoff: (effect) => ({ taskId: effect.taskId }),
+			readCommand: async (command, args, cwd) => {
+				if (command === "backlog") {
+					const taskId = args[2] as keyof typeof tasks;
+					const task = tasks[taskId];
+					if (!task) throw new Error(`missing task fixture ${taskId}`);
+					return taskView(taskId, task.status, [], task.dependencies);
+				}
+				const commandResult = await execute(command, args, {
+					cwd,
+					encoding: "buffer",
+				});
+				return Buffer.isBuffer(commandResult.stdout)
+					? commandResult.stdout.toString("utf8")
+					: commandResult.stdout;
+			},
+			phaseAdapters: adapters,
+		});
+		const first = new ForbinProductionController({
+			...options(),
+			hooks: {
+				afterObservation: async (value) => {
+					if (
+						value.kind === "documentation.observe-generation" &&
+						value.documentationVerification?.phase === "pre-dispatch"
+					) {
+						throw new Error("simulated pre-dispatch verification interruption");
+					}
+				},
+			},
+		});
+		await expect(first.run(fresh("run-documentation-resume"))).rejects.toThrow(
+			"simulated pre-dispatch verification interruption",
+		);
+		tasks["TASK-88.8"].dependencies = ["TASK-88.7"];
+
+		const resumed = await new ForbinProductionController(options()).run({
+			kind: "named-resume",
+			runId: "run-documentation-resume",
+			parentSessionId: "new-parent-session",
+			authorizationDigest: digest("documentation-resume-authorization"),
+			materialGenerationDigest: digest("documentation-resume-generation"),
+		});
+		expect(resumed.status).toBe("blocked");
+		expect(documentCalls).toBe(0);
+		if (!resumed.state) throw new Error(JSON.stringify(resumed));
+		expect(
+			resumed.state.effects
+				.filter(
+					(entry) => entry.effect.kind === "documentation.observe-generation",
+				)
+				.at(-1)?.observation?.documentationVerification,
+		).toMatchObject({
+			phase: "pre-dispatch",
+			valid: false,
+			issues: expect.arrayContaining(["task-stale"]),
 		});
 	});
 
@@ -1311,7 +1976,11 @@ describe("Forbin production foreground controller", () => {
 				"crossed",
 			);
 			return {
-				observation: observation(effect, "worker-completed", { result }),
+				observation: observation(effect, "worker-completed", {
+					result,
+					writeBoundary: "crossed",
+					writesObserved: true,
+				}),
 				workerResult: result,
 			};
 		};
@@ -1319,7 +1988,11 @@ describe("Forbin production foreground controller", () => {
 			taskStatus = "Done";
 			const result = directWorkerResult(effect, "done", "crossed");
 			return {
-				observation: observation(effect, "worker-completed", { result }),
+				observation: observation(effect, "worker-completed", {
+					result,
+					writeBoundary: "crossed",
+					writesObserved: true,
+				}),
 				workerResult: result,
 			};
 		};

@@ -1,3 +1,5 @@
+import { lstat, readFile, realpath } from "node:fs/promises";
+import { relative, resolve, sep } from "node:path";
 import { FORBIN_REMEDIATION_POLICY } from "../features/forbin-policy.js";
 import {
 	type ForbinBacklogObservation,
@@ -21,6 +23,8 @@ import { buildForbinMaterializationVerificationEvidence } from "./forbin-materia
 import {
 	FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION,
 	type ForbinProductionCleanupAcknowledgement,
+	type ForbinProductionDocumentationOutput,
+	type ForbinProductionDocumentationVerification,
 	type ForbinProductionEffect,
 	type ForbinProductionObservation,
 	type ForbinProductionObservationOutcome,
@@ -38,6 +42,7 @@ import {
 	bindForbinProductionSplitLifecycle,
 	canonicalForbinProductionRunJson,
 	forbinProductionEventDigest,
+	forbinProductionFileBytesDigest,
 	forbinProductionRunDigest,
 	replayForbinProductionRun,
 } from "./forbin-production-run-protocol.js";
@@ -131,6 +136,10 @@ export interface ForbinProductionControllerOptions {
 		context: ForbinProductionEffectContext,
 	): Promise<unknown> | unknown;
 	readCommand?: ForbinReadCommand;
+	readDocumentationOutput?: (
+		output: ForbinProductionDocumentationOutput,
+		repositoryRoot: string,
+	) => Promise<Buffer | string>;
 	/** Internal/test override for private remediation bundle custody. */
 	bundleStoreRoot?: string;
 	phaseAdapters?: Partial<
@@ -840,6 +849,222 @@ export class ForbinProductionController {
 		};
 	}
 
+	async #observeDocumentationGeneration(
+		effect: ForbinProductionEffect,
+		state: ForbinProductionRunState,
+	): Promise<ForbinProductionDocumentationVerification> {
+		const evidence = effect.payload.documentationEvidence;
+		const phase = effect.payload.documentationPhase;
+		if (!effect.taskId || !evidence || !phase) {
+			throw new Error("Exact documentation generation and phase are required.");
+		}
+		const [backlog, worktree] = await Promise.all([
+			observeForbinBacklog(
+				this.#options.repositoryRoot,
+				state.requestedTaskIds,
+				this.#options.readCommand,
+			),
+			observeForbinWorktree(
+				this.#options.repositoryRoot,
+				this.#options.readCommand,
+			),
+		]);
+		const generation = evidence.generation;
+		const task = backlog.tasks.find((item) => item.taskId === effect.taskId);
+		const issues: string[] = [];
+		if (!task) issues.push("task-unavailable");
+		if (task && task.fingerprint !== generation.taskFingerprint)
+			issues.push("task-stale");
+		const dependencies = generation.dependencies.map((expected) => {
+			const current = backlog.tasks.find(
+				(item) => item.taskId === expected.taskId,
+			);
+			return current
+				? {
+						taskId: current.taskId,
+						status: current.status,
+						fingerprint: current.fingerprint,
+					}
+				: { taskId: expected.taskId, status: "unavailable", fingerprint: "" };
+		});
+		if (
+			task &&
+			!sameStrings(
+				task.dependencyTaskIds,
+				generation.dependencies.map((dependency) => dependency.taskId),
+			)
+		) {
+			issues.push("dependency-set-mismatch");
+		}
+		const dependencySnapshotDigest = forbinProductionRunDigest(dependencies);
+		if (dependencySnapshotDigest !== generation.dependencySnapshotDigest)
+			issues.push("dependency-snapshot-stale");
+		if (worktree.headCommit !== generation.headCommit)
+			issues.push("head-commit-stale");
+		const changedPathDigests: Array<{ path: string; digest: string }> = [];
+		for (const baseline of generation.changedPathBaselines) {
+			try {
+				const descriptor = {
+					identity: `changed-path:${baseline.path}`,
+					path: baseline.path,
+					baselineDigest: baseline.digest,
+				};
+				const content = this.#options.readDocumentationOutput
+					? await this.#options.readDocumentationOutput(
+							descriptor,
+							this.#options.repositoryRoot,
+						)
+					: await readDocumentationOutput(
+							this.#options.repositoryRoot,
+							descriptor,
+						);
+				changedPathDigests.push({
+					path: baseline.path,
+					digest: forbinProductionFileBytesDigest(content),
+				});
+			} catch {
+				issues.push(`changed-path-unavailable:${baseline.path}`);
+				changedPathDigests.push({
+					path: baseline.path,
+					digest: forbinProductionRunDigest({ unavailable: baseline.path }),
+				});
+			}
+		}
+
+		const outputDigests: Array<{
+			identity: string;
+			path: string;
+			digest: string;
+		}> = [];
+		const baselines = [
+			...new Map(
+				[
+					...generation.durableContextBaselines,
+					...generation.outputBaselines,
+				].map((output) => [`${output.identity}\0${output.path}`, output]),
+			).values(),
+		];
+		for (const output of baselines) {
+			try {
+				const content = this.#options.readDocumentationOutput
+					? await this.#options.readDocumentationOutput(
+							output,
+							this.#options.repositoryRoot,
+						)
+					: await readDocumentationOutput(this.#options.repositoryRoot, output);
+				outputDigests.push({
+					identity: output.identity,
+					path: output.path,
+					digest: forbinProductionRunDigest(
+						typeof content === "string" ? content : content.toString("utf8"),
+					),
+				});
+			} catch {
+				issues.push(`output-unavailable:${output.identity}`);
+				outputDigests.push({
+					identity: output.identity,
+					path: output.path,
+					digest: forbinProductionRunDigest({ unavailable: output.identity }),
+				});
+			}
+		}
+
+		if (phase === "pre-dispatch") {
+			if (worktree.evidenceDigest !== generation.repositoryObservationDigest)
+				issues.push("repository-observation-stale");
+			if (!sameStrings(worktree.changedPaths, generation.changedPaths))
+				issues.push("changed-paths-stale");
+			for (const baseline of generation.changedPathBaselines) {
+				if (
+					changedPathDigests.find((item) => item.path === baseline.path)
+						?.digest !== baseline.digest
+				) {
+					issues.push(`changed-path-content-stale:${baseline.path}`);
+				}
+			}
+			for (const output of baselines) {
+				if (
+					outputDigests.find(
+						(item) =>
+							item.identity === output.identity && item.path === output.path,
+					)?.digest !== output.baselineDigest
+				) {
+					issues.push(`output-baseline-stale:${output.identity}`);
+				}
+			}
+		} else {
+			const result = state.documentation.resultEvidence;
+			const proposal = evidence.proposal;
+			if (!result || !proposal) {
+				issues.push("documentation-result-custody-missing");
+			} else {
+				const requestedPaths = new Set(
+					proposal.requestedOutputs.map((output) => output.path),
+				);
+				if (result.changedPaths.some((path) => !requestedPaths.has(path)))
+					issues.push("documentation-result-path-broadened");
+				const expectedChangedPaths = [
+					...new Set([...generation.changedPaths, ...result.changedPaths]),
+				].sort();
+				if (!sameStrings(worktree.changedPaths, expectedChangedPaths))
+					issues.push("post-documentation-paths-stale");
+				for (const baseline of generation.changedPathBaselines) {
+					if (
+						!result.changedPaths.includes(baseline.path) &&
+						changedPathDigests.find((item) => item.path === baseline.path)
+							?.digest !== baseline.digest
+					) {
+						issues.push(`unauthorized-path-changed:${baseline.path}`);
+					}
+				}
+				for (const reported of result.outputs) {
+					if (
+						outputDigests.find(
+							(item) =>
+								item.identity === reported.identity &&
+								item.path === reported.path,
+						)?.digest !== reported.resultDigest
+					) {
+						issues.push(`output-result-mismatch:${reported.identity}`);
+					}
+				}
+				for (const baseline of baselines) {
+					const reported = result.outputs.find(
+						(item) =>
+							item.identity === baseline.identity &&
+							item.path === baseline.path,
+					);
+					const expectedDigest =
+						reported?.resultDigest ?? baseline.baselineDigest;
+					if (
+						outputDigests.find(
+							(item) =>
+								item.identity === baseline.identity &&
+								item.path === baseline.path,
+						)?.digest !== expectedDigest
+					) {
+						issues.push(`durable-context-stale:${baseline.identity}`);
+					}
+				}
+			}
+		}
+		this.#backlog = backlog;
+		this.#worktree = worktree;
+		return {
+			version: 1,
+			phase,
+			valid: issues.length === 0,
+			taskFingerprint: task?.fingerprint ?? generation.taskFingerprint,
+			dependencySnapshotDigest,
+			headCommit: worktree.headCommit,
+			repositoryObservationDigest: worktree.evidenceDigest,
+			changedPaths: [...worktree.changedPaths],
+			changedPathDigests,
+			outputDigests,
+			issues,
+		};
+	}
+
 	#splitWorkerHandoff(
 		effect: ForbinProductionEffect,
 		state: ForbinProductionRunState,
@@ -1428,6 +1653,23 @@ export class ForbinProductionController {
 						}),
 					};
 				}
+				case "documentation.observe-generation": {
+					const verification = await this.#observeDocumentationGeneration(
+						effect,
+						state,
+					);
+					return {
+						observation: observation(effect, "read-complete", {
+							resultCode: verification.valid
+								? "documentation-verified"
+								: "documentation-stale",
+							evidence: verification,
+							result: verification,
+							resultDigest: forbinProductionRunDigest(verification),
+							documentationVerification: verification,
+						}),
+					};
+				}
 				case "bundle.cleanup": {
 					const pending = state.pendingCleanup.find(
 						(item) => item.receiptDigest === effect.payload.receiptDigest,
@@ -1992,6 +2234,7 @@ function observation(
 		materializationVerification?: ForbinProductionObservation["materializationVerification"];
 		remediationReceipt?: ForbinProductionObservation["remediationReceipt"];
 		remediationEvaluation?: ForbinProductionObservation["remediationEvaluation"];
+		documentationVerification?: ForbinProductionObservation["documentationVerification"];
 	},
 ): ForbinProductionObservation {
 	return {
@@ -2024,6 +2267,7 @@ function observation(
 		materializationVerification: options.materializationVerification ?? null,
 		remediationReceipt: options.remediationReceipt ?? null,
 		remediationEvaluation: options.remediationEvaluation ?? null,
+		documentationVerification: options.documentationVerification ?? null,
 	};
 }
 
@@ -2107,6 +2351,41 @@ function relevantSplitState(
 			.filter((task) => !included.has(task.taskId))
 			.map((task) => ({ id: task.taskId, fingerprint: task.fingerprint })),
 	};
+}
+
+async function readDocumentationOutput(
+	repositoryRoot: string,
+	output: ForbinProductionDocumentationOutput,
+): Promise<Buffer> {
+	const root = await realpath(repositoryRoot);
+	const candidate = resolve(root, output.path);
+	const relativePath = relative(root, candidate);
+	if (
+		relativePath === "" ||
+		relativePath === ".." ||
+		relativePath.startsWith(`..${sep}`)
+	) {
+		throw new Error("Documentation output must remain inside the repository.");
+	}
+	const metadata = await lstat(candidate);
+	if (!metadata.isFile() || metadata.isSymbolicLink()) {
+		throw new Error(
+			"Documentation output must be one regular non-symlink file.",
+		);
+	}
+	const resolved = await realpath(candidate);
+	const resolvedRelative = relative(root, resolved);
+	if (resolvedRelative === ".." || resolvedRelative.startsWith(`..${sep}`)) {
+		throw new Error("Documentation output resolved outside the repository.");
+	}
+	return readFile(resolved);
+}
+
+function sameStrings(left: string[], right: string[]): boolean {
+	return (
+		left.length === right.length &&
+		left.every((value, index) => value === right[index])
+	);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

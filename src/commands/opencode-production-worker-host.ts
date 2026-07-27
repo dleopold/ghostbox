@@ -1057,6 +1057,41 @@ function workerResultEvidenceMatches(
 	result: ForbinProductionWorkerResult,
 	effect: ForbinProductionEffect,
 ): boolean {
+	const requiresDocumentationEvidence =
+		(result.purpose === "execute-task" &&
+			(result.status === "review-ready" || result.status === "done")) ||
+		(result.purpose === "remediate-task" && result.status === "review-ready");
+	if (
+		requiresDocumentationEvidence &&
+		(!result.documentationEvidence ||
+			result.documentationEvidence.generation.taskId !== result.taskId ||
+			result.documentationEvidence.generation.implementationEvidenceDigest !==
+				result.controlDigest)
+	) {
+		return false;
+	}
+	if (!requiresDocumentationEvidence && result.documentationEvidence != null)
+		return false;
+	if (result.purpose === "document-task") {
+		const proposal = effect.payload.documentationEvidence?.proposal;
+		const documentation = result.documentationResultEvidence;
+		if (result.status === "documentation-completed") {
+			if (
+				!proposal ||
+				!documentation ||
+				result.writeBoundary !== "crossed" ||
+				!result.writesObserved ||
+				documentation.proposalDigest !== forbinProductionRunDigest(proposal) ||
+				documentation.generationDigest !== proposal.generation.generationDigest
+			) {
+				return false;
+			}
+		} else if (documentation != null) {
+			return false;
+		}
+	} else if (result.documentationResultEvidence != null) {
+		return false;
+	}
 	if (result.purpose === "revise-split") {
 		return (
 			result.receiptDigest === null &&

@@ -243,6 +243,9 @@ function resultFor(
 	overrides: Partial<ForbinProductionWorkerResult> = {},
 ): ForbinProductionWorkerResult {
 	const origin = reconcile.payload.workerDispatchBinding;
+	const purpose = reconcile.purpose as ForbinProductionWorkerResult["purpose"];
+	const status = overrides.status ?? "review-ready";
+	const controlDigest = overrides.controlDigest ?? "d".repeat(64);
 	return {
 		version: 2,
 		resultId: "result-1",
@@ -251,16 +254,134 @@ function resultFor(
 		generation: origin?.generation ?? reconcile.generation,
 		taskId: reconcile.taskId as string,
 		role: reconcile.role,
-		purpose: reconcile.purpose as ForbinProductionWorkerResult["purpose"],
+		purpose,
 		payloadDigest: origin?.payloadDigest ?? reconcile.payloadDigest,
-		status: "review-ready",
-		controlDigest: "d".repeat(64),
+		status,
+		controlDigest,
 		progressDigest: "e".repeat(64),
 		receiptDigest: null,
 		writeBoundary: "crossed",
 		writesObserved: true,
 		recoveryEvidence: null,
+		documentationEvidence:
+			(purpose === "execute-task" &&
+				(status === "review-ready" || status === "done")) ||
+			(purpose === "remediate-task" && status === "review-ready")
+				? noDriftDocumentation(reconcile.taskId as string, controlDigest)
+				: null,
 		...overrides,
+	};
+}
+
+function noDriftDocumentation(
+	taskId: string,
+	implementationEvidenceDigest: string,
+) {
+	const dependencies: Array<{
+		taskId: string;
+		status: string;
+		fingerprint: string;
+	}> = [];
+	const durableContextBaselines = [
+		{
+			identity: "doc-3",
+			path: ".backlog/docs/doc-3.md",
+			baselineDigest: "8".repeat(64),
+		},
+	];
+	const withoutDigest = {
+		version: 1 as const,
+		taskId,
+		taskFingerprint: "a".repeat(64),
+		dependencies,
+		dependencySnapshotDigest: forbinProductionRunDigest(dependencies),
+		headCommit: "b".repeat(40),
+		repositoryObservationDigest: "c".repeat(64),
+		changedPaths: [],
+		changedPathBaselines: [],
+		implementationEvidenceDigest,
+		focusedVerificationDigest: "f".repeat(64),
+		durableContextDigest: forbinProductionRunDigest(durableContextBaselines),
+		durableContextBaselines,
+		outputBaselines: [],
+	};
+	return {
+		version: 1 as const,
+		impact: "no-durable-drift" as const,
+		generation: {
+			...withoutDigest,
+			generationDigest: forbinProductionRunDigest(withoutDigest),
+		},
+		proposal: null,
+	};
+}
+
+function durableDocumentation(
+	taskId: string,
+	implementationEvidenceDigest: string,
+) {
+	const output = {
+		identity: "doc-3",
+		path: ".backlog/docs/doc-3.md",
+		baselineDigest: "8".repeat(64),
+	};
+	const withoutDigest = {
+		version: 1 as const,
+		taskId,
+		taskFingerprint: "a".repeat(64),
+		dependencies: [],
+		dependencySnapshotDigest: forbinProductionRunDigest([]),
+		headCommit: "b".repeat(40),
+		repositoryObservationDigest: "c".repeat(64),
+		changedPaths: [],
+		changedPathBaselines: [],
+		implementationEvidenceDigest,
+		focusedVerificationDigest: "f".repeat(64),
+		durableContextDigest: forbinProductionRunDigest([output]),
+		durableContextBaselines: [output],
+		outputBaselines: [output],
+	};
+	const generation = {
+		...withoutDigest,
+		generationDigest: forbinProductionRunDigest(withoutDigest),
+	};
+	return {
+		version: 1 as const,
+		impact: "durable-drift" as const,
+		generation,
+		proposal: {
+			version: 1 as const,
+			taskId,
+			generation,
+			classifications: ["durable-doc-drift" as const],
+			impact: "durable-drift" as const,
+			evidence: {
+				durableContextDigest: generation.durableContextDigest,
+				focusedVerificationDigest: generation.focusedVerificationDigest,
+			},
+			requestedOutputs: [output],
+			taskDependencySnapshot: [],
+		},
+	};
+}
+
+function documentationResult(
+	proposal: NonNullable<ReturnType<typeof durableDocumentation>["proposal"]>,
+) {
+	return {
+		version: 1 as const,
+		proposalDigest: forbinProductionRunDigest(proposal),
+		generationDigest: proposal.generation.generationDigest,
+		sessionId: "child-1",
+		messageId: "message-1",
+		classification: "review-preserving" as const,
+		outputs: proposal.requestedOutputs.map((output) => ({
+			...output,
+			resultDigest: "9".repeat(64),
+			outcome: "updated" as const,
+		})),
+		changedPaths: [".backlog/docs/doc-3.md"],
+		verificationDigest: "e".repeat(64),
 	};
 }
 
@@ -700,6 +821,61 @@ describe("production-v2 OpenCode worker host", () => {
 			issues: [{ code: "worker-result.contract-invalid" }],
 		});
 	});
+
+	it.each([
+		["unknown", false],
+		["crossed", false],
+	] as const)(
+		"rejects a documentation-completed result with %s write evidence",
+		async (writeBoundary, writesObserved) => {
+			const ctx = context(
+				[
+					json({ healthy: true, version: "1.18.5" }),
+					json([{ name: "scribe", mode: "subagent" }]),
+				],
+				"scribe",
+			);
+			const attestation = await preflight(ctx.worker, "scribe");
+			const evidence = durableDocumentation("TASK-88.6", "d".repeat(64));
+			const dispatch = workerEffect("worker.dispatch", attestation, {
+				purpose: "document-task",
+				role: "scribe",
+				payload: {
+					documentationEvidence: evidence,
+					documentationEvidenceDigest: forbinProductionRunDigest(evidence),
+					documentationPhase: null,
+				},
+			});
+			const reconcile = workerEffect("worker.reconcile", attestation, {
+				purpose: "document-task",
+				role: "scribe",
+				dispatchEffect: dispatch,
+				payload: {
+					documentationEvidence: evidence,
+					documentationEvidenceDigest: forbinProductionRunDigest(evidence),
+					documentationPhase: null,
+				},
+			});
+			const proposal = evidence.proposal;
+			if (!proposal) throw new Error("documentation proposal required");
+			const result = resultFor(reconcile, {
+				status: "documentation-completed",
+				writeBoundary,
+				writesObserved,
+				documentationResultEvidence: documentationResult(proposal),
+			});
+			ctx.transport.steps.push(
+				json(session("child-1", "parent-1")),
+				json({ "child-1": { type: "idle" } }),
+				json([userMessage(reconcile), assistantMessage(result)]),
+			);
+
+			await expect(ctx.worker.reconcile(reconcile)).resolves.toMatchObject({
+				valid: false,
+				issues: [{ code: "worker-result.contract-invalid" }],
+			});
+		},
+	);
 
 	it("decodes exact abort errors and rejects malformed or contradictory terminal evidence", async () => {
 		async function reconcileError(info: Record<string, unknown>) {

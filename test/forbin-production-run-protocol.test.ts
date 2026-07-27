@@ -23,6 +23,7 @@ import {
 	bindForbinProductionSplitLifecycle,
 	canonicalForbinProductionRunJson,
 	forbinProductionEventDigest,
+	forbinProductionFileBytesDigest,
 	forbinProductionRunDigest,
 	replayForbinProductionRun,
 } from "../src/commands/forbin-production-run-protocol.js";
@@ -285,6 +286,7 @@ function appendObservation(
 		materializationVerification?: ForbinMaterializationVerificationEvidence | null;
 		remediationReceipt?: ForbinProductionObservation["remediationReceipt"];
 		remediationEvaluation?: ForbinProductionObservation["remediationEvaluation"];
+		documentationVerification?: ForbinProductionObservation["documentationVerification"];
 	} = { outcome: "read-complete" },
 ): ForbinProductionRunEvent[] {
 	const previous = events.at(-1) as ForbinProductionRunEvent;
@@ -395,6 +397,55 @@ function appendObservation(
 					issues: [],
 				}
 			: null);
+	const documentationEvidence = effect.payload.documentationEvidence;
+	const documentationResult = replay.valid
+		? replay.state.documentation.resultEvidence
+		: null;
+	const documentationVerification =
+		options.documentationVerification ??
+		(effect.kind === "documentation.observe-generation" &&
+		documentationEvidence &&
+		effect.payload.documentationPhase
+			? {
+					version: 1 as const,
+					phase: effect.payload.documentationPhase,
+					valid: true,
+					taskFingerprint: documentationEvidence.generation.taskFingerprint,
+					dependencySnapshotDigest:
+						documentationEvidence.generation.dependencySnapshotDigest,
+					headCommit: documentationEvidence.generation.headCommit,
+					repositoryObservationDigest:
+						documentationEvidence.generation.repositoryObservationDigest,
+					changedPaths: documentationResult
+						? [
+								...new Set([
+									...documentationEvidence.generation.changedPaths,
+									...documentationResult.changedPaths,
+								]),
+							].sort()
+						: documentationEvidence.generation.changedPaths,
+					changedPathDigests:
+						documentationEvidence.generation.changedPathBaselines.map(
+							(baseline) => ({ ...baseline }),
+						),
+					outputDigests: [
+						...new Map(
+							[
+								...documentationEvidence.generation.durableContextBaselines,
+								...documentationEvidence.generation.outputBaselines,
+							].map((output) => [`${output.identity}\0${output.path}`, output]),
+						).values(),
+					].map((output) => ({
+						identity: output.identity,
+						path: output.path,
+						digest:
+							documentationResult?.outputs.find(
+								(result) => result.identity === output.identity,
+							)?.resultDigest ?? output.baselineDigest,
+					})),
+					issues: [],
+				}
+			: null);
 	const observation = {
 		version: 2 as const,
 		observationId: `observation-${events.length + 1}`,
@@ -407,13 +458,20 @@ function appendObservation(
 		kind: effect.kind,
 		payloadDigest: effect.payloadDigest,
 		outcome:
-			effect.kind === "bundle.evaluate-remediation" &&
-			options.outcome === "worker-completed"
-				? "helper-complete"
-				: options.outcome,
+			effect.kind === "documentation.observe-generation"
+				? "read-complete"
+				: effect.kind === "bundle.evaluate-remediation" &&
+						options.outcome === "worker-completed"
+					? "helper-complete"
+					: options.outcome,
 		resultCode:
 			options.resultCode ??
 			derivedSplitCode ??
+			(documentationVerification
+				? documentationVerification.valid
+					? "documentation-verified"
+					: "documentation-stale"
+				: null) ??
 			(materializationVerification
 				? materializationVerification.result.valid
 					? "materialized"
@@ -425,14 +483,25 @@ function appendObservation(
 			digest({ evidence: events.length + 1 }),
 		resultDigest:
 			options.resultDigest ??
+			(documentationVerification
+				? digest(documentationVerification)
+				: undefined) ??
 			(remediationEvaluation ? digest(remediationEvaluation) : undefined) ??
 			splitEvaluation?.resultDigest ??
 			materializationVerification?.resultDigest ??
 			digest({ result: events.length + 1 }),
 		sessionId:
-			options.sessionId === undefined ? effect.sessionId : options.sessionId,
+			options.sessionId === undefined
+				? effect.kind === "worker.document"
+					? `scribe-session:${effect.effectId}`
+					: effect.sessionId
+				: options.sessionId,
 		messageId:
-			options.messageId === undefined ? effect.messageId : options.messageId,
+			options.messageId === undefined
+				? effect.kind === "worker.document"
+					? `scribe-message:${effect.effectId}`
+					: effect.messageId
+				: options.messageId,
 		nextTaskId: options.nextTaskId ?? null,
 		receiptDigest: options.receiptDigest ?? null,
 		writeBoundary,
@@ -446,6 +515,7 @@ function appendObservation(
 		materializationVerification,
 		remediationReceipt: options.remediationReceipt ?? null,
 		remediationEvaluation,
+		documentationVerification,
 	};
 	return [
 		...events,
@@ -493,6 +563,12 @@ function applyEffect(
 			outcome: "dispatch-accepted",
 		}).events;
 		return applyEffect(workerEvents, options);
+	}
+	if (
+		effect.kind === "documentation.observe-generation" &&
+		options?.outcome === "worker-completed"
+	) {
+		return applyEffect(observed, options);
 	}
 	return effect.kind === "git.observe-worktree" &&
 		effect.purpose === "review-task" &&
@@ -683,6 +759,8 @@ function appendWorkerResult(
 		reviewEvidence?: ForbinProductionWorkerResult["reviewEvidence"];
 		remediationEvidence?: ForbinProductionWorkerResult["remediationEvidence"];
 		remediationClassification?: "meaning-preserving" | "meaning-changing";
+		documentationEvidence?: ForbinProductionWorkerResult["documentationEvidence"];
+		documentationResultEvidence?: ForbinProductionWorkerResult["documentationResultEvidence"];
 	} = {},
 ): {
 	events: ForbinProductionRunEvent[];
@@ -728,6 +806,24 @@ function appendWorkerResult(
 	const controlDigest = digest({ status, event: events.length + 1 });
 	const receiptDigest = options.receiptDigest ?? null;
 	const baselineReviewRequest = replay.state.review.requests.at(-1);
+	const documentationEvidence =
+		options.documentationEvidence ??
+		((origin.purpose === "execute-task" &&
+			(status === "review-ready" || status === "done")) ||
+		(origin.purpose === "remediate-task" && status === "review-ready")
+			? documentationFixture(origin.taskId as string, controlDigest)
+			: null);
+	const documentationResultEvidence =
+		options.documentationResultEvidence ??
+		(origin.purpose === "document-task" &&
+		status === "documentation-completed" &&
+		origin.payload.documentationEvidence?.proposal
+			? documentationResultFixture(
+					origin.payload.documentationEvidence.proposal,
+					`scribe-session:${origin.effectId}`,
+					`scribe-message:${origin.effectId}`,
+				)
+			: null);
 	const result: ForbinProductionWorkerResult = {
 		version: 2,
 		resultId: `result-${events.length + 1}`,
@@ -810,6 +906,8 @@ function appendWorkerResult(
 							}
 						: null))
 				: null,
+		documentationEvidence,
+		documentationResultEvidence,
 	};
 	const boundEvents =
 		effect.kind === "worker.reconcile"
@@ -846,6 +944,140 @@ function appendWorkerResult(
 			},
 		],
 		result,
+	};
+}
+
+function documentationFixture(
+	taskId: string,
+	implementationEvidenceDigest: string,
+) {
+	const dependencies: Array<{
+		taskId: string;
+		status: string;
+		fingerprint: string;
+	}> = [];
+	const output = {
+		identity: "doc-3",
+		path: ".backlog/docs/doc-3.md",
+		baselineDigest: digest("documentation baseline"),
+	};
+	const durableContextBaselines = [output];
+	const withoutDigest = {
+		version: 1 as const,
+		taskId,
+		taskFingerprint: digest({ taskId, state: "current" }),
+		dependencies,
+		dependencySnapshotDigest: digest(dependencies),
+		headCommit: "a".repeat(40),
+		repositoryObservationDigest: digest("repository observation"),
+		changedPaths: ["src/commands/forbin-production-run-protocol.ts"],
+		changedPathBaselines: [
+			{
+				path: "src/commands/forbin-production-run-protocol.ts",
+				digest: forbinProductionFileBytesDigest("implementation baseline"),
+			},
+		],
+		implementationEvidenceDigest,
+		focusedVerificationDigest: digest("focused verification"),
+		durableContextDigest: digest(durableContextBaselines),
+		durableContextBaselines,
+		outputBaselines: [output],
+	};
+	const generation = {
+		...withoutDigest,
+		generationDigest: digest(withoutDigest),
+	};
+	return {
+		version: 1 as const,
+		impact: "durable-drift" as const,
+		generation,
+		proposal: {
+			version: 1 as const,
+			taskId,
+			generation,
+			classifications: ["durable-doc-drift" as const],
+			impact: "durable-drift" as const,
+			evidence: {
+				durableContextDigest: generation.durableContextDigest,
+				focusedVerificationDigest: generation.focusedVerificationDigest,
+			},
+			requestedOutputs: [output],
+			taskDependencySnapshot: dependencies,
+		},
+	};
+}
+
+function noDriftDocumentationFixture(
+	taskId: string,
+	implementationEvidenceDigest: string,
+) {
+	const dependencies: Array<{
+		taskId: string;
+		status: string;
+		fingerprint: string;
+	}> = [];
+	const durableContextBaselines = [
+		{
+			identity: "doc-3",
+			path: ".backlog/docs/doc-3.md",
+			baselineDigest: digest("no-drift durable context"),
+		},
+	];
+	const withoutDigest = {
+		version: 1 as const,
+		taskId,
+		taskFingerprint: digest({ taskId, state: "current" }),
+		dependencies,
+		dependencySnapshotDigest: digest(dependencies),
+		headCommit: "a".repeat(40),
+		repositoryObservationDigest: digest("repository observation"),
+		changedPaths: ["src/commands/forbin-production-run-protocol.ts"],
+		changedPathBaselines: [
+			{
+				path: "src/commands/forbin-production-run-protocol.ts",
+				digest: forbinProductionFileBytesDigest("implementation baseline"),
+			},
+		],
+		implementationEvidenceDigest,
+		focusedVerificationDigest: digest("focused verification"),
+		durableContextDigest: digest(durableContextBaselines),
+		durableContextBaselines,
+		outputBaselines: [],
+	};
+	return {
+		version: 1 as const,
+		impact: "no-durable-drift" as const,
+		generation: {
+			...withoutDigest,
+			generationDigest: digest(withoutDigest),
+		},
+		proposal: null,
+	};
+}
+
+function documentationResultFixture(
+	proposal: NonNullable<
+		NonNullable<
+			ForbinProductionWorkerResult["documentationEvidence"]
+		>["proposal"]
+	>,
+	sessionId = "scribe-session",
+	messageId = "scribe-message",
+) {
+	return {
+		version: 1 as const,
+		proposalDigest: digest(proposal),
+		generationDigest: proposal.generation.generationDigest,
+		sessionId,
+		messageId,
+		classification: "review-preserving" as const,
+		outputs: proposal.requestedOutputs.map((output) => ({
+			...output,
+			resultDigest: digest(`updated:${output.identity}`),
+			outcome: "updated" as const,
+		})),
+		changedPaths: proposal.requestedOutputs.map((output) => output.path),
+		verificationDigest: digest("documentation verification"),
 	};
 }
 
@@ -1082,6 +1314,15 @@ function appendResume(
 }
 
 describe("Forbin production run protocol v2", () => {
+	it("digests exact file bytes without lossy UTF-8 normalization", () => {
+		expect(forbinProductionFileBytesDigest(Uint8Array.of(0x80))).not.toBe(
+			forbinProductionFileBytesDigest(Uint8Array.of(0x81)),
+		);
+		expect(forbinProductionFileBytesDigest("abc")).toBe(
+			forbinProductionFileBytesDigest(new TextEncoder().encode("abc")),
+		);
+	});
+
 	it("keeps production v2 separate, deterministic, and free of copied authority graphs", () => {
 		const events = [started()];
 		const first = replayForbinProductionRun(events);
@@ -1162,10 +1403,542 @@ describe("Forbin production run protocol v2", () => {
 			"worker.reconcile",
 			"git.observe-worktree",
 			"worker.review",
+			"documentation.observe-generation",
 			"worker.document",
+			"documentation.observe-generation",
 			"worker.finalize",
 			"backlog.refresh-pending",
 		]);
+	});
+
+	it("skips Scribe after a fresh no-durable-drift verification", () => {
+		const completed = throughWorkerCompleted();
+		let result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+			{
+				documentationEvidence: noDriftDocumentationFixture(
+					completed.effect.taskId as string,
+					digest({
+						status: "review-ready",
+						event: completed.events.length + 1,
+					}),
+				),
+			},
+		);
+		const reviewed = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		result = appendWorkerResult(reviewed.events, reviewed.effect, "passed");
+		const preDispatch = next(result.events);
+		expect(preDispatch).toMatchObject({
+			kind: "documentation.observe-generation",
+			payload: { documentationPhase: "pre-dispatch" },
+		});
+		const verified = appendObservation(
+			appendIntent(result.events, preDispatch),
+			preDispatch,
+			{ outcome: "read-complete" },
+		);
+		const replay = replayForbinProductionRun(verified);
+
+		expect(replay).toMatchObject({
+			valid: true,
+			state: {
+				stage: "finalization",
+				documentation: { status: "no-drift-verified" },
+			},
+			nextEffects: [{ kind: "worker.finalize" }],
+		});
+		expect(
+			replay.valid &&
+				replay.state.effects.some(
+					(entry) => entry.effect.kind === "worker.document",
+				),
+		).toBe(false);
+		const resumed = replayForbinProductionRun(appendResume(verified, "named"));
+		expect(resumed).toMatchObject({
+			valid: true,
+			state: { documentation: { status: "carried" } },
+			nextEffects: [
+				{
+					kind: "documentation.observe-generation",
+					payload: { documentationPhase: "pre-dispatch" },
+				},
+			],
+		});
+	});
+
+	it("retains one exact durable proposal through pre-dispatch and post-result rereads", () => {
+		const completed = throughWorkerCompleted();
+		let result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+		);
+		const implementationEvidence = result.result.documentationEvidence;
+		if (!implementationEvidence?.proposal)
+			throw new Error("durable documentation proposal required");
+		const reviewed = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		result = appendWorkerResult(reviewed.events, reviewed.effect, "passed");
+		const preDispatch = next(result.events);
+		expect(preDispatch.payload).toMatchObject({
+			documentationEvidence: implementationEvidence,
+			documentationEvidenceDigest: digest(implementationEvidence),
+			documentationPhase: "pre-dispatch",
+		});
+		const preVerified = appendObservation(
+			appendIntent(result.events, preDispatch),
+			preDispatch,
+			{ outcome: "read-complete" },
+		);
+		const documented = applyEffect(preVerified, {
+			outcome: "worker-completed",
+		});
+		expect(documented.effect).toMatchObject({
+			kind: "worker.document",
+			role: "scribe",
+			payload: {
+				documentationEvidence: implementationEvidence,
+				documentationEvidenceDigest: digest(implementationEvidence),
+				documentationPhase: null,
+			},
+		});
+		result = appendWorkerResult(
+			documented.events,
+			documented.effect,
+			"documentation-completed",
+		);
+		const postResult = next(result.events);
+		expect(postResult.payload).toMatchObject({
+			documentationEvidence: implementationEvidence,
+			documentationEvidenceDigest: digest(implementationEvidence),
+			documentationPhase: "post-result",
+		});
+		const postVerified = appendObservation(
+			appendIntent(result.events, postResult),
+			postResult,
+			{ outcome: "read-complete" },
+		);
+		const replay = replayForbinProductionRun(postVerified);
+		const preObservation = preVerified.at(-1);
+		const postObservation = postVerified.at(-1);
+		if (
+			preObservation?.type !== "effect.observed" ||
+			postObservation?.type !== "effect.observed"
+		) {
+			throw new Error("documentation rereads required");
+		}
+		expect(replay).toMatchObject({
+			valid: true,
+			state: {
+				documentation: {
+					status: "verified",
+					preDispatchVerificationDigest:
+						preObservation.observation.resultDigest,
+					postResultVerificationDigest:
+						postObservation.observation.resultDigest,
+				},
+			},
+		});
+	});
+
+	it("rejects mismatched Scribe result custody before post-result verification", () => {
+		const completed = throughWorkerCompleted();
+		let result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+		);
+		const reviewed = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		result = appendWorkerResult(reviewed.events, reviewed.effect, "passed");
+		const documented = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		const proposal = documented.effect.payload.documentationEvidence?.proposal;
+		if (!proposal) throw new Error("durable documentation proposal required");
+		const baseline = documentationResultFixture(
+			proposal,
+			`scribe-session:${documented.effect.effectId}`,
+			`scribe-message:${documented.effect.effectId}`,
+		);
+
+		for (const documentationResultEvidence of [
+			{ ...baseline, proposalDigest: digest("different-proposal") },
+			{
+				...baseline,
+				outputs: baseline.outputs.map((output) => ({
+					...output,
+					identity: "unexpected-document",
+				})),
+			},
+		]) {
+			const mismatched = appendWorkerResult(
+				documented.events,
+				documented.effect,
+				"documentation-completed",
+				{ documentationResultEvidence },
+			);
+			expect(replayForbinProductionRun(mismatched.events)).toMatchObject({
+				valid: false,
+				issues: [{ code: "worker-result.invalid" }],
+			});
+		}
+	});
+
+	it.each([
+		["unknown observation with a crossed result", "unknown", false],
+		["crossed observation without observed writes", "crossed", false],
+	] as const)(
+		"rejects Scribe %s",
+		(_caseName, observationBoundary, observationWrites) => {
+			const completed = throughWorkerCompleted();
+			let result = appendWorkerResult(
+				completed.events,
+				completed.effect,
+				"review-ready",
+			);
+			const reviewed = applyEffect(result.events, {
+				outcome: "worker-completed",
+			});
+			result = appendWorkerResult(reviewed.events, reviewed.effect, "passed");
+			const preVerified = applyEffect(result.events, {
+				outcome: "read-complete",
+			});
+			const scribe = applyEffect(preVerified.events, {
+				outcome: "worker-completed",
+			});
+			const completedScribe = appendWorkerResult(
+				scribe.events,
+				scribe.effect,
+				"documentation-completed",
+			);
+			const events = structuredClone(completedScribe.events);
+			const observation = events.find(
+				(event) =>
+					event.type === "effect.observed" &&
+					event.observation.effectId === scribe.effect.effectId,
+			);
+			if (!observation || observation.type !== "effect.observed")
+				throw new Error("Scribe observation required");
+			observation.observation.writeBoundary = observationBoundary;
+			observation.observation.writesObserved = observationWrites;
+			for (let index = 1; index < events.length; index += 1) {
+				const current = events[index];
+				const previous = events[index - 1];
+				if (current && previous)
+					current.previousDigest = forbinProductionEventDigest(previous);
+			}
+			const replay = replayForbinProductionRun(events);
+
+			expect(replay).toMatchObject({
+				valid: false,
+				issues: [{ code: "documentation.write-evidence-invalid" }],
+			});
+			expect(completedScribe.result).toMatchObject({
+				writeBoundary: "crossed",
+				writesObserved: true,
+			});
+		},
+	);
+
+	it("rejects a Scribe result whose write boundary differs from its observation", () => {
+		const completed = throughWorkerCompleted();
+		let result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+		);
+		const reviewed = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		result = appendWorkerResult(reviewed.events, reviewed.effect, "passed");
+		const preVerified = applyEffect(result.events, {
+			outcome: "read-complete",
+		});
+		const scribe = applyEffect(preVerified.events, {
+			outcome: "worker-completed",
+		});
+		const mismatched = appendWorkerResult(
+			scribe.events,
+			scribe.effect,
+			"documentation-completed",
+			{ writeBoundary: "not-reached", writesObserved: false },
+		);
+
+		expect(replayForbinProductionRun(mismatched.events)).toMatchObject({
+			valid: false,
+			issues: [{ code: "worker-result.invalid" }],
+		});
+	});
+
+	it("rejects Scribe identities reused from implementation, prior Scribe, or messages", () => {
+		const documentAfterReview = () => {
+			const completed = throughWorkerCompleted();
+			let result = appendWorkerResult(
+				completed.events,
+				completed.effect,
+				"review-ready",
+			);
+			const reviewed = applyEffect(result.events, {
+				outcome: "worker-completed",
+			});
+			result = appendWorkerResult(reviewed.events, reviewed.effect, "passed");
+			const preVerified = applyEffect(result.events, {
+				outcome: "read-complete",
+			});
+			return { completed, preVerified, scribe: next(preVerified.events) };
+		};
+		const first = documentAfterReview();
+		for (const options of [
+			{ sessionId: first.completed.effect.sessionId },
+			{ messageId: first.completed.effect.messageId },
+			{ sessionId: first.completed.effect.messageId },
+			{ messageId: first.completed.effect.sessionId },
+			{ sessionId: "forbin-session-1" },
+			{ messageId: "forbin-session-1" },
+			{ sessionId: "same-scribe-identity", messageId: "same-scribe-identity" },
+		]) {
+			const rejected = appendObservation(
+				appendIntent(first.preVerified.events, first.scribe),
+				first.scribe,
+				{ outcome: "worker-completed", ...options },
+			);
+			expect(replayForbinProductionRun(rejected)).toMatchObject({
+				valid: false,
+				issues: [{ code: "documentation.worker-identity-reused" }],
+			});
+		}
+
+		let events: ForbinProductionRunEvent[] = [
+			started({}, ["TASK-88.3", "TASK-89"]),
+		];
+		({ events } = applyEffect(events, {
+			outcome: "read-complete",
+			nextTaskId: "TASK-88.3",
+		}));
+		let completed = runWorkerFromScheduling(events);
+		events = finishCurrentTask(completed.events, completed.effect);
+		const firstTaskReplay = replayForbinProductionRun(events);
+		const firstScribeSession = firstTaskReplay.valid
+			? firstTaskReplay.state.effects.find(
+					(entry) => entry.effect.kind === "worker.document",
+				)?.observation?.sessionId
+			: null;
+		if (!firstScribeSession) throw new Error("prior Scribe session required");
+		({ events } = applyEffect(events, {
+			outcome: "read-complete",
+			nextTaskId: "TASK-89",
+		}));
+		completed = runWorkerFromScheduling(events);
+		let nextResult = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+		);
+		const nextReview = applyEffect(nextResult.events, {
+			outcome: "worker-completed",
+		});
+		nextResult = appendWorkerResult(
+			nextReview.events,
+			nextReview.effect,
+			"passed",
+		);
+		const nextPreVerified = applyEffect(nextResult.events, {
+			outcome: "read-complete",
+		});
+		const reusedScribe = next(nextPreVerified.events);
+		const rejected = appendObservation(
+			appendIntent(nextPreVerified.events, reusedScribe),
+			reusedScribe,
+			{ outcome: "worker-completed", sessionId: firstScribeSession },
+		);
+		expect(replayForbinProductionRun(rejected)).toMatchObject({
+			valid: false,
+			issues: [{ code: "documentation.worker-identity-reused" }],
+		});
+	});
+
+	it("refreshes pre-dispatch verification on resume and retains every parent identity", () => {
+		const completed = throughWorkerCompleted();
+		let result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+		);
+		const reviewed = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		result = appendWorkerResult(reviewed.events, reviewed.effect, "passed");
+		const preVerified = applyEffect(result.events, {
+			outcome: "read-complete",
+		});
+		const resumedEvents = appendResume(preVerified.events, "named");
+		const resumed = replayForbinProductionRun(resumedEvents);
+		expect(resumed).toMatchObject({
+			valid: true,
+			state: { documentation: { status: "carried" } },
+			nextEffects: [
+				{
+					kind: "documentation.observe-generation",
+					payload: { documentationPhase: "pre-dispatch" },
+				},
+			],
+		});
+
+		const refreshed = applyEffect(resumedEvents, { outcome: "read-complete" });
+		const scribe = next(refreshed.events);
+		expect(scribe.kind).toBe("worker.document");
+		for (const options of [
+			{ sessionId: "forbin-session-1" },
+			{ messageId: "forbin-session-1" },
+		]) {
+			const rejected = appendObservation(
+				appendIntent(refreshed.events, scribe),
+				scribe,
+				{ outcome: "worker-completed", ...options },
+			);
+			expect(replayForbinProductionRun(rejected)).toMatchObject({
+				valid: false,
+				issues: [{ code: "documentation.worker-identity-reused" }],
+			});
+		}
+	});
+
+	it("invalidates the prior review after a meaning-changing Scribe result and requires a fresh review", () => {
+		const completed = throughWorkerCompleted();
+		let result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+		);
+		const reviewed = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		const initialReview = reviewed.effect.payload.reviewRequest;
+		if (!initialReview) throw new Error("initial review request required");
+		result = appendWorkerResult(reviewed.events, reviewed.effect, "passed");
+		const documented = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		const proposal = documented.effect.payload.documentationEvidence?.proposal;
+		if (!proposal) throw new Error("durable documentation proposal required");
+		result = appendWorkerResult(
+			documented.events,
+			documented.effect,
+			"documentation-completed",
+			{
+				documentationResultEvidence: {
+					...documentationResultFixture(
+						proposal,
+						`scribe-session:${documented.effect.effectId}`,
+						`scribe-message:${documented.effect.effectId}`,
+					),
+					classification: "review-invalidating",
+				},
+			},
+		);
+		const postResult = next(result.events);
+		const postVerified = appendObservation(
+			appendIntent(result.events, postResult),
+			postResult,
+			{ outcome: "read-complete" },
+		);
+		const invalidated = replayForbinProductionRun(postVerified);
+		expect(invalidated).toMatchObject({
+			valid: true,
+			state: {
+				stage: "review",
+				documentation: {
+					status: "review-required",
+					invalidatedReviewRequestDigests: [digest(initialReview)],
+				},
+				review: { invalidatedRequestDigests: [digest(initialReview)] },
+			},
+			nextEffects: [{ kind: "git.observe-worktree", purpose: "review-task" }],
+		});
+		const refreshed = applyEffect(postVerified, { outcome: "read-complete" });
+		const freshReview = next(refreshed.events);
+		expect(freshReview.payload.reviewRequest).toMatchObject({ reviewPass: 2 });
+		expect(freshReview.payload.reviewRequest?.reviewerIdentity).not.toBe(
+			initialReview.reviewerIdentity,
+		);
+		const reReviewed = applyEffect(refreshed.events, {
+			outcome: "worker-completed",
+		});
+		const passedAgain = appendWorkerResult(
+			reReviewed.events,
+			reReviewed.effect,
+			"passed",
+		);
+		const resumed = appendResume(passedAgain.events, "named");
+		expect(replayForbinProductionRun(resumed)).toMatchObject({
+			valid: true,
+			state: { documentation: { status: "reported" } },
+			nextEffects: [
+				{
+					kind: "documentation.observe-generation",
+					payload: { documentationPhase: "post-result" },
+				},
+			],
+		});
+		const postResumeVerified = applyEffect(resumed, {
+			outcome: "read-complete",
+		});
+		expect(replayForbinProductionRun(postResumeVerified.events)).toMatchObject({
+			valid: true,
+			state: {
+				documentation: { status: "verified" },
+				review: { passes: 2 },
+			},
+			nextEffects: [{ kind: "worker.finalize" }],
+		});
+	});
+
+	it("uses named resume to fence an interrupted Scribe intent instead of dispatching it twice", () => {
+		const completed = throughWorkerCompleted();
+		let result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+		);
+		const reviewed = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		result = appendWorkerResult(reviewed.events, reviewed.effect, "passed");
+		const preVerified = applyEffect(result.events, {
+			outcome: "read-complete",
+		});
+		const scribe = next(preVerified.events);
+		expect(scribe.kind).toBe("worker.document");
+		const resumedEvents = appendResume(
+			appendIntent(preVerified.events, scribe),
+			"named",
+		);
+		const resumed = replayForbinProductionRun(resumedEvents);
+
+		expect(resumed).toMatchObject({
+			valid: true,
+			state: { generation: 2, resumeTargetEffectId: scribe.effectId },
+			nextEffects: [
+				{
+					kind: "history.check-overlap",
+					purpose: "resume-run",
+					payload: { targetEffectId: scribe.effectId },
+				},
+			],
+		});
+		expect(
+			resumed.valid &&
+				resumed.state.effects.filter(
+					(entry) => entry.effect.kind === "worker.document",
+				),
+		).toHaveLength(1);
 	});
 
 	it("binds a fresh repository observation and controller-owned identity before review", () => {
