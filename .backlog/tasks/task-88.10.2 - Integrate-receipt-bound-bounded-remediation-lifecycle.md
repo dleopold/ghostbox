@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 03:42'
-updated_date: '2026-07-27 05:15'
+updated_date: '2026-07-27 05:21'
 labels:
   - forbin
   - loop
@@ -60,4 +60,6 @@ Preflight classification: ready. TASK-88.10.1 is Done; repository exploration co
 Implemented the receipt-bound remediation runtime slice. Must-fix review evidence now carries exact evaluator-shaped findings; the durable state retains ordered finding history and automatic/approved authorization. The controller binds an exact v2 evaluator generation and production custody before intent, prepares/evaluates the existing TASK-87 private bundle, dispatches one fresh serial receipt-only remediation worker, permits one unchanged no-write same-receipt retry, and routes exact acknowledged cleanup through bundle-kind-specific APIs. Remediation bundles add optional production custody for compatibility and enforce exact criteria, allowed paths, budgets, repository/review/intent digests plus authoritative absence rereads. Removed the duplicated controller 12-pass branch so TASK-87 evaluator remains policy authority. Coverage: add/update. Focused remediation/evaluator/bundle/protocol/controller/host tests pass 145/145; pnpm check and pnpm typecheck pass.
 
 Verification complete: focused evaluator/bundle/protocol/controller/worker-host coverage 145/145; pnpm check; pnpm typecheck; full pnpm test 673/673; git diff --check. The only implementation-time failures were expected contract-test updates while replacing placeholder remediation effects with explicit generation/receipt/worker phases; each was corrected and all suites now pass. Documentation classification: no-durable-drift because decision-1, doc-3, and doc-4 already define the evaluator-owned budgets, serial receipt-only lifecycle, owner gates, private cleanup, and no-cutover boundary. Defer map-repo until TASK-88.
+
+Independent review verdict: must-fix. Retained keys: R88.10.2-SUBSET-PATH-CUSTODY (controller derives allowed paths from all findings instead of evaluator-selected subset); R88.10.2-CRITERION-IDENTITY (production uses criterion prose rather than canonical Backlog criterion IDs); R88.10.2-PREPARE-CRASH-ORPHAN (random private bundle ID is not intent-bound before write); R88.10.2-STALE-NO-WRITE-RETRY (same-receipt retry lacks fresh repository-state comparison). Finalization remains blocked pending bounded remediation and re-verification.
 <!-- SECTION:NOTES:END -->
