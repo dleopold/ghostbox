@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 22:00'
-updated_date: '2026-07-27 22:02'
+updated_date: '2026-07-27 22:09'
 labels:
   - forbin
   - loop
@@ -47,3 +47,9 @@ Implement and verify the owner-selected production-v2 compatibility correction d
 - [ ] #6 Focused compatibility, host, controller, shadow, crash-evidence, and synchronization tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; any separately authorized live OpenCode 1.18.7 exercise is reported as optional distinct evidence
 - [ ] #7 Finalization records the corrected compatibility evidence and residual semantic-drift risk, preserves future-run-only rollback, performs no cutover action, and returns TASK-88.12.4 to the still-unanswered separate cutover-task-creation owner decision
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Add one pure shared OpenCode production compatibility policy module with a canonical immutable descriptor for >=1.18.5 <1.19.0, a stable policy digest, and a strict canonical numeric major.minor.patch parser/evaluator that rejects whitespace, prefixes, prerelease/build metadata, missing/extra segments, leading-zero ambiguity, and unsafe components. 2. Replace duplicate exact-version checks in both legacy and production worker hosts with the shared evaluator while preserving all existing health, role, endpoint/shape, session parent/child, message, abort, uncertainty, and at-most-once checks. Bind the policy descriptor/digest into compatibility evidence and the production attestation so prior exact-policy evidence becomes stale and fails before session creation or dispatch without migration. 3. Add focused policy and host regression coverage for accepted 1.18.5/1.18.7, rejected lower/1.19+/malformed versions, missing or changed role/health/shapes, altered policy attestation, stale digest, and zero prompt_async/session creation on pre-dispatch incompatibility; parameterize deterministic lifecycle coverage where bounded. 4. Add the same descriptor/digest to authority-free shadow compatibility evidence and the cutover catalog identity/result so sealed prior-policy observations and catalog digests fail closed. Preserve comparison-policy meaning, schema/protocol versions, all false authority fields, caller-supplied evidence limits, and unsupported live/model/platform/reboot/cross-machine guarantees. 5. Synchronize exact owner-selected wording in source templates, generated Forbin artifacts, README, and init assertions: range membership is necessary but insufficient, OpenCode provides no relied-upon SemVer/API guarantee, strict staged checks remain mandatory, and live 1.18.7 semantics remain unproven without separate authorization. 6. Run focused policy/host/controller/shadow/evidence/synchronization tests and preliminary check/typecheck; then route established durable-doc-drift and managed-agents-drift through one bounded Scribe handoff for AGENTS.md, doc-3, and doc-4 and reread all outputs. 7. Run the consolidated crash/host matrix, pnpm check, pnpm typecheck, full pnpm test, pnpm build, and git diff --check; finalize with corrected evidence, explicit semantic-drift limitations, future-run-only rollback unchanged, no cutover action, and TASK-88.12.4 still awaiting decision 3.
+<!-- SECTION:PLAN:END -->
