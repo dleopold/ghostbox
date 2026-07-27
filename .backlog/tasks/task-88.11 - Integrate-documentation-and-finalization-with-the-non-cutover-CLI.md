@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:03'
-updated_date: '2026-07-27 13:30'
+updated_date: '2026-07-27 18:23'
 labels:
   - forbin
   - loop
@@ -44,6 +44,12 @@ Complete the internal controller lifecycle with bounded documentation routing, t
 - [ ] #6 Focused and integration tests cover no-drift and Scribe routes, finalization success and refusal, stale task state, changed Git evidence, terminal cleanup, CLI inspection and deletion, managed-template synchronization, and documentation drift; required checks including build and git diff --check pass.
 - [ ] #7 Finalization records a one-line documentation-drift assessment and explicitly defers milestone-level map-repo until the TASK-88 implementation sequence is complete.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Confirm TASK-88.11.1, TASK-88.11.2, and TASK-88.11.3 are Done and reconcile their evidence against the parent acceptance criteria. 2. Re-run project check, typecheck, full tests, build, and git diff --check from the integrated repository state. 3. Record the aggregate documentation-drift assessment, check supported parent criteria, write the final summary, and move only TASK-88.11 to Done without archiving it.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
