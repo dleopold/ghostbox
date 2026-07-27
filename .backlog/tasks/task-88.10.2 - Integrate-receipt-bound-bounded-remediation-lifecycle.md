@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 03:42'
-updated_date: '2026-07-27 04:52'
+updated_date: '2026-07-27 05:14'
 labels:
   - forbin
   - loop
@@ -56,4 +56,6 @@ Make must-fix findings route through the existing TASK-87 versioned remediation 
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready. TASK-88.10.1 is Done; repository exploration confirms the existing TASK-87 evaluator and private bundle APIs are reusable, while production protocol/controller currently stop at placeholder remediation effects and generic materialization-only cleanup. Scope remains bounded to the referenced runtime contracts and focused tests. Coverage classification: update/add—retain existing TASK-87 bundle compatibility, extend its custody/cleanup tests, and add missing production protocol/controller/worker regressions.
+
+Implemented the receipt-bound remediation runtime slice. Must-fix review evidence now carries exact evaluator-shaped findings; the durable state retains ordered finding history and automatic/approved authorization. The controller binds an exact v2 evaluator generation and production custody before intent, prepares/evaluates the existing TASK-87 private bundle, dispatches one fresh serial receipt-only remediation worker, permits one unchanged no-write same-receipt retry, and routes exact acknowledged cleanup through bundle-kind-specific APIs. Remediation bundles add optional production custody for compatibility and enforce exact criteria, allowed paths, budgets, repository/review/intent digests plus authoritative absence rereads. Removed the duplicated controller 12-pass branch so TASK-87 evaluator remains policy authority. Coverage: add/update. Focused remediation/evaluator/bundle/protocol/controller/host tests pass 145/145; pnpm check and pnpm typecheck pass.
 <!-- SECTION:NOTES:END -->
