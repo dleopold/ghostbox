@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 23:43'
-updated_date: '2026-07-27 00:08'
+updated_date: '2026-07-27 00:09'
 labels:
   - forbin
   - loop
@@ -60,4 +60,6 @@ Preflight classification: ready. The parent was deliberately split into serial s
 Implemented the durable protocol/replay slice in src/commands/forbin-production-run-protocol.ts. Added additive production-v2 split proposal, lifecycle evaluation, and split-authorization evidence; reducer-owned splitSaga custody with immutable origin identity, exact effective manifest and derived validator/lifecycle results, revision evidence, and automatic/approved authorization variants; an intent binder that persists the exact lifecycle generation before evaluation; fresh helper revalidation of all observation evidence; approval only after lifecycle evaluation and an approval-satisfied second evaluation; stale-approval invalidation; and explicit fail-closed handling for legacy digest-only proposal or helper evidence. Revision-required state is durably preserved and pauses at the intentionally unavailable worker-routing boundary for TASK-88.9.2. No controller/host routing, Backlog writes, cleanup execution, generated templates, or cutover were added. Coverage disposition: add/update. Expanded focused protocol fixtures and regressions for automatic, approved-and-run, approved-create-and-stop, relevant-state drift, exact proposal mismatch, revision evidence, clean/interrupted named resume, legacy replay, and forged derived evidence. Focused production protocol/ledger/controller/host suites passed 76/76 before the tester addition; manifest/lifecycle/materialization helper suites passed 77/77; gb-tester added one bounded forged/legacy evaluation regression and reported the protocol suite passing 33/33 with no production blocker.
 
 Owner declined optional independent gb-reviewer review and requested progression to TASK-88.9.2 after finalization.
+
+Final validation: pnpm check and pnpm typecheck pass; focused production protocol/ledger/controller/host suites pass 76/76 and manifest/lifecycle/materialization helper suites pass 77/77; the final protocol suite passes 33/33 after the tester regression. The first full pnpm test run had the repository's known unrelated agent-browser SIGTERM cleanup marker ENOENT while 646 tests passed; the exact fixture then passed 1/1 in isolation and an unchanged serial full rerun passed 647/647. pnpm build and git diff --check pass. Optional independent review was declined. Documentation drift: no-durable-drift because decision-1, doc-3, and doc-4 already state exact machine-bound split custody, relevant-state, approval, write-boundary, and fail-closed replay constraints; map-repo remains deferred until TASK-88 completion.
 <!-- SECTION:NOTES:END -->
