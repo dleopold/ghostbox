@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-26 15:48'
+updated_date: '2026-07-27 17:13'
 tags:
   - ghostbox
   - glossary
@@ -21,26 +21,24 @@ tags:
 - forbin: single-task-by-default Backlog execution orchestrator and sole serial controller in requested loop mode.
 - Pre-queue boundary: trigger recognition, ordered-chain validation, entry authorization, and root-order normalization. It is non-recoverable: loop mode never retries interpretation, repairs malformed input, reorders explicit roots, or derives authority from ambiguity.
 - Recovery disposition: exactly one outcome for every non-done loop transition: generation-keyed bounded automatic recovery, visible pause/resume, named-owner deferral, or terminal stop.
-- Split-lifecycle evaluator: pure gb loop evaluate-split-lifecycle gate that reports a current action, relevant-state digest, write-authorization consumption, deterministic child provenance, and machine-readable issues; it has no Backlog I/O, semantic interpretation, approval, or write authority.
+- Split-lifecycle evaluator: pure loop gate that reports a current action, relevant-state digest, write-authorization consumption, deterministic child provenance, and machine-readable issues; it has no Backlog I/O, semantic interpretation, approval, or write authority.
 - Relevant-state digest: canonical digest of only the split parent, lineage, prerequisites, generated children, and downstream dependency barriers. It deliberately excludes unrelated active tasks; a changed digest is stale and fail-closed.
 - Write-boundary consumption: materialization authorization is consumed only when the write boundary is crossed. Pre-write failures leave it available; partial, conflicting, and mismatched writes remain terminal and cannot be automatically retried.
-- Canonical remediation or materialization bundle: private canonical bytes binding exact evaluator or lifecycle input, result, identity, authorization, and derived plan. A worker receives only its opaque digest-bound receipt and cannot reconstruct its semantics from prompt text.
-- Receipt-only recovery: one unchanged no-write recovery may resend only the same retained receipt. It cannot create a replacement receipt, reconstruct bundle semantics, renew authorization, or cross the write boundary.
+- Canonical remediation or materialization bundle: private canonical bytes binding exact evaluator or lifecycle input, result, identity, authorization, and derived plan. A worker receives only its opaque digest-bound receipt and cannot reconstruct semantics from prompt text.
+- Receipt-only recovery: one unchanged no-write recovery may resend only the same retained receipt. It cannot create a replacement receipt, reconstruct semantics, renew authorization, or cross the write boundary.
 - Generation-keyed automatic recovery: side-effect-free or exactly bounded mechanical action tied to material input generation; unchanged input cannot repeat it or hide oscillation/no progress.
-- documentation-required: the finalization transition entered only after passed review or a legitimate bypass and before finalize-task. It pauses the same task while fresh bounded durable documentation is updated.
-- Unchanged finalization envelope: reviewed or bypassed finalization evidence that must still match after durable-output rereads before finalize-task can run.
-- Durable run journal (TASK-88.1 prototype): versioned append-only canonical event record whose prefix must be byte-identical at every later revision; it supports typed identity-bound replay and restart inspection, not worker-selected transitions.
-- Host effect boundary (TASK-88.1 prototype): the point at which the executable prototype has durably recorded an effect intent before OpenCode I/O. prompt_async and abort acknowledgements are observations, not transition authority, and are not proven idempotent.
-- Outstanding-effect restart stop (TASK-88.1 prototype): fail-closed restart result for any effect without proven completion, including an abort. It prohibits automatic redispatch because the prior effect may have happened.
-- Exact-version compatibility (TASK-88.1 prototype): the prototype accepts only the supported OpenCode 1.18.5 health/version contract and the gb-task-runner subagent role; mismatch or unknown host behavior blocks dispatch.
-- No-steal lease (TASK-88.1 prototype): digest-bound exclusive private-store ownership that rejects concurrent controllers and does not automatically take over a stale lease.
+- documentation-required: finalization transition after passed review or legitimate bypass and before finalize-task; it pauses the same task while fresh bounded durable documentation is updated.
+- Durable run journal, host effect boundary, outstanding-effect restart stop, exact-version compatibility, and no-steal lease: TASK-88.1 prototype evidence. The prototype requires exact OpenCode 1.18.5 and the gb-task-runner role, records intent before I/O, treats acknowledgements as uncertain, blocks outstanding effects on restart, and never auto-steals a lease.
 - Session limitation: a fresh OpenCode session supplies role, repository, message, and lifecycle correlation; it is not a security or process-isolation boundary.
+- Production-v2 shadow: implemented pure replay-only controller evaluation that reports parity, blocked, or unsupported evidence without dispatching workers, mutating journals/Backlog/Git, consuming authorization, or acquiring transition authority. It does not cut over normal prompt-controller routing.
+- Read-only run evidence: gb loop runs list, show, and validate provide versioned inspection, integrity, and recovery evidence; gb loop shadow provides separate shadow evidence. None changes journal or controller state.
+- Fresh cleanup preview: exact-repository, exact-run, inventory/reference-bound eligibility evidence. cleanup accepts only its fresh eligible preview, verifies ownership, and proves post-delete absence.
+- Typed cross-run relationship: journal-native digest-bound depends-on or supersedes evidence. depends-on retains its target; supersedes retains its predecessor until the exact successor is terminal done and reconciled, then permits deletion only if the predecessor is otherwise eligible. Neither relationship is inferred from task, path, or arbitrary JSON similarity.
 - Fresh run: a production invocation that creates a new run and journal, compiles current in-scope work from current Backlog state, and treats prior journals as reference-only continuous safety history rather than importing their graph.
-- Named resume: explicit continuation of one recorded production run. It preserves its identity, roots, modes, contract version, and effect record, may refresh only pending untouched structure, and is never permission to replay or reinterpret completed, partial, or uncertain effects.
-- Continuous safety history: prior run journals consulted before each relevant write boundary for unresolved or potentially overlapping task, Backlog, or Git effects. Proven unrelated history does not block; ambiguity or possible overlap stops the relevant work for reconciliation.
-- Live-process ownership: production-exclusive repository control held only by the active foreground controller process and automatically released by operating-system process exit, crash, or termination. Sessions, workers, journals, and stale markers cannot retain it.
-- Direct-child worker binding: every newly launched production role worker is a direct child of the active main Forbin session for navigation and inspection only. It inherits neither conversation context nor transition authority; after cross-session resume only new workers bind to the current parent.
-- Production safety ledger: the owner-approved per-run versioned append-only durable file journal under untracked repository-root .gb/forbin/. It commits intent before external I/O, detects corrupt/incomplete/reordered records, and appends recovery dispositions without rewriting history. It is not TASK-88.1 production activation.
+- Named resume: explicit continuation of one recorded production run. It preserves identity, roots, modes, contract version, and effect record, may refresh only pending untouched structure, and never permits replay or reinterpretation of completed, partial, or uncertain effects.
+- Continuous safety history: prior journals consulted before relevant write boundaries for unresolved or potentially overlapping task, Backlog, or Git effects. Proven unrelated history does not block; ambiguity or possible overlap stops the relevant work for reconciliation.
+- Live-process ownership: production-exclusive repository control held only by the active foreground controller process and released by operating-system exit, crash, or termination. Sessions, workers, journals, and stale markers cannot retain it.
+- Production safety ledger: implemented private runtime control under untracked repository-root .gb/forbin/: append-only journals commit intent before external I/O, detect corrupt/incomplete/reordered records, and append recovery dispositions without rewriting history. It is a non-cutover shadow capability, not production-routing activation.
 
 ## Risk Register
 
@@ -56,23 +54,17 @@ Invisible retries, semantic reinterpretation, scope or acceptance-criterion chan
 
 Mitigation: each non-done transition has one explicit disposition; automatic action is generation-bound and cannot repeat unchanged input. Canonical receipt evaluation verifies private ownership, identity, digests, and derived evidence. Only the same retained receipt can recover once with unchanged no-write evidence. Split freshness uses the relevant-state digest; authorization is consumed only at the write boundary. Stale or missing evidence, ambiguity, owner decisions, partial/conflicting/mismatched or unknown writes, repeated/equivalent failures, no progress, regression, and exhausted budgets remain non-healable stops.
 
-### OpenCode Host Effects, Restart, And Store Prototype
+### Host Prototype, Shadow Retention, And Cutover
 
-A host acknowledgement can be lost after an effect begins; treating prompt_async or abort as idempotent, assuming idle means completion, automatically taking a stale lease, accepting a version drift, or treating a session as isolation can duplicate or misattribute work.
+A host acknowledgement can be lost after an effect begins; treating an acknowledgement as idempotent, auto-stealing a stale lease, accepting a version drift, or treating a session as isolation can duplicate or misattribute work. Treating implemented TASK-88.11.3 inspection, shadow, or cleanup controls as a cutover can silently transfer prompt authority. Retention can erase safety history if a stale preview, foreign ownership, active/uncertain run, inferred reference, unresolved dependency, or incomplete supersession is accepted.
 
-Mitigation: TASK-88.1 records intent before I/O, requires exact OpenCode 1.18.5 health and role compatibility, uses one fresh parentless directory-bound session and caller-preallocated message identity, and reconciles with exact session/status/message reads. Missing acknowledgement, unproven cancellation, stale observation, mismatch, malformed result, or ambiguity blocks rather than redispatches. The private prototype atomically persists an append-only canonical journal and rejects concurrent or stale-lease takeover. Restart blocks every outstanding effect. The session remains non-security correlation only; live provider/model prompts, SSE ordering/replay, server-replacement persistence, production retention, and fencing guarantees remain unsupported.
-
-### Production Recovery And Authority (TASK-88.2)
-
-A fresh run could duplicate an unresolved prior effect, named resume could replay or reinterpret execution, a stale marker could become a lock, or a journal loss/corruption could either stop unrelated work unnecessarily or permit unsafe overlap. Broadening the foreground topology to long-lived or multi-writer operation would invalidate its safety assumptions.
-
-Mitigation: a fresh run uses current Backlog-derived work while prior journals remain continuous relevant safety history; named resume preserves its recorded effect history and only refreshes untouched pending structure. Process restart is non-continuing. Ownership belongs solely to the live foreground process and releases on exit/crash/termination; release never erases uncertainty. Missing, corrupt, or incomplete history fails closed only for potentially overlapping work, while proven unrelated work may proceed. Manual recovery begins read-only and appends evidence-bound disposition without rewriting history. .gb/forbin/ is untracked private runtime state with one durable append-only journal per run; active, blocked, uncertain, and unresolved journals have no automatic deletion or time pruning.
+Mitigation: TASK-88.1 records intent before I/O, requires its exact host/role compatibility, reconciles exact session/status/message reads, blocks ambiguous effects, and rejects stale-lease takeover. Prompt-controller routing remains authoritative; production-v2 is explicitly non-cutover and cutover needs a separate owner decision. list, show, validate, and shadow are read-only; shadow is replay-only and has explicit non-authority/no-write evidence. Cleanup is exact-run only: it consumes a fresh inventory/reference-bound preview, verifies ownership and absence, and refuses corrupt, stale, referenced, mismatched, active, blocked, uncertain, unreconciled, or ownership-conflicted journals. Only typed digest-bound relationships count: depends-on retains its target; supersedes releases an otherwise eligible predecessor only after its exact successor is terminal done and reconciled while retaining predecessor identity/digest. There is no auto-pruning, relationship inference, prompt fallback, takeover, journal import/merge, or cross-machine recovery.
 
 ### Non-Activated Production Branches
 
-Treating an owner-approved minimum as approval for a daemon, controller-owned server, parallel/multiple writers, failover, distributed lease/fencing/heartbeat, automatic takeover/resume/pruning, prompt fallback, journal merge, remote recovery, telemetry, or duplicated authority would introduce unreviewed split-brain, retention, and recovery risks.
+Treating an owner-approved minimum or implemented shadow capability as approval for a daemon, controller-owned server, parallel/multiple writers, failover, distributed lease/fencing/heartbeat, automatic takeover/resume/pruning, prompt fallback, journal merge, remote recovery, telemetry, or duplicated authority would introduce unreviewed split-brain, retention, and recovery risks.
 
-Mitigation: TASK-88.2 explicitly leaves these branches non-activated. Any implementation need for one returns to owner decision; this contract itself performs no implementation or cutover.
+Mitigation: these branches remain non-activated. Any implementation need for one returns to owner decision; current controls neither imply nor authorize cutover.
 
 ### Generation-Bound Documentation Authority
 
@@ -88,11 +80,11 @@ Mitigation: direct UI checks remain explicit opt-in and block on incomplete appr
 
 ## Suggested Search Terms And Freshness
 
-Search for remediation bundle, receipt-only recovery, split lifecycle evaluator, relevant-state digest, write-boundary consumption, child provenance, documentation generation, documentation-required, durable run journal, host effect boundary, outstanding-effect restart stop, OpenCode 1.18.5, exact-version compatibility, no-steal lease, stale lease, non-security session, prompt_async, abort uncertainty, gb-task-runner, minimal production control-plane, fresh run, named resume, continuous safety history, live-process ownership, direct-child worker, .gb/forbin, terminal journal deletion, and non-activated branches.
+Search for remediation bundle, receipt-only recovery, split lifecycle evaluator, relevant-state digest, write-boundary consumption, documentation-required, TASK-88.1 prototype, production-v2 shadow, prompt-controller authority, owner-gated cutover, fresh cleanup preview, typed cross-run relationship, terminal reconciled successor, and .gb/forbin.
 
 ## Evidence
 
 - Current loop contract: src/features/forbin.ts, src/features/forbin-policy.ts, src/features/permissions.ts, src/program.ts, and src/features/agents.ts.
-- Remediation and split boundaries: src/commands/forbin-private-bundle-store.ts, src/commands/forbin-remediation-bundle.ts, src/commands/forbin-split-lifecycle.ts, and src/commands/forbin-materialization-bundle.ts.
-- TASK-88.1 prototype evidence: src/commands/opencode-worker-host.ts, src/commands/forbin-run-protocol.ts, and src/commands/forbin-run-store.ts; test/opencode-worker-host.test.ts, test/forbin-host-boundary.test.ts, test/forbin-run-protocol.test.ts, and test/forbin-run-store.test.ts. Focused 33/33, check, typecheck, full 544/544, build, diff-check, exact non-model OpenCode 1.18.5 probe, and independent final review passed.
-- TASK-88.2 owner-approved production contract (no implementation or cutover) and decision-1, Adopt the minimal production Forbin control-plane contract.
+- TASK-88.1 prototype evidence: src/commands/opencode-worker-host.ts, src/commands/forbin-run-protocol.ts, and src/commands/forbin-run-store.ts; test/opencode-worker-host.test.ts, test/forbin-host-boundary.test.ts, test/forbin-run-protocol.test.ts, and test/forbin-run-store.test.ts.
+- Implemented production-v2 non-cutover controls: TASK-88.11.3; src/program.ts, src/commands/forbin-run-store.ts, and src/commands/forbin-production-controller.ts; test/forbin-production-run-controls.test.ts. Focused controls 11/11, protocol 64/64, controller 37/37, init 203/203, check, typecheck, full 710/710, build, and diff-check passed.
+- Owner-approved boundary and separately required cutover decision: decision-1, Adopt the minimal production Forbin control-plane contract.
