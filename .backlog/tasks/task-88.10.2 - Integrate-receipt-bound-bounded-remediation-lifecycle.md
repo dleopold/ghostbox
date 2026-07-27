@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 03:42'
-updated_date: '2026-07-27 05:33'
+updated_date: '2026-07-27 05:37'
 labels:
   - forbin
   - loop
@@ -64,4 +64,6 @@ Verification complete: focused evaluator/bundle/protocol/controller/worker-host 
 Independent review verdict: must-fix. Retained keys: R88.10.2-SUBSET-PATH-CUSTODY (controller derives allowed paths from all findings instead of evaluator-selected subset); R88.10.2-CRITERION-IDENTITY (production uses criterion prose rather than canonical Backlog criterion IDs); R88.10.2-PREPARE-CRASH-ORPHAN (random private bundle ID is not intent-bound before write); R88.10.2-STALE-NO-WRITE-RETRY (same-receipt retry lacks fresh repository-state comparison). Finalization remains blocked pending bounded remediation and re-verification.
 
 Review remediation completed for all four retained keys. R88.10.2-SUBSET-PATH-CUSTODY: controller now invokes the existing evaluator before custody assembly and grants paths only from evaluator-selected finding keys; bundle tests cover mixed disjoint subsets and reject blocked-path authority. R88.10.2-CRITERION-IDENTITY: evaluator/custody criteria now use canonical Backlog criterion indices, with controller crash integration asserting ID-based mapping. R88.10.2-PREPARE-CRASH-ORPHAN: deterministic intent-derived bundle IDs recover only byte-identical bytes; named resume reuses the retained generation, resolves the old intent, and exact cleanup is tested after acknowledgement loss. R88.10.2-STALE-NO-WRITE-RETRY: the one retry now re-enters receipt evaluation, whose fresh preflight/custody comparison blocks changed repository evidence before redispatch and still cleans the exact receipt. Focused coverage passes 147/147; check/typecheck/diff-check pass. Full suite first hit one unrelated agent-browser SIGTERM timing failure, its focused retry passed, and the complete rerun passed 675/675.
+
+Fresh independent re-review passed with no findings. All four retained keys are resolved; reviewer confirmed AC #1-#7, receipt-only serial dispatch, evaluator-owned budgets and owner gates, exact cleanup, v1 bundle compatibility, and the TASK-88.10.3 boundary. Documentation drift: no-durable-drift; existing decision-1, doc-3, and doc-4 remain accurate. Map-repo deferred until TASK-88.
 <!-- SECTION:NOTES:END -->
