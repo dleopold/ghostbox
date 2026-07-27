@@ -1,9 +1,11 @@
 ---
 id: TASK-88.12.5
 title: Adopt bounded OpenCode patch compatibility for production-v2
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-27 22:00'
+updated_date: '2026-07-27 22:02'
 labels:
   - forbin
   - loop
