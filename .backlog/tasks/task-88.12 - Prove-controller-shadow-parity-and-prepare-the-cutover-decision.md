@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:04'
-updated_date: '2026-07-27 21:15'
+updated_date: '2026-07-27 21:20'
 labels:
   - forbin
   - loop
@@ -52,4 +52,6 @@ Preflight classification: needs-split. TASK-88.11 is Done and decision-1 keeps p
 Owner approved the proposed serial split. Created TASK-88.12.1 for the normalized comparison contract and pure parity oracle; TASK-88.12.2 for authoritative read-only shadow integration and no-write/no-dispatch invariants (depends on TASK-88.12.1); TASK-88.12.3 for the consolidated cross-component crash/restart/recovery matrix and TASK-88 evidence package (depends on TASK-88.12.2); and TASK-88.12.4 for source/generated/durable guidance reconciliation, integrated verification, and the visible sequential owner review (depends on TASK-88.12.3). TASK-88.12 remains In Progress as the parent integration objective. No implementation files were edited and execution of a child requires a new explicit request.
 
 Owner review decision 1 — evidence sufficiency (2026-07-27): current user answered exactly A to the presented choice A — Sufficient: accept the explicitly listed unsupported guarantees and proceed only to the compatibility/rollback decision. This accepts the reconciled shadow/crash evidence as satisfying the evidence prerequisite; it does not approve compatibility, rollback, cutover-task creation, authority handoff, routing activation, or cutover.
+
+Owner review decision 2 remains unresolved. In response to the exact-version compatibility policy, the current user stated exactly: I dont know if I like this. This is recorded as uncertainty, not rejection or approval. Compatibility and rollback acceptability, cutover-task creation, and cutover remain unapproved while alternatives are clarified.
 <!-- SECTION:NOTES:END -->
