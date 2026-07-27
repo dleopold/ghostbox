@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 13:29'
-updated_date: '2026-07-27 13:45'
+updated_date: '2026-07-27 14:17'
 labels:
   - forbin
   - loop
@@ -57,4 +57,6 @@ Integrate final-phase documentation classification and bounded Scribe routing in
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready. TASK-88.10 is Done and the worktree is clean. The existing reducer already has documentation/finalization cursors and a non-cutover worker.document phase port, but it accepts no generation-bound classification/proposal evidence, always dispatches Scribe, performs no authoritative output rereads, and advances directly on a generic documentation-completed result. The bounded implementation stays within protocol/replay custody, controller-owned read-only generation verification, the existing Scribe phase port, host result validation, and focused tests; TASK-88.11.2 retains final Backlog status writes and TASK-88.11.3 retains CLI/cutover surfaces. Stale evidence will fail closed rather than introduce an unapproved classifier retry; aggregate documentation deferral is outside this child. Coverage classification: add/update, because new schemas, replay transitions, pre/post evidence gates, named-resume boundaries, identity matching, and invalidation paths require direct regression coverage.
+
+Implemented the documentation-routing saga across production-v2 protocol, controller, and host result validation. Successful execute/remediate review-ready results now carry strict generation-bound documentation evidence derived from task/dependency fingerprints, Git HEAD and changed paths, focused verification, and digest-bound durable-context/output baselines. Replay retains one immutable proposal, inserts controller-owned pre/post authoritative observation effects, verifies no-drift without Scribe, routes durable drift through one exact worker.document phase identity, requires exact proposal/generation/output plus fresh Scribe session/message result identities, rereads task/dependencies/Git/outputs, and invalidates prior review for bounded review-invalidating results. Stale, malformed, broadened, mismatched, unavailable, or unexpected evidence fails closed; named resume retains one interrupted Scribe intent without duplicate dispatch. Coverage classification: add/update. Added focused no-drift, durable-route, mismatched-result, invalidation/re-review, stale baseline, and named-resume regressions; focused protocol/controller/host suites pass 98/98, pnpm check and typecheck pass, full pnpm test passes 684/684, pnpm build passes, and git diff --check passes.
 <!-- SECTION:NOTES:END -->
