@@ -36,7 +36,7 @@ Integrate the approved comparison contract into the non-cutover shadow CLI so on
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Shadow comparison consumes one normalized owner request and explicit legacy proposal plus fresh Backlog, dependency, parent/child, Git/worktree, compatibility, journal, and controller observations bound to exact repository, run, generation, and evidence identities
-- [ ] #2 The executable proposal is derived through the existing reducer/controller decision path while the shadow path cannot dispatch workers, invoke write-capable effects, mutate Backlog or Git, append or clean journals, acquire transition authority, or consume authorization
+- [x] #2 The executable proposal is derived through the existing reducer/controller decision path while the shadow path cannot dispatch workers, invoke write-capable effects, mutate Backlog or Git, append or clean journals, acquire transition authority, or consume authorization
 - [ ] #3 CLI output contains exactly one stable versioned JSON result with oracle classification, evidence identities and digests, proposed transitions, limitations, and mutation/authority invariants; exit behavior distinguishes completed comparison from typed refusal
 - [ ] #4 Fresh-run and named-resume comparisons cover queue, split, review, remediation, documentation, finalization, inspection, and cleanup proposals without changing the normal prompt-authoritative loop workflow
 - [ ] #5 Stale observations, changed repository state, malformed or mismatched identities, unsupported host/platform evidence, legacy ambiguity, and executable refusal fail closed and remain visible rather than being normalized into parity
