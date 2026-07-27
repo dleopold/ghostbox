@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:18'
-updated_date: '2026-07-27 19:40'
+updated_date: '2026-07-27 19:41'
 labels:
   - forbin
   - loop
@@ -42,3 +42,9 @@ Define the versioned, normalized input and pure comparison semantics that let th
 - [ ] #6 Focused tests cover every classification, canonical determinism, identity/evidence mismatch, unsupported behavior, unsafe divergence, and no-authority invariants
 - [ ] #7 Finalization records coverage as add/update, documents remaining non-assumptions and risks, and preserves TASK-88.12 and production cutover as downstream owner-gated work
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Add a standalone pure shadow-comparison module with a strict versioned envelope, canonical digest bindings, minimal normalized owner-request and fresh observation identities, exact legacy/executable proposal shapes, and explicit no-authority output flags. 2. Validate canonical task/run/digest/timestamp identities, full decision-domain coverage, proposal/request/observation bindings, and exact owner-approved intentional-difference evidence; fail closed on malformed, stale, mismatched, unsupported, or ambiguous material. 3. Implement deterministic classification precedence for legacy ambiguity, executable refusal, exact parity, approved intentional difference, and unsafe divergence, reusing production-v2 canonical JSON/digest helpers without calling controller, store, host, Backlog, or Git adapters. 4. Add focused unit tests for every classification, all lifecycle domains, canonical determinism, stale/mismatched evidence, unsupported inputs, owner-approval binding, unknown fields, and invariant authority flags. 5. Run focused tests, check, typecheck, full tests, build, and git diff --check; finalize with coverage and downstream authority boundaries.
+<!-- SECTION:PLAN:END -->
