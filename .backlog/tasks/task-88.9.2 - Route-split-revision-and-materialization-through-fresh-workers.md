@@ -45,7 +45,7 @@ Integrate the durable split saga with the existing direct-child OpenCode host an
 - [x] #5 Automatic, approved-and-run, and approved-create-and-stop modes remain distinct; split authorization stays available through deterministic preflight and dispatch, becomes consumed only at proven first child-creation write, and becomes uncertain when that boundary cannot be established.
 - [x] #6 Same-receipt no-write recovery occurs at most once where supported; stale, changed, malformed, missing, mismatched, exhausted, partial, conflicting, unknown-write, or unsafe evidence produces a visible hard stop without replacement bundle, rollback, or silent repair.
 - [x] #7 Focused host, controller, protocol, and helper integration tests cover revision, automatic and approved materialization, first-write consumption, dispatch/reconciliation interruption, same-receipt recovery, partial/conflicting/unknown writes, and serial worker custody; required project checks pass.
-- [ ] #8 Finalization records one-line documentation drift and defers map-repo until TASK-88 completion.
+- [x] #8 Finalization records one-line documentation drift and defers map-repo until TASK-88 completion.
 <!-- AC:END -->
 
 ## Implementation Plan
