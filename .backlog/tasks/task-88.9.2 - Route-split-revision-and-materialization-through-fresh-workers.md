@@ -1,9 +1,11 @@
 ---
 id: TASK-88.9.2
 title: Route split revision and materialization through fresh workers
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-26 23:43'
+updated_date: '2026-07-27 00:10'
 labels:
   - forbin
   - loop
