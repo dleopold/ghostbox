@@ -67,3 +67,9 @@ Review remediation completed for all four retained keys. R88.10.2-SUBSET-PATH-CU
 
 Fresh independent re-review passed with no findings. All four retained keys are resolved; reviewer confirmed AC #1-#7, receipt-only serial dispatch, evaluator-owned budgets and owner gates, exact cleanup, v1 bundle compatibility, and the TASK-88.10.3 boundary. Documentation drift: no-durable-drift; existing decision-1, doc-3, and doc-4 remain accurate. Map-repo deferred until TASK-88.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Integrated the existing TASK-87 remediation evaluator and private receipt bundle into the production controller as an intent-bound serial phase. Must-fix review evidence now produces one exact v2 generation with canonical criterion IDs, evaluator-selected paths, ordered finding history, budgets, authorization, repository/task evidence, and durable production custody. Preparation uses a deterministic private identity and byte-identical crash recovery; receipt evaluation gates one fresh receipt-only worker, including one unchanged-state retry through fresh preflight. Malformed, stale, owner-uncertain, partial, unknown-write, replayed, or mismatched evidence fails closed, and every stopped/completed path uses exact-receipt absence-verified acknowledged cleanup. Preserved v1 bundle compatibility and removed duplicated controller budget policy. Verified with focused tests 147/147, pnpm check, pnpm typecheck, full suite 675/675 on rerun after one unrelated timing test passed focused retry, git diff --check, and a fresh independent re-review with no findings. No durable documentation drift; map-repo deferred until TASK-88.
+<!-- SECTION:FINAL_SUMMARY:END -->
