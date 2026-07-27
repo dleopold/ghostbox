@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:18'
-updated_date: '2026-07-27 19:41'
+updated_date: '2026-07-27 19:47'
 labels:
   - forbin
   - loop
@@ -53,4 +53,6 @@ Define the versioned, normalized input and pure comparison semantics that let th
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready. The child is bounded to one new pure contract/oracle module and one focused test file, reuses existing canonical production-v2 digest helpers, and does not alter the replay-only shadow CLI, reducer, store, host, templates, generated artifacts, durable docs, compatibility policy, rollback policy, or production routing. Coverage classification: add, because the new public contract and each classification/refusal path require direct regression tests. No owner decision is inferred: approved-difference records only encode and bind separately obtained current-user evidence; the oracle cannot establish semantic approval freshness or authorize cutover.
+
+Implemented the comparison-contract slice in src/commands/forbin-shadow-comparison.ts and test/forbin-shadow-comparison.test.ts. The new read-free/write-free module defines the 12-domain decision vocabulary, strict normalized owner-request/observation/proposal/policy envelope, canonical identity and digest checks, deterministic exact-parity/approved-intentional-difference/legacy-ambiguity/executable-refusal/unsafe-divergence precedence, exact post-observation approval binding, stable evidence JSON/digests, and explicit false authority/cutover/fallback/rollback flags. Focused verification passed 10/10 tests; pnpm check and pnpm typecheck passed. The replay-only shadow CLI is intentionally unchanged for TASK-88.12.2.
 <!-- SECTION:NOTES:END -->
