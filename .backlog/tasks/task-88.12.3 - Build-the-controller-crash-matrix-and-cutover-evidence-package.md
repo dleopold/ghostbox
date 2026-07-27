@@ -44,7 +44,7 @@ Build and run the consolidated cross-component shadow, crash, restart, recovery,
 - [x] #4 A bounded machine-readable evidence package maps every TASK-88 acceptance criterion to exact tests, artifacts, comparison outcomes, recovery evidence, unsupported guarantees, and unresolved risks without treating summaries or task completion as proof
 - [x] #5 Evidence generation is deterministic and read-only with respect to Backlog, Git, production journals, workers, authorization, and transition authority; corrupt, incomplete, stale, conflicting, or unexplained evidence fails closed
 - [x] #6 Focused matrix tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass, or the task recommends one exact bounded corrective task without weakening decision-1
-- [ ] #7 The package recommends owner cutover-prerequisite review only when evidence passes and explicitly states that review, cutover-task creation, authority handoff, compatibility, and rollback decisions remain unapproved
+- [x] #7 The package recommends owner cutover-prerequisite review only when evidence passes and explicitly states that review, cutover-task creation, authority handoff, compatibility, and rollback decisions remain unapproved
 <!-- AC:END -->
 
 ## Implementation Plan
