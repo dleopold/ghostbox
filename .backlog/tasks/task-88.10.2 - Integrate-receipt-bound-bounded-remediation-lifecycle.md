@@ -1,0 +1,45 @@
+---
+id: TASK-88.10.2
+title: Integrate receipt-bound bounded remediation lifecycle
+status: To Do
+assignee: []
+created_date: '2026-07-27 03:42'
+labels:
+  - forbin
+  - loop
+  - controller
+  - remediation
+dependencies:
+  - TASK-88.10.1
+references:
+  - src/commands/forbin-remediation.ts
+  - src/commands/forbin-remediation-bundle.ts
+  - src/commands/forbin-private-bundle-store.ts
+  - src/commands/forbin-production-run-protocol.ts
+  - src/commands/forbin-production-controller.ts
+documentation:
+  - decision-1
+  - doc-3
+  - doc-4
+parent_task_id: TASK-88.10
+priority: high
+type: enhancement
+ordinal: 128000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Make must-fix findings route through the existing TASK-87 versioned remediation evaluator and private receipt-bound bundle contract as a runtime-owned serial phase. Preserve exact finding and task budgets, repair-mode owner gates, allowed files and criteria, intent-before-write evidence, one fresh bounded remediation worker, and acknowledged exact-receipt cleanup. Evaluator and worker outputs remain evidence rather than transition authority; no autonomous scope expansion, parallel repair, or prompt reconstruction is allowed.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Must-fix findings are parsed into one exact versioned remediation generation and evaluated through the existing remediation evaluator without duplicating its policy in the controller
+- [ ] #2 Every remediation request binds exact review evidence, task scope, allowed files and criteria, budgets, owner authorization when required, repository state, and intent-before-write evidence into one retained private bundle and opaque receipt
+- [ ] #3 One fresh remediation worker runs serially from the exact receipt, and malformed findings, stale state, owner uncertainty, unknown writes, partial outcomes, or receipt mismatch fail closed
+- [ ] #4 Finding and task budgets, no-progress, repeated equivalent failure, regression, and repair-mode owner gates retain their existing TASK-87 semantics
+- [ ] #5 Every completed or stopped remediation path cleans only its exact receipt after result and authoritative reread acknowledgement; no broad cleanup or chat reconstruction is accepted
+- [ ] #6 Focused evaluator, bundle, protocol, controller, worker, budget, owner-pause, crash-boundary, and cleanup tests pass
+- [ ] #7 Finalization records one-line documentation drift and defers map-repo until TASK-88
+<!-- AC:END -->
