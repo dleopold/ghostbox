@@ -1,7 +1,7 @@
 ---
 id: TASK-88.9.2
 title: Route split revision and materialization through fresh workers
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-26 23:43'
