@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 22:00'
-updated_date: '2026-07-27 22:10'
+updated_date: '2026-07-27 22:26'
 labels:
   - forbin
   - loop
@@ -58,4 +58,6 @@ Implement and verify the owner-selected production-v2 compatibility correction d
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready after read-only scout and high-risk Oracle critique. Although compatibility crosses host, evidence, and documentation surfaces, it is one atomic policy correction; splitting would temporarily permit host/evidence drift. AC2 is interpreted consistently with AC6 as deterministic strict contract/probe validation plus existing staged runtime checks before prompt_async, not proof of real OpenCode 1.18.7 behavior. Real live/model/server semantics remain unsupported absent separate current-user authorization. Coverage classification: add/update for one pure parser/policy suite, both host adapters and tests, production attestation stale-policy defense, shadow/cutover policy binding, and synchronization assertions; retain protocol/journal schema versions, lifecycle/uncertainty logic, controller routing, rollback, decision-1, storage, and authority boundaries. Prior exact-policy attestations intentionally become stale and stop; no migration or journal rewrite is allowed. No live exercise is requested or planned.
+
+Implemented the compatibility/evidence slice. Added pure src/commands/opencode-production-compatibility.ts with immutable version-1 policy identity, stable digest, strict canonical release parser, and owner-selected >=1.18.5 <1.19.0 bounds without a SemVer sufficiency claim. Both host adapters now use the shared evaluator; compatibility evidence and production attestations include the exact policy identity/digest, so prior exact-policy digests fail stale without migration. Existing role, endpoint/shape, session parent/child, message, abort, uncertainty, and at-most-once checks are retained. Shadow compatibility snapshots and the cutover catalog/package now bind the same policy; live 1.18.7 semantics and upstream compatibility guarantees remain explicit residual risks. Added direct parser/policy tests, 1.18.5/1.18.7 deterministic lifecycle coverage, below/upper/malformed rejection, prior-policy stale-attestation defense, and evidence assertions. Source templates, regenerated Forbin artifacts, README, and init assertions now state range-membership-insufficient fail-closed semantics. No live OpenCode/model/server exercise ran. Preliminary relevant suites passed except a one-line managed-template budget regression; after two failure rounds Oracle required compact same-line guidance rather than raising budgets or blurring Markdown boundaries. Corrected source and regenerated safely with pnpm dev init forbin; forbin template suite now passes 54/54 and pnpm check passes across 82 files. The two earlier pnpm dev -- init forms failed before writes because their separator was forwarded; no partial generated write occurred.
 <!-- SECTION:NOTES:END -->
