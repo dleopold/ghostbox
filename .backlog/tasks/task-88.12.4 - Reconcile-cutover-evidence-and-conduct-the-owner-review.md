@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:19'
-updated_date: '2026-07-27 21:15'
+updated_date: '2026-07-27 21:20'
 labels:
   - forbin
   - loop
@@ -64,4 +64,6 @@ Integrated reconciliation evidence before owner review: focused comparison/evide
 Bounded Scribe handoff completed and primary reread verified exact outputs: AGENTS.md compact production-v2 guidance, doc-3 executable-controller/evidence sections, and doc-4 comparison glossary/risk/evidence sections. They consistently preserve prompt authority, replay-only shadow, sealed double-reread authority-free comparison, exact 0/1 outcomes, fail-closed recovery and retention, exact-policy compatibility, future-run-only rollback, owner-review-may-be-requested as non-readiness, and all unsupported guarantees. No owner answer, readiness, activation, compatibility approval, rollback approval, or cutover authorization was added. Documentation classifications fulfilled: source-generated-sync (README/test plus retained synchronized templates/generated artifacts), durable-doc-drift (doc-3/doc-4), managed-agents-drift (AGENTS.md), no durable-decision-drift (decision-1 retained).
 
 Owner review decision 1 recorded on TASK-88.12: exact current-user answer A accepts evidence sufficiency with the disclosed unsupported guarantees and advances only to decision 2. No later decision is inferred.
+
+Decision 2 paused without inferred approval: owner expressed uncertainty about coupling production-v2 execution to exact OpenCode 1.18.5 support. Research will present bounded compatibility alternatives before asking for a revised decision; rollback and cutover-task authorization remain unanswered.
 <!-- SECTION:NOTES:END -->
