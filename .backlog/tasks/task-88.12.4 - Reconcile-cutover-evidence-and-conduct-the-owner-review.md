@@ -43,7 +43,7 @@ Reconcile the completed shadow-comparison and crash-matrix evidence, synchronize
 - [x] #3 Integrated focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass from the reconciled state; any separately authorized live host/model evidence is identified as optional and distinct
 - [x] #4 A visible sequential owner review asks one unresolved decision at a time: first whether shadow and crash evidence satisfy cutover prerequisites, then whether compatibility and rollback policy remain acceptable, then whether to authorize creation of one separate cutover task
 - [x] #5 Each review decision presents minimal alternatives, tradeoffs, unsupported guarantees, and residual risks; exact current-user answers are recorded in TASK-88.12, and refusal or uncertainty pauses without inferred approval
-- [ ] #6 No cutover, authority handoff, default-workflow change, journal migration, prompt fallback, rollback implementation, or cutover-task creation occurs unless and until its exact owner gate is explicitly approved
+- [x] #6 No cutover, authority handoff, default-workflow change, journal migration, prompt fallback, rollback implementation, or cutover-task creation occurs unless and until its exact owner gate is explicitly approved
 - [ ] #7 Finalization records documentation drift, recommends milestone-level map-repo only after the eventual TASK-88 cutover sequence, leaves TASK-88 open until cutover is separately resolved, and either finalizes TASK-88.12 with the review record or reports the exact bounded blocker/corrective task
 <!-- AC:END -->
 
