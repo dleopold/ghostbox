@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 13:30'
-updated_date: '2026-07-27 18:05'
+updated_date: '2026-07-27 18:14'
 labels:
   - forbin
   - loop
@@ -70,4 +70,6 @@ Owner approved explicit supersession semantics. A digest-bound depends-on relati
 Implemented the core non-cutover surfaces. Production-v2 start envelopes can now carry optional typed digest-bound depends-on or supersedes relationships, and fresh controller start validates every target against a complete valid current inventory before journaling. Added dedicated validation, single-run inventory/reference-bound cleanup preview and consumption with ownership/reread/absence proof, compatibility aliases, and a separate replay-only shadow evaluator with explicit no-authority/no-write evidence and comparison:not-performed. Successful reconciled successors preserve superseded predecessor identity/digest after cleanup; unresolved dependencies, incomplete relationship proof, corruption, active/unreconciled state, stale inventory, mismatches, and ownership conflicts refuse cleanup. Coverage classification: add/update. Focused run-control 11/11, protocol 64/64, controller 37/37, init 203/203, check, and typecheck pass after compact template synchronization; normal loop dispatch was not changed.
 
 Independent review returned must-fix with three bounded owned findings: persisted run relationships need protocol-level safe-ID/self-reference rejection; destructive coverage must prove blocked-predecessor retention and release only by an exact terminal-done reconciled successor while failed/incomplete successors retain it; and public/generated/durable guidance plus CLI tests must state and cover exact 0/1 exits including validation and both aliases. Task remains In Progress for remediation and fresh re-review.
+
+Review remediation completed. Persisted start-envelope decoding now enforces safe bounded, non-self, unique relationship identities in addition to controller target/digest validation. Added real terminal reconciled blocked and failed run fixtures: absent, active, and failed supersession retain blocked predecessors; only exact terminal-done reconciled supersession releases one, with post-delete validation preserving audit identity. Expanded CLI coverage for validation success/failure, shadow proposal success, malformed/stale cleanup refusal, and both compatibility aliases; source/generated/README/AGENTS/doc-3/doc-4 now document exact one-JSON 0/1 semantics. Fresh verification passes controls 13/13, protocol 64/64, controller 37/37, init 203/203, pnpm check, pnpm typecheck, full 712/712, pnpm build, and git diff --check. Fresh re-review remains required.
 <!-- SECTION:NOTES:END -->
