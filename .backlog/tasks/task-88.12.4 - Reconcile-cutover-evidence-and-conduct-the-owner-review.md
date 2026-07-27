@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:19'
-updated_date: '2026-07-27 21:07'
+updated_date: '2026-07-27 21:08'
 labels:
   - forbin
   - loop
@@ -56,4 +56,6 @@ Reconcile the completed shadow-comparison and crash-matrix evidence, synchronize
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready. The dependency chain TASK-88.12.1-.3 is Done and objective implementation/tests exist. Repository-wide inspection exceeded five files, so a read-only scout mapped exact bounded drift: source templates and generated .opencode artifacts are already synchronized; README lacks the additive compare/evidence limits; AGENTS.md, doc-3, and doc-4 still describe only replay-only shadow and stale TASK-88.11.3 evidence. decision-1 remains current and requires no change. Implementation ownership is update for README and test/init.test.ts because public/source-generated contract synchronization needs regression defense; retain for src/features/forbin.ts, src/features/forbin-policy.ts, .opencode/agent/forbin.md, and .opencode/skills/gb-forbin-loop/SKILL.md because they already agree; durable-doc-drift plus managed-agents-drift for exact Scribe updates to doc-3, doc-4, and AGENTS.md after preliminary verification; none for decision-1 because no architecture decision changes. No live host/model, reboot, power-loss, cross-machine, unsupported-platform, arbitrary external-application, compatibility-change, rollback-change, routing, cutover, prompt-fallback, journal-migration, or cutover-task action is authorized. The owner review remains blocked on implementation/document reconciliation and integrated verification, then will proceed visibly one question at a time.
+
+Implementation-owned reconciliation slice complete: README now distinguishes replay-only shadow from the separate sealed-input compare surface, states double authoritative rereads, authority-free 12-domain output, exact 0/1 comparison outcomes, crash-package owner-review-only wording, unauthenticated digest limits, unsupported reboot/cross-machine/platform/live-server/external-app guarantees, exact-policy compatibility limits, and future-run-only owner rollback with no runtime-journal-to-chat conversion. test/init.test.ts now regression-checks those public facts alongside the canonical source/generated command and authority assertions. Existing source templates and generated .opencode artifacts were retained because reread showed exact synchronization. Preliminary verification passed focused shadow/comparison/evidence/controls/template selection 29/29, pnpm check across 80 files, and pnpm typecheck. This establishes exact durable-doc-drift plus managed-agents-drift for only AGENTS.md, doc-3, and doc-4; decision-1 remains unchanged.
 <!-- SECTION:NOTES:END -->
