@@ -1,0 +1,46 @@
+---
+id: TASK-88.11.1
+title: Add durable documentation routing to the shadow controller
+status: To Do
+assignee: []
+created_date: '2026-07-27 13:29'
+labels:
+  - forbin
+  - loop
+  - controller
+  - documentation
+dependencies:
+  - TASK-88.10
+references:
+  - src/commands/forbin-production-run-protocol.ts
+  - src/commands/forbin-production-controller.ts
+  - src/commands/opencode-production-worker-host.ts
+  - src/features/forbin-policy.ts
+  - test/forbin-production-run-protocol.test.ts
+  - test/forbin-production-controller.test.ts
+documentation:
+  - decision-1
+  - doc-3
+  - doc-4
+parent_task_id: TASK-88.11
+priority: high
+type: enhancement
+ordinal: 131000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Integrate final-phase documentation classification and bounded Scribe routing into the internal non-cutover production controller. Classification must derive from fresh task, dependency, Git diff, focused verification, and named durable-output baseline evidence; the journal records exact run, generation, task, path, proposal, dispatch, result, reread, and acknowledgement identities without becoming documentation or task authority. Route only established non-derivable durable drift through one fresh bounded Scribe child, preserve no-drift flow, and fail closed on stale, changed, ambiguous, broadened, owner-dependent, unavailable, malformed, or unsafe evidence. Meaning-changing outputs must invalidate review evidence according to the existing protocol. No final task-status write, automatic documentation decision, prompt fallback, or production cutover is in scope.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Fresh task, dependency, Git diff, focused verification, and named-output baseline evidence produce one exact generation-bound documentation classification and proposal or a fail-closed refusal.
+- [ ] #2 No-durable-drift proceeds without Scribe, while established durable-doc, durable-decision, or managed-agents drift routes through exactly one fresh bounded Scribe direct child with exact run, task, generation, path, payload, session, and result identities.
+- [ ] #3 Scribe may update only exact authorized durable outputs; authoritative rereads verify changed outputs and task/dependency state before acknowledgement or continuation.
+- [ ] #4 Stale, malformed, broadened, owner-decision-dependent, unavailable, unsafe, identity-mismatched, partial, or unknown-write evidence blocks without prose reconstruction, inferred authority, or duplicate dispatch.
+- [ ] #5 Documentation-only changes preserve passed review only when source, generated artifacts, tests, acceptance meaning, and verification remain unchanged; every meaning-changing result invalidates stale review evidence and requires fresh review.
+- [ ] #6 Journal replay and controller tests cover no-drift, successful Scribe routing, refusal, stale task/dependency/output baselines, changed Git evidence, identity mismatch, interruption, named resume, and review invalidation.
+- [ ] #7 Required focused checks, project check, typecheck, build, and git diff --check pass; finalization records one-line documentation drift and defers map-repo until TASK-88 completes.
+<!-- AC:END -->
