@@ -1,11 +1,11 @@
 ---
 id: TASK-88.12.3
 title: Build the controller crash matrix and cutover evidence package
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:18'
-updated_date: '2026-07-27 20:59'
+updated_date: '2026-07-27 21:00'
 labels:
   - forbin
   - loop
