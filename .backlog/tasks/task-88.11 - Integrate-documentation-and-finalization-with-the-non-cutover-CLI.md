@@ -1,7 +1,7 @@
 ---
 id: TASK-88.11
 title: Integrate documentation and finalization with the non-cutover CLI
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:03'
