@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 23:43'
-updated_date: '2026-07-27 00:46'
+updated_date: '2026-07-27 00:53'
 labels:
   - forbin
   - loop
@@ -47,3 +47,9 @@ Complete the controller split saga after a materialization worker returns by ind
 - [ ] #7 Focused and integration tests cover complete and partial creation, conflicts, extra or mismatched children, stale relevant evidence, crash at every prepare/write/evaluate/verify/cleanup boundary, named resume, cleanup custody, deterministic child order, parent reconciliation, downstream barriers, and fresh queue recomputation.
 - [ ] #8 Required project checks pass; finalization records one-line documentation drift and defers map-repo until TASK-88 completion.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Extend the durable production-v2 split saga with typed materialization-verification custody and replay validation. Resume a crossed complete materializer result into the existing evaluate-materialization cursor, bind the exact worker result/receipt/manifest/helper identities, keep cleanup unready until an independent exact verification observation succeeds, and hard-stop every stale, partial, conflicting, unknown, extra, mismatched, or malformed result without rematerialization or task repair. Treat verification as read-only while preserving intent/observation interruption recovery. 2. Implement controller-side authoritative verification by evaluating the retained exact receipt to recover the canonical plan, rereading the root closure from Backlog, and comparing the exact created-task set, generated provenance, parent, child dependency edges, inherited prerequisites, lineage, generated-child set, cycles, and downstream barriers. Journal the complete typed evidence and freshly derived digest; never accept a bare digest or worker self-report. 3. Keep the private bundle until verification completes, then execute exact-receipt cleanup with post-removal receipt-path reread evidence and durable acknowledgement. Make named resume deterministic across verification and cleanup gaps, including an already-removed exact receipt after a crash, without replacement receipt, prompt reconstruction, duplicate writes, or broad cleanup. 4. After cleanup acknowledgement, refresh authoritative Backlog and compile the execution graph from fresh truth. Preserve deterministic generated-child ordering, parent fan-in, inherited/downstream barriers, and schedule only the acknowledged complete set; automatic and approved-and-run continue through fresh eligibility, while approved-create-and-stop records verified creation/cleanup and pauses before child execution. 5. Add focused protocol, controller, materialization-helper, execution-graph, and restart-boundary tests for valid and invalid provenance, missing/extra/conflicting children, stale evidence, each prepare/write/evaluate/verify/cleanup/acknowledgement interruption, named resume, exact cleanup custody, deterministic queue recomputation, mode distinctions, fan-in, and downstream barriers. Run required checks and record documentation drift, deferring map-repo until TASK-88 completion.
+<!-- SECTION:PLAN:END -->
