@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:04'
-updated_date: '2026-07-27 22:49'
+updated_date: '2026-07-27 23:12'
 labels:
   - forbin
   - loop
@@ -62,4 +62,6 @@ Owner review decision 2 rollback subdecision (2026-07-27): current user accepted
 Corrective compatibility tracking: after explicit owner approval, created TASK-88.12.5, Adopt bounded OpenCode patch compatibility for production-v2. TASK-88.12.4 now depends on it and remains In Progress. Decision 3 — authorization to create a separate cutover task — is deferred until TASK-88.12.5 is Done and corrected compatibility evidence is freshly reconciled; no cutover task or cutover authority exists.
 
 Owner review decision 3 — cutover-task creation (2026-07-27): current user answered exactly Yes to the explicit gate Should I record A — authorize creation of the separate cutover task now? This authorizes creation of exactly one distinct cutover task. It does not itself authorize authority handoff, production routing, journal migration, prompt fallback, rollback changes, execution of the created task, or cutover. The created task must preserve all reconciled evidence, compatibility, recovery, retention, and owner gates.
+
+Owner review completed. Decision 1: A, reconciled evidence sufficient with unsupported guarantees retained. Decision 2: compatibility B, implemented and verified by Done TASK-88.12.5 as canonical >=1.18.5 <1.19.0 membership plus mandatory fail-closed checks; rollback A, owner-only future runs with no journal-to-prompt conversion. Decision 3: exact Yes authorizes creation only. Created TASK-88.13 as the one separate cutover task, dependent on TASK-88.12, with another fresh owner confirmation required immediately before authority handoff. No cutover action, routing change, authority transfer, fallback, migration, or live exercise occurred. TASK-88 remains open pending TASK-88.13. Milestone map-repo remains deferred until the eventual TASK-88 cutover sequence completes.
 <!-- SECTION:NOTES:END -->
