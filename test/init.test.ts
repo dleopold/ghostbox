@@ -57,6 +57,7 @@ import {
 	FORBIN_DOCUMENTATION_IMPACT,
 	FORBIN_LOOP_WORKER_RESULTS,
 	FORBIN_REMEDIATION_POLICY,
+	FORBIN_SHADOW_RUN_COMMANDS,
 	FORBIN_SPLIT_POLICY,
 	forbinDocumentationDeferralGuidance,
 	forbinDocumentationGenerationGuidance,
@@ -3766,6 +3767,32 @@ describe("forbin templates", () => {
 			"downstream skips/retry implications",
 		])
 			expect(loop).toContain(reportField);
+	});
+
+	it("documents the non-cutover shadow controller and exact run commands", () => {
+		const forbin = forbinAgentTemplate();
+		const loop = gbForbinLoopSkillTemplate();
+		for (const command of FORBIN_SHADOW_RUN_COMMANDS) {
+			expect(forbin).toContain(command);
+			expect(loop).toContain(command);
+		}
+		for (const template of [forbin, loop]) {
+			expect(template).toContain(
+				"visible prompt Forbin remains the only loop transition authority",
+			);
+			expect(template).toContain("non-authoritative shadow");
+			expect(template).toContain(
+				"no hidden activation path or prompt fallback",
+			);
+			expect(template).toContain("depends-on relationship");
+			expect(template).toContain("supersedes relationship");
+			expect(template).toContain("journals are never auto-pruned");
+			expect(template).toContain("TASK-88.1 remains prototype evidence");
+			expect(template).toContain(
+				"malformed, unavailable, invalid, ineligible, stale, blocked, unsupported, or otherwise refused operations exit 1",
+			);
+			expect(template).toContain("aliases use identical behavior");
+		}
 	});
 
 	it("labels the public split example without presenting it as the resume envelope", async () => {

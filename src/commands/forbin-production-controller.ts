@@ -37,6 +37,7 @@ import {
 	type ForbinProductionRecoveryRecord,
 	type ForbinProductionRunEvent,
 	type ForbinProductionRunModes,
+	type ForbinProductionRunRelationship,
 	type ForbinProductionRunResumedEvent,
 	type ForbinProductionRunStartedEvent,
 	type ForbinProductionRunState,
@@ -87,6 +88,7 @@ export interface ForbinProductionFreshControllerInput
 	requestedTaskIds: string[];
 	modes: ForbinProductionRunModes;
 	parentSessionId: string;
+	runRelationships?: ForbinProductionRunRelationship[];
 }
 
 export interface ForbinProductionResumeControllerInput
@@ -179,6 +181,155 @@ export type ForbinProductionControllerResult =
 			state: ForbinProductionRunState | null;
 			issues: Array<{ code: string; message: string }>;
 	  };
+
+export interface ForbinProductionShadowEvidence {
+	version: typeof FORBIN_PRODUCTION_CONTROLLER_VERSION;
+	kind: "forbin-production-shadow-evidence";
+	status: "proposal" | "blocked" | "unsupported";
+	comparison: "not-performed";
+	repositoryIdentityDigest: string;
+	inventoryDigest: string;
+	runId: string;
+	journalDigest: string;
+	generation: number;
+	stateDigest: string;
+	gate: ForbinProductionRunState["gate"];
+	stage: ForbinProductionRunState["stage"];
+	cursor: ForbinProductionRunState["cursor"];
+	proposedEffects: Array<{
+		effectId: string;
+		kind: ForbinProductionEffect["kind"];
+		payloadDigest: string;
+		writeCapable: boolean;
+	}>;
+	authority: {
+		authoritative: false;
+		ownershipAcquired: false;
+		authorizationConsumed: false;
+		workersDispatched: false;
+		journalWrites: false;
+		backlogWrites: false;
+		gitWrites: false;
+	};
+	evidenceDigest: string;
+}
+
+export type ForbinProductionShadowResult =
+	| {
+			version: typeof FORBIN_PRODUCTION_CONTROLLER_VERSION;
+			valid: true;
+			value: ForbinProductionShadowEvidence;
+			issues: [];
+	  }
+	| {
+			version: typeof FORBIN_PRODUCTION_CONTROLLER_VERSION;
+			valid: false;
+			value: null;
+			issues: Array<{ code: string; message: string }>;
+	  };
+
+/**
+ * Pure read-only shadow boundary over one existing journal. It deliberately
+ * does not instantiate the mutable controller or compare prompt authority.
+ */
+export async function evaluateForbinProductionControllerShadow(
+	repositoryRoot: string,
+	runId: string,
+): Promise<ForbinProductionShadowResult> {
+	const inventory = await listForbinProductionRuns(repositoryRoot);
+	if (!inventory.valid)
+		return shadowFailure(
+			inventory.issues.map((issue) => ({
+				code: issue.code,
+				message: issue.message,
+			})),
+		);
+	const summary = inventory.value.runs.find((run) => run.runId === runId);
+	if (!summary || summary.integrity !== "valid" || summary.receipt === null)
+		return shadowFailure([
+			{
+				code: summary ? "shadow.journal-corrupt" : "shadow.journal-missing",
+				message: summary
+					? "Shadow evaluation requires one valid production journal."
+					: "The requested production journal does not exist.",
+			},
+		]);
+	const inspection = await inspectForbinProductionRun(repositoryRoot, runId);
+	if (!inspection.valid)
+		return shadowFailure(
+			inspection.issues.map((issue) => ({
+				code: issue.code,
+				message: issue.message,
+			})),
+		);
+	if (inspection.value.receipt.journalDigest !== summary.receipt.journalDigest)
+		return shadowFailure([
+			{
+				code: "shadow.inventory-stale",
+				message: "The journal changed after the shadow inventory observation.",
+			},
+		]);
+	const replay = inspection.value.replay;
+	const proposedEffects = replay.nextEffects.map((effect) => ({
+		effectId: effect.effectId,
+		kind: effect.kind,
+		payloadDigest: effect.payloadDigest,
+		writeCapable: effect.writeCapable,
+	}));
+	const status = replay.state.terminal
+		? ("blocked" as const)
+		: replay.state.gate !== "running"
+			? ("blocked" as const)
+			: proposedEffects.length === 1
+				? ("proposal" as const)
+				: ("unsupported" as const);
+	const body = {
+		version:
+			FORBIN_PRODUCTION_CONTROLLER_VERSION as typeof FORBIN_PRODUCTION_CONTROLLER_VERSION,
+		kind: "forbin-production-shadow-evidence" as const,
+		status,
+		comparison: "not-performed" as const,
+		repositoryIdentityDigest: inventory.value.repositoryIdentityDigest,
+		inventoryDigest: inventory.value.inventoryDigest,
+		runId,
+		journalDigest: inspection.value.receipt.journalDigest,
+		generation: replay.state.generation,
+		stateDigest: forbinProductionRunDigest(replay.state),
+		gate: replay.state.gate,
+		stage: replay.state.stage,
+		cursor: replay.state.cursor,
+		proposedEffects,
+		authority: {
+			authoritative: false as const,
+			ownershipAcquired: false as const,
+			authorizationConsumed: false as const,
+			workersDispatched: false as const,
+			journalWrites: false as const,
+			backlogWrites: false as const,
+			gitWrites: false as const,
+		},
+	};
+	return {
+		version: FORBIN_PRODUCTION_CONTROLLER_VERSION,
+		valid: true,
+		value: {
+			...body,
+			evidenceDigest: forbinProductionRunDigest(body),
+		},
+		issues: [],
+	};
+}
+
+function shadowFailure(
+	issues: Array<{ code: string; message: string }>,
+): ForbinProductionShadowResult {
+	return {
+		version: FORBIN_PRODUCTION_CONTROLLER_VERSION,
+		valid: false,
+		value: null,
+		issues,
+	};
+}
 
 const TASK_ID = /^TASK-[1-9]\d*(?:\.[1-9]\d*)*$/;
 const RUN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
@@ -273,6 +424,38 @@ export class ForbinProductionController {
 				]),
 			};
 		}
+		if (input.runRelationships && input.runRelationships.length > 0) {
+			const inventory = await listForbinProductionRuns(
+				this.#options.repositoryRoot,
+			);
+			if (
+				!inventory.valid ||
+				inventory.value.unexpectedEntries.length > 0 ||
+				inventory.value.runs.some((run) => run.integrity !== "valid") ||
+				input.runRelationships.some((relationship) => {
+					const target = inventory.valid
+						? inventory.value.runs.find(
+								(run) => run.runId === relationship.runId,
+							)
+						: null;
+					return (
+						!target ||
+						target.receipt?.journalDigest !== relationship.journalDigest
+					);
+				})
+			) {
+				return {
+					valid: false,
+					result: failure(input.runId, "blocked", [
+						{
+							code: "controller.run-relationship-stale",
+							message:
+								"Fresh run relationships require a complete valid inventory and exact current target journal digests.",
+						},
+					]),
+				};
+			}
+		}
 		const payload: ForbinProductionRunStartedEvent["payload"] = {
 			requestedTaskIds: [...input.requestedTaskIds],
 			modes: { ...input.modes },
@@ -280,6 +463,9 @@ export class ForbinProductionController {
 			parentSessionId: input.parentSessionId,
 			authorizationDigest: input.authorizationDigest,
 			materialGenerationDigest: input.materialGenerationDigest,
+			...(input.runRelationships && input.runRelationships.length > 0
+				? { runRelationships: structuredClone(input.runRelationships) }
+				: {}),
 		};
 		const event: ForbinProductionRunStartedEvent = {
 			version: FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION,
@@ -2588,6 +2774,24 @@ function validateInput(
 		issues.push({
 			code: "input.roots-invalid",
 			message: "Fresh runs require unique ordered Backlog task IDs.",
+		});
+	if (
+		input.kind === "fresh" &&
+		input.runRelationships?.some(
+			(relationship, index, relationships) =>
+				!RUN_ID.test(relationship.runId) ||
+				!DIGEST.test(relationship.journalDigest) ||
+				!["depends-on", "supersedes"].includes(relationship.relation) ||
+				relationship.runId === input.runId ||
+				relationships.findIndex(
+					(candidate) => candidate.runId === relationship.runId,
+				) !== index,
+		)
+	)
+		issues.push({
+			code: "input.run-relationships-invalid",
+			message:
+				"Run relationships require unique, external, digest-bound depends-on or supersedes identities.",
 		});
 	return issues.length > 0 ? issues : null;
 }

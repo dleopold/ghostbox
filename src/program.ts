@@ -11,6 +11,7 @@ import {
 	evaluateForbinMaterializationBundleReceiptInput,
 	prepareForbinMaterializationBundleInput,
 } from "./commands/forbin-materialization-bundle.js";
+import { evaluateForbinProductionControllerShadow } from "./commands/forbin-production-controller.js";
 import {
 	cleanupForbinRemediationBundleReceiptInput,
 	evaluateForbinRemediationBundleReceiptInput,
@@ -19,10 +20,11 @@ import {
 import { evaluateForbinRemediationInput } from "./commands/forbin-remediation.js";
 import { validateForbinResumeInput } from "./commands/forbin-resume.js";
 import {
-	deleteForbinProductionRuns,
+	cleanupForbinProductionRun,
 	listForbinProductionRuns,
-	previewForbinProductionRunDeletion,
+	previewForbinProductionRunCleanup,
 	showForbinProductionRun,
+	validateForbinProductionRuns,
 } from "./commands/forbin-run-store.js";
 import { evaluateForbinSplitLifecycleInput } from "./commands/forbin-split-lifecycle.js";
 import {
@@ -475,39 +477,37 @@ export function createProgram() {
 		.command("validate")
 		.description("validate all production journals without mutating them")
 		.action(async () => {
-			const result = await listForbinProductionRuns(process.cwd());
+			const result = await validateForbinProductionRuns(process.cwd());
 			console.log(JSON.stringify(result));
-			if (
-				!result.valid ||
-				result.value.unexpectedEntries.length > 0 ||
-				result.value.runs.some((run) => run.integrity !== "valid")
-			) {
+			if (!result.valid || result.value.status !== "valid") {
 				process.exitCode = 1;
 			}
 		});
 
 	runs
-		.command("preview-delete")
+		.command("preview-cleanup")
+		.alias("preview-delete")
 		.description(
-			"preview exact journal deletion eligibility without mutating it",
+			"preview exact single-journal cleanup eligibility without mutating it",
 		)
-		.argument("<run-ids...>", "one or more exact production run identities")
-		.action(async (runIds: string[]) => {
-			const result = await previewForbinProductionRunDeletion(
+		.argument("<run-id>", "one exact production run identity")
+		.action(async (runId: string) => {
+			const result = await previewForbinProductionRunCleanup(
 				process.cwd(),
-				runIds,
+				runId,
 			);
 			console.log(JSON.stringify(result));
-			if (!result.valid || result.value.candidates.some((run) => !run.eligible))
+			if (!result.valid || !result.value.candidate.eligible)
 				process.exitCode = 1;
 		});
 
 	runs
-		.command("delete")
-		.description("consume one exact eligible deletion preview")
+		.command("cleanup")
+		.alias("delete")
+		.description("consume one exact eligible cleanup preview")
 		.requiredOption(
 			"--input <json>",
-			"exact result envelope or value emitted by preview-delete",
+			"exact result envelope or value emitted by preview-cleanup",
 		)
 		.action(async (options: { input: string }) => {
 			let parsed: unknown;
@@ -521,8 +521,8 @@ export function createProgram() {
 						value: null,
 						issues: [
 							{
-								code: "deletion.preview-malformed",
-								message: "Deletion preview input must be JSON.",
+								code: "cleanup.preview-malformed",
+								message: "Cleanup preview input must be JSON.",
 								disposition: "terminal",
 							},
 						],
@@ -539,9 +539,25 @@ export function createProgram() {
 				"value" in parsed
 					? parsed.value
 					: parsed;
-			const result = await deleteForbinProductionRuns(process.cwd(), preview);
+			const result = await cleanupForbinProductionRun(process.cwd(), preview);
 			console.log(JSON.stringify(result));
 			if (!result.valid) process.exitCode = 1;
+		});
+
+	runs
+		.command("shadow")
+		.description(
+			"derive non-authoritative replay evidence without ownership or writes",
+		)
+		.argument("<run-id>", "exact production run identity")
+		.action(async (runId: string) => {
+			const result = await evaluateForbinProductionControllerShadow(
+				process.cwd(),
+				runId,
+			);
+			console.log(JSON.stringify(result));
+			if (!result.valid || result.value.status !== "proposal")
+				process.exitCode = 1;
 		});
 
 	return program;

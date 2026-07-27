@@ -24,6 +24,7 @@ import {
 } from "./forbin-split-lifecycle.js";
 
 export const FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION = 2;
+const PRODUCTION_RUN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
 export type ForbinProductionRunStage =
 	| "entry"
@@ -70,6 +71,12 @@ export interface ForbinProductionRunModes {
 	reviewMode: "auto" | "ask" | "off";
 	splitMode: "bounded" | "ask" | "off";
 	repairMode: "bounded" | "ask" | "off";
+}
+
+export interface ForbinProductionRunRelationship {
+	runId: string;
+	journalDigest: string;
+	relation: "depends-on" | "supersedes";
 }
 
 export type ForbinProductionPurpose =
@@ -635,6 +642,8 @@ export interface ForbinProductionRunStartedEvent
 		parentSessionId: string;
 		authorizationDigest: string;
 		materialGenerationDigest: string;
+		/** Explicit retention relationships; absent in legacy production-v2 journals. */
+		runRelationships?: ForbinProductionRunRelationship[];
 	};
 }
 
@@ -5280,7 +5289,7 @@ function parseStarted(
 		value.role !== "controller" ||
 		value.purpose !== "compile-run" ||
 		value.effectId !== null ||
-		!parseStartPayload(value.payload) ||
+		!parseStartPayload(value.payload, String(value.runId)) ||
 		value.payloadDigest !== forbinProductionRunDigest(value.payload)
 	)
 		return null;
@@ -5391,24 +5400,51 @@ function parseTerminated(
 	return value as unknown as ForbinProductionRunTerminatedEvent;
 }
 
-function parseStartPayload(value: unknown): boolean {
+function parseStartPayload(value: unknown, sourceRunId: string): boolean {
 	return (
 		isRecord(value) &&
-		hasExactKeys(value, [
-			"requestedTaskIds",
-			"modes",
-			"repositoryIdentityDigest",
-			"parentSessionId",
-			"authorizationDigest",
-			"materialGenerationDigest",
-		]) &&
+		hasRequiredAndAllowedKeys(
+			value,
+			[
+				"requestedTaskIds",
+				"modes",
+				"repositoryIdentityDigest",
+				"parentSessionId",
+				"authorizationDigest",
+				"materialGenerationDigest",
+			],
+			["runRelationships"],
+		) &&
 		uniqueNonEmptyStrings(value.requestedTaskIds) &&
 		parseModes(value.modes) &&
 		digest(value.repositoryIdentityDigest) &&
 		nonEmpty(value.parentSessionId) &&
 		digest(value.authorizationDigest) &&
-		digest(value.materialGenerationDigest)
+		digest(value.materialGenerationDigest) &&
+		(!("runRelationships" in value) ||
+			parseRunRelationships(value.runRelationships, sourceRunId))
 	);
+}
+
+function parseRunRelationships(value: unknown, sourceRunId: string): boolean {
+	if (!Array.isArray(value)) return false;
+	const identities = new Set<string>();
+	for (const relationship of value) {
+		if (
+			!isRecord(relationship) ||
+			!hasExactKeys(relationship, ["runId", "journalDigest", "relation"]) ||
+			typeof relationship.runId !== "string" ||
+			!PRODUCTION_RUN_ID.test(relationship.runId) ||
+			relationship.runId === sourceRunId ||
+			!digest(relationship.journalDigest) ||
+			!["depends-on", "supersedes"].includes(String(relationship.relation))
+		)
+			return false;
+		const identity = String(relationship.runId);
+		if (identities.has(identity)) return false;
+		identities.add(identity);
+	}
+	return true;
 }
 
 function parseResumePayload(value: unknown): boolean {

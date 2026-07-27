@@ -16,6 +16,7 @@ import { type Server, createServer } from "node:net";
 import { join, resolve, sep } from "node:path";
 import {
 	type ForbinProductionRunEvent,
+	type ForbinProductionRunRelationship,
 	canonicalForbinProductionRunJson,
 	forbinProductionEventDigest,
 	forbinProductionRunDigest,
@@ -949,6 +950,7 @@ export interface ForbinProductionRunSummary {
 		attempt: number;
 		limit: number | null;
 	}>;
+	runRelationships: ForbinProductionRunRelationship[];
 	receipt: ForbinProductionLedgerReceipt | null;
 }
 
@@ -961,28 +963,55 @@ export interface ForbinProductionRunInventory {
 	inventoryDigest: string;
 }
 
-export interface ForbinProductionDeletionCandidate {
+export interface ForbinProductionRunValidation {
+	version: typeof FORBIN_PRODUCTION_LEDGER_VERSION;
+	kind: "forbin-production-run-validation";
+	repositoryIdentityDigest: string;
+	status: "valid" | "invalid";
+	runs: Array<{
+		runId: string;
+		integrity: "valid" | "corrupt";
+		issueCodes: string[];
+	}>;
+	unexpectedEntries: string[];
+	inventoryDigest: string;
+	validationDigest: string;
+}
+
+export interface ForbinProductionCleanupCandidate {
 	runId: string;
 	eligible: boolean;
 	reasons: string[];
 	referencedByRunIds: string[];
+	supersededByRunIds: string[];
 	receipt: ForbinProductionLedgerReceipt | null;
 }
 
-export interface ForbinProductionDeletionPreview {
+export interface ForbinProductionCleanupPreview {
 	version: typeof FORBIN_PRODUCTION_LEDGER_VERSION;
-	kind: "forbin-production-deletion-preview";
+	kind: "forbin-production-cleanup-preview";
 	repositoryIdentityDigest: string;
-	candidates: ForbinProductionDeletionCandidate[];
+	inventoryDigest: string;
+	referenceGraphDigest: string;
+	candidate: ForbinProductionCleanupCandidate;
 	previewDigest: string;
 }
 
-export interface ForbinProductionDeletionResult {
+export interface ForbinProductionCleanupResult {
 	version: typeof FORBIN_PRODUCTION_LEDGER_VERSION;
-	kind: "forbin-production-deletion-result";
-	deletedRunIds: string[];
+	kind: "forbin-production-cleanup-result";
+	deletedRunId: string;
+	consumedJournalDigest: string;
 	previewDigest: string;
 }
+
+/** @deprecated Use the cleanup names; retained for source compatibility. */
+export type ForbinProductionDeletionCandidate =
+	ForbinProductionCleanupCandidate;
+/** @deprecated Use the cleanup names; retained for source compatibility. */
+export type ForbinProductionDeletionPreview = ForbinProductionCleanupPreview;
+/** @deprecated Use the cleanup names; retained for source compatibility. */
+export type ForbinProductionDeletionResult = ForbinProductionCleanupResult;
 
 interface ForbinProductionLedgerRecordBody {
 	version: typeof FORBIN_PRODUCTION_LEDGER_VERSION;
@@ -1196,6 +1225,7 @@ export async function listForbinProductionRuns(
 					worker: null,
 					parentSessionId: null,
 					recoveryEvidence: [],
+					runRelationships: [],
 					receipt: null,
 				});
 			}
@@ -1244,49 +1274,120 @@ export async function showForbinProductionRun(
 			);
 }
 
-export async function previewForbinProductionRunDeletion(
+export async function validateForbinProductionRuns(
 	repositoryRoot: string,
-	runIds: string[],
-): Promise<ForbinProductionLedgerResult<ForbinProductionDeletionPreview>> {
-	if (
-		runIds.length === 0 ||
-		new Set(runIds).size !== runIds.length ||
-		runIds.some((runId) => !RUN_ID_PATTERN.test(runId))
-	) {
+): Promise<ForbinProductionLedgerResult<ForbinProductionRunValidation>> {
+	const inventory = await listForbinProductionRuns(repositoryRoot);
+	if (!inventory.valid) return inventory;
+	const relationshipIssues = productionRelationshipIssues(inventory.value);
+	const body = {
+		version:
+			FORBIN_PRODUCTION_LEDGER_VERSION as typeof FORBIN_PRODUCTION_LEDGER_VERSION,
+		kind: "forbin-production-run-validation" as const,
+		repositoryIdentityDigest: inventory.value.repositoryIdentityDigest,
+		status:
+			inventory.value.unexpectedEntries.length === 0 &&
+			inventory.value.runs.every((run) => run.integrity === "valid") &&
+			relationshipIssues.size === 0
+				? ("valid" as const)
+				: ("invalid" as const),
+		runs: inventory.value.runs.map((run) => ({
+			runId: run.runId,
+			integrity: run.integrity,
+			issueCodes: [
+				...run.issues.map((issue) => issue.code),
+				...(relationshipIssues.get(run.runId) ?? []),
+			].sort(),
+		})),
+		unexpectedEntries: [...inventory.value.unexpectedEntries],
+		inventoryDigest: inventory.value.inventoryDigest,
+	};
+	return productionSuccess({
+		...body,
+		validationDigest: forbinProductionRunDigest(body),
+	});
+}
+
+export async function previewForbinProductionRunCleanup(
+	repositoryRoot: string,
+	runId: string,
+): Promise<ForbinProductionLedgerResult<ForbinProductionCleanupPreview>> {
+	if (!RUN_ID_PATTERN.test(runId)) {
 		return productionFailure(
-			"deletion.selection-invalid",
-			"Deletion preview requires one or more unique safe run IDs.",
+			"cleanup.selection-invalid",
+			"Cleanup preview requires one exact safe run ID.",
 			"terminal",
 		);
 	}
 	const inventory = await listForbinProductionRuns(repositoryRoot);
 	if (!inventory.valid) return inventory;
-	const candidates = [...runIds].sort().map((runId) => {
-		const run = inventory.value.runs.find((value) => value.runId === runId);
-		const reasons: string[] = [];
-		if (inventory.value.unexpectedEntries.length > 0)
-			reasons.push("repository-unexpected-entries");
-		if (!run) reasons.push("journal-missing");
-		if (run?.integrity === "corrupt") reasons.push("journal-corrupt");
-		if (run?.disposition?.kind !== "terminal") reasons.push("run-non-terminal");
-		if (run?.disposition?.reconciled !== true) reasons.push("run-unreconciled");
-		if ((run?.outstandingEffects.length ?? 0) > 0)
-			reasons.push("outstanding-effects");
-		if ((run?.overlapBlockers.length ?? 0) > 0) reasons.push("overlap-blocked");
-		return {
-			runId,
-			eligible: reasons.length === 0,
-			reasons,
-			referencedByRunIds: [],
-			receipt: run?.receipt ?? null,
-		};
-	});
+	const run = inventory.value.runs.find((value) => value.runId === runId);
+	const reasons: string[] = [];
+	const referencedByRunIds: string[] = [];
+	const supersededByRunIds: string[] = [];
+	if (inventory.value.unexpectedEntries.length > 0)
+		reasons.push("repository-unexpected-entries");
+	if (
+		inventory.value.runs.some((candidate) => candidate.integrity === "corrupt")
+	)
+		reasons.push("reference-proof-incomplete");
+	if (productionRelationshipIssues(inventory.value).size > 0)
+		reasons.push("reference-proof-incomplete");
+	if (!run) reasons.push("journal-missing");
+	if (run?.integrity === "corrupt") reasons.push("journal-corrupt");
+	if (run?.disposition?.kind !== "terminal") reasons.push("run-non-terminal");
+	if (run?.disposition?.reconciled !== true) reasons.push("run-unreconciled");
+	if ((run?.outstandingEffects.length ?? 0) > 0)
+		reasons.push("outstanding-effects");
+	if ((run?.overlapBlockers.length ?? 0) > 0) reasons.push("overlap-blocked");
+	for (const source of inventory.value.runs) {
+		for (const relationship of source.runRelationships) {
+			if (relationship.runId !== runId) continue;
+			if (relationship.journalDigest !== run?.receipt?.journalDigest) {
+				reasons.push("relationship-target-mismatch");
+				continue;
+			}
+			if (
+				relationship.relation === "supersedes" &&
+				source.disposition?.kind === "terminal" &&
+				source.disposition.outcome === "done" &&
+				source.disposition.reconciled
+			) {
+				supersededByRunIds.push(source.runId);
+			} else {
+				referencedByRunIds.push(source.runId);
+			}
+		}
+	}
+	referencedByRunIds.sort();
+	supersededByRunIds.sort();
+	if (referencedByRunIds.length > 0) reasons.push("run-referenced");
+	if (
+		run?.disposition?.outcome === "blocked" &&
+		supersededByRunIds.length === 0
+	)
+		reasons.push("blocked-run-not-superseded");
+	const candidate = {
+		runId,
+		eligible: reasons.length === 0,
+		reasons: [...new Set(reasons)].sort(),
+		referencedByRunIds,
+		supersededByRunIds,
+		receipt: run?.receipt ?? null,
+	};
+	const referenceGraph = inventory.value.runs.map((source) => ({
+		runId: source.runId,
+		integrity: source.integrity,
+		runRelationships: source.runRelationships,
+	}));
 	const body = {
 		version:
 			FORBIN_PRODUCTION_LEDGER_VERSION as typeof FORBIN_PRODUCTION_LEDGER_VERSION,
-		kind: "forbin-production-deletion-preview" as const,
+		kind: "forbin-production-cleanup-preview" as const,
 		repositoryIdentityDigest: inventory.value.repositoryIdentityDigest,
-		candidates,
+		inventoryDigest: inventory.value.inventoryDigest,
+		referenceGraphDigest: forbinProductionRunDigest(referenceGraph),
+		candidate,
 	};
 	return productionSuccess({
 		...body,
@@ -1294,14 +1395,63 @@ export async function previewForbinProductionRunDeletion(
 	});
 }
 
-export async function deleteForbinProductionRuns(
+function productionRelationshipIssues(
+	inventory: ForbinProductionRunInventory,
+): Map<string, string[]> {
+	const issues = new Map<string, string[]>();
+	const add = (runId: string, code: string) => {
+		const current = issues.get(runId) ?? [];
+		if (!current.includes(code)) current.push(code);
+		issues.set(runId, current);
+	};
+	for (const source of inventory.runs) {
+		if (source.integrity !== "valid") continue;
+		for (const relationship of source.runRelationships) {
+			const target = inventory.runs.find(
+				(candidate) => candidate.runId === relationship.runId,
+			);
+			if (!target) {
+				const preservedSuccessfulSupersession =
+					relationship.relation === "supersedes" &&
+					source.disposition?.kind === "terminal" &&
+					source.disposition.outcome === "done" &&
+					source.disposition.reconciled;
+				if (!preservedSuccessfulSupersession)
+					add(source.runId, "relationship.target-missing");
+				continue;
+			}
+			if (
+				target.integrity !== "valid" ||
+				target.receipt?.journalDigest !== relationship.journalDigest
+			)
+				add(source.runId, "relationship.target-mismatch");
+		}
+	}
+	return issues;
+}
+
+/** @deprecated Use previewForbinProductionRunCleanup. */
+export async function previewForbinProductionRunDeletion(
+	repositoryRoot: string,
+	runIds: string[],
+): Promise<ForbinProductionLedgerResult<ForbinProductionCleanupPreview>> {
+	if (runIds.length !== 1)
+		return productionFailure(
+			"cleanup.selection-invalid",
+			"Stable cleanup accepts exactly one run per fresh preview.",
+			"terminal",
+		);
+	return previewForbinProductionRunCleanup(repositoryRoot, runIds[0] as string);
+}
+
+export async function cleanupForbinProductionRun(
 	repositoryRoot: string,
 	input: unknown,
-): Promise<ForbinProductionLedgerResult<ForbinProductionDeletionResult>> {
-	if (!isProductionDeletionPreview(input)) {
+): Promise<ForbinProductionLedgerResult<ForbinProductionCleanupResult>> {
+	if (!isProductionCleanupPreview(input)) {
 		return productionFailure(
-			"deletion.preview-malformed",
-			"Deletion requires one exact versioned preview value.",
+			"cleanup.preview-malformed",
+			"Cleanup requires one exact versioned preview value.",
 			"terminal",
 		);
 	}
@@ -1309,12 +1459,11 @@ export async function deleteForbinProductionRuns(
 	const { previewDigest, ...previewBody } = preview;
 	if (
 		previewDigest !== forbinProductionRunDigest(previewBody) ||
-		preview.candidates.length === 0 ||
-		preview.candidates.some((candidate) => !candidate.eligible)
+		!preview.candidate.eligible
 	) {
 		return productionFailure(
-			"deletion.preview-ineligible",
-			"Deletion requires an exact preview whose every candidate is eligible.",
+			"cleanup.preview-ineligible",
+			"Cleanup requires an exact eligible preview.",
 			"blocked",
 		);
 	}
@@ -1322,9 +1471,9 @@ export async function deleteForbinProductionRuns(
 		await acquireForbinProductionRepositoryOwnership(repositoryRoot);
 	if (!ownership.valid) return ownership;
 	try {
-		const current = await previewForbinProductionRunDeletion(
+		const current = await previewForbinProductionRunCleanup(
 			repositoryRoot,
-			preview.candidates.map((candidate) => candidate.runId),
+			preview.candidate.runId,
 		);
 		if (
 			!current.valid ||
@@ -1332,7 +1481,7 @@ export async function deleteForbinProductionRuns(
 				canonicalForbinProductionRunJson(preview)
 		) {
 			return productionFailure(
-				"deletion.preview-stale",
+				"cleanup.preview-stale",
 				"The exact preview no longer matches current journal evidence.",
 				"blocked",
 			);
@@ -1340,86 +1489,110 @@ export async function deleteForbinProductionRuns(
 		let opened: OpenedProductionLedgerRoot | null = null;
 		try {
 			opened = await openProductionLedgerRoot(repositoryRoot, false);
-			for (const candidate of current.value.candidates) {
-				if (!ownership.value.isActive()) {
-					throw new ProductionLedgerError(
-						"deletion.ownership-lost",
-						"Repository ownership was lost before deletion completed.",
-						"indeterminate",
-					);
-				}
-				const inspection = await loadProductionJournal(opened, candidate.runId);
-				if (
-					candidate.receipt === null ||
-					!sameProductionReceipt(candidate.receipt, inspection.receipt)
-				) {
-					throw new ProductionLedgerError(
-						"deletion.journal-raced",
-						"A deletion candidate changed after its exact preview.",
-						"blocked",
-					);
-				}
-				await rm(productionJournalPath(opened.rootPath, candidate.runId));
-				await opened.handle.sync();
+			const candidate = current.value.candidate;
+			if (!ownership.value.isActive()) {
+				throw new ProductionLedgerError(
+					"cleanup.ownership-lost",
+					"Repository ownership was lost before deletion completed.",
+					"indeterminate",
+				);
+			}
+			const inspection = await loadProductionJournal(opened, candidate.runId);
+			if (
+				candidate.receipt === null ||
+				!sameProductionReceipt(candidate.receipt, inspection.receipt)
+			) {
+				throw new ProductionLedgerError(
+					"cleanup.journal-raced",
+					"A deletion candidate changed after its exact preview.",
+					"blocked",
+				);
+			}
+			await rm(productionJournalPath(opened.rootPath, candidate.runId));
+			await opened.handle.sync();
+			try {
+				await stat(productionJournalPath(opened.rootPath, candidate.runId));
+				throw new ProductionLedgerError(
+					"cleanup.absence-unproven",
+					"The journal remained present after cleanup.",
+					"indeterminate",
+				);
+			} catch (error) {
+				if (!isErrno(error, "ENOENT")) throw error;
 			}
 			return productionSuccess({
 				version: FORBIN_PRODUCTION_LEDGER_VERSION,
-				kind: "forbin-production-deletion-result",
-				deletedRunIds: current.value.candidates.map(
-					(candidate) => candidate.runId,
-				),
+				kind: "forbin-production-cleanup-result",
+				deletedRunId: candidate.runId,
+				consumedJournalDigest: candidate.receipt.journalDigest,
 				previewDigest: current.value.previewDigest,
 			});
 		} finally {
 			await opened?.handle.close();
 		}
 	} catch (error) {
-		return productionFailureFrom(error, "deletion.failed");
+		return productionFailureFrom(error, "cleanup.failed");
 	} finally {
 		await ownership.value.release();
 	}
 }
 
-function isProductionDeletionPreview(
+/** @deprecated Use cleanupForbinProductionRun. */
+export async function deleteForbinProductionRuns(
+	repositoryRoot: string,
+	input: unknown,
+): Promise<ForbinProductionLedgerResult<ForbinProductionCleanupResult>> {
+	return cleanupForbinProductionRun(repositoryRoot, input);
+}
+
+function isProductionCleanupPreview(
 	value: unknown,
-): value is ForbinProductionDeletionPreview {
+): value is ForbinProductionCleanupPreview {
 	if (
 		!isRecord(value) ||
 		!hasExactKeys(value, [
 			"version",
 			"kind",
 			"repositoryIdentityDigest",
-			"candidates",
+			"inventoryDigest",
+			"referenceGraphDigest",
+			"candidate",
 			"previewDigest",
 		]) ||
 		value.version !== FORBIN_PRODUCTION_LEDGER_VERSION ||
-		value.kind !== "forbin-production-deletion-preview" ||
+		value.kind !== "forbin-production-cleanup-preview" ||
 		typeof value.repositoryIdentityDigest !== "string" ||
+		typeof value.inventoryDigest !== "string" ||
+		typeof value.referenceGraphDigest !== "string" ||
 		typeof value.previewDigest !== "string" ||
-		!Array.isArray(value.candidates)
+		!isRecord(value.candidate)
 	) {
 		return false;
 	}
-	return value.candidates.every(
-		(candidate) =>
-			isRecord(candidate) &&
-			hasExactKeys(candidate, [
-				"runId",
-				"eligible",
-				"reasons",
-				"referencedByRunIds",
-				"receipt",
-			]) &&
-			typeof candidate.runId === "string" &&
-			RUN_ID_PATTERN.test(candidate.runId) &&
-			typeof candidate.eligible === "boolean" &&
-			Array.isArray(candidate.reasons) &&
-			candidate.reasons.every((reason) => typeof reason === "string") &&
-			Array.isArray(candidate.referencedByRunIds) &&
-			candidate.referencedByRunIds.every(
-				(runId) => typeof runId === "string" && RUN_ID_PATTERN.test(runId),
-			) &&
-			(candidate.receipt === null || isRecord(candidate.receipt)),
+	const candidate = value.candidate;
+	return (
+		hasExactKeys(candidate, [
+			"runId",
+			"eligible",
+			"reasons",
+			"referencedByRunIds",
+			"supersededByRunIds",
+			"receipt",
+		]) &&
+		typeof candidate.runId === "string" &&
+		RUN_ID_PATTERN.test(candidate.runId) &&
+		typeof candidate.eligible === "boolean" &&
+		Array.isArray(candidate.reasons) &&
+		candidate.reasons.every((reason) => typeof reason === "string") &&
+		Array.isArray(candidate.referencedByRunIds) &&
+		candidate.referencedByRunIds.every(
+			(runId) => typeof runId === "string" && RUN_ID_PATTERN.test(runId),
+		) &&
+		Array.isArray(candidate.supersededByRunIds) &&
+		candidate.supersededByRunIds.every(
+			(runId) => typeof runId === "string" && RUN_ID_PATTERN.test(runId),
+		) &&
+		(candidate.receipt === null || isRecord(candidate.receipt))
 	);
 }
 
@@ -2091,6 +2264,10 @@ function summarizeProductionRun(
 					]
 				: [],
 		),
+		runRelationships:
+			inspection.events[0]?.type === "run.started"
+				? structuredClone(inspection.events[0].payload.runRelationships ?? [])
+				: [],
 		receipt: structuredClone(inspection.receipt),
 	};
 }

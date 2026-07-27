@@ -54,6 +54,15 @@ export const FORBIN_RECOVERY_POLICY = {
 	],
 } as const;
 
+export const FORBIN_SHADOW_RUN_COMMANDS = [
+	"gb loop runs list",
+	"gb loop runs show <run-id>",
+	"gb loop runs validate",
+	"gb loop runs preview-cleanup <run-id>",
+	"gb loop runs cleanup --input <exact-preview-json>",
+	"gb loop runs shadow <run-id>",
+] as const;
+
 export const FORBIN_SPLIT_ISSUE_DISPOSITIONS = [
 	"controller-fixable",
 	"split-reviser-fixable",
