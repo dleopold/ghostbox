@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:18'
-updated_date: '2026-07-27 20:50'
+updated_date: '2026-07-27 20:57'
 labels:
   - forbin
   - loop
@@ -57,4 +57,6 @@ Build and run the consolidated cross-component shadow, crash, restart, recovery,
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready. Although the evidence spans multiple existing subsystems, implementation is bounded to one new authority-free pure catalog/evaluator and one focused test file; no existing TASK-88.12.2-owned file, CLI, controller, store, journal, generated guidance, or durable documentation will be edited. Scout found strong existing objective coverage for every required AC2 scenario, with real reboot, cross-machine, physical power loss, arbitrary application restart, unsupported platforms, and live model/server behavior remaining explicit assumptions or unsupported guarantees. Oracle critique is adopted: static titles or caller-supplied pass claims are not authenticated execution proof; expected outcomes live only in the closed registry; observations carry actual reason/disposition identities; package digests prove deterministic bytes only; evidence classes stay distinct; unsupported mapping is coverage rather than satisfaction; and output never says ready, eligible, approved, or cutover recommended. External focused/full Vitest command results remain separate execution evidence during finalization. Coverage disposition: add, because a new evidence contract needs direct completeness, fail-closed, determinism, and no-authority regression tests. No live exercise is authorized or planned.
+
+Implemented the bounded matrix/evidence slice in new src/commands/forbin-cutover-evidence.ts and test/forbin-cutover-evidence.test.ts only. The version-1 closed registry maps all 15 TASK-88 criteria, 30 required scenarios, 38 lifecycle boundaries, and all 20 production effect kinds to stable exact fixture/test identities, proof classes, injected interruptions, expected recovery, observed result identities, and separate unsupported guarantees. The pure strict evaluator rejects unknown/missing/duplicate/skipped/stale-version/stale-catalog/proof-upgraded/result-mismatched evidence; canonicalizes order and digests; distinguishes observation matching from production guarantee satisfaction; and emits only none or owner-review-may-be-requested with every authority/write/cutover flag false. It explicitly labels caller observations unauthenticated and repository/worktree digests sealed but not ambiently fresh. Focused tests passed 8/8, including source-title existence, complete inventories, all comparison outcomes, deterministic frozen-input behavior, fail-closed evidence, and forbidden adapter/import checks. The consolidated referenced matrix run passed 339/339 across 18 files, covering pure protocol, production protocol/controller/ledger/store, subprocess host, graph, recovery, split/materialization, remediation, shadow comparison/integration, inspection, retention, and cleanup. No live model/server, reboot, cross-machine, physical power-loss, or unsupported-platform exercise was run or inferred.
 <!-- SECTION:NOTES:END -->
