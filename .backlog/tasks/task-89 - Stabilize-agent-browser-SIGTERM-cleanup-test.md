@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 12:52'
-updated_date: '2026-07-27 12:53'
+updated_date: '2026-07-27 12:54'
 labels: []
 dependencies: []
 references:
@@ -38,4 +38,6 @@ The full Vitest suite repeatedly fails the agent-browser operation test that exp
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready. Investigation found a test-fixture race: the child writes 'ready' immediately before calling runOwnedResourceLifecycle, while signal handlers are installed only inside that call. Under full-suite load the parent can receive readiness and send SIGTERM before handler installation, terminating the child without the cleanup marker. Scope is one test fixture string in test/agent-browser-operation.test.ts; production signal behavior remains unchanged. Coverage classification: update—the existing regression assertion is retained but its readiness synchronization is corrected.
+
+Corrected the fixture handshake so the child emits readiness from the lifecycle run callback, after runOwnedResourceLifecycle has installed its signal handlers. The delayed cleanup, second SIGTERM, preserved terminal signal, and cleanup marker assertions are unchanged. Verification: focused test passed 20 consecutive process-level runs; pnpm check passed; pnpm typecheck passed; full pnpm test passed 678/678; git diff --check passed. An initial attempt to use unsupported Vitest --repeat failed before running tests, so repetition used an explicit 20-run shell loop. Documentation drift: no-durable-drift; this is test synchronization only and existing project guidance remains accurate.
 <!-- SECTION:NOTES:END -->
