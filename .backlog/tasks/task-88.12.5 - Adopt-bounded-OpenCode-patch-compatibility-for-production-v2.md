@@ -45,7 +45,7 @@ Implement and verify the owner-selected production-v2 compatibility correction d
 - [x] #4 Read-only shadow comparison and the cutover evidence package bind the revised compatibility policy exactly, reject stale prior-policy evidence, and retain all unsupported live host/model, platform, reboot, cross-machine, and semantic-drift guarantees
 - [x] #5 Source templates, generated OpenCode artifacts, README, compact AGENTS guidance, doc-3, and doc-4 consistently describe the bounded range as a fail-closed owner-selected policy rather than an upstream compatibility guarantee
 - [x] #6 Focused compatibility, host, controller, shadow, crash-evidence, and synchronization tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; any separately authorized live OpenCode 1.18.7 exercise is reported as optional distinct evidence
-- [ ] #7 Finalization records the corrected compatibility evidence and residual semantic-drift risk, preserves future-run-only rollback, performs no cutover action, and returns TASK-88.12.4 to the still-unanswered separate cutover-task-creation owner decision
+- [x] #7 Finalization records the corrected compatibility evidence and residual semantic-drift risk, preserves future-run-only rollback, performs no cutover action, and returns TASK-88.12.4 to the still-unanswered separate cutover-task-creation owner decision
 <!-- AC:END -->
 
 ## Implementation Plan
