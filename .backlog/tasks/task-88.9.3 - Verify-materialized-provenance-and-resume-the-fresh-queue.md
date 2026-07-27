@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 23:43'
-updated_date: '2026-07-27 00:53'
+updated_date: '2026-07-27 01:19'
 labels:
   - forbin
   - loop
@@ -58,4 +58,6 @@ Complete the controller split saga after a materialization worker returns by ind
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready. This is a medium, bounded atomic protocol/controller continuation of TASK-88.9.2; splitting protocol replay from controller reachability would create an unsafe intermediate state. Existing uncommitted changes in the five TASK-88.9.2 files are the intentional Done dependency baseline and remain in scope as the foundation. Scout found the current cleanup-before-refresh path lacks independent Backlog provenance proof. Oracle confirmed verification must be a durable, typed, replay-derived bundle.evaluate-materialization observation rather than a controller-local cleanup digest; successful materializer state must resume into verification without rematerializing; cleanup and provenance are separate authorities; and create-and-stop must branch before child dispatch. Coverage classification: add/update because the new durable verification, restart, cleanup-reconciliation, graph, and mode boundaries need direct regression defense.
+
+Implemented durable post-write verification and resume. A typed deterministic materialization-verification helper now maps logical manifest children to actual Backlog task IDs through prefixed provenance, verifies the exact reported/generated set, parent links, child and inherited dependency edges, lineage, acyclicity, and stable lineage/prerequisite/downstream-barrier evidence. The protocol resumes crossed complete writes into a read-only receipt-bound evaluation effect, rejects forged evidence, keeps cleanup unready until verification, preserves rejected evidence through cleanup-before-terminal, and resolves interrupted verification/cleanup effects by exact receipt. Exact cleanup now proves post-removal absence and supports only an explicitly enabled same-receipt already-absent retry. Cleanup acknowledgement precedes fresh graph compilation; automatic/approved-and-run use fresh eligibility, while approved-create-and-stop pauses before selecting or dispatching a child and can continue only via named resume. Execution-graph parsing now retains canonical forbin-split:v1 provenance values. Coverage add/update: helper and controller happy/failure paths, forged/stale/extra/mismatched evidence, all verification/cleanup/ack refresh restart boundaries, exact absence retry, create-and-stop pause, fresh child selection, and existing graph fan-in/barriers. Focused verification currently passes 175/175 plus check, typecheck, and diff-check.
 <!-- SECTION:NOTES:END -->
