@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:04'
-updated_date: '2026-07-27 21:33'
+updated_date: '2026-07-27 21:58'
 labels:
   - forbin
   - loop
@@ -56,4 +56,6 @@ Owner review decision 1 — evidence sufficiency (2026-07-27): current user answ
 Owner review decision 2 remains unresolved. In response to the exact-version compatibility policy, the current user stated exactly: I dont know if I like this. This is recorded as uncertainty, not rejection or approval. Compatibility and rollback acceptability, cutover-task creation, and cutover remain unapproved while alternatives are clarified.
 
 Owner review decision 2 compatibility subdecision (2026-07-27): current user answered exactly B after clarification — bounded patch-version range with mandatory fail-closed compatibility probes. The intended starting policy is >=1.18.5 <1.19.0 so installed OpenCode 1.18.7 can be eligible only when required health/version, role, endpoint, response-shape, and lifecycle compatibility checks pass; malformed, changed, unavailable, or unsupported evidence blocks. This rejects capability-only acceptance and the current single-version allowlist as the cutover policy. OpenCode publishes no SemVer/API compatibility promise, so the bounded range retains residual semantic-drift risk. This answer identifies a bounded corrective compatibility requirement; it does not authorize implementation, weaken fail-closed behavior, approve rollback, authorize a cutover task, or authorize cutover.
+
+Owner review decision 2 rollback subdecision (2026-07-27): current user accepted the recommendation, recorded as A — retain owner-only future-run rollback. Active, blocked, or uncertain production-v2 journals remain runtime-owned and must be reconciled under the journal/controller rules; they never convert into prompt-derived state. No automatic prompt fallback, takeover, journal import/merge, or authority switching is approved. This accepts rollback policy only; compatibility still requires the previously selected bounded-range corrective work, and cutover-task creation/cutover remain unapproved.
 <!-- SECTION:NOTES:END -->
