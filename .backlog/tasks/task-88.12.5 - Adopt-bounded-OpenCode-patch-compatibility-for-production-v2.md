@@ -39,7 +39,7 @@ Implement and verify the owner-selected production-v2 compatibility correction d
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The production host compatibility policy accepts OpenCode releases >=1.18.5 and <1.19.0 only when every required compatibility check passes, including deterministic acceptance coverage for 1.18.5 and 1.18.7 and rejection coverage below the lower bound, at 1.19.0 or above, and for malformed versions
+- [x] #1 The production host compatibility policy accepts OpenCode releases >=1.18.5 and <1.19.0 only when every required compatibility check passes, including deterministic acceptance coverage for 1.18.5 and 1.18.7 and rejection coverage below the lower bound, at 1.19.0 or above, and for malformed versions
 - [ ] #2 Range membership alone grants nothing: fresh non-mutating health/version, required gb-task-runner role, endpoint and response-shape, lifecycle-contract, and durable-attestation evidence is validated before dispatch, with unavailable, stale, changed, mismatched, or unsupported evidence failing closed
 - [ ] #3 Compatibility results remain identity- and generation-bound, cannot dispatch, select transitions, consume authorization, write Backlog/Git/journals, approve rollback, or authorize cutover, and preserve outstanding-effect and uncertain-acknowledgement recovery stops
 - [ ] #4 Read-only shadow comparison and the cutover evidence package bind the revised compatibility policy exactly, reject stale prior-policy evidence, and retain all unsupported live host/model, platform, reboot, cross-machine, and semantic-drift guarantees
