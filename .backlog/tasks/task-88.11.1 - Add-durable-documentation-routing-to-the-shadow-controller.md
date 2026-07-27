@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 13:29'
-updated_date: '2026-07-27 15:24'
+updated_date: '2026-07-27 15:32'
 labels:
   - forbin
   - loop
@@ -65,4 +65,6 @@ Independent review requested four must-fix corrections: bind the exact authorita
 Second review narrowed two remaining blockers. After the required read-only Oracle critique, bounded remediation added a shared domain-tagged base64 file-byte digest used by generation fixtures and authoritative changed-path rereads, preventing invalid UTF-8 collisions without changing textual durable-output digest semantics. Scribe freshness now uses one occupied identity namespace spanning parent, prior effect/observation session and message IDs, and reviewer identities, and rejects session/message self-collision. Added exact-byte equivalence/collision regressions, a post-Scribe 0x80-to-0x81 unchanged-path regression, parent identity reuse, cross-category reuse, and self-collision regressions. No protocol/schema version bump is needed because v2 is non-cutover and digest fields remain opaque. Focused suites pass 110/110; check/typecheck pass; full suite passes 696/696; build and diff check pass.
 
 Third review found clean-resume freshness and historical-parent identity gaps. Oracle-guided remediation now derives every accepted parent session identity transiently from the complete started/resumed journal and reserves the unified set against Scribe session/message reuse without changing persisted state or protocol version. Clean named resume invalidates completed pre-dispatch/no-drift verification and completed post-result/review-required verification, preserves exact proposal/result/dispatch custody, and reroutes through the authoritative observation phase; outstanding Scribe intent remains on exact reconciliation and cannot redispatch. Refreshed post-result verification recognizes an exact already-passed post-documentation review to avoid a spurious third review. Added no-drift and durable pre-dispatch resume refresh, prior-parent reuse, controller stale-task-on-resume, post-result refresh, and review-preservation regressions. Focused suites pass 112/112; check/typecheck pass; full suite passes 698/698; build and diff check pass.
+
+Independent final re-review passed with no must-fix, should-fix, or nit findings and confirmed all prior blocker keys resolved. Documentation drift: no-durable-drift — this child changes runtime protocol/controller/host behavior and regression tests only; no durable Backlog docs, decisions, managed-agent guidance, README, or generated-template outputs became stale, and map-repo remains deferred until TASK-88 completes.
 <!-- SECTION:NOTES:END -->
