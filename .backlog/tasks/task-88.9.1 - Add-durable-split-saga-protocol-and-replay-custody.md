@@ -38,7 +38,7 @@ Extend the internal production-v2 run contract so one split proposal and its sub
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A split-proposed execution result is accepted only with implementationEdits false and one exact versioned manifest whose identity binds the originating run, generation, effect, task, and result.
-- [ ] #2 The journal durably records the exact effective manifest, validator and lifecycle evidence, relevant-state generation, revision attempts and rejected signatures, and distinguishes automatic, approved-and-run, and approved-create-and-stop authorization.
+- [x] #2 The journal durably records the exact effective manifest, validator and lifecycle evidence, relevant-state generation, revision attempts and rejected signatures, and distinguishes automatic, approved-and-run, and approved-create-and-stop authorization.
 - [ ] #3 Owner approval is requested only after full lifecycle validation and binds one immutable effective manifest, validator result, relevant-state digest, and materialization attempt token.
 - [ ] #4 Reducer state and derived effects enforce bounded acyclic child scope, exclusive acceptance-criterion ownership, complete parent criterion coverage, and pre-edit-only splitting without reconstructing policy outside supported helpers.
 - [ ] #5 Named resume reproduces the exact split saga from journal events; legacy, incomplete, stale, malformed, mismatched, or ambiguous evidence stops visibly without inference or replay.
