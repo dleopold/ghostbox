@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 03:42'
-updated_date: '2026-07-27 05:37'
+updated_date: '2026-07-27 05:38'
 labels:
   - forbin
   - loop
@@ -37,7 +37,7 @@ Make must-fix findings route through the existing TASK-87 versioned remediation 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Must-fix findings are parsed into one exact versioned remediation generation and evaluated through the existing remediation evaluator without duplicating its policy in the controller
+- [x] #1 Must-fix findings are parsed into one exact versioned remediation generation and evaluated through the existing remediation evaluator without duplicating its policy in the controller
 - [ ] #2 Every remediation request binds exact review evidence, task scope, allowed files and criteria, budgets, owner authorization when required, repository state, and intent-before-write evidence into one retained private bundle and opaque receipt
 - [ ] #3 One fresh remediation worker runs serially from the exact receipt, and malformed findings, stale state, owner uncertainty, unknown writes, partial outcomes, or receipt mismatch fail closed
 - [ ] #4 Finding and task budgets, no-progress, repeated equivalent failure, regression, and repair-mode owner gates retain their existing TASK-87 semantics
