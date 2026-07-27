@@ -46,6 +46,12 @@ Complete the review/remediation controller saga by invalidating prior review evi
 - [ ] #7 Required project checks pass and finalization records one-line documentation drift while deferring map-repo until TASK-88
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Extend the production-v2 result and replay contracts with exact receipt-bound remediation meaning evidence plus durable review-authorization/invalidation custody, rejecting malformed, stale, ambiguous, or mismatched evidence before progression. 2. Route successful remediation through exact-receipt absence-verified cleanup before any post-remediation action; bind changed meaning to invalidation and require a fresh repository observation, reviewer lifecycle, and independent pass before documentation/finalization, while retaining explicit evidence for meaning-preserving outcomes. 3. Preserve evaluator-owned no-progress, regression, budgets, owner gates, and serial worker custody; make every failure, stale state, unknown-write, and cleanup boundary resolve to the existing bounded pause or terminal recovery machinery. 4. Add focused protocol, controller, and production-host tests for semantic evidence, invalidation, fresh identities, cleanup ordering, effect interruptions/resume, failures, owner pause, stale state, budgets, no-progress, regression, and successful fresh re-review. 5. Run focused suites, pnpm check, pnpm typecheck, full pnpm test, build if emitted CLI shape changes, and git diff --check; then finalize with one-line documentation drift and defer map-repo until TASK-88.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
