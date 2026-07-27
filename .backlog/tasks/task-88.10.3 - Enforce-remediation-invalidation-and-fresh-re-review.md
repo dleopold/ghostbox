@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 03:42'
-updated_date: '2026-07-27 06:08'
+updated_date: '2026-07-27 06:09'
 labels:
   - forbin
   - loop
@@ -58,4 +58,6 @@ Complete the review/remediation controller saga by invalidating prior review evi
 Preflight classification: ready. TASK-88.10.2 is Done. Current uncommitted protocol/controller/bundle/test changes are the completed dependency baseline and overlap the assigned files; they are preserved rather than treated as new ownership. The runtime already provides fresh review requests, receipt-bound remediation, and acknowledgement-gated cleanup, but successful remediation has no typed meaning-change evidence or explicit durable review invalidation custody. Focused baseline protocol/controller/host tests pass 89/89. Coverage classification: add/update because the worker result contract, replay state/transitions, host evidence gate, cleanup ordering, restart boundaries, and end-to-end dispositions require regression coverage.
 
 Implemented the focused invalidation/re-review slice. Production-v2 worker results now carry exact receipt-bound remediation meaning evidence (classification, reviewed baseline request/repository, implementation evidence, changed paths, and verification digest). Replay rejects absent, ambiguous, stale, mismatched, wrong-receipt, or contradictory evidence; durable state distinguishes meaning-preserving outcomes from meaning-changing outcomes, records every invalidated prior review request, clears remediation authorization, binds post-remediation repository evidence, and requires cleanup acknowledgement before the post-remediation observation. Changed meaning cannot preserve a same-repository baseline and always reaches a new review pass/identity bound to the remediation result and fresh worktree observation. Host validation requires the same result contract without granting worker transition authority. Coverage: add/update. Focused evaluator/bundle/protocol/controller/ledger/controls/host suites pass 167/167; pnpm check, pnpm typecheck, and git diff --check pass.
+
+Final verification: focused remediation/evaluator/bundle/protocol/controller/ledger/controls/host coverage passes 167/167; pnpm check; pnpm typecheck; full pnpm test 678/678; git diff --check. The post-remediation restart regression resumes at generation 2 with a new reviewer identity and rejects pass-1 evidence; the controller integration proves receipt cleanup and acknowledgement precede the fresh pass. Existing evaluator/protocol regressions retain owner gates, budget exhaustion, no-progress, regression, stale-state, unknown-write, malformed-result, partial-cleanup, and effect-boundary terminal behavior. Documentation drift: no-durable-drift; decision-1, doc-3, and doc-4 already state authority separation, serial receipt-only remediation, acknowledgement-gated cleanup, fail-closed recovery, fresh review custody, and no-cutover. Defer map-repo until TASK-88.
 <!-- SECTION:NOTES:END -->
