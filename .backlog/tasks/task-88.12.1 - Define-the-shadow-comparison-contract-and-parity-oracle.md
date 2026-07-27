@@ -1,7 +1,7 @@
 ---
 id: TASK-88.12.1
 title: Define the shadow comparison contract and parity oracle
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:18'
