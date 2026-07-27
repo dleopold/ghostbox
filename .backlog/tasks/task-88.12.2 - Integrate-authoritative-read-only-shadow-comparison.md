@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:18'
-updated_date: '2026-07-27 19:52'
+updated_date: '2026-07-27 19:56'
 labels:
   - forbin
   - loop
@@ -43,3 +43,9 @@ Integrate the approved comparison contract into the non-cutover shadow CLI so on
 - [ ] #6 Focused integration tests prove output and exit contracts, source-state byte preservation, zero dispatch and writes, no authority acquisition, same-input determinism, and all oracle outcomes
 - [ ] #7 Source/generated public guidance is not broadened in this slice beyond exact CLI contract synchronization; owner cutover review and durable evidence conclusions remain downstream
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preflight classification: blocked before implementation edits. Repository exploration found no existing pure integration that can satisfy the task without an owner-facing CLI decision: current gb loop runs shadow RUN_ID is a stable replay-only compatibility surface, while TASK-88.12.2 needs explicit normalized owner-request and legacy-proposal input. Replacing that positional command would break the documented TASK-88.11.3 contract; overloading it would make output and input semantics ambiguous. The safe bounded proposal is to retain shadow RUN_ID unchanged and add a distinct gb loop runs compare --input EXACT_V1_JSON command with one JSON result and exit 0 only for completed oracle classifications, exit 1 for malformed, stale, unsupported, or refused integration evidence. Further pure fresh and named-resume projection design remains paused until this first CLI ownership decision is resolved. No source files were edited and no checks were run.
+<!-- SECTION:NOTES:END -->
