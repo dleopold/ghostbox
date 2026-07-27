@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 13:30'
-updated_date: '2026-07-27 16:26'
+updated_date: '2026-07-27 16:57'
 labels:
   - forbin
   - loop
@@ -53,7 +53,7 @@ Expose the completed internal controller only through thin non-authoritative CLI
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Define stable version-1 validation, cleanup, and read-only shadow result contracts over the existing production ledger/replay boundary, preserving exact repository/run identities and explicit no-authority evidence. 2. Add store/controller APIs and thin gb loop runs list/show/validate/preview-cleanup/cleanup/shadow wiring; retain preview-delete/delete only as clearly documented compatibility aliases if needed, require exact fresh eligible previews for deletion, and keep normal loop dispatch untouched. 3. Add focused API/CLI regressions for machine-readable output and exit codes, read-only byte preservation, corrupt/active/stale/referenced-or-conflicted refusal, eligible deletion, shadow evidence, and non-cutover behavior. 4. Synchronize source Forbin templates, generated OpenCode artifacts, FORBIN policy inventory, README, compact AGENTS guidance, and init/template assertions. 5. After implementation verification, route exact bounded durable updates to doc-3/doc-4, reread outputs, run focused suites plus pnpm check, pnpm typecheck, full pnpm test, pnpm build, and git diff --check, then perform required review/finalization while deferring map-repo until TASK-88 completes.
+1. Extend the append-only production-v2 start envelope with optional typed, digest-bound cross-run relationships: depends-on retains the target; supersedes retains it until the exact successor is terminal done and reconciled, then permits cleanup of an otherwise eligible blocked predecessor while preserving predecessor identity/digest in the successor. Never infer relationships from tasks, paths, or arbitrary JSON. 2. Add dedicated version-1 inventory validation, single-run inventory/reference-bound cleanup preview and cleanup results, plus a separate pure replay-only shadow evaluator that reports proposal/blocked/unsupported evidence and explicit non-authority flags without constructing or running the mutable controller. 3. Wire canonical gb loop runs list/show/validate/preview-cleanup/cleanup/shadow commands with one JSON document and stable 0/1 exits; retain preview-delete/delete as compatibility aliases sharing handlers, and leave normal loop routing untouched. 4. Add protocol/store/controller/CLI regressions for relationship decoding, active dependency retention, successful supersession release, failed/incomplete supersession refusal, corrupt/unexpected/global-staleness refusal, single-run deletion/absence verification, machine outputs/exits, shadow byte preservation, and non-cutover behavior. 5. Synchronize source Forbin templates, generated OpenCode artifacts, policy inventory, README, compact AGENTS guidance, and init assertions; after implementation verification, route exact bounded doc-3/doc-4 updates through Scribe. 6. Run focused suites, pnpm check, pnpm typecheck, full pnpm test, pnpm build, and git diff --check, then perform required review/finalization and defer map-repo until TASK-88 completes.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -64,4 +64,6 @@ Preflight classification: ready. TASK-88.11.2 is Done and this already-split chi
 Pre-implementation safety critique found one blocking contract ambiguity: the deletion preview exposes referencedByRunIds but production journals currently contain no typed cross-run reference field, while the controller reads prior journals as continuous safety history. Heuristic task/path or recursive JSON matching would not prove the acceptance criterion's unreferenced requirement. Implementation remains paused before file edits pending an owner definition of durable cross-run reference semantics; no source files changed.
 
 Owner decision: use explicit typed cross-run references for cleanup eligibility. Do not infer references from task/path overlap or arbitrary JSON, and do not treat the current always-empty placeholder as proof. The executable plan must add journal-native reference custody and ensure preview/cleanup computes incoming references from validated typed evidence before deletion.
+
+Owner approved explicit supersession semantics. A digest-bound depends-on relationship prevents deletion. A digest-bound supersedes relationship also protects the predecessor until the successor reaches terminal done with reconciliation; only then may cleanup treat a blocked predecessor as resolved. The successor retains the predecessor identity and digest after deletion. No same-task/path inference is permitted.
 <!-- SECTION:NOTES:END -->
