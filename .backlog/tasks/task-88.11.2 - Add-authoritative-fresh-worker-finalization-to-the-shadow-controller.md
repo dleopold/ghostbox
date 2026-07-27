@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 13:30'
-updated_date: '2026-07-27 16:07'
+updated_date: '2026-07-27 16:08'
 labels:
   - forbin
   - loop
@@ -60,4 +60,6 @@ Integrate the final task-status lifecycle into the internal non-cutover producti
 Preflight classification: ready. TASK-88.11.1 is Done; the existing production-v2 reducer, controller authority readers, direct-child host lifecycle, and journal/recovery machinery bound the work to protocol/controller/host plus focused tests without production cutover. The worktree has an unrelated user-owned .opencode/opencode.json modification that must remain untouched. Coverage classification: add/update because the new envelope, pre/post authority gates, host contract, failure matrix, and interruption/resume boundaries require direct regressions while existing serial lifecycle coverage should be strengthened.
 
 Implemented the production-v2 finalization saga. Documentation completion now starts a fresh gb-task-runner host lifecycle, observes exact finalization authority immediately after child creation and before dispatch, binds one run/generation/task/review-or-policy-off-bypass/criterion/verification/dependency/relationship/documentation/repository envelope, and routes only that canonical handoff. Finalizer done results require exact criterion IDs, final-summary digest, Done identity, empty owned-resource custody, and cleanup-absence evidence; a controller-owned post-result Backlog/Git/byte reread verifies unchanged task meaning and relationships, all criteria checked, final summary, exact dependency state, repository paths/content, and identity before queue refresh. Stale task/Git, unsupported criteria, malformed identities, unknown or failed writes, incomplete documentation, and post-result contradictions fail closed. Named resume refreshes pre/post authority and retains one dispatch. Coverage classification: add/update. Focused protocol/controller/host/boundary suites pass 120/120; pnpm typecheck and git diff --check pass. pnpm check identified one test-only let-to-const diagnostic, now corrected; full required checks remain to rerun.
+
+Final validation: focused protocol/controller/host/boundary suites pass 120/120; pnpm check passes; pnpm typecheck passes; full pnpm test passes 705/705 across 26 files; pnpm build passes; git diff --check passes. The finalizer handoff includes only scoped task-finalization Backlog commands and explicit forbidden mutations, host decoding rejects criterion/cleanup identity mismatches, authoritative finalization observations cover task/dependency/relationship/Git/byte/final-summary state, and no legacy worker.finalize adapter or prompt fallback remains. Documentation drift: no-durable-drift — this child implements the already documented finalization boundary in runtime protocol/controller/host code and regression tests; no Backlog guide, decision, managed agent, README, or generated template became stale. map-repo remains deferred until TASK-88 completes.
 <!-- SECTION:NOTES:END -->
