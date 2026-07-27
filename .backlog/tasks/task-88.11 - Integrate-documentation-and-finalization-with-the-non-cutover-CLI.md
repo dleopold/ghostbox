@@ -36,7 +36,7 @@ Complete the internal controller lifecycle with bounded documentation routing, t
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Documentation classification uses fresh task, diff, and durable-context evidence and routes only established non-derivable drift through one bounded fresh Scribe handoff with exact run, task, path, and payload identities.
+- [x] #1 Documentation classification uses fresh task, diff, and durable-context evidence and routes only established non-derivable drift through one bounded fresh Scribe handoff with exact run, task, path, and payload identities.
 - [ ] #2 Finalization uses a fresh direct-child worker plus authoritative Backlog and Git rereads, verifies supported acceptance criteria and test evidence, writes through existing scoped Backlog workflows, records terminal and cleanup acknowledgements, and never archives tasks.
 - [ ] #3 Meaning-changing documentation or finalization results invalidate stale review evidence or block according to the protocol rather than being accepted from prose or cached task state.
 - [ ] #4 Thin CLI commands provide stable list, show, validate, preview-cleanup, cleanup, and read-only shadow operations with clear exit codes and machine-readable output; normal production loop dispatch and transition authority remain unchanged.
