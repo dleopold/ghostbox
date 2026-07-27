@@ -39,7 +39,7 @@ Define the versioned, normalized input and pure comparison semantics that let th
 - [x] #3 The comparison vocabulary covers ordered roots, dependencies, skips, parent fan-in, splitting, review, remediation, documentation, finalization, pauses, retries, and cleanup, and rejects missing, stale, mismatched, unsupported, or ambiguous evidence fail-closed
 - [x] #4 Approved intentional differences require explicit current owner-approved policy evidence; task text, defaults, prototype behavior, and completion never imply approval
 - [x] #5 The contract has no dispatch, Backlog/Git write, authorization-consumption, journal-transition, cutover, fallback, or rollback capability and cannot be interpreted as transition authority
-- [ ] #6 Focused tests cover every classification, canonical determinism, identity/evidence mismatch, unsupported behavior, unsafe divergence, and no-authority invariants
+- [x] #6 Focused tests cover every classification, canonical determinism, identity/evidence mismatch, unsupported behavior, unsafe divergence, and no-authority invariants
 - [ ] #7 Finalization records coverage as add/update, documents remaining non-assumptions and risks, and preserves TASK-88.12 and production cutover as downstream owner-gated work
 <!-- AC:END -->
 
