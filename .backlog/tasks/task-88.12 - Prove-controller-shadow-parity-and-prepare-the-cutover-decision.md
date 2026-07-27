@@ -1,9 +1,11 @@
 ---
 id: TASK-88.12
 title: Prove controller shadow parity and prepare the cutover decision
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-26 16:04'
+updated_date: '2026-07-27 18:58'
 labels:
   - forbin
   - loop
