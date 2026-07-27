@@ -1,11 +1,11 @@
 ---
 id: TASK-88.9.3
 title: Verify materialized provenance and resume the fresh queue
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-26 23:43'
-updated_date: '2026-07-27 01:23'
+updated_date: '2026-07-27 01:24'
 labels:
   - forbin
   - loop
