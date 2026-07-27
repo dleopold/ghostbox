@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:19'
-updated_date: '2026-07-27 21:03'
+updated_date: '2026-07-27 21:07'
 labels:
   - forbin
   - loop
@@ -45,3 +45,9 @@ Reconcile the completed shadow-comparison and crash-matrix evidence, synchronize
 - [ ] #6 No cutover, authority handoff, default-workflow change, journal migration, prompt fallback, rollback implementation, or cutover-task creation occurs unless and until its exact owner gate is explicitly approved
 - [ ] #7 Finalization records documentation drift, recommends milestone-level map-repo only after the eventual TASK-88 cutover sequence, leaves TASK-88 open until cutover is separately resolved, and either finalizes TASK-88.12 with the review record or reports the exact bounded blocker/corrective task
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Reconcile TASK-88.12.1-.3 and applicable TASK-88 acceptance criteria against current source, generated artifacts, tests, repository state, decision-1, and the closed crash-matrix package; preserve caller-supplied evidence limitations and all unsupported guarantees. 2. Update only implementation-owned public/source-generated synchronization surfaces: extend README with the separate replay-only shadow versus read-only compare contract, recovery/retention/compatibility/rollback limits, and owner-review-only evidence status; strengthen test/init.test.ts assertions so canonical source templates, generated artifacts, command inventory, and README cannot drift. Retain the already synchronized source templates and generated .opencode artifacts unless objective mismatch is found. 3. Run focused comparison/integration/evidence/CLI/template tests and preliminary check/typecheck to establish the exact documentation generation and evidence baseline. 4. Classify durable-doc-drift plus managed-agents-drift and dispatch one fresh bounded Scribe handoff naming only AGENTS.md, doc-3, and doc-4, with exact established facts and no authority to decide cutover, compatibility, rollback, or owner questions; reread every changed output. 5. Run integrated focused matrix tests, pnpm check, pnpm typecheck, full pnpm test, pnpm build, and git diff --check from the reconciled state; record exact evidence, unsupported guarantees, repository-state limitations, and documentation drift in TASK-88.12.4. 6. Conduct the visible owner review strictly one decision at a time: first evidence sufficiency, then only if accepted compatibility/rollback acceptability, then only if accepted authorization to create one distinct cutover task. Present minimal alternatives/tradeoffs/risks and record each exact current-user answer on TASK-88.12 without inferring later decisions. 7. If all three decisions are affirmative, create only the separately authorized cutover task and finalize TASK-88.12/TASK-88.12.4 while leaving TASK-88 open; otherwise pause/finalize with the exact declined, uncertain, or corrective outcome. Defer milestone /map-repo until the eventual TASK-88 cutover sequence.
+<!-- SECTION:PLAN:END -->
