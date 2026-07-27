@@ -2,9 +2,10 @@
 id: TASK-88.10.1
 title: Add durable independent-review evidence custody
 status: In Progress
-assignee: []
+assignee:
+  - '@forbin'
 created_date: '2026-07-27 03:42'
-updated_date: '2026-07-27 04:12'
+updated_date: '2026-07-27 04:24'
 labels:
   - forbin
   - loop
@@ -43,7 +44,7 @@ Make each post-implementation or post-fan-in review a fresh independent runtime-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Refresh the repository observation immediately before each review launch and bind it to the request. 2. Bind an exact controller-owned reviewer launch identity to each request/result and reject mismatches. 3. Extend protocol/controller regression coverage for review custody, failure, replay, and restart boundaries. 4. Run the authorized focused suite and typecheck.
+1. Reconcile the current review-custody diff and retained stable findings against the clean-resume reducer and controller worktree adapter. 2. Normalize a clean named resume at an unlaunched review boundary through a fresh review worktree observation without altering unresolved reconciliation or owner gates. 3. Add acceptance-complete focused coverage for reviewer failure, replay across passes, second-pass identity/pass sequencing, review-boundary restart, and legacy request-less fail-closed behavior. 4. Run focused protocol/controller tests, check, typecheck, full tests, and diff-check; then complete required independent review and finalization.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -54,4 +55,6 @@ Implemented durable review request/result custody: launch intents now bind run, 
 Remediation pass 1 addressed task88-10-1-review-observation-is-pre-implementation, task88-10-1-reviewer-independence-uses-untrusted-incomparable-identities, and task88-10-1-required-review-boundary-coverage-incomplete. Added a fresh pre-review worktree observation, controller-bound reviewer launch identity matching, and protocol/controller sequencing coverage. Verified: pnpm check; pnpm typecheck; pnpm vitest run test/forbin-production-run-protocol.test.ts test/forbin-production-controller.test.ts (67/67).
 
 Remediation pass 2 addressed task88-10-1-review-observation-is-pre-implementation and task88-10-1-required-review-boundary-coverage-incomplete. Approved ask-mode review and successful remediation cleanup now require a fresh controller worktree observation before review dispatch; added protocol regression coverage. Verified: pnpm vitest run test/forbin-production-run-protocol.test.ts test/forbin-production-controller.test.ts (68/68); pnpm check; pnpm typecheck; git diff --check. Coverage: update—existing protocol/controller suites cover the changed review-routing branches.
+
+Resume preflight classification: ready. The prior loop stopped before remediation attempt 3 created a bundle or crossed a write boundary. Oracle validated the two retained findings and recommended a bounded correction in the existing protocol/controller test scope. Existing source/test edits are preserved; no unrelated worktree changes are present. Coverage classification: update, because the remaining reducer branch and explicit acceptance boundaries require focused regression tests.
 <!-- SECTION:NOTES:END -->
