@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 13:29'
-updated_date: '2026-07-27 13:37'
+updated_date: '2026-07-27 13:45'
 labels:
   - forbin
   - loop
@@ -46,3 +46,9 @@ Integrate final-phase documentation classification and bounded Scribe routing in
 - [ ] #6 Journal replay and controller tests cover no-drift, successful Scribe routing, refusal, stale task/dependency/output baselines, changed Git evidence, identity mismatch, interruption, named resume, and review invalidation.
 - [ ] #7 Required focused checks, project check, typecheck, build, and git diff --check pass; finalization records one-line documentation drift and defers map-repo until TASK-88 completes.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Extend the production-v2 protocol with strict generation-bound documentation evidence, exact bounded proposal/output identities, durable documentation-saga custody, pre/post observation evidence, and replay validation; require fresh documentation evidence on successful execute/remediate review-ready results without introducing a worker-returned documentation-required status. 2. Insert a controller-owned read-only documentation gate after passed review or legitimate bypass: freshly reread the active task/dependencies, Git worktree, and every named durable output, compare them with the retained generation, durably verify no-drift without Scribe, or authorize exactly one unchanged proposal for the existing worker.document phase port. 3. Validate documentation-completed evidence against the exact proposal and dispatch identity, reread task/dependencies/Git/outputs after the Scribe phase, preserve review only for exact bounded documentation-only changes, and otherwise invalidate stale review evidence and fail closed without final task-status writes. 4. Strengthen host decoding and protocol/controller tests for no-drift, bounded Scribe success/refusal, stale task/dependency/output/Git evidence, malformed or mismatched identities, out-of-scope/meaning-changing results, crash and named-resume boundaries, and duplicate-dispatch prevention. 5. Run focused protocol/controller/host tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; then complete required finalization evidence and one-line documentation-drift assessment while deferring map-repo until TASK-88.
+<!-- SECTION:PLAN:END -->
