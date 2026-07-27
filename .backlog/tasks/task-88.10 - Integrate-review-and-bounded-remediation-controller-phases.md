@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:03'
-updated_date: '2026-07-27 12:50'
+updated_date: '2026-07-27 13:04'
 labels:
   - forbin
   - loop
@@ -58,4 +58,6 @@ Preflight classification: needs-split. The current production-v2 controller cont
 Owner approved the needs-split proposal. Created three serial subtasks: TASK-88.10.1 durable independent-review generation/pass/evidence custody and stale/self-review rejection; TASK-88.10.2 runtime-owned TASK-87 remediation evaluator, private receipt, fresh worker, budget/owner-gate, intent-before-write, and exact-cleanup lifecycle (depends on TASK-88.10.1); and TASK-88.10.3 meaning-change invalidation, fresh independent re-review, fail-closed recovery/crash behavior, cleanup ordering, and end-to-end integration coverage (depends on TASK-88.10.2). The parent remains the bounded integration objective and is not implemented directly; each child must be executed and finalized separately before parent acceptance can be reconciled.
 
 Parent reconciliation preflight: all three serial subtasks are Done and collectively map to AC #1-#7. Current committed-state verification passed pnpm check, pnpm typecheck, pnpm build, all 167 review/remediation-focused tests within the full run, and the isolated agent-browser SIGTERM cleanup test. Two full-suite attempts reached 677/678 but failed only the known unrelated timing-sensitive test 'cleans owned resources before preserving a host SIGTERM in a child process'; its immediate isolated retry passed 1/1. TASK-88.10.3 previously recorded a clean full-suite pass of 678/678 on the same implementation before commit. Parent finalization is paused for owner disposition on whether that evidence is sufficient or the unrelated flake must be repaired separately.
+
+Final parent reconciliation: TASK-88.10.1, TASK-88.10.2, and TASK-88.10.3 are Done and provide the exact review custody, evaluator/receipt remediation lifecycle, meaning-change invalidation, fresh re-review, fail-closed disposition, cleanup, restart, and integration evidence required by AC #1-#6. The unrelated full-suite timing blocker was corrected and finalized separately as TASK-89 without changing production behavior. Final verification now passes: focused signal test 20 consecutive runs, pnpm check, pnpm typecheck, pnpm build, full pnpm test 678/678, and git diff --check. Independent reviews recorded by TASK-88.10.1 and TASK-88.10.2 passed after bounded remediation with no unresolved findings. Documentation drift: no-durable-drift; decision-1, doc-3, and doc-4 already capture the durable authority, serial remediation, owner-gate, fresh-review, cleanup, recovery, and no-cutover contracts. Defer map-repo until parent TASK-88 completes.
 <!-- SECTION:NOTES:END -->
