@@ -42,7 +42,7 @@ Complete the review/remediation controller saga by invalidating prior review evi
 - [x] #3 Fresh re-review uses a new reviewer lifecycle and exact post-remediation repository and implementation evidence, with no reviewer or remediation worker transition authority
 - [x] #4 No-progress, equivalent repeated failure, regression, stale relevant state, exhausted budgets, owner uncertainty, unknown writes, malformed results, and partial cleanup produce explicit bounded pause or terminal dispositions
 - [x] #5 Cleanup acknowledgement precedes re-review or terminal progression and binds the exact remediation receipt and authoritative absence reread
-- [ ] #6 End-to-end controller tests cover clean review, findings, bounded repair, invalidation, fresh re-review, reviewer/remediator failure, budgets, no-progress, regression, owner pause, stale state, every effect boundary, restart, and cleanup
+- [x] #6 End-to-end controller tests cover clean review, findings, bounded repair, invalidation, fresh re-review, reviewer/remediator failure, budgets, no-progress, regression, owner pause, stale state, every effect boundary, restart, and cleanup
 - [ ] #7 Required project checks pass and finalization records one-line documentation drift while deferring map-repo until TASK-88
 <!-- AC:END -->
 
