@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 03:42'
-updated_date: '2026-07-27 04:48'
+updated_date: '2026-07-27 04:52'
 labels:
   - forbin
   - loop
@@ -45,3 +45,9 @@ Make must-fix findings route through the existing TASK-87 versioned remediation 
 - [ ] #6 Focused evaluator, bundle, protocol, controller, worker, budget, owner-pause, crash-boundary, and cleanup tests pass
 - [ ] #7 Finalization records one-line documentation drift and defers map-repo until TASK-88
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Extend the production review/remediation evidence model so must-fix results carry exact evaluator-shaped findings and the journal retains ordered finding history, evaluator input/result digests, authorization, repository/task scope, allowed paths, budgets, and intent-before-write custody. 2. Extend the existing TASK-87 private remediation bundle additively for production custody and authoritative exact-receipt cleanup while preserving legacy v1 preparation compatibility and pure evaluator policy ownership. 3. Bind the exact remediation generation before intent, execute prepare/evaluate through the existing bundle APIs, retain the opaque receipt, dispatch one fresh serial remediation worker from receipt-only handoff, and fail closed on stale/malformed/mismatched/partial/unknown evidence. 4. Add focused bundle, protocol, controller, worker-host, budget, owner-gate, crash/restart, and cleanup regressions; run focused tests, pnpm check, pnpm typecheck, pnpm test, and git diff --check. 5. Complete required independent review, classify documentation drift, and finalize without entering TASK-88.10.3 invalidation/re-review scope.
+<!-- SECTION:PLAN:END -->
