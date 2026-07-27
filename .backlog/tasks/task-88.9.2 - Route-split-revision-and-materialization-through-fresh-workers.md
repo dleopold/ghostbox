@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 23:43'
-updated_date: '2026-07-27 00:43'
+updated_date: '2026-07-27 00:44'
 labels:
   - forbin
   - loop
@@ -65,3 +65,9 @@ Verification status: pnpm check, pnpm typecheck, focused controller/protocol/led
 
 Owner explicitly directed finalization despite the separately deferred unrelated agent-browser full-suite flake. This accepts the exact isolated fixture pass plus all TASK-88.9.2-focused and remaining full-suite evidence; no flaky-test investigation or scope expansion is authorized in this task. Documentation drift: no-durable-drift because decision-1, doc-3, and doc-4 already define fresh role workers, machine-bound materialization receipts, relevant-only split state, first-write authorization, receipt-only recovery, serial custody, and non-cutover boundaries; map-repo remains deferred until TASK-88 completion.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Integrated durable split revision and materialization with fresh serial workers: supported lifecycle evaluation over fresh relevant state, exact rejected-generation revision handoffs, canonical opaque receipt custody, purpose-bound host results, first-write authorization transitions, and one same-receipt no-write recovery. Verified with check, typecheck, build, diff-check, 164 focused integration tests, and an independent 76-test focused pass. The owner accepted the separately deferred unrelated agent-browser SIGTERM fixture flake after its exact isolated test passed; 654 other full-suite tests passed. No durable documentation drift; map-repo remains deferred until TASK-88 completion.
+<!-- SECTION:FINAL_SUMMARY:END -->
