@@ -37,7 +37,7 @@ Make independent review, bounded remediation, and fresh re-review executable run
 <!-- AC:BEGIN -->
 - [x] #1 The controller launches one fresh independent reviewer after implementation fan-in, binds the request and result to exact run, generation, task, review pass, repository observation, and implementation evidence, and rejects stale or self-review evidence.
 - [x] #2 Must-fix findings route through the existing versioned remediation evaluator and receipt-bound bundle contract with exact budgets, owner gates, allowed files and criteria, and intent-before-write evidence.
-- [ ] #3 Each successful remediation invalidates prior review evidence when implementation meaning changes and requires a fresh independent re-review before progression; serial worker and write-effect guarantees remain intact.
+- [x] #3 Each successful remediation invalidates prior review evidence when implementation meaning changes and requires a fresh independent re-review before progression; serial worker and write-effect guarantees remain intact.
 - [ ] #4 No-progress, repeated equivalent failure, regression, stale or changed relevant state, exhausted budgets, owner uncertainty, unknown writes, malformed findings, and partial bundle outcomes produce explicit fail-closed pauses or terminal dispositions.
 - [ ] #5 Remediation and review cleanup uses exact acknowledged receipts and does not archive tasks, infer owner approval, rewrite Backlog or Git authority, or reconstruct results from chat.
 - [ ] #6 Focused and integration tests cover clean review, findings, bounded repair, fresh re-review, invalidation, reviewer failure, stale evidence, budget exhaustion, no-progress, regression, owner pause, crash boundaries, and cleanup; required project checks pass.
