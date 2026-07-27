@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 03:42'
-updated_date: '2026-07-27 04:24'
+updated_date: '2026-07-27 04:28'
 labels:
   - forbin
   - loop
@@ -57,4 +57,6 @@ Remediation pass 1 addressed task88-10-1-review-observation-is-pre-implementatio
 Remediation pass 2 addressed task88-10-1-review-observation-is-pre-implementation and task88-10-1-required-review-boundary-coverage-incomplete. Approved ask-mode review and successful remediation cleanup now require a fresh controller worktree observation before review dispatch; added protocol regression coverage. Verified: pnpm vitest run test/forbin-production-run-protocol.test.ts test/forbin-production-controller.test.ts (68/68); pnpm check; pnpm typecheck; git diff --check. Coverage: update—existing protocol/controller suites cover the changed review-routing branches.
 
 Resume preflight classification: ready. The prior loop stopped before remediation attempt 3 created a bundle or crossed a write boundary. Oracle validated the two retained findings and recommended a bounded correction in the existing protocol/controller test scope. Existing source/test edits are preserved; no unrelated worktree changes are present. Coverage classification: update, because the remaining reducer branch and explicit acceptance boundaries require focused regression tests.
+
+Resume correction completed: clean named resume and owner-pause continuation at an unlaunched review boundary now normalize through observe-review-worktree before deriving a new-generation review request. Added focused protocol/controller coverage for clean review-boundary restart with a fresh generation-2 observation, accepted reviewer failure routing, pass-1 evidence replay rejection on pass 2 with fresh identity/pass numbering, and legacy request-less review intent failure. Verification: focused protocol/controller 73/73; pnpm check; pnpm typecheck; full pnpm test 672/672; git diff --check. The only failed check during this slice was a formatter diagnostic, corrected mechanically and rerun successfully. Coverage: update, because the resume reducer and explicit review custody boundaries now have direct regression defenses. Documentation classification remains no-durable-drift; defer map-repo until TASK-88.
 <!-- SECTION:NOTES:END -->
