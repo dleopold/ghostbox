@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:04'
-updated_date: '2026-07-27 19:00'
+updated_date: '2026-07-27 19:19'
 labels:
   - forbin
   - loop
@@ -48,4 +48,6 @@ Implement and run the final read-only shadow comparison and cross-component cras
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: needs-split. TASK-88.11 is Done and decision-1 keeps prompt Forbin authoritative, but TASK-88.12 spans four safety-critical surfaces: (1) a normalized legacy/executable comparison envelope and pure oracle with parity, approved intentional difference, legacy ambiguity, executable refusal, and unsafe divergence classifications; (2) read-only shadow CLI integration using fresh authoritative observations, with mutation/dispatch/authority invariants; (3) a consolidated cross-component crash/restart/recovery matrix and machine-readable TASK-88 evidence package; and (4) source/generated/durable guidance synchronization plus the required visible sequential owner cutover-prerequisite review. Current shadow is replay-only and explicitly emits comparison:not-performed. Combining these changes in one focused context risks creating a second transition authority and obscuring crash-boundary evidence. Proposed serial split: child A owns the normalized comparison contract/oracle and focused classification tests; child B owns read-only shadow integration, authoritative observation binding, CLI output, and no-write/no-dispatch tests; child C owns the full cross-component crash matrix, deterministic evidence aggregation, TASK-88 criterion mapping, unsupported guarantees, and residual-risk report; child D owns source/generated/doc synchronization, integrated verification, evidence reconciliation, and the visible one-decision-at-a-time owner review while preserving separate cutover-task authorization. Coverage classification: add/update, because each new oracle classification, observation-binding refusal, lifecycle boundary, recovery outcome, evidence digest, CLI contract, and managed-template synchronization path requires regression defense. No implementation files were edited and no checks were run; owner approval is required before creating or changing child tasks.
+
+Owner approved the proposed serial split. Created TASK-88.12.1 for the normalized comparison contract and pure parity oracle; TASK-88.12.2 for authoritative read-only shadow integration and no-write/no-dispatch invariants (depends on TASK-88.12.1); TASK-88.12.3 for the consolidated cross-component crash/restart/recovery matrix and TASK-88 evidence package (depends on TASK-88.12.2); and TASK-88.12.4 for source/generated/durable guidance reconciliation, integrated verification, and the visible sequential owner review (depends on TASK-88.12.3). TASK-88.12 remains In Progress as the parent integration objective. No implementation files were edited and execution of a child requires a new explicit request.
 <!-- SECTION:NOTES:END -->
