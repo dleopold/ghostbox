@@ -25,7 +25,7 @@ The full Vitest suite repeatedly fails the agent-browser operation test that exp
 - [x] #1 The SIGTERM cleanup test passes reliably both in isolation and as part of the full test suite
 - [x] #2 The test still proves cleanup completes before the child preserves the host SIGTERM
 - [x] #3 The root race is corrected without arbitrary sleeps or weakening the production cleanup assertion
-- [ ] #4 Focused stress/repetition, pnpm check, pnpm typecheck, and the full test suite pass
+- [x] #4 Focused stress/repetition, pnpm check, pnpm typecheck, and the full test suite pass
 <!-- AC:END -->
 
 ## Implementation Plan
