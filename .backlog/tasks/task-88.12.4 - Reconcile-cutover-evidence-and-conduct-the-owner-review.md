@@ -1,9 +1,11 @@
 ---
 id: TASK-88.12.4
 title: Reconcile cutover evidence and conduct the owner review
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-27 19:19'
+updated_date: '2026-07-27 21:03'
 labels:
   - forbin
   - loop
