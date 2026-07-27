@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 23:11'
-updated_date: '2026-07-27 23:19'
+updated_date: '2026-07-27 23:27'
 labels:
   - forbin
   - loop
@@ -51,3 +51,9 @@ Cut over future fresh and named-resume Forbin loop-mode runs from prompt transit
 - [ ] #7 Before the write boundary, refusal leaves prompt loop routing unchanged; after it, failed, partial, or ambiguous verification freezes new loop starts, preserves exact evidence, never falls back or converts journals to prompt state, and requires a separate visible owner decision for any future-run-only routing change
 - [ ] #8 Final evidence records the owner confirmation, pre/post worktree identities, exact changed paths, compatibility and quiescence results, source/generated parity, verification output, and unchanged or no-new journal inventory; README, AGENTS.md, doc-3, and doc-4 describe production-v2 authority for future loops and retain limitations without claiming commit, deployment, retirement of already-loaded sessions, live behavior, reboot, or cross-machine guarantees
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Resolve the typed production execution adapter contract for endpoint and parent-session inputs without changing authority.\n2. Prepare the exact cutover candidate outside target paths, including route wiring, synchronized source/generated guidance, tests, README/AGENTS, and bounded durable docs.\n3. Seal fresh repository/worktree, candidate, compatibility, quiescence, journal, and no-new-dispatch evidence and present the exact owner-confirmation envelope.\n4. Only after a fresh literal Yes and unchanged rereads, consume confirmation at the first authority-write attempt and apply the one bounded serial transaction with prompt routing disabled before the production route is enabled.\n5. Keep new loop starts frozen through focused and full verification; finalize only on complete success, otherwise preserve evidence and stop without fallback.
+<!-- SECTION:PLAN:END -->
