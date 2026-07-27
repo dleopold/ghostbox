@@ -1,9 +1,11 @@
 ---
 id: TASK-88.13
 title: Cut over future Forbin loop runs to production-v2
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-27 23:11'
+updated_date: '2026-07-27 23:19'
 labels:
   - forbin
   - loop
