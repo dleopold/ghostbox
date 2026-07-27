@@ -1,9 +1,11 @@
 ---
 id: TASK-88.11.1
 title: Add durable documentation routing to the shadow controller
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-27 13:29'
+updated_date: '2026-07-27 13:37'
 labels:
   - forbin
   - loop
