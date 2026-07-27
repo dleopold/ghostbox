@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:18'
-updated_date: '2026-07-27 20:10'
+updated_date: '2026-07-27 20:19'
 labels:
   - forbin
   - loop
@@ -58,4 +58,6 @@ Preflight classification: blocked before implementation edits. Repository explor
 Owner approved option A: preserve gb loop runs shadow RUN_ID unchanged as the TASK-88.11.3 replay-only compatibility surface, and add a separate gb loop runs compare --input EXACT_V1_JSON command for TASK-88.12.2. This approval selects command ownership only; it does not authorize cutover, dispatch, writes, transition selection, or journal authority.
 
 Preflight reclassification after owner command decision and safety critique: ready. The slice is bounded to one authority-free adapter/projector, one narrow pure execution-record extraction reused by the controller, additive CLI wiring, exact source/generated command synchronization, and focused tests. It will not synthesize run.started or run.resumed events, import or construct ForbinProductionController in the adapter, emit consumable effects, create host sessions, acquire ownership, dispatch, write/clean journals, mutate Backlog/Git, consume authorization, change prompt routing, or authorize cutover/fallback/rollback. Executable proposal means a complete 12-domain semantic lifecycle projection, not a production effect. Freshness semantics preserve the sealed source observedAt and bind actual two-snapshot verification with an outer verifiedAt. Coverage classification: add/update because the additive adapter/CLI contract and extracted shared pure helper require direct fresh/resume, refusal, determinism, and no-side-effect regressions. Strict and exactly bound owner-approved-difference policies are both structurally supported by the existing oracle; support does not create approval, and only exact parity or a valid approved intentional difference exits 0.
+
+Implemented the core read-only comparison slice. Added src/commands/forbin-shadow-integration.ts with strict v1 input/result wrappers, double-snapshot Backlog/Git/inventory/journal/compatibility freshness, fresh-unstarted and named-resume replay projections, complete canonical 12-domain semantic proposals, expected-proposal binding, exact oracle invocation, deterministic evidence, typed refusal exits, and fixed false authority/mutation/cutover flags. Extracted buildForbinExecutionRecords into the pure execution-graph module and reused it from the mutable controller and adapter; no controller construction or synthetic production events occur. Added the separately approved gb loop runs compare --input command while retaining shadow RUN_ID unchanged, synchronized source/generated Forbin command guidance, and added focused tests. Verification passed: comparison plus integration 18/18, production controls 13/13 including malformed compare one-JSON exit 1, and focused init/template assertions 4/4. Coverage disposition remains add/update. Next slice is contract hardening and project-wide verification.
 <!-- SECTION:NOTES:END -->
