@@ -39,3 +39,9 @@ Make each post-implementation or post-fan-in review a fresh independent runtime-
 - [ ] #4 Review-mode owner gates and serial worker guarantees remain intact without granting reviewers transition authority
 - [ ] #5 Required focused checks pass and finalization records one-line documentation drift while deferring map-repo until TASK-88
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Trace the production review request/result and replay protocol across controller, host, and focused tests. 2. Add exact generation, pass, repository-observation, implementation-evidence, and independent-reviewer custody plus fail-closed validation. 3. Exercise clean, findings, reviewer failure, stale/replayed/self-review, and restart boundaries with focused protocol/controller tests.
+<!-- SECTION:PLAN:END -->
