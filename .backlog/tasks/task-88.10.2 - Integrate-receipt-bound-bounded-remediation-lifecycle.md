@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 03:42'
-updated_date: '2026-07-27 05:14'
+updated_date: '2026-07-27 05:15'
 labels:
   - forbin
   - loop
@@ -58,4 +58,6 @@ Make must-fix findings route through the existing TASK-87 versioned remediation 
 Preflight classification: ready. TASK-88.10.1 is Done; repository exploration confirms the existing TASK-87 evaluator and private bundle APIs are reusable, while production protocol/controller currently stop at placeholder remediation effects and generic materialization-only cleanup. Scope remains bounded to the referenced runtime contracts and focused tests. Coverage classification: update/add—retain existing TASK-87 bundle compatibility, extend its custody/cleanup tests, and add missing production protocol/controller/worker regressions.
 
 Implemented the receipt-bound remediation runtime slice. Must-fix review evidence now carries exact evaluator-shaped findings; the durable state retains ordered finding history and automatic/approved authorization. The controller binds an exact v2 evaluator generation and production custody before intent, prepares/evaluates the existing TASK-87 private bundle, dispatches one fresh serial receipt-only remediation worker, permits one unchanged no-write same-receipt retry, and routes exact acknowledged cleanup through bundle-kind-specific APIs. Remediation bundles add optional production custody for compatibility and enforce exact criteria, allowed paths, budgets, repository/review/intent digests plus authoritative absence rereads. Removed the duplicated controller 12-pass branch so TASK-87 evaluator remains policy authority. Coverage: add/update. Focused remediation/evaluator/bundle/protocol/controller/host tests pass 145/145; pnpm check and pnpm typecheck pass.
+
+Verification complete: focused evaluator/bundle/protocol/controller/worker-host coverage 145/145; pnpm check; pnpm typecheck; full pnpm test 673/673; git diff --check. The only implementation-time failures were expected contract-test updates while replacing placeholder remediation effects with explicit generation/receipt/worker phases; each was corrected and all suites now pass. Documentation classification: no-durable-drift because decision-1, doc-3, and doc-4 already define the evaluator-owned budgets, serial receipt-only lifecycle, owner gates, private cleanup, and no-cutover boundary. Defer map-repo until TASK-88.
 <!-- SECTION:NOTES:END -->
