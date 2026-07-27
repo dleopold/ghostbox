@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 22:00'
-updated_date: '2026-07-27 22:32'
+updated_date: '2026-07-27 22:33'
 labels:
   - forbin
   - loop
@@ -42,7 +42,7 @@ Implement and verify the owner-selected production-v2 compatibility correction d
 - [x] #1 The production host compatibility policy accepts OpenCode releases >=1.18.5 and <1.19.0 only when every required compatibility check passes, including deterministic acceptance coverage for 1.18.5 and 1.18.7 and rejection coverage below the lower bound, at 1.19.0 or above, and for malformed versions
 - [x] #2 Range membership alone grants nothing: fresh non-mutating health/version, required gb-task-runner role, endpoint and response-shape, lifecycle-contract, and durable-attestation evidence is validated before dispatch, with unavailable, stale, changed, mismatched, or unsupported evidence failing closed
 - [x] #3 Compatibility results remain identity- and generation-bound, cannot dispatch, select transitions, consume authorization, write Backlog/Git/journals, approve rollback, or authorize cutover, and preserve outstanding-effect and uncertain-acknowledgement recovery stops
-- [ ] #4 Read-only shadow comparison and the cutover evidence package bind the revised compatibility policy exactly, reject stale prior-policy evidence, and retain all unsupported live host/model, platform, reboot, cross-machine, and semantic-drift guarantees
+- [x] #4 Read-only shadow comparison and the cutover evidence package bind the revised compatibility policy exactly, reject stale prior-policy evidence, and retain all unsupported live host/model, platform, reboot, cross-machine, and semantic-drift guarantees
 - [ ] #5 Source templates, generated OpenCode artifacts, README, compact AGENTS guidance, doc-3, and doc-4 consistently describe the bounded range as a fail-closed owner-selected policy rather than an upstream compatibility guarantee
 - [ ] #6 Focused compatibility, host, controller, shadow, crash-evidence, and synchronization tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; any separately authorized live OpenCode 1.18.7 exercise is reported as optional distinct evidence
 - [ ] #7 Finalization records the corrected compatibility evidence and residual semantic-drift risk, preserves future-run-only rollback, performs no cutover action, and returns TASK-88.12.4 to the still-unanswered separate cutover-task-creation owner decision
