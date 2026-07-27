@@ -39,7 +39,7 @@ Integrate final-phase documentation classification and bounded Scribe routing in
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Fresh task, dependency, Git diff, focused verification, and named-output baseline evidence produce one exact generation-bound documentation classification and proposal or a fail-closed refusal.
-- [ ] #2 No-durable-drift proceeds without Scribe, while established durable-doc, durable-decision, or managed-agents drift routes through exactly one fresh bounded Scribe direct child with exact run, task, generation, path, payload, session, and result identities.
+- [x] #2 No-durable-drift proceeds without Scribe, while established durable-doc, durable-decision, or managed-agents drift routes through exactly one fresh bounded Scribe direct child with exact run, task, generation, path, payload, session, and result identities.
 - [ ] #3 Scribe may update only exact authorized durable outputs; authoritative rereads verify changed outputs and task/dependency state before acknowledgement or continuation.
 - [ ] #4 Stale, malformed, broadened, owner-decision-dependent, unavailable, unsafe, identity-mismatched, partial, or unknown-write evidence blocks without prose reconstruction, inferred authority, or duplicate dispatch.
 - [ ] #5 Documentation-only changes preserve passed review only when source, generated artifacts, tests, acceptance meaning, and verification remain unchanged; every meaning-changing result invalidates stale review evidence and requires fresh review.
