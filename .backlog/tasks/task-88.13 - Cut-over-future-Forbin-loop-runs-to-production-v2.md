@@ -57,3 +57,9 @@ Cut over future fresh and named-resume Forbin loop-mode runs from prompt transit
 <!-- SECTION:PLAN:BEGIN -->
 1. Resolve the typed production execution adapter contract for endpoint and parent-session inputs without changing authority.\n2. Prepare the exact cutover candidate outside target paths, including route wiring, synchronized source/generated guidance, tests, README/AGENTS, and bounded durable docs.\n3. Seal fresh repository/worktree, candidate, compatibility, quiescence, journal, and no-new-dispatch evidence and present the exact owner-confirmation envelope.\n4. Only after a fresh literal Yes and unchanged rereads, consume confirmation at the first authority-write attempt and apply the one bounded serial transaction with prompt routing disabled before the production route is enabled.\n5. Keep new loop starts frozen through focused and full verification; finalize only on complete success, otherwise preserve evidence and stop without fallback.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preflight classification: blocked pending one owner decision on the public adapter contract, followed later by the separate fresh exact cutover Yes required by the task. Read-only scout/oracle review found a clean worktree and no local .gb journal root, but current program wiring exposes only inspection/shadow/compare routes and does not define how a production execution adapter receives the credential-free OpenCode endpoint or active parent-session identity. Coverage classification: add the typed execution-route tests; update init/generated-parity/profile/documentation assertions; retain controller, protocol, host, shadow, compare, and crash coverage. No implementation files were edited and no live model/server behavior was exercised.
+<!-- SECTION:NOTES:END -->
