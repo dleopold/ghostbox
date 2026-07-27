@@ -1,5 +1,9 @@
 import { captureCommand } from "../lib/exec.js";
-import { forbinProductionRunDigest } from "./forbin-production-run-protocol.js";
+import {
+	type ForbinProductionRunEvent,
+	type ForbinProductionRunState,
+	forbinProductionRunDigest,
+} from "./forbin-production-run-protocol.js";
 
 export const FORBIN_EXECUTION_GRAPH_VERSION = 1;
 export const FORBIN_OPERATIONAL_PATH = ".gb/forbin";
@@ -51,6 +55,60 @@ export interface ForbinExecutionRecord {
 	authorizationConsumed: boolean;
 	writeBoundary: "not-reached" | "crossed" | "unknown";
 	taskEvidence: ForbinBacklogTaskEvidence;
+}
+
+/**
+ * Reconstructs authority-free execution history for fresh graph compilation.
+ * The production controller and read-only shadow comparison share this pure
+ * projection so resume evidence cannot drift between the two paths.
+ */
+export function buildForbinExecutionRecords(
+	state: ForbinProductionRunState,
+	backlog: ForbinBacklogObservation,
+	events: ForbinProductionRunEvent[],
+): ForbinExecutionRecord[] {
+	const results = events.flatMap((event) =>
+		event.type === "worker.result-recorded" ? [event.result] : [],
+	);
+	return state.touchedTaskIds.flatMap((taskId) => {
+		const taskEvidence = backlog.tasks.find((task) => task.taskId === taskId);
+		if (!taskEvidence) return [];
+		const taskEffects = state.effects
+			.filter((entry) => entry.effect.taskId === taskId)
+			.map((entry) => entry.effect.effectId);
+		const taskResults = results.filter((result) => result.taskId === taskId);
+		const completed = taskResults.some(
+			(result) =>
+				result.purpose === "finalize-task" && result.status === "done",
+		);
+		const uncertain = state.unresolvedEffectIds.some((effectId) =>
+			taskEffects.includes(effectId),
+		);
+		const partial = taskResults.some((result) =>
+			[
+				"partial",
+				"blocked",
+				"failed",
+				"unsafe",
+				"application-safety-stop",
+			].includes(result.status),
+		);
+		return [
+			{
+				taskId,
+				state: completed
+					? "completed"
+					: uncertain
+						? "uncertain"
+						: partial
+							? "partial"
+							: "pending",
+				authorizationConsumed: state.authorization.status === "consumed",
+				writeBoundary: state.authorization.writeBoundary,
+				taskEvidence,
+			},
+		];
+	});
 }
 
 export interface ForbinExecutionGraphNode {

@@ -5,7 +5,10 @@ import {
 	forbinRunEffectPayloadDigest,
 } from "../src/commands/forbin-run-protocol.js";
 import {
-	OPENCODE_TESTED_VERSIONS,
+	OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
+	OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,
+} from "../src/commands/opencode-production-compatibility.js";
+import {
 	type OpencodeHttpRequest,
 	type OpencodeHttpResponse,
 	type OpencodeReconciliationEvidence,
@@ -123,7 +126,7 @@ function userMessage() {
 }
 
 describe("OpenCode worker host proof", () => {
-	it("gates launch on exact tested version and one role-scoped worker", async () => {
+	it("gates launch on the bounded release contract and one role-scoped worker", async () => {
 		const transport = new ScriptedTransport([
 			json({ healthy: true, version: "1.18.5" }),
 			json([{ name: "gb-task-runner", mode: "subagent" }]),
@@ -133,21 +136,31 @@ describe("OpenCode worker host proof", () => {
 			valid: true,
 			value: {
 				serverVersion: "1.18.5",
+				compatibilityPolicy: OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
+				compatibilityPolicyDigest:
+					OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,
 				role: "gb-task-runner",
 				roleMode: "subagent",
 				directory: "/repo",
 			},
 		});
-		expect(OPENCODE_TESTED_VERSIONS).toEqual(["1.18.5"]);
 		expect(transport.requests).toEqual([
 			{ method: "GET", path: "/global/health", directory: "/repo" },
 			{ method: "GET", path: "/agent", directory: "/repo" },
 		]);
 	});
 
-	it("blocks unsupported versions, duplicate roles, and primary-only roles", async () => {
+	it("accepts 1.18.7 and blocks unsupported versions and roles", async () => {
+		const supported = new ScriptedTransport([
+			json({ healthy: true, version: "1.18.7" }),
+			json([{ name: "gb-task-runner", mode: "subagent" }]),
+		]);
+		await expect(host(supported).checkCompatibility()).resolves.toMatchObject({
+			valid: true,
+			value: { serverVersion: "1.18.7" },
+		});
 		const unsupported = new ScriptedTransport([
-			json({ healthy: true, version: "1.18.6" }),
+			json({ healthy: true, version: "1.19.0" }),
 			json([{ name: "gb-task-runner", mode: "subagent" }]),
 		]);
 		await expect(host(unsupported).checkCompatibility()).resolves.toMatchObject(
@@ -459,6 +472,9 @@ describe("OpenCode worker host proof", () => {
 				effect("check-host-compatibility"),
 				{
 					serverVersion: "1.18.5",
+					compatibilityPolicy: OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
+					compatibilityPolicyDigest:
+						OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,
 					role: "other-role",
 					roleMode: "subagent",
 					directory: "/repo",
@@ -537,6 +553,9 @@ describe("OpenCode worker host proof", () => {
 				effect("check-host-compatibility"),
 				{
 					serverVersion: "1.18.5",
+					compatibilityPolicy: OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
+					compatibilityPolicyDigest:
+						OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,
 					role: "other-role",
 					roleMode: "subagent",
 					directory: "/other-repo",
@@ -561,7 +580,10 @@ describe("OpenCode worker host proof", () => {
 			bindOpencodeCompatibilityObservation(
 				effect("check-host-compatibility"),
 				{
-					serverVersion: "1.18.6",
+					serverVersion: "1.19.0",
+					compatibilityPolicy: OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
+					compatibilityPolicyDigest:
+						OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,
 					role: "gb-task-runner",
 					roleMode: "subagent",
 					directory: "/repo",

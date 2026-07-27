@@ -7,9 +7,13 @@ import {
 	decodeForbinProductionWorkerResult,
 	forbinProductionRunDigest,
 } from "./forbin-production-run-protocol.js";
+import {
+	OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
+	OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,
+	isSupportedOpencodeProductionVersion,
+} from "./opencode-production-compatibility.js";
 
 export const OPENCODE_PRODUCTION_HOST_VERSION = 2;
-export const OPENCODE_PRODUCTION_TESTED_VERSIONS = ["1.18.5"] as const;
 export const OPENCODE_PRODUCTION_REQUIRED_CAPABILITIES = [
 	"session.create",
 	"session.get",
@@ -64,6 +68,8 @@ export interface OpencodeProductionHostOptions {
 export interface OpencodeProductionCompatibilityAttestation {
 	version: 2;
 	serverVersion: string;
+	compatibilityPolicy: typeof OPENCODE_PRODUCTION_COMPATIBILITY_POLICY;
+	compatibilityPolicyDigest: string;
 	capabilities: readonly string[];
 	directory: string;
 	role: string;
@@ -162,14 +168,12 @@ export class OpencodeProductionWorkerHost {
 			if (
 				!record(health) ||
 				health.healthy !== true ||
-				!OPENCODE_PRODUCTION_TESTED_VERSIONS.includes(
-					health.version as "1.18.5",
-				) ||
+				!isSupportedOpencodeProductionVersion(health.version) ||
 				!Array.isArray(agents)
 			) {
 				return blocked(
 					"host.compatibility-unsupported",
-					"OpenCode health or exact tested version is unsupported.",
+					"OpenCode health or the owner-selected >=1.18.5 <1.19.0 release contract is unsupported.",
 				);
 			}
 			const roles = agents.filter(
@@ -188,6 +192,9 @@ export class OpencodeProductionWorkerHost {
 			const attestation: OpencodeProductionCompatibilityAttestation = {
 				version: OPENCODE_PRODUCTION_HOST_VERSION,
 				serverVersion: health.version as string,
+				compatibilityPolicy: OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
+				compatibilityPolicyDigest:
+					OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,
 				capabilities: [...OPENCODE_PRODUCTION_REQUIRED_CAPABILITIES],
 				directory: this.#directory,
 				role: this.#role,
@@ -614,7 +621,7 @@ export class OpencodeProductionWorkerHost {
 				if (decodedError === null) {
 					return invalid(
 						"reconcile.assistant-error-malformed",
-						"Assistant error must use one exact supported OpenCode 1.18.5 shape.",
+						"Assistant error must use the exact supported bounded OpenCode contract shape.",
 					);
 				}
 				if (

@@ -61,6 +61,7 @@ export const FORBIN_SHADOW_RUN_COMMANDS = [
 	"gb loop runs preview-cleanup <run-id>",
 	"gb loop runs cleanup --input <exact-preview-json>",
 	"gb loop runs shadow <run-id>",
+	"gb loop runs compare --input <exact-v1-json>",
 ] as const;
 
 export const FORBIN_SPLIT_ISSUE_DISPOSITIONS = [

@@ -1078,6 +1078,7 @@ describe("Forbin production repository controls", () => {
 			["show", "run-missing"],
 			["preview-cleanup", "run-cli-active"],
 			["shadow", "run-cli-done"],
+			["compare", "--input", "{"],
 			["cleanup", "--input", "{"],
 		]) {
 			const result = await invoke(...args);

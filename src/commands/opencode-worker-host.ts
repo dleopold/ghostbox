@@ -4,9 +4,14 @@ import {
 	type ForbinRunObservationOutcome,
 	forbinRunEffectPayloadDigest,
 } from "./forbin-run-protocol.js";
+import {
+	OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
+	OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,
+	isSupportedOpencodeProductionVersion,
+	matchesOpencodeProductionCompatibilityPolicy,
+} from "./opencode-production-compatibility.js";
 
 export const OPENCODE_WORKER_HOST_CONTRACT_VERSION = 1;
-export const OPENCODE_TESTED_VERSIONS = ["1.18.5"] as const;
 export const OPENCODE_REQUIRED_CAPABILITIES = [
 	"session.create",
 	"session.get",
@@ -65,6 +70,8 @@ export type OpencodeHostResult<T> =
 
 export interface OpencodeCompatibilityEvidence {
 	serverVersion: string;
+	compatibilityPolicy: typeof OPENCODE_PRODUCTION_COMPATIBILITY_POLICY;
+	compatibilityPolicyDigest: string;
 	role: string;
 	roleMode: "subagent" | "all";
 	directory: string;
@@ -130,9 +137,12 @@ export function bindOpencodeCompatibilityObservation(
 	observationId: string,
 ): OpencodeHostResult<ForbinRunObservation> {
 	if (
-		!OPENCODE_TESTED_VERSIONS.includes(
-			evidence.serverVersion as (typeof OPENCODE_TESTED_VERSIONS)[number],
+		!isSupportedOpencodeProductionVersion(evidence.serverVersion) ||
+		!matchesOpencodeProductionCompatibilityPolicy(
+			evidence.compatibilityPolicy,
 		) ||
+		evidence.compatibilityPolicyDigest !==
+			OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST ||
 		(evidence.roleMode !== "subagent" && evidence.roleMode !== "all") ||
 		!sameCapabilities(evidence.capabilities) ||
 		evidence.role !== binding.role ||
@@ -307,14 +317,11 @@ export class OpencodeWorkerHost {
 		if (
 			!isRecord(health) ||
 			health.healthy !== true ||
-			typeof health.version !== "string" ||
-			!OPENCODE_TESTED_VERSIONS.includes(
-				health.version as (typeof OPENCODE_TESTED_VERSIONS)[number],
-			)
+			!isSupportedOpencodeProductionVersion(health.version)
 		) {
 			return failure(
 				"host.version-unsupported",
-				`OpenCode must be one exact tested version: ${OPENCODE_TESTED_VERSIONS.join(", ")}.`,
+				"OpenCode must use one canonical release in the owner-selected >=1.18.5 <1.19.0 range; range membership remains insufficient without all compatibility checks.",
 				"blocked",
 			);
 		}
@@ -345,6 +352,9 @@ export class OpencodeWorkerHost {
 		}
 		return success({
 			serverVersion: health.version,
+			compatibilityPolicy: OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
+			compatibilityPolicyDigest:
+				OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,
 			role: this.#role,
 			roleMode: mode,
 			directory: this.#directory,
@@ -585,7 +595,7 @@ export class OpencodeWorkerHost {
 		if (hasError && decodedError === null) {
 			return failure(
 				"reconcile.assistant-error-malformed",
-				"A present assistant error must use one exact supported OpenCode 1.18.5 error shape.",
+				"A present assistant error must use the exact supported bounded OpenCode contract shape.",
 				"terminal",
 			);
 		}

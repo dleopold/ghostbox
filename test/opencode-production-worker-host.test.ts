@@ -9,6 +9,11 @@ import {
 	forbinProductionRunDigest,
 } from "../src/commands/forbin-production-run-protocol.js";
 import {
+	OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
+	OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,
+} from "../src/commands/opencode-production-compatibility.js";
+import {
+	OPENCODE_PRODUCTION_REQUIRED_CAPABILITIES,
 	type OpencodeProductionRequest,
 	type OpencodeProductionResponse,
 	type OpencodeProductionTransport,
@@ -123,8 +128,8 @@ function context(
 	};
 }
 
-const compatibleSteps = () => [
-	json({ healthy: true, version: "1.18.5" }),
+const compatibleSteps = (version = "1.18.5") => [
+	json({ healthy: true, version }),
 	json([{ name: "gb-task-runner", mode: "subagent" }]),
 ];
 
@@ -458,7 +463,7 @@ function assistantMessage(result: unknown, info: Record<string, unknown> = {}) {
 }
 
 describe("production-v2 OpenCode worker host", () => {
-	it("durably attests exact compatibility and rejects absent or stale attestation before child I/O", async () => {
+	it("durably attests bounded compatibility and rejects absent or stale attestation before child I/O", async () => {
 		const { worker, transport } = context(compatibleSteps());
 		const attestationDigest = await preflight(worker);
 		expect(attestationDigest).toMatch(/^[a-f0-9]{64}$/);
@@ -473,22 +478,41 @@ describe("production-v2 OpenCode worker host", () => {
 		expect(transport.requests).toHaveLength(2);
 
 		await expect(
-			context([
-				json({ healthy: true, version: "1.18.6" }),
-				json([{ name: "gb-task-runner", mode: "subagent" }]),
-			]).worker.checkCompatibility(effect("host.check-compatibility")),
+			context(compatibleSteps("1.18.7")).worker.refreshCompatibility(null),
+		).resolves.toMatchObject({
+			valid: true,
+			value: {
+				attestation: {
+					serverVersion: "1.18.7",
+					compatibilityPolicy: OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
+					compatibilityPolicyDigest:
+						OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,
+				},
+			},
+		});
+		const unsupported = context([
+			json({ healthy: true, version: "1.19.0" }),
+			json([{ name: "gb-task-runner", mode: "subagent" }]),
+		]);
+		await expect(
+			unsupported.worker.checkCompatibility(effect("host.check-compatibility")),
 		).resolves.toMatchObject({
 			valid: false,
 			issues: [
 				{ code: "host.compatibility-unsupported", disposition: "blocked" },
 			],
 		});
+		expect(unsupported.transport.requests).toHaveLength(2);
 	});
 
 	it("re-establishes exact read-only compatibility in a fresh controller process", async () => {
 		const original = context(compatibleSteps());
 		const attestationDigest = await preflight(original.worker);
-		const resumed = context([...compatibleSteps(), ...compatibleSteps()]);
+		const resumed = context([
+			...compatibleSteps(),
+			...compatibleSteps(),
+			...compatibleSteps(),
+		]);
 		await expect(
 			resumed.worker.refreshCompatibility(attestationDigest),
 		).resolves.toMatchObject({
@@ -501,44 +525,61 @@ describe("production-v2 OpenCode worker host", () => {
 			valid: false,
 			issues: [{ code: "host.compatibility-stale", disposition: "blocked" }],
 		});
-		expect(resumed.transport.requests).toHaveLength(4);
+		const priorExactPolicyDigest = forbinProductionRunDigest({
+			version: 2,
+			serverVersion: "1.18.5",
+			capabilities: [...OPENCODE_PRODUCTION_REQUIRED_CAPABILITIES],
+			directory: "/repo",
+			role: "gb-task-runner",
+			roleMode: "subagent",
+		});
+		await expect(
+			resumed.worker.refreshCompatibility(priorExactPolicyDigest),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "host.compatibility-stale", disposition: "blocked" }],
+		});
+		expect(resumed.transport.requests).toHaveLength(6);
 	});
 
-	it("proves one fresh direct child from exact before/after parent evidence", async () => {
-		const { worker, transport } = context([
-			...compatibleSteps(),
-			json(session("parent-1")),
-			json([session("existing", "parent-1")]),
-			json(session("child-1", "parent-1")),
-			json(session("parent-1")),
-			json([session("existing", "parent-1"), session("child-1", "parent-1")]),
-		]);
-		const attestation = await preflight(worker);
-		const create = workerEffect("worker.create-session", attestation);
-		await expect(worker.createDirectChild(create)).resolves.toMatchObject({
-			valid: true,
-			value: {
-				outcome: "session-created",
-				sessionId: "child-1",
-				writeBoundary: "crossed",
-				writesObserved: true,
-			},
-		});
-		expect(
-			transport.requests.slice(2).map(({ method, path }) => [method, path]),
-		).toEqual([
-			["GET", "/session/parent-1"],
-			["GET", "/session/parent-1/children"],
-			["POST", "/session"],
-			["GET", "/session/parent-1"],
-			["GET", "/session/parent-1/children"],
-		]);
-		await expect(worker.createDirectChild(create)).resolves.toMatchObject({
-			valid: false,
-			issues: [{ code: "session.create-already-attempted" }],
-		});
-		expect(transport.requests).toHaveLength(7);
-	});
+	it.each(["1.18.5", "1.18.7"])(
+		"proves one fresh direct child on OpenCode %s from exact before/after parent evidence",
+		async (version) => {
+			const { worker, transport } = context([
+				...compatibleSteps(version),
+				json(session("parent-1")),
+				json([session("existing", "parent-1")]),
+				json(session("child-1", "parent-1")),
+				json(session("parent-1")),
+				json([session("existing", "parent-1"), session("child-1", "parent-1")]),
+			]);
+			const attestation = await preflight(worker);
+			const create = workerEffect("worker.create-session", attestation);
+			await expect(worker.createDirectChild(create)).resolves.toMatchObject({
+				valid: true,
+				value: {
+					outcome: "session-created",
+					sessionId: "child-1",
+					writeBoundary: "crossed",
+					writesObserved: true,
+				},
+			});
+			expect(
+				transport.requests.slice(2).map(({ method, path }) => [method, path]),
+			).toEqual([
+				["GET", "/session/parent-1"],
+				["GET", "/session/parent-1/children"],
+				["POST", "/session"],
+				["GET", "/session/parent-1"],
+				["GET", "/session/parent-1/children"],
+			]);
+			await expect(worker.createDirectChild(create)).resolves.toMatchObject({
+				valid: false,
+				issues: [{ code: "session.create-already-attempted" }],
+			});
+			expect(transport.requests).toHaveLength(7);
+		},
+	);
 
 	it("fails closed on child-set races and never repeats an indeterminate create", async () => {
 		const raced = context([

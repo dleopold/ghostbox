@@ -3769,9 +3769,11 @@ describe("forbin templates", () => {
 			expect(loop).toContain(reportField);
 	});
 
-	it("documents the non-cutover shadow controller and exact run commands", () => {
+	it("documents the non-cutover shadow controller and exact run commands", async () => {
 		const forbin = forbinAgentTemplate();
 		const loop = gbForbinLoopSkillTemplate();
+		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
+		const agents = await readFile(join(process.cwd(), "AGENTS.md"), "utf8");
 		for (const command of FORBIN_SHADOW_RUN_COMMANDS) {
 			expect(forbin).toContain(command);
 			expect(loop).toContain(command);
@@ -3789,10 +3791,52 @@ describe("forbin templates", () => {
 			expect(template).toContain("journals are never auto-pruned");
 			expect(template).toContain("TASK-88.1 remains prototype evidence");
 			expect(template).toContain(
-				"malformed, unavailable, invalid, ineligible, stale, blocked, unsupported, or otherwise refused operations exit 1",
+				"malformed, unavailable, invalid, ineligible, stale, blocked, ambiguous, divergent, unsupported, or otherwise refused operations exit 1",
 			);
 			expect(template).toContain("aliases use identical behavior");
+			expect(template).toContain("authority-free 12-domain semantic proposal");
+			expect(template).toContain(
+				"compare proved exact parity or one exactly bound owner-approved intentional difference",
+			);
+			expect(template).toContain(
+				"owner-selected canonical >=1.18.5 <1.19.0 range",
+			);
+			expect(template).toContain(
+				"Range membership is necessary but insufficient",
+			);
+			expect(template).toContain(
+				"no OpenCode SemVer or server-API compatibility guarantee is assumed",
+			);
 		}
+		for (const statement of [
+			"gb loop runs compare --input '<exact-v1-json>'",
+			"authority-free 12-domain semantic comparison",
+			"owner-review-may-be-requested",
+			"owner-selected canonical `>=1.18.5 <1.19.0` range",
+			"range membership is necessary rather than sufficient",
+			"rollback remains owner-only for future runs",
+			"cross-machine journals",
+		]) {
+			expect(readme).toContain(statement);
+		}
+		expect(readme).toContain(
+			"never converts unresolved runtime journals back into prompt state",
+		);
+		expect(readme).not.toContain("cutover-ready");
+		for (const statement of [
+			"Production-v2 remains non-cutover",
+			"prompt Forbin is authoritative",
+			"authority-free 12-domain semantic comparison",
+			"owner-review-may-be-requested` is not readiness",
+			"owner-selected `>=1.18.5 <1.19.0` range",
+			"membership is necessary, never sufficient",
+			"No upstream SemVer/server-API guarantee is assumed",
+			"prior exact-policy evidence is stale",
+			"owner rollback is future-run-only",
+		]) {
+			expect(agents).toContain(statement);
+		}
+		expect(agents).toContain("never journal-to-prompt conversion");
 	});
 
 	it("labels the public split example without presenting it as the resume envelope", async () => {

@@ -26,6 +26,10 @@ import {
 	showForbinProductionRun,
 	validateForbinProductionRuns,
 } from "./commands/forbin-run-store.js";
+import {
+	evaluateForbinShadowIntegration,
+	isForbinShadowIntegrationSuccess,
+} from "./commands/forbin-shadow-integration.js";
 import { evaluateForbinSplitLifecycleInput } from "./commands/forbin-split-lifecycle.js";
 import {
 	defaultGlobalProfileDir,
@@ -558,6 +562,30 @@ export function createProgram() {
 			console.log(JSON.stringify(result));
 			if (!result.valid || result.value.status !== "proposal")
 				process.exitCode = 1;
+		});
+
+	runs
+		.command("compare")
+		.description(
+			"compare one sealed legacy proposal with a fresh read-only executable projection",
+		)
+		.requiredOption(
+			"--input <json>",
+			"exact version-1 shadow comparison integration envelope",
+		)
+		.action(async (options: { input: string }) => {
+			let parsed: unknown = options.input;
+			try {
+				parsed = JSON.parse(options.input);
+			} catch {
+				// The evaluator emits the single typed JSON refusal.
+			}
+			const result = await evaluateForbinShadowIntegration(
+				process.cwd(),
+				parsed,
+			);
+			console.log(JSON.stringify(result));
+			if (!isForbinShadowIntegrationSuccess(result)) process.exitCode = 1;
 		});
 
 	return program;

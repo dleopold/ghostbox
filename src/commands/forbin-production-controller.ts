@@ -5,10 +5,10 @@ import {
 	type ForbinBacklogObservation,
 	type ForbinBacklogTaskEvidence,
 	type ForbinExecutionGraph,
-	type ForbinExecutionRecord,
 	type ForbinMutationFootprint,
 	type ForbinReadCommand,
 	type ForbinWorktreeObservation,
+	buildForbinExecutionRecords,
 	compileForbinExecutionGraph,
 	evaluateForbinRelevantOverlap,
 	observeForbinBacklog,
@@ -537,7 +537,11 @@ export class ForbinProductionController {
 			mode: "resume",
 			requestedTaskIds: state.requestedTaskIds,
 			observation: backlog,
-			previousRecords: executionRecords(state, backlog, inspected.value.events),
+			previousRecords: buildForbinExecutionRecords(
+				state,
+				backlog,
+				inspected.value.events,
+			),
 		});
 		const payload: ForbinProductionRunResumedEvent["payload"] = {
 			resumeKind: "named",
@@ -2591,7 +2595,7 @@ export class ForbinProductionController {
 		state: ForbinProductionRunState,
 		backlog: ForbinBacklogObservation,
 	): ForbinExecutionGraph {
-		const records = executionRecords(
+		const records = buildForbinExecutionRecords(
 			state,
 			backlog,
 			this.#inspection?.events ?? [],
@@ -3151,57 +3155,6 @@ function reconciliationExecution(
 					result.issues,
 				),
 			};
-}
-
-function executionRecords(
-	state: ForbinProductionRunState,
-	backlog: ForbinBacklogObservation,
-	events: ForbinProductionRunEvent[],
-): ForbinExecutionRecord[] {
-	const results = events.flatMap((event) =>
-		event.type === "worker.result-recorded" ? [event.result] : [],
-	);
-	return state.touchedTaskIds.flatMap((taskId) => {
-		const taskEvidence = backlog.tasks.find((task) => task.taskId === taskId);
-		if (!taskEvidence) return [];
-		const taskResults = state.effects
-			.filter((entry) => entry.effect.taskId === taskId)
-			.map((entry) => entry.effect.effectId);
-		const taskResultsForTask = results.filter(
-			(result) => result.taskId === taskId,
-		);
-		const completed = taskResultsForTask.some(
-			(result) =>
-				result.purpose === "finalize-task" && result.status === "done",
-		);
-		const uncertain = state.unresolvedEffectIds.some((effectId) =>
-			taskResults.includes(effectId),
-		);
-		const partial = taskResultsForTask.some((result) =>
-			[
-				"partial",
-				"blocked",
-				"failed",
-				"unsafe",
-				"application-safety-stop",
-			].includes(result.status),
-		);
-		return [
-			{
-				taskId,
-				state: completed
-					? "completed"
-					: uncertain
-						? "uncertain"
-						: partial
-							? "partial"
-							: "pending",
-				authorizationConsumed: state.authorization.status === "consumed",
-				writeBoundary: state.authorization.writeBoundary,
-				taskEvidence,
-			},
-		];
-	});
 }
 
 function ambiguousFootprint(
