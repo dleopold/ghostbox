@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 03:42'
-updated_date: '2026-07-27 04:33'
+updated_date: '2026-07-27 04:39'
 labels:
   - forbin
   - loop
@@ -61,4 +61,6 @@ Resume preflight classification: ready. The prior loop stopped before remediatio
 Resume correction completed: clean named resume and owner-pause continuation at an unlaunched review boundary now normalize through observe-review-worktree before deriving a new-generation review request. Added focused protocol/controller coverage for clean review-boundary restart with a fresh generation-2 observation, accepted reviewer failure routing, pass-1 evidence replay rejection on pass 2 with fresh identity/pass numbering, and legacy request-less review intent failure. Verification: focused protocol/controller 73/73; pnpm check; pnpm typecheck; full pnpm test 672/672; git diff --check. The only failed check during this slice was a formatter diagnostic, corrected mechanically and rerun successfully. Coverage: update, because the resume reducer and explicit review custody boundaries now have direct regression defenses. Documentation classification remains no-durable-drift; defer map-repo until TASK-88.
 
 Final bounded review correction strengthened the clean custody test to independently compare every request field with the originating review effect, implementation result, and worktree observation, and repaired the legacy request-less intent fixture so the absent custody fields are its sole invalid contract change. Focused 73/73, pnpm check, pnpm typecheck, and git diff --check pass.
+
+Fresh independent final review passed with no findings. All retained review keys are resolved. Final evidence: exact review request/result custody and every active/clean-resume route inspected; focused protocol/controller 73/73; pnpm check; pnpm typecheck; full suite 672/672 before assertion-only tightening; post-tightening focused/check/typecheck/diff-check pass. Documentation drift: no-durable-drift; decision-1, doc-3, and doc-4 already cover the authority, seriality, durable journal, and no-cutover boundaries. Map-repo remains deferred until TASK-88 completion.
 <!-- SECTION:NOTES:END -->
