@@ -34,7 +34,7 @@ Make each post-implementation or post-fan-in review a fresh independent runtime-
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Each review launch uses one fresh independent reviewer and records exact run, generation, task, review-pass, repository-observation, implementation-evidence, and reviewer-identity bindings
+- [x] #1 Each review launch uses one fresh independent reviewer and records exact run, generation, task, review-pass, repository-observation, implementation-evidence, and reviewer-identity bindings
 - [ ] #2 Review results are accepted only when they match the active request and reviewer independence requirements; stale, malformed, mismatched, replayed, or self-review evidence fails closed
 - [ ] #3 Clean review, must-fix review, reviewer failure, stale evidence, replay, self-review, and crash/restart boundaries have focused protocol and controller regression coverage
 - [ ] #4 Review-mode owner gates and serial worker guarantees remain intact without granting reviewers transition authority
