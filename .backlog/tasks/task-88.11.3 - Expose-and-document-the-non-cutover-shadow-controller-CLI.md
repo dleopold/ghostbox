@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 13:30'
-updated_date: '2026-07-27 18:14'
+updated_date: '2026-07-27 18:19'
 labels:
   - forbin
   - loop
@@ -72,4 +72,6 @@ Implemented the core non-cutover surfaces. Production-v2 start envelopes can now
 Independent review returned must-fix with three bounded owned findings: persisted run relationships need protocol-level safe-ID/self-reference rejection; destructive coverage must prove blocked-predecessor retention and release only by an exact terminal-done reconciled successor while failed/incomplete successors retain it; and public/generated/durable guidance plus CLI tests must state and cover exact 0/1 exits including validation and both aliases. Task remains In Progress for remediation and fresh re-review.
 
 Review remediation completed. Persisted start-envelope decoding now enforces safe bounded, non-self, unique relationship identities in addition to controller target/digest validation. Added real terminal reconciled blocked and failed run fixtures: absent, active, and failed supersession retain blocked predecessors; only exact terminal-done reconciled supersession releases one, with post-delete validation preserving audit identity. Expanded CLI coverage for validation success/failure, shadow proposal success, malformed/stale cleanup refusal, and both compatibility aliases; source/generated/README/AGENTS/doc-3/doc-4 now document exact one-JSON 0/1 semantics. Fresh verification passes controls 13/13, protocol 64/64, controller 37/37, init 203/203, pnpm check, pnpm typecheck, full 712/712, pnpm build, and git diff --check. Fresh re-review remains required.
+
+Final review passed with no findings after all three prior keys were independently confirmed resolved. Final validation: controls 13/13, protocol 64/64, controller 37/37, init 203/203, pnpm check, pnpm typecheck, full pnpm test 712/712 across 26 files, pnpm build, and git diff --check pass. Documentation drift: source-generated-sync and durable-doc-drift completed — source templates/generated artifacts/README/AGENTS plus doc-3/doc-4 are synchronized and reread; no durable decision drift remains. Milestone-level map-repo is explicitly deferred until the TASK-88 implementation sequence completes. Residual scope: shadow comparison remains comparison:not-performed; TASK-88.12 parity and any owner-approved cutover remain separate and unauthorized.
 <!-- SECTION:NOTES:END -->
