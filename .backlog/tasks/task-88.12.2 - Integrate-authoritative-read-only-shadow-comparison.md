@@ -1,7 +1,7 @@
 ---
 id: TASK-88.12.2
 title: Integrate authoritative read-only shadow comparison
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:18'
