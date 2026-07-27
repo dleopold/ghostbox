@@ -1,7 +1,7 @@
 ---
 id: TASK-88.11.3
 title: Expose and document the non-cutover shadow controller CLI
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-27 13:30'
