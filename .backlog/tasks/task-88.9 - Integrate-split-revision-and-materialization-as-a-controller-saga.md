@@ -42,7 +42,7 @@ Integrate the existing bounded split revision, lifecycle, materialization, and r
 - [x] #4 After verified materialization the controller recompiles fresh Backlog state, inserts generated children deterministically, preserves parent fan-in and downstream barriers, and resumes only from the acknowledged complete child set.
 - [x] #5 Private materialization bundles are cleaned up only through exact receipt-bound acknowledgement, with same-receipt no-write recovery where already supported and no prompt reconstruction or broad filesystem cleanup.
 - [x] #6 Focused and integration tests cover no-split, automatic and approved splitting, manifest revision, stale evidence, first-write authorization consumption, complete and partial child creation, conflicting children, crash at every prepare/write/evaluate/cleanup boundary, and queue recomputation; required project checks pass.
-- [ ] #7 Finalization records a one-line documentation-drift assessment and defers map-repo until TASK-88 completion.
+- [x] #7 Finalization records a one-line documentation-drift assessment and defers map-repo until TASK-88 completion.
 <!-- AC:END -->
 
 ## Implementation Plan
