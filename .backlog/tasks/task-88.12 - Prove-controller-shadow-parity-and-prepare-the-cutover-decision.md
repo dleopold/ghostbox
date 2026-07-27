@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:04'
-updated_date: '2026-07-27 22:01'
+updated_date: '2026-07-27 22:49'
 labels:
   - forbin
   - loop
@@ -60,4 +60,6 @@ Owner review decision 2 compatibility subdecision (2026-07-27): current user ans
 Owner review decision 2 rollback subdecision (2026-07-27): current user accepted the recommendation, recorded as A — retain owner-only future-run rollback. Active, blocked, or uncertain production-v2 journals remain runtime-owned and must be reconciled under the journal/controller rules; they never convert into prompt-derived state. No automatic prompt fallback, takeover, journal import/merge, or authority switching is approved. This accepts rollback policy only; compatibility still requires the previously selected bounded-range corrective work, and cutover-task creation/cutover remain unapproved.
 
 Corrective compatibility tracking: after explicit owner approval, created TASK-88.12.5, Adopt bounded OpenCode patch compatibility for production-v2. TASK-88.12.4 now depends on it and remains In Progress. Decision 3 — authorization to create a separate cutover task — is deferred until TASK-88.12.5 is Done and corrected compatibility evidence is freshly reconciled; no cutover task or cutover authority exists.
+
+Owner review decision 3 — cutover-task creation (2026-07-27): current user answered exactly Yes to the explicit gate Should I record A — authorize creation of the separate cutover task now? This authorizes creation of exactly one distinct cutover task. It does not itself authorize authority handoff, production routing, journal migration, prompt fallback, rollback changes, execution of the created task, or cutover. The created task must preserve all reconciled evidence, compatibility, recovery, retention, and owner gates.
 <!-- SECTION:NOTES:END -->
