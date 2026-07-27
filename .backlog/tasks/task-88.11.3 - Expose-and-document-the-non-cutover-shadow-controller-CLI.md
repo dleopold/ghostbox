@@ -47,7 +47,7 @@ Expose the completed internal controller only through thin non-authoritative CLI
 - [x] #4 The normal loop command and prompt-controller transition authority remain byte-for-byte behaviorally unchanged unless a separately owner-approved cutover occurs; no prompt fallback or hidden activation path is introduced.
 - [x] #5 Source templates, generated OpenCode artifacts, README, root AGENTS guidance, doc-3, and doc-4 consistently distinguish TASK-88.1 prototype evidence, implemented shadow capability, current prompt-controller authority, owner-gated cutover, retention rules, and unsupported recovery branches.
 - [x] #6 CLI, journal-control, shadow, template-synchronization, and integration tests cover valid and invalid output, exit codes, read-only guarantees, stale preview refusal, eligible deletion, normal-loop non-cutover behavior, generated artifact parity, and documentation wording.
-- [ ] #7 Project check, typecheck, full test, build, and git diff --check pass; finalization records one-line documentation drift and explicitly defers milestone map-repo until the TASK-88 sequence completes.
+- [x] #7 Project check, typecheck, full test, build, and git diff --check pass; finalization records one-line documentation drift and explicitly defers milestone map-repo until the TASK-88 sequence completes.
 <!-- AC:END -->
 
 ## Implementation Plan
