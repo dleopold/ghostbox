@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 13:30'
-updated_date: '2026-07-27 16:09'
+updated_date: '2026-07-27 16:10'
 labels:
   - forbin
   - loop
@@ -63,3 +63,9 @@ Implemented the production-v2 finalization saga. Documentation completion now st
 
 Final validation: focused protocol/controller/host/boundary suites pass 120/120; pnpm check passes; pnpm typecheck passes; full pnpm test passes 705/705 across 26 files; pnpm build passes; git diff --check passes. The finalizer handoff includes only scoped task-finalization Backlog commands and explicit forbidden mutations, host decoding rejects criterion/cleanup identity mismatches, authoritative finalization observations cover task/dependency/relationship/Git/byte/final-summary state, and no legacy worker.finalize adapter or prompt fallback remains. Documentation drift: no-durable-drift — this child implements the already documented finalization boundary in runtime protocol/controller/host code and regression tests; no Backlog guide, decision, managed agent, README, or generated template became stale. map-repo remains deferred until TASK-88 completes.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added authoritative fresh-worker finalization to the internal production-v2 shadow controller. Finalization now uses one exact direct-child handoff bound to run/generation/task, passed review or policy-off bypass, criteria, verification, dependency/relationship, documentation, and repository evidence; strict host/protocol result custody and fresh pre/post Backlog/Git/byte rereads prevent stale, broadened, partial, uncertain, or identity-mismatched finalization and duplicate resume dispatch. Added success, bypass, stale task/Git, unsupported criterion, write-failure, cleanup, and named-resume coverage. Verified with focused suites 120/120, pnpm check, pnpm typecheck, full pnpm test 705/705, pnpm build, and git diff --check.
+<!-- SECTION:FINAL_SUMMARY:END -->
