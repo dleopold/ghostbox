@@ -43,7 +43,7 @@ Make must-fix findings route through the existing TASK-87 versioned remediation 
 - [x] #4 Finding and task budgets, no-progress, repeated equivalent failure, regression, and repair-mode owner gates retain their existing TASK-87 semantics
 - [x] #5 Every completed or stopped remediation path cleans only its exact receipt after result and authoritative reread acknowledgement; no broad cleanup or chat reconstruction is accepted
 - [x] #6 Focused evaluator, bundle, protocol, controller, worker, budget, owner-pause, crash-boundary, and cleanup tests pass
-- [ ] #7 Finalization records one-line documentation drift and defers map-repo until TASK-88
+- [x] #7 Finalization records one-line documentation drift and defers map-repo until TASK-88
 <!-- AC:END -->
 
 ## Implementation Plan
