@@ -12,6 +12,11 @@ import {
 	canonicalBundleDigest,
 	canonicalBundleJson,
 } from "./forbin-private-bundle-store.js";
+import type {
+	ForbinRemediationBundleEvaluationResult,
+	ForbinRemediationProductionCustody,
+	ForbinRemediationReceipt,
+} from "./forbin-remediation-bundle.js";
 import {
 	type ForbinSplitLifecycleResult,
 	evaluateForbinSplitLifecycle,
@@ -38,6 +43,7 @@ export type ForbinProductionRunCursor =
 	| "compile-current-backlog"
 	| "refresh-pending-backlog"
 	| "observe-worktree"
+	| "observe-review-worktree"
 	| "check-history-overlap"
 	| "check-host-compatibility"
 	| "create-worker-session"
@@ -182,6 +188,43 @@ export interface ForbinProductionEffectPayload {
 	splitLifecycleInput?: unknown;
 	/** Additive v2 field; absent only in journals created before split custody. */
 	splitLifecycleInputDigest?: string | null;
+	reviewRequest?: ForbinProductionReviewRequest | null;
+	reviewRequestDigest?: string | null;
+	remediationInput?: Record<string, unknown> | null;
+	remediationInputDigest?: string | null;
+	remediationCustody?: ForbinRemediationProductionCustody | null;
+	remediationCustodyDigest?: string | null;
+}
+
+export interface ForbinProductionReviewRequest {
+	version: 1;
+	runId: string;
+	generation: number;
+	taskId: string;
+	reviewPass: number;
+	repositoryObservationDigest: string;
+	implementationEvidenceDigest: string;
+	implementationWorkerIdentity: string;
+	reviewerIdentity: string;
+}
+
+export interface ForbinProductionReviewEvidence {
+	version: 1;
+	requestDigest: string;
+	reviewerIdentity: string;
+	outcome: "passed" | "must-fix";
+	findings: Record<string, unknown>[];
+}
+
+export interface ForbinProductionRemediationEvidence {
+	version: 1;
+	receiptDigest: string;
+	classification: "meaning-preserving" | "meaning-changing";
+	baselineReviewRequestDigest: string;
+	baselineRepositoryDigest: string;
+	implementationEvidenceDigest: string;
+	changedPaths: string[];
+	verificationDigest: string;
 }
 
 export interface ForbinProductionSplitProposalEvidence {
@@ -261,6 +304,10 @@ export interface ForbinProductionObservation {
 	materializationReceipt?: ForbinMaterializationReceipt | null;
 	/** Exact authoritative child-provenance reread and deterministic result. */
 	materializationVerification?: ForbinMaterializationVerificationEvidence | null;
+	/** Exact opaque receipt; present only after remediation preparation. */
+	remediationReceipt?: ForbinRemediationReceipt | null;
+	/** Exact receipt evaluation consumed before remediation worker dispatch. */
+	remediationEvaluation?: ForbinRemediationBundleEvaluationResult | null;
 }
 
 export interface ForbinProductionSplitRevisionResult {
@@ -326,6 +373,8 @@ export interface ForbinProductionWorkerResult {
 	splitProposal?: ForbinProductionSplitProposalEvidence | null;
 	splitRevision?: ForbinProductionSplitRevisionResult | null;
 	materialization?: ForbinProductionMaterializationResult | null;
+	reviewEvidence?: ForbinProductionReviewEvidence | null;
+	remediationEvidence?: ForbinProductionRemediationEvidence | null;
 }
 
 export interface ForbinProductionOwnerDecision {
@@ -558,7 +607,7 @@ export interface ForbinProductionSplitSagaState {
 
 interface ForbinProductionPendingCleanup {
 	receiptDigest: string;
-	receipt?: ForbinMaterializationReceipt;
+	receipt?: ForbinMaterializationReceipt | ForbinRemediationReceipt;
 	sourceEffectId: string;
 	resultDigest: string | null;
 	ready: boolean;
@@ -653,8 +702,31 @@ export interface ForbinProductionRunState {
 	retryCounters: Record<string, number>;
 	progressDigests: Record<string, string>;
 	noProgressCounts: Record<string, number>;
-	review: { passes: number };
-	remediation: { attempts: number };
+	review: {
+		passes: number;
+		requests: ForbinProductionReviewRequest[];
+		reviewerIdentities: string[];
+		invalidatedRequestDigests: string[];
+	};
+	remediation: {
+		attempts: number;
+		findingKeySets: string[][];
+		authorization: {
+			kind: "automatic" | "approved";
+			evidenceDigest: string | null;
+		} | null;
+		outcomes: Array<{
+			receiptDigest: string;
+			classification: ForbinProductionRemediationEvidence["classification"];
+			evidenceDigest: string;
+			baselineReviewRequestDigest: string;
+			baselineRepositoryDigest: string;
+			implementationEvidenceDigest: string;
+			postRemediationRepositoryDigest: string | null;
+			invalidatedReviewRequestDigests: string[];
+			cleanupAcknowledgementId: string | null;
+		}>;
+	};
 	pendingCleanup: ForbinProductionPendingCleanup[];
 	pause: {
 		subject: string;
@@ -775,6 +847,35 @@ export function bindForbinProductionSplitLifecycle(
 		...effect.payload,
 		splitLifecycleInput: lifecycleInput,
 		splitLifecycleInputDigest: forbinProductionRunDigest(lifecycleInput),
+	};
+	return {
+		...effect,
+		payload,
+		payloadDigest: forbinProductionPayloadDigest(payload),
+	};
+}
+
+/** Binds one exact evaluator generation and its runtime custody before bundle I/O. */
+export function bindForbinProductionRemediationGeneration(
+	effect: ForbinProductionEffect,
+	remediationInput: Record<string, unknown>,
+	remediationCustody: ForbinRemediationProductionCustody,
+): ForbinProductionEffect {
+	if (
+		effect.kind !== "bundle.prepare-remediation" ||
+		effect.payload.remediationInputDigest !== null ||
+		effect.payload.remediationCustodyDigest !== null
+	) {
+		throw new Error(
+			"Remediation generation binding requires one unbound bundle.prepare-remediation effect.",
+		);
+	}
+	const payload: ForbinProductionEffectPayload = {
+		...effect.payload,
+		remediationInput: structuredClone(remediationInput),
+		remediationInputDigest: forbinProductionRunDigest(remediationInput),
+		remediationCustody: structuredClone(remediationCustody),
+		remediationCustodyDigest: forbinProductionRunDigest(remediationCustody),
 	};
 	return {
 		...effect,
@@ -913,9 +1014,13 @@ function descriptorForCursor(state: ForbinProductionRunState): {
 				taskId,
 			};
 		case "observe-worktree":
+		case "observe-review-worktree":
 			return {
 				kind: "git.observe-worktree",
-				purpose: state.activePurpose,
+				purpose:
+					state.cursor === "observe-review-worktree"
+						? "review-task"
+						: state.activePurpose,
 				role: "controller",
 				taskId,
 			};
@@ -1009,6 +1114,7 @@ function descriptorForCursor(state: ForbinProductionRunState): {
 				: null;
 		}
 		case "review-task":
+			if (!state.activeTaskId || !state.lastWorkerResult) return null;
 			return {
 				kind: "worker.review",
 				purpose: "review-task",
@@ -1021,6 +1127,7 @@ function descriptorForCursor(state: ForbinProductionRunState): {
 				purpose: "remediate-task",
 				role: "controller",
 				taskId,
+				targetEffectId: state.resumeTargetEffectId,
 			};
 		case "evaluate-remediation": {
 			const pending = latestUnreadyCleanup(state);
@@ -1109,7 +1216,7 @@ function buildEffect(
 		targetEffectId: descriptor.targetEffectId ?? null,
 		receiptDigest:
 			descriptor.receiptDigest ??
-			(state.activePurpose === "materialize-split"
+			(["materialize-split", "remediate-task"].includes(state.activePurpose)
 				? ([...state.pendingCleanup].reverse().find((item) => item.receipt)
 						?.receiptDigest ?? null)
 				: null),
@@ -1121,7 +1228,29 @@ function buildEffect(
 		workerDispatchBinding,
 		splitLifecycleInput: null,
 		splitLifecycleInputDigest: null,
+		reviewRequest: null,
+		reviewRequestDigest: null,
+		remediationInput: null,
+		remediationInputDigest: null,
+		remediationCustody: null,
+		remediationCustodyDigest: null,
 	};
+	const implementation = state.lastWorkerResult;
+	if (descriptor.kind === "worker.review" && implementation) {
+		const request: ForbinProductionReviewRequest = {
+			version: 1,
+			runId: state.runId,
+			generation: state.generation,
+			taskId: descriptor.taskId as string,
+			reviewPass: state.review.passes + 1,
+			repositoryObservationDigest: state.externalDigests.worktree as string,
+			implementationEvidenceDigest: implementation.controlDigest,
+			implementationWorkerIdentity: `${implementation.role}:${implementation.resultId}`,
+			reviewerIdentity: `gb-reviewer:${state.runId}:g${state.generation}:review:${state.review.passes + 1}`,
+		};
+		payload.reviewRequest = request;
+		payload.reviewRequestDigest = forbinProductionRunDigest(request);
+	}
 	const sessionId = workerEffectKinds.includes(descriptor.kind)
 		? state.worker.sessionId
 		: null;
@@ -1210,8 +1339,18 @@ function initialState(
 		retryCounters: {},
 		progressDigests: {},
 		noProgressCounts: {},
-		review: { passes: 0 },
-		remediation: { attempts: 0 },
+		review: {
+			passes: 0,
+			requests: [],
+			reviewerIdentities: [],
+			invalidatedRequestDigests: [],
+		},
+		remediation: {
+			attempts: 0,
+			findingKeySets: [],
+			authorization: null,
+			outcomes: [],
+		},
 		pendingCleanup: [],
 		pause: null,
 		pendingTerminal: null,
@@ -1409,6 +1548,9 @@ function applyResume(
 	const materializationCleanupRetry =
 		event.payload.resumeKind === "named" &&
 		targetEffect?.kind === "bundle.cleanup";
+	const remediationPreparationRetry =
+		event.payload.resumeKind === "named" &&
+		targetEffect?.kind === "bundle.prepare-remediation";
 	if (state.outstandingEffectId) {
 		const entry = effectEntry(state, state.outstandingEffectId);
 		if (!entry || entry.status !== "intent-recorded") {
@@ -1484,6 +1626,14 @@ function applyResume(
 		state.pause = null;
 		state.expectedOwnerDecision = null;
 		state.cursor = "wait";
+	} else if (remediationPreparationRetry) {
+		state.gate = "running";
+		state.awaiting = null;
+		state.pause = null;
+		state.expectedOwnerDecision = null;
+		state.activeRole = "controller";
+		state.activePurpose = "remediate-task";
+		state.cursor = "prepare-remediation";
 	} else if (target) {
 		state.gate = "running";
 		state.awaiting = null;
@@ -1499,6 +1649,9 @@ function applyResume(
 		state.gate = "running";
 		state.pause = null;
 		state.expectedOwnerDecision = null;
+		if (state.cursor === "review-task") {
+			state.cursor = "observe-review-worktree";
+		}
 	} else if (ownerPauseContinuation) {
 		state.gate = "running";
 		state.awaiting = null;
@@ -1506,7 +1659,10 @@ function applyResume(
 		state.expectedOwnerDecision = null;
 		state.worker.status = "not-created";
 		state.stage = ownerPauseContinuation.stage;
-		state.cursor = ownerPauseContinuation.cursor;
+		state.cursor =
+			ownerPauseContinuation.cursor === "review-task"
+				? "observe-review-worktree"
+				: ownerPauseContinuation.cursor;
 	} else if (deferredApprovalResume) {
 		state.gate = "owner-paused";
 		state.cursor = "wait";
@@ -1851,7 +2007,36 @@ function applySuccessfulObservation(
 			break;
 		case "git.observe-worktree":
 			state.externalDigests.worktree = observation.resultDigest;
-			state.cursor = "check-history-overlap";
+			if (effect.purpose === "review-task") {
+				const remediation = [...state.remediation.outcomes]
+					.reverse()
+					.find((outcome) => outcome.postRemediationRepositoryDigest === null);
+				if (remediation) {
+					if (remediation.cleanupAcknowledgementId === null) {
+						return [
+							"remediation.cleanup-not-acknowledged",
+							"event.observation",
+							"Post-remediation review observation requires acknowledged exact-receipt cleanup.",
+						];
+					}
+					if (
+						remediation.classification === "meaning-changing" &&
+						remediation.baselineRepositoryDigest === observation.resultDigest
+					) {
+						return [
+							"remediation.meaning-change-unproven",
+							"event.observation.resultDigest",
+							"Meaning-changing remediation requires fresh repository evidence distinct from its reviewed baseline.",
+						];
+					}
+					remediation.postRemediationRepositoryDigest =
+						observation.resultDigest;
+				}
+			}
+			state.cursor =
+				effect.purpose === "review-task"
+					? "review-task"
+					: "check-history-overlap";
 			break;
 		case "history.check-overlap":
 			state.externalDigests.history = observation.resultDigest;
@@ -2061,6 +2246,10 @@ function applySuccessfulObservation(
 				(effect.kind === "bundle.prepare-materialization" &&
 					(!observation.materializationReceipt ||
 						forbinProductionRunDigest(observation.materializationReceipt) !==
+							observation.receiptDigest)) ||
+				(effect.kind === "bundle.prepare-remediation" &&
+					(!observation.remediationReceipt ||
+						forbinProductionRunDigest(observation.remediationReceipt) !==
 							observation.receiptDigest))
 			) {
 				return [
@@ -2071,8 +2260,13 @@ function applySuccessfulObservation(
 			}
 			state.pendingCleanup.push({
 				receiptDigest: observation.receiptDigest,
-				...(observation.materializationReceipt
-					? { receipt: structuredClone(observation.materializationReceipt) }
+				...(observation.materializationReceipt || observation.remediationReceipt
+					? {
+							receipt: structuredClone(
+								observation.materializationReceipt ??
+									(observation.remediationReceipt as ForbinRemediationReceipt),
+							),
+						}
 					: {}),
 				sourceEffectId: effect.effectId,
 				resultDigest: null,
@@ -2084,6 +2278,13 @@ function applySuccessfulObservation(
 				cleanupEffectId: null,
 				suspendedRecovery: null,
 			});
+			if (effect.kind === "bundle.prepare-remediation") {
+				resolveTargetEffect(
+					state,
+					effect.payload.targetEffectId,
+					effect.effectId,
+				);
+			}
 			if (effect.kind === "bundle.prepare-materialization") {
 				startSplitWorker(state, "gb-task-runner", "materialize-split");
 			} else {
@@ -2123,12 +2324,20 @@ function applySuccessfulObservation(
 			break;
 		}
 		case "worker.review":
-		case "bundle.evaluate-remediation":
 		case "worker.document":
 		case "worker.finalize":
 			state.awaiting = "worker-result";
 			state.cursor = "wait";
 			break;
+		case "bundle.evaluate-remediation": {
+			const pending = pendingForReceipt(state, effect.payload.receiptDigest);
+			if (!pending || !observation.remediationEvaluation) {
+				return missingReceiptIssue();
+			}
+			resolveReceiptBoundEffects(state, effect);
+			startRemediationWorker(state);
+			break;
+		}
 		case "bundle.cleanup":
 			resolveReceiptBoundEffects(state, effect);
 			state.awaiting = "cleanup-acknowledgement";
@@ -2242,6 +2451,38 @@ function applyWorkerResult(
 			});
 			return null;
 		}
+		if (result.purpose === "remediate-task" && result.receiptDigest) {
+			const budgetKey = `remediation-no-write:${result.receiptDigest}`;
+			if ((state.retryCounters[budgetKey] ?? 0) < 1) {
+				setExpectedRecovery(state, {
+					transition: "remediation.same-receipt-no-write-retry",
+					disposition: "automatic-recovery",
+					inputDigest:
+						result.recoveryEvidence?.inputDigest ?? result.controlDigest,
+					budgetKey,
+					limit: 1,
+					downstream: "barrier",
+					nextCursor: "evaluate-remediation",
+					terminalOutcome: null,
+					reasonDigest: result.controlDigest,
+				});
+				return null;
+			}
+			setExpectedRecovery(state, {
+				transition: "remediation.no-write-recovery-exhausted",
+				disposition: "terminal-stop",
+				inputDigest:
+					result.recoveryEvidence?.inputDigest ?? result.controlDigest,
+				budgetKey: `remediation-no-write-exhausted:${result.receiptDigest}`,
+				limit: null,
+				downstream: "barrier",
+				nextCursor: null,
+				terminalOutcome: "blocked",
+				reasonDigest: result.controlDigest,
+			});
+			markRemediationCleanupReady(state, result);
+			return null;
+		}
 		setExpectedRecovery(state, {
 			transition: "handoff.no-write-assembly-stop",
 			disposition: "terminal-stop",
@@ -2309,7 +2550,7 @@ function applyTaskWorkerResult(
 				result.controlDigest,
 			);
 		} else {
-			state.cursor = "review-task";
+			state.cursor = "observe-review-worktree";
 		}
 		return;
 	}
@@ -2464,16 +2705,39 @@ function applyReviewResult(
 	state: ForbinProductionRunState,
 	result: ForbinProductionWorkerResult,
 ): void {
+	if (result.status !== "passed" && result.status !== "must-fix") {
+		setTerminalWorkerRecovery(state, result);
+		return;
+	}
+	const evidence = result.reviewEvidence as ForbinProductionReviewEvidence;
+	const request = state.effects.find(
+		(entry) => entry.effect.effectId === result.effectId,
+	)?.effect.payload.reviewRequest;
+	if (!request) {
+		setTerminalWorkerRecovery(state, { ...result, status: "blocked" });
+		return;
+	}
 	state.review.passes += 1;
+	state.review.requests.push(structuredClone(request));
+	state.review.reviewerIdentities.push(evidence.reviewerIdentity);
 	if (result.status === "passed") {
+		state.remediation.authorization = null;
 		state.stage = "documentation";
 		state.cursor = "route-documentation";
 		return;
 	}
 	if (result.status === "must-fix") {
+		state.remediation.findingKeySets.push(
+			evidence.findings.map((finding) => String(finding.key)),
+		);
 		if (state.modes.repairMode === "bounded") {
+			state.remediation.authorization = {
+				kind: "automatic",
+				evidenceDigest: null,
+			};
 			state.cursor = "prepare-remediation";
 		} else if (state.modes.repairMode === "ask") {
+			state.remediation.authorization = null;
 			setOwnerDecision(
 				state,
 				"remediation-approval",
@@ -2504,23 +2768,36 @@ function applyRemediationResult(
 ): void {
 	state.remediation.attempts += 1;
 	markRemediationCleanupReady(state, result);
-	if (state.remediation.attempts > 12) {
-		setExpectedRecovery(state, {
-			transition: "remediation.budget-exhausted",
-			disposition: "terminal-stop",
-			inputDigest: result.controlDigest,
-			budgetKey: `remediation:${result.taskId}`,
-			limit: 12,
-			downstream: "skips",
-			nextCursor: null,
-			terminalOutcome: "blocked",
-			reasonDigest: result.controlDigest,
-		});
-		return;
-	}
 	if (result.status === "review-ready") {
+		const evidence =
+			result.remediationEvidence as ForbinProductionRemediationEvidence;
+		const priorReviewRequestDigests = state.review.requests.map((request) =>
+			forbinProductionRunDigest(request),
+		);
+		const invalidatedReviewRequestDigests =
+			evidence.classification === "meaning-changing"
+				? priorReviewRequestDigests
+				: [];
+		state.review.invalidatedRequestDigests = [
+			...new Set([
+				...state.review.invalidatedRequestDigests,
+				...invalidatedReviewRequestDigests,
+			]),
+		];
+		state.remediation.outcomes.push({
+			receiptDigest: evidence.receiptDigest,
+			classification: evidence.classification,
+			evidenceDigest: forbinProductionRunDigest(evidence),
+			baselineReviewRequestDigest: evidence.baselineReviewRequestDigest,
+			baselineRepositoryDigest: evidence.baselineRepositoryDigest,
+			implementationEvidenceDigest: evidence.implementationEvidenceDigest,
+			postRemediationRepositoryDigest: null,
+			invalidatedReviewRequestDigests,
+			cleanupAcknowledgementId: null,
+		});
+		state.remediation.authorization = null;
 		state.stage = "review";
-		state.cursor = "review-task";
+		state.cursor = "observe-review-worktree";
 		return;
 	}
 	setTerminalWorkerRecovery(state, result);
@@ -2676,8 +2953,14 @@ function applyOwnerDecision(
 			decision.subject === "split-approval"
 				? "evaluate-split"
 				: decision.subject === "review-approval"
-					? "review-task"
+					? "observe-review-worktree"
 					: "prepare-remediation";
+		if (decision.subject === "remediation-approval") {
+			state.remediation.authorization = {
+				kind: "approved",
+				evidenceDigest: decision.authorizationDigest,
+			};
+		}
 		return null;
 	}
 	if (decision.decision === "defer") {
@@ -2853,6 +3136,16 @@ function applyCleanupAcknowledgement(
 		];
 	}
 	state.acknowledgementIds.push(ack.acknowledgementId);
+	const remediationOutcome = [...state.remediation.outcomes]
+		.reverse()
+		.find(
+			(outcome) =>
+				outcome.receiptDigest === ack.receiptDigest &&
+				outcome.cleanupAcknowledgementId === null,
+		);
+	if (remediationOutcome) {
+		remediationOutcome.cleanupAcknowledgementId = ack.acknowledgementId;
+	}
 	const suspendedRecovery = pending.suspendedRecovery;
 	if (
 		pending.receipt &&
@@ -2981,6 +3274,20 @@ function startSplitWorker(
 	state.cursor = "check-host-compatibility";
 }
 
+function startRemediationWorker(state: ForbinProductionRunState): void {
+	state.stage = "task-work";
+	state.activeRole = "gb-builder";
+	state.activePurpose = "remediate-task";
+	state.worker = {
+		sessionId: null,
+		messageId: null,
+		parentSessionId: null,
+		canonicalHandoffDigest: null,
+		status: "not-created",
+	};
+	state.cursor = "check-host-compatibility";
+}
+
 function setPendingTerminal(
 	state: ForbinProductionRunState,
 	outcome: ForbinProductionTerminalOutcome,
@@ -3036,7 +3343,9 @@ function markRemediationCleanupReady(
 	pending.ready = true;
 	pending.resultDigest = result.controlDigest;
 	pending.afterCursor =
-		result.status === "review-ready" ? "review-task" : "evaluate-recovery";
+		result.status === "review-ready"
+			? "observe-review-worktree"
+			: "evaluate-recovery";
 }
 
 function markMaterializationCleanupReady(
@@ -3151,6 +3460,17 @@ function validateObservationContract(
 		if (verificationIssue) return verificationIssue;
 	}
 	if (
+		effect.kind === "bundle.evaluate-remediation" &&
+		observation.outcome === "helper-complete"
+	) {
+		const remediationIssue = validateRemediationEvaluationObservation(
+			state,
+			effect,
+			observation,
+		);
+		if (remediationIssue) return remediationIssue;
+	}
+	if (
 		[
 			"bundle.evaluate-materialization",
 			"bundle.evaluate-remediation",
@@ -3171,7 +3491,7 @@ function validateObservationContract(
 		(effect.writeCapable &&
 			!failureOutcomes.includes(observation.outcome) &&
 			observation.writeBoundary === "not-reached" &&
-			effect.kind !== "bundle.cleanup")
+			!["bundle.cleanup", "bundle.evaluate-remediation"].includes(effect.kind))
 	) {
 		return [
 			"observation.write-boundary-invalid",
@@ -3201,6 +3521,57 @@ function validateObservationContract(
 			"observation.worker-identity-mismatch",
 			"event.observation",
 			"Worker lifecycle evidence must bind the exact session and message.",
+		];
+	}
+	return null;
+}
+
+function validateRemediationEvaluationObservation(
+	state: ForbinProductionRunState,
+	effect: ForbinProductionEffect,
+	observation: ForbinProductionObservation,
+): [string, string, string] | null {
+	const pending = pendingForReceipt(state, effect.payload.receiptDigest);
+	const evaluation = observation.remediationEvaluation;
+	const preparation = pending
+		? effectEntry(state, pending.sourceEffectId)?.effect
+		: null;
+	if (!pending?.receipt || !evaluation || !preparation) {
+		const missing = !pending?.receipt
+			? "receipt"
+			: !evaluation
+				? "evaluation"
+				: "preparation";
+		return [
+			"remediation.evaluation-custody-missing",
+			`event.observation.remediationEvaluation.${missing}`,
+			"Remediation evaluation requires the retained preparation intent and private receipt.",
+		];
+	}
+	const matches = {
+		preparationKind: preparation.kind === "bundle.prepare-remediation",
+		receiptDigest:
+			forbinProductionRunDigest(evaluation.receipt) === pending.receiptDigest,
+		receipt:
+			canonicalForbinProductionRunJson(evaluation.receipt) ===
+			canonicalForbinProductionRunJson(pending.receipt),
+		inputDigest:
+			evaluation.helperInputDigest ===
+			preparation.payload.remediationInputDigest,
+		input:
+			canonicalForbinProductionRunJson(evaluation.remediationInput) ===
+			canonicalForbinProductionRunJson(preparation.payload.remediationInput),
+		custody:
+			canonicalForbinProductionRunJson(evaluation.productionCustody) ===
+			canonicalForbinProductionRunJson(preparation.payload.remediationCustody),
+		result: observation.resultDigest === forbinProductionRunDigest(evaluation),
+	};
+	const mismatch = Object.entries(matches).find(([, valid]) => !valid)?.[0];
+	if (mismatch) {
+		return [
+			"remediation.evaluation-custody-mismatch",
+			`event.observation.remediationEvaluation.${mismatch}`,
+			"Remediation evaluation must bind the exact intent-persisted generation, private receipt, and runtime custody.",
 		];
 	}
 	return null;
@@ -3430,6 +3801,34 @@ function effectMatchesDerivedIntent(
 			...expected.payload,
 			splitLifecycleInput: actual.payload.splitLifecycleInput,
 			splitLifecycleInputDigest: actual.payload.splitLifecycleInputDigest,
+		};
+		const rebound: ForbinProductionEffect = {
+			...expected,
+			payload: reboundPayload,
+			payloadDigest: forbinProductionPayloadDigest(reboundPayload),
+		};
+		return (
+			canonicalForbinProductionRunJson(rebound) ===
+			canonicalForbinProductionRunJson(actual)
+		);
+	}
+	if (expected.kind === "bundle.prepare-remediation") {
+		if (
+			expected.payload.remediationInputDigest !== null ||
+			expected.payload.remediationCustodyDigest !== null ||
+			!digest(actual.payload.remediationInputDigest) ||
+			!isRecord(actual.payload.remediationInput) ||
+			!digest(actual.payload.remediationCustodyDigest) ||
+			!isRecord(actual.payload.remediationCustody)
+		) {
+			return false;
+		}
+		const reboundPayload: ForbinProductionEffectPayload = {
+			...expected.payload,
+			remediationInput: actual.payload.remediationInput,
+			remediationInputDigest: actual.payload.remediationInputDigest,
+			remediationCustody: actual.payload.remediationCustody,
+			remediationCustodyDigest: actual.payload.remediationCustodyDigest,
 		};
 		const rebound: ForbinProductionEffect = {
 			...expected,
@@ -3698,6 +4097,27 @@ function workerResultEvidenceValid(
 		) {
 			return false;
 		}
+		if (result.status === "review-ready") {
+			const evidence = result.remediationEvidence;
+			const baselineRequest = state.review.requests.at(-1);
+			return (
+				parseRemediationEvidence(evidence) &&
+				baselineRequest !== undefined &&
+				evidence.receiptDigest === result.receiptDigest &&
+				evidence.baselineReviewRequestDigest ===
+					forbinProductionRunDigest(baselineRequest) &&
+				evidence.baselineRepositoryDigest ===
+					baselineRequest.repositoryObservationDigest &&
+				evidence.implementationEvidenceDigest === result.controlDigest &&
+				result.writeBoundary === "crossed" &&
+				result.writesObserved
+			);
+		}
+		if (
+			result.remediationEvidence !== undefined &&
+			result.remediationEvidence !== null
+		)
+			return false;
 	} else if (result.receiptDigest !== null) {
 		return false;
 	}
@@ -3722,8 +4142,42 @@ function workerResultEvidenceValid(
 		return false;
 	}
 	if (result.purpose === "review-task") {
-		return result.writeBoundary === "not-reached" && !result.writesObserved;
+		const request = effect.payload.reviewRequest;
+		const evidence = result.reviewEvidence;
+		if (result.status !== "passed" && result.status !== "must-fix") {
+			return (
+				evidence == null &&
+				result.role === "gb-reviewer" &&
+				result.writeBoundary === "not-reached" &&
+				!result.writesObserved
+			);
+		}
+		return (
+			request !== null &&
+			request !== undefined &&
+			digest(effect.payload.reviewRequestDigest) &&
+			effect.payload.reviewRequestDigest ===
+				forbinProductionRunDigest(request) &&
+			parseReviewEvidence(evidence) &&
+			evidence.outcome === result.status &&
+			(result.status === "passed"
+				? evidence.findings.length === 0
+				: evidence.findings.length > 0) &&
+			evidence.requestDigest === effect.payload.reviewRequestDigest &&
+			evidence.reviewerIdentity === request.reviewerIdentity &&
+			evidence.reviewerIdentity !== request.implementationWorkerIdentity &&
+			!state.review.reviewerIdentities.includes(evidence.reviewerIdentity) &&
+			result.role === "gb-reviewer" &&
+			result.writeBoundary === "not-reached" &&
+			!result.writesObserved
+		);
 	}
+	if (
+		(result.reviewEvidence !== undefined && result.reviewEvidence !== null) ||
+		(result.remediationEvidence !== undefined &&
+			result.remediationEvidence !== null)
+	)
+		return false;
 	return result.writeBoundary === "crossed";
 }
 
@@ -3873,7 +4327,7 @@ const allowedObservationOutcomes: Record<
 	"worker.review": ["worker-completed", "blocked", "failed"],
 	"bundle.prepare-remediation": ["bundle-prepared", "blocked", "failed"],
 	"bundle.evaluate-remediation": [
-		"worker-completed",
+		"helper-complete",
 		"blocked",
 		"failed",
 		"partial",
@@ -4193,7 +4647,16 @@ function parseEffectPayload(
 				"canonicalHandoffDigest",
 				"workerDispatchBinding",
 			],
-			["splitLifecycleInput", "splitLifecycleInputDigest"],
+			[
+				"splitLifecycleInput",
+				"splitLifecycleInputDigest",
+				"reviewRequest",
+				"reviewRequestDigest",
+				"remediationInput",
+				"remediationInputDigest",
+				"remediationCustody",
+				"remediationCustodyDigest",
+			],
 		) &&
 		digest(value.materialGenerationDigest) &&
 		digest(value.inputDigest) &&
@@ -4212,7 +4675,28 @@ function parseEffectPayload(
 		(!digest(value.splitLifecycleInputDigest) ||
 			(isRecord(value.splitLifecycleInput) &&
 				value.splitLifecycleInputDigest ===
-					forbinProductionRunDigest(value.splitLifecycleInput)))
+					forbinProductionRunDigest(value.splitLifecycleInput))) &&
+		(!("reviewRequestDigest" in value) ||
+			value.reviewRequestDigest === null ||
+			digest(value.reviewRequestDigest)) &&
+		(!digest(value.reviewRequestDigest) ||
+			(parseReviewRequest(value.reviewRequest) &&
+				value.reviewRequestDigest ===
+					forbinProductionRunDigest(value.reviewRequest))) &&
+		(!("remediationInputDigest" in value) ||
+			value.remediationInputDigest === null ||
+			digest(value.remediationInputDigest)) &&
+		(!digest(value.remediationInputDigest) ||
+			(isRecord(value.remediationInput) &&
+				value.remediationInputDigest ===
+					forbinProductionRunDigest(value.remediationInput))) &&
+		(!("remediationCustodyDigest" in value) ||
+			value.remediationCustodyDigest === null ||
+			digest(value.remediationCustodyDigest)) &&
+		(!digest(value.remediationCustodyDigest) ||
+			(isRecord(value.remediationCustody) &&
+				value.remediationCustodyDigest ===
+					forbinProductionRunDigest(value.remediationCustody)))
 	);
 }
 
@@ -4242,6 +4726,40 @@ function effectPayloadBindingValid(
 			return false;
 		}
 	} else if (splitInputDigest !== null || payload.splitLifecycleInput != null) {
+		return false;
+	}
+	const reviewRequestDigest = payload.reviewRequestDigest ?? null;
+	if (kind === "worker.review") {
+		if (
+			!digest(reviewRequestDigest) ||
+			!parseReviewRequest(payload.reviewRequest) ||
+			reviewRequestDigest !== forbinProductionRunDigest(payload.reviewRequest)
+		)
+			return false;
+	} else if (reviewRequestDigest !== null || payload.reviewRequest != null) {
+		return false;
+	}
+	const remediationInputDigest = payload.remediationInputDigest ?? null;
+	const remediationCustodyDigest = payload.remediationCustodyDigest ?? null;
+	if (kind === "bundle.prepare-remediation") {
+		if (
+			!digest(remediationInputDigest) ||
+			!isRecord(payload.remediationInput) ||
+			remediationInputDigest !==
+				forbinProductionRunDigest(payload.remediationInput) ||
+			!digest(remediationCustodyDigest) ||
+			!isRecord(payload.remediationCustody) ||
+			remediationCustodyDigest !==
+				forbinProductionRunDigest(payload.remediationCustody)
+		) {
+			return false;
+		}
+	} else if (
+		remediationInputDigest !== null ||
+		payload.remediationInput != null ||
+		remediationCustodyDigest !== null ||
+		payload.remediationCustody != null
+	) {
 		return false;
 	}
 	if (kind === "host.check-compatibility") {
@@ -4318,6 +4836,8 @@ function parseObservation(
 				"splitEvaluation",
 				"materializationReceipt",
 				"materializationVerification",
+				"remediationReceipt",
+				"remediationEvaluation",
 			],
 		)
 	)
@@ -4359,7 +4879,57 @@ function parseObservation(
 			value.materializationVerification === null ||
 			isForbinMaterializationVerificationEvidence(
 				value.materializationVerification,
-			))
+			)) &&
+		(!("remediationReceipt" in value) ||
+			value.remediationReceipt === null ||
+			parseRemediationReceipt(value.remediationReceipt)) &&
+		(!("remediationEvaluation" in value) ||
+			value.remediationEvaluation === null ||
+			parseRemediationEvaluation(value.remediationEvaluation))
+	);
+}
+
+function parseRemediationReceipt(
+	value: unknown,
+): value is ForbinRemediationReceipt {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"version",
+			"kind",
+			"bundleId",
+			"bundleDigest",
+			"taskId",
+			"attempt",
+			"attemptToken",
+		]) &&
+		value.version === 1 &&
+		value.kind === "forbin-remediation-receipt" &&
+		/^[a-f0-9]{32}$/.test(String(value.bundleId)) &&
+		digest(value.bundleDigest) &&
+		nonEmpty(value.taskId) &&
+		positiveInteger(value.attempt) &&
+		nonEmpty(value.attemptToken)
+	);
+}
+
+function parseRemediationEvaluation(
+	value: unknown,
+): value is ForbinRemediationBundleEvaluationResult {
+	return (
+		isRecord(value) &&
+		value.version === 1 &&
+		value.valid === true &&
+		parseRemediationReceipt(value.receipt) &&
+		["automatic", "approved"].includes(String(value.authorizationKind)) &&
+		digest(value.helperInputDigest) &&
+		digest(value.helperResultDigest) &&
+		isRecord(value.remediationInput) &&
+		isRecord(value.helperResult) &&
+		isRecord(value.remediationPlan) &&
+		isRecord(value.productionCustody) &&
+		Array.isArray(value.issues) &&
+		value.issues.length === 0
 	);
 }
 
@@ -4416,7 +4986,13 @@ function parseWorkerResult(
 				"writesObserved",
 				"recoveryEvidence",
 			],
-			["splitProposal", "splitRevision", "materialization"],
+			[
+				"splitProposal",
+				"splitRevision",
+				"materialization",
+				"reviewEvidence",
+				"remediationEvidence",
+			],
 		) &&
 		value.version === FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION &&
 		nonEmpty(value.resultId) &&
@@ -4448,7 +5024,103 @@ function parseWorkerResult(
 			parseSplitRevisionResult(value.splitRevision)) &&
 		(!("materialization" in value) ||
 			value.materialization === null ||
-			parseMaterializationResult(value.materialization))
+			parseMaterializationResult(value.materialization)) &&
+		(!("reviewEvidence" in value) ||
+			value.reviewEvidence === null ||
+			parseReviewEvidence(value.reviewEvidence)) &&
+		(!("remediationEvidence" in value) ||
+			value.remediationEvidence === null ||
+			parseRemediationEvidence(value.remediationEvidence))
+	);
+}
+
+function parseRemediationEvidence(
+	value: unknown,
+): value is ForbinProductionRemediationEvidence {
+	if (
+		!isRecord(value) ||
+		!hasExactKeys(value, [
+			"version",
+			"receiptDigest",
+			"classification",
+			"baselineReviewRequestDigest",
+			"baselineRepositoryDigest",
+			"implementationEvidenceDigest",
+			"changedPaths",
+			"verificationDigest",
+		]) ||
+		value.version !== 1 ||
+		!digest(value.receiptDigest) ||
+		!["meaning-preserving", "meaning-changing"].includes(
+			String(value.classification),
+		) ||
+		!digest(value.baselineReviewRequestDigest) ||
+		!digest(value.baselineRepositoryDigest) ||
+		!digest(value.implementationEvidenceDigest) ||
+		!digest(value.verificationDigest) ||
+		!Array.isArray(value.changedPaths) ||
+		value.changedPaths.length === 0 ||
+		value.changedPaths.some((path) => !nonEmpty(path))
+	) {
+		return false;
+	}
+	return new Set(value.changedPaths).size === value.changedPaths.length;
+}
+
+function parseReviewRequest(
+	value: unknown,
+): value is ForbinProductionReviewRequest {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"version",
+			"runId",
+			"generation",
+			"taskId",
+			"reviewPass",
+			"repositoryObservationDigest",
+			"implementationEvidenceDigest",
+			"implementationWorkerIdentity",
+			"reviewerIdentity",
+		]) &&
+		value.version === 1 &&
+		nonEmpty(value.runId) &&
+		positiveInteger(value.generation) &&
+		nonEmpty(value.taskId) &&
+		positiveInteger(value.reviewPass) &&
+		digest(value.repositoryObservationDigest) &&
+		digest(value.implementationEvidenceDigest) &&
+		nonEmpty(value.implementationWorkerIdentity) &&
+		nonEmpty(value.reviewerIdentity)
+	);
+}
+
+function parseReviewEvidence(
+	value: unknown,
+): value is ForbinProductionReviewEvidence {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"version",
+			"requestDigest",
+			"reviewerIdentity",
+			"outcome",
+			"findings",
+		]) &&
+		value.version === 1 &&
+		digest(value.requestDigest) &&
+		nonEmpty(value.reviewerIdentity) &&
+		["passed", "must-fix"].includes(String(value.outcome)) &&
+		Array.isArray(value.findings) &&
+		value.findings.every(
+			(finding) =>
+				isRecord(finding) &&
+				nonEmpty(finding.key) &&
+				Array.isArray(finding.paths),
+		) &&
+		new Set(
+			value.findings.map((finding) => (finding as Record<string, unknown>).key),
+		).size === value.findings.length
 	);
 }
 

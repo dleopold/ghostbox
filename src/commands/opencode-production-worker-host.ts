@@ -1103,9 +1103,22 @@ function workerResultEvidenceMatches(
 		) {
 			return false;
 		}
+		if (result.status === "review-ready") {
+			const evidence = result.remediationEvidence;
+			return (
+				evidence != null &&
+				evidence.receiptDigest === result.receiptDigest &&
+				evidence.implementationEvidenceDigest === result.controlDigest &&
+				result.writeBoundary === "crossed" &&
+				result.writesObserved
+			);
+		}
+		if (result.remediationEvidence != null) return false;
 	} else if (result.receiptDigest !== null) {
 		return false;
 	}
+	if (result.purpose !== "remediate-task" && result.remediationEvidence != null)
+		return false;
 	if (result.status === "handoff-assembly-no-write") {
 		const evidence = result.recoveryEvidence;
 		return (

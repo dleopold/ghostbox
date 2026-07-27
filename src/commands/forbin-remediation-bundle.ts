@@ -1,3 +1,4 @@
+import { FORBIN_REMEDIATION_POLICY } from "../features/forbin-policy.js";
 import {
 	FORBIN_HANDOFF_BUNDLE_ROOT,
 	type PrivateBundleBinding,
@@ -8,6 +9,7 @@ import {
 	isPrivateBundleId,
 	loadPrivateBundleBytes,
 	removePrivateBundleBytes,
+	verifyPrivateBundlePathAbsent,
 } from "./forbin-private-bundle-store.js";
 import {
 	type RemediationEvaluationResult,
@@ -40,6 +42,23 @@ export interface ForbinRemediationBundleIssue {
 	disposition: "terminal";
 }
 
+export interface ForbinRemediationProductionCustody {
+	version: 1;
+	runId: string;
+	generation: number;
+	taskFingerprint: string;
+	reviewRequestDigest: string;
+	reviewEvidenceDigest: string;
+	repositoryIdentityDigest: string;
+	backlogDigest: string;
+	worktreeDigest: string;
+	intentInputDigest: string;
+	allowedPaths: string[];
+	acceptanceCriteria: string[];
+	maxPassesPerTask: number;
+	maxUnresolvedPassesPerFinding: number;
+}
+
 export interface ForbinRemediationPlan {
 	taskId: string;
 	attempt: number;
@@ -56,6 +75,7 @@ export interface ForbinRemediationBundlePreparationResult {
 	helperResultDigest: string | null;
 	helperResult: RemediationEvaluationResult | null;
 	remediationPlan: ForbinRemediationPlan | null;
+	productionCustody: ForbinRemediationProductionCustody | null;
 	issues: ForbinRemediationBundleIssue[];
 }
 
@@ -69,6 +89,7 @@ export interface ForbinRemediationBundleEvaluationResult {
 	remediationInput: Record<string, unknown> | null;
 	helperResult: RemediationEvaluationResult | null;
 	remediationPlan: ForbinRemediationPlan | null;
+	productionCustody: ForbinRemediationProductionCustody | null;
 	issues: ForbinRemediationBundleIssue[];
 }
 
@@ -76,6 +97,8 @@ export interface ForbinRemediationBundleCleanupResult {
 	version: typeof FORBIN_REMEDIATION_BUNDLE_VERSION;
 	valid: boolean;
 	removed: boolean;
+	absenceVerified: boolean;
+	alreadyAbsent: boolean;
 	issues: ForbinRemediationBundleIssue[];
 }
 
@@ -97,9 +120,12 @@ interface ForbinRemediationBundle {
 	helperResult: RemediationEvaluationResult;
 	helperResultDigest: string;
 	remediationPlan: ForbinRemediationPlan;
+	productionCustody?: ForbinRemediationProductionCustody;
 }
 
-interface RemediationBundleOptions extends PrivateBundleStoreOptions {}
+interface RemediationBundleOptions extends PrivateBundleStoreOptions {
+	allowAlreadyAbsent?: boolean;
+}
 
 export async function prepareForbinRemediationBundleInput(
 	input: string,
@@ -191,34 +217,75 @@ export async function prepareForbinRemediationBundle(
 			helperResult,
 		);
 	}
-
-	let created: { bundleId: string; bundleDigest: string };
-	try {
-		created = await createPrivateBundleBytes(
-			(bundleId) =>
-				canonicalBundleJson({
-					version: FORBIN_REMEDIATION_BUNDLE_VERSION,
-					kind: BUNDLE_KIND,
-					bundleId,
-					taskId: parsed.taskId,
-					attempt: parsed.attempt,
-					attemptToken: parsed.attemptToken,
-					authorization: parsed.authorization,
-					remediationInput: parsed.remediationInput,
-					helperInputDigest,
-					helperResult,
-					helperResultDigest,
-					remediationPlan,
-				} satisfies ForbinRemediationBundle),
-			options,
-		);
-	} catch (error) {
+	if (
+		parsed.productionCustody &&
+		!productionCustodyMatchesGeneration(
+			parsed.productionCustody,
+			parsed.remediationInput,
+			remediationPlan,
+		)
+	) {
 		return preparationFailure(
-			"bundle.write-failed",
-			"bundle",
-			`The canonical bundle could not be written exclusively: ${errorMessage(error)}`,
+			"bundle.production-custody-mismatch",
+			"productionCustody",
+			"Production custody must exactly match the evaluator task criteria, allowed finding paths, and bounded policy limits.",
 			helperResult,
 		);
+	}
+
+	let created: { bundleId: string; bundleDigest: string };
+	const bundleContent = (bundleId: string) =>
+		canonicalBundleJson({
+			version: FORBIN_REMEDIATION_BUNDLE_VERSION,
+			kind: BUNDLE_KIND,
+			bundleId,
+			taskId: parsed.taskId,
+			attempt: parsed.attempt,
+			attemptToken: parsed.attemptToken,
+			authorization: parsed.authorization,
+			remediationInput: parsed.remediationInput,
+			helperInputDigest,
+			helperResult,
+			helperResultDigest,
+			remediationPlan,
+			...(parsed.productionCustody
+				? { productionCustody: parsed.productionCustody }
+				: {}),
+		} satisfies ForbinRemediationBundle);
+	try {
+		created = await createPrivateBundleBytes(bundleContent, options);
+	} catch (error) {
+		if (options.bundleId) {
+			const expectedContent = bundleContent(options.bundleId);
+			const expectedDigest = canonicalBundleDigest(
+				JSON.parse(expectedContent) as unknown,
+			);
+			const existing = await loadPrivateBundleBytes(
+				options.bundleId,
+				expectedDigest,
+				options,
+			);
+			if (existing.valid && existing.content === expectedContent) {
+				created = {
+					bundleId: options.bundleId,
+					bundleDigest: expectedDigest,
+				};
+			} else {
+				return preparationFailure(
+					"bundle.write-failed",
+					"bundle",
+					`The deterministic bundle identity could not be recovered byte-for-byte: ${errorMessage(error)}`,
+					helperResult,
+				);
+			}
+		} else {
+			return preparationFailure(
+				"bundle.write-failed",
+				"bundle",
+				`The canonical bundle could not be written exclusively: ${errorMessage(error)}`,
+				helperResult,
+			);
+		}
 	}
 
 	return {
@@ -237,6 +304,7 @@ export async function prepareForbinRemediationBundle(
 		helperResultDigest,
 		helperResult,
 		remediationPlan,
+		productionCustody: parsed.productionCustody,
 		issues: [],
 	};
 }
@@ -284,6 +352,7 @@ export async function evaluateForbinRemediationBundleReceiptInput(
 		remediationInput: bundle.remediationInput,
 		helperResult,
 		remediationPlan,
+		productionCustody: bundle.productionCustody ?? null,
 		issues: [],
 	};
 }
@@ -294,10 +363,29 @@ export async function cleanupForbinRemediationBundleReceiptInput(
 ): Promise<ForbinRemediationBundleCleanupResult> {
 	const loaded = await loadBundle(receiptInput, options);
 	if ("issue" in loaded) {
+		const receipt = parseReceipt(receiptInput);
+		if (options.allowAlreadyAbsent && receipt) {
+			const absence = await verifyPrivateBundlePathAbsent(
+				receipt.bundleId,
+				options,
+			);
+			if (absence.valid && absence.absent) {
+				return {
+					version: FORBIN_REMEDIATION_BUNDLE_VERSION,
+					valid: true,
+					removed: true,
+					absenceVerified: true,
+					alreadyAbsent: true,
+					issues: [],
+				};
+			}
+		}
 		return {
 			version: FORBIN_REMEDIATION_BUNDLE_VERSION,
 			valid: false,
 			removed: false,
+			absenceVerified: false,
+			alreadyAbsent: false,
 			issues: [loaded.issue],
 		};
 	}
@@ -307,8 +395,30 @@ export async function cleanupForbinRemediationBundleReceiptInput(
 			version: FORBIN_REMEDIATION_BUNDLE_VERSION,
 			valid: false,
 			removed: false,
+			absenceVerified: false,
+			alreadyAbsent: false,
 			issues: [
 				issue(cleanup.issue.code, cleanup.issue.path, cleanup.issue.message),
+			],
+		};
+	}
+	const absence = await verifyPrivateBundlePathAbsent(
+		loaded.receipt.bundleId,
+		options,
+	);
+	if (!absence.valid || !absence.absent) {
+		return {
+			version: FORBIN_REMEDIATION_BUNDLE_VERSION,
+			valid: false,
+			removed: false,
+			absenceVerified: false,
+			alreadyAbsent: false,
+			issues: [
+				issue(
+					"bundle.cleanup-reread-failed",
+					"bundle",
+					"Cleanup did not produce an authoritative absent reread for the exact receipt path.",
+				),
 			],
 		};
 	}
@@ -316,6 +426,8 @@ export async function cleanupForbinRemediationBundleReceiptInput(
 		version: FORBIN_REMEDIATION_BUNDLE_VERSION,
 		valid: true,
 		removed: true,
+		absenceVerified: true,
+		alreadyAbsent: false,
 		issues: [],
 	};
 }
@@ -378,18 +490,23 @@ function parsePreparationInput(input: unknown): {
 	authorization: ForbinRemediationAuthorization;
 	remediationInput: Record<string, unknown>;
 	evaluatorResult: RemediationEvaluationResult;
+	productionCustody: ForbinRemediationProductionCustody | null;
 } | null {
 	if (
 		!isRecord(input) ||
-		!hasExactKeys(input, [
-			"version",
-			"taskId",
-			"attempt",
-			"attemptToken",
-			"authorization",
-			"remediationInput",
-			"evaluatorResult",
-		]) ||
+		!hasRequiredAndAllowedKeys(
+			input,
+			[
+				"version",
+				"taskId",
+				"attempt",
+				"attemptToken",
+				"authorization",
+				"remediationInput",
+				"evaluatorResult",
+			],
+			["productionCustody"],
+		) ||
 		input.version !== FORBIN_REMEDIATION_BUNDLE_VERSION ||
 		typeof input.taskId !== "string" ||
 		input.taskId.length === 0 ||
@@ -405,7 +522,14 @@ function parsePreparationInput(input: unknown): {
 		return null;
 	}
 	const authorization = parseAuthorization(input.authorization);
-	if (!authorization) return null;
+	const productionCustody = Object.hasOwn(input, "productionCustody")
+		? parseProductionCustody(input.productionCustody)
+		: null;
+	if (
+		!authorization ||
+		(Object.hasOwn(input, "productionCustody") && !productionCustody)
+	)
+		return null;
 	return {
 		taskId: input.taskId,
 		attempt: input.attempt,
@@ -414,7 +538,65 @@ function parsePreparationInput(input: unknown): {
 		remediationInput: input.remediationInput,
 		evaluatorResult:
 			input.evaluatorResult as unknown as RemediationEvaluationResult,
+		productionCustody,
 	};
+}
+
+function parseProductionCustody(
+	value: unknown,
+): ForbinRemediationProductionCustody | null {
+	if (
+		!isRecord(value) ||
+		!hasExactKeys(value, [
+			"version",
+			"runId",
+			"generation",
+			"taskFingerprint",
+			"reviewRequestDigest",
+			"reviewEvidenceDigest",
+			"repositoryIdentityDigest",
+			"backlogDigest",
+			"worktreeDigest",
+			"intentInputDigest",
+			"allowedPaths",
+			"acceptanceCriteria",
+			"maxPassesPerTask",
+			"maxUnresolvedPassesPerFinding",
+		]) ||
+		value.version !== 1 ||
+		typeof value.runId !== "string" ||
+		value.runId.length === 0 ||
+		typeof value.generation !== "number" ||
+		!Number.isInteger(value.generation) ||
+		value.generation < 1 ||
+		![
+			value.taskFingerprint,
+			value.reviewRequestDigest,
+			value.reviewEvidenceDigest,
+			value.repositoryIdentityDigest,
+			value.backlogDigest,
+			value.worktreeDigest,
+			value.intentInputDigest,
+		].every((item) => typeof item === "string" && DIGEST_PATTERN.test(item)) ||
+		!Array.isArray(value.allowedPaths) ||
+		!value.allowedPaths.every(
+			(item) => typeof item === "string" && item.length > 0,
+		) ||
+		new Set(value.allowedPaths).size !== value.allowedPaths.length ||
+		!Array.isArray(value.acceptanceCriteria) ||
+		!value.acceptanceCriteria.every(
+			(item) => typeof item === "string" && item.length > 0,
+		) ||
+		typeof value.maxPassesPerTask !== "number" ||
+		!Number.isInteger(value.maxPassesPerTask) ||
+		value.maxPassesPerTask < 1 ||
+		typeof value.maxUnresolvedPassesPerFinding !== "number" ||
+		!Number.isInteger(value.maxUnresolvedPassesPerFinding) ||
+		value.maxUnresolvedPassesPerFinding < 1
+	) {
+		return null;
+	}
+	return value as unknown as ForbinRemediationProductionCustody;
 }
 
 function parseAuthorization(
@@ -511,20 +693,24 @@ function parseStoredBundle(content: string): ForbinRemediationBundle | null {
 	}
 	if (
 		!isRecord(value) ||
-		!hasExactKeys(value, [
-			"version",
-			"kind",
-			"bundleId",
-			"taskId",
-			"attempt",
-			"attemptToken",
-			"authorization",
-			"remediationInput",
-			"helperInputDigest",
-			"helperResult",
-			"helperResultDigest",
-			"remediationPlan",
-		]) ||
+		!hasRequiredAndAllowedKeys(
+			value,
+			[
+				"version",
+				"kind",
+				"bundleId",
+				"taskId",
+				"attempt",
+				"attemptToken",
+				"authorization",
+				"remediationInput",
+				"helperInputDigest",
+				"helperResult",
+				"helperResultDigest",
+				"remediationPlan",
+			],
+			["productionCustody"],
+		) ||
 		value.version !== FORBIN_REMEDIATION_BUNDLE_VERSION ||
 		value.kind !== BUNDLE_KIND ||
 		typeof value.bundleId !== "string" ||
@@ -542,7 +728,9 @@ function parseStoredBundle(content: string): ForbinRemediationBundle | null {
 		!isRecord(value.helperResult) ||
 		typeof value.helperResultDigest !== "string" ||
 		!DIGEST_PATTERN.test(value.helperResultDigest) ||
-		!isRecord(value.remediationPlan)
+		!isRecord(value.remediationPlan) ||
+		(Object.hasOwn(value, "productionCustody") &&
+			!parseProductionCustody(value.productionCustody))
 	) {
 		return null;
 	}
@@ -596,6 +784,38 @@ function buildRemediationPlan(
 	};
 }
 
+function productionCustodyMatchesGeneration(
+	custody: ForbinRemediationProductionCustody,
+	input: Record<string, unknown>,
+	plan: ForbinRemediationPlan,
+): boolean {
+	const criteria =
+		isRecord(input.task) && Array.isArray(input.task.acceptanceCriteria)
+			? input.task.acceptanceCriteria
+			: null;
+	const allowedPaths = [
+		...new Set(
+			plan.findings.flatMap((finding) =>
+				Array.isArray(finding.paths)
+					? finding.paths.filter(
+							(path): path is string => typeof path === "string",
+						)
+					: [],
+			),
+		),
+	].sort();
+	return (
+		criteria !== null &&
+		canonicalBundleJson(criteria) ===
+			canonicalBundleJson(custody.acceptanceCriteria) &&
+		canonicalBundleJson(allowedPaths) ===
+			canonicalBundleJson(custody.allowedPaths) &&
+		custody.maxPassesPerTask === FORBIN_REMEDIATION_POLICY.maxPassesPerTask &&
+		custody.maxUnresolvedPassesPerFinding ===
+			FORBIN_REMEDIATION_POLICY.maxUnresolvedPassesPerFinding
+	);
+}
+
 function taskIdFromInput(input: Record<string, unknown>): string | null {
 	return isRecord(input.task) && typeof input.task.taskId === "string"
 		? input.task.taskId
@@ -618,6 +838,7 @@ function preparationFailure(
 			: null,
 		helperResult,
 		remediationPlan: null,
+		productionCustody: null,
 		issues: [issue(code, path, message)],
 	};
 }
@@ -635,6 +856,7 @@ function evaluationFailure(
 		remediationInput: null,
 		helperResult: null,
 		remediationPlan: null,
+		productionCustody: null,
 		issues: [bundleIssue],
 	};
 }
@@ -656,6 +878,19 @@ function hasExactKeys(
 	return (
 		actual.length === sortedExpected.length &&
 		actual.every((key, index) => key === sortedExpected[index])
+	);
+}
+
+function hasRequiredAndAllowedKeys(
+	value: Record<string, unknown>,
+	required: string[],
+	optional: string[],
+): boolean {
+	return (
+		required.every((key) => Object.hasOwn(value, key)) &&
+		Object.keys(value).every(
+			(key) => required.includes(key) || optional.includes(key),
+		)
 	);
 }
 

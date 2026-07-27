@@ -88,6 +88,25 @@ function preparationInput(version: 1 | 2 = 2) {
 	};
 }
 
+function productionCustody() {
+	return {
+		version: 1 as const,
+		runId: "run-task-88-10-2",
+		generation: 1,
+		taskFingerprint: "1".repeat(64),
+		reviewRequestDigest: "2".repeat(64),
+		reviewEvidenceDigest: "3".repeat(64),
+		repositoryIdentityDigest: "4".repeat(64),
+		backlogDigest: "5".repeat(64),
+		worktreeDigest: "6".repeat(64),
+		intentInputDigest: "7".repeat(64),
+		allowedPaths: ["src/commands/forbin-remediation-bundle.ts"],
+		acceptanceCriteria: ["4"],
+		maxPassesPerTask: 12,
+		maxUnresolvedPassesPerFinding: 4,
+	};
+}
+
 describe("Forbin remediation bundles", () => {
 	it("publishes receipt-based remediation commands without replacing the pure evaluator", () => {
 		const help = createProgram()
@@ -137,6 +156,66 @@ describe("Forbin remediation bundles", () => {
 		expect(evaluated.remediationInput).toEqual(
 			preparationInput().remediationInput,
 		);
+	});
+
+	it("retains exact production review, scope, repository, budget, and intent custody", async () => {
+		const root = await temporaryRoot();
+		const custody = productionCustody();
+		const prepared = await prepareForbinRemediationBundle(
+			{ ...preparationInput(), productionCustody: custody },
+			{ root, bundleId: "12121212121212121212121212121212" },
+		);
+		expect(prepared).toMatchObject({ valid: true, productionCustody: custody });
+		const evaluated = await evaluateForbinRemediationBundleReceiptInput(
+			JSON.stringify(prepared.receipt),
+			{ root },
+		);
+		expect(evaluated).toMatchObject({
+			valid: true,
+			productionCustody: custody,
+			remediationPlan: {
+				findingKeys: ["TASK-87-machine-bound"],
+			},
+		});
+		const recovered = await prepareForbinRemediationBundle(
+			{ ...preparationInput(), productionCustody: custody },
+			{ root, bundleId: "12121212121212121212121212121212" },
+		);
+		expect(recovered).toMatchObject({
+			valid: true,
+			receipt: prepared.receipt,
+		});
+		expect(await readdir(root)).toHaveLength(1);
+		await expect(
+			prepareForbinRemediationBundle(
+				{
+					...preparationInput(),
+					productionCustody: {
+						...custody,
+						reviewEvidenceDigest: "8".repeat(64),
+					},
+				},
+				{ root, bundleId: "12121212121212121212121212121212" },
+			),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "bundle.write-failed" }],
+		});
+		await expect(
+			prepareForbinRemediationBundle(
+				{
+					...preparationInput(),
+					productionCustody: {
+						...custody,
+						allowedPaths: ["src/unrelated.ts"],
+					},
+				},
+				{ root, bundleId: "13131313131313131313131313131313" },
+			),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "bundle.production-custody-mismatch" }],
+		});
 	});
 
 	it("accepts a canonical v1 remediation input without changing evaluator compatibility", async () => {
@@ -215,6 +294,11 @@ describe("Forbin remediation bundles", () => {
 			...preparationInput(),
 			remediationInput: input,
 			evaluatorResult: evaluateForbinRemediation(input),
+			productionCustody: {
+				...productionCustody(),
+				acceptanceCriteria: ["4", "5"],
+				allowedPaths: ["src/commands/forbin-remediation-bundle.ts"],
+			},
 		};
 		const prepared = await prepareForbinRemediationBundle(preparation, {
 			root,
@@ -230,6 +314,27 @@ describe("Forbin remediation bundles", () => {
 				},
 			},
 			remediationPlan: { findingKeys: ["eligible-receipt-fix"] },
+			productionCustody: {
+				allowedPaths: ["src/commands/forbin-remediation-bundle.ts"],
+			},
+		});
+		await expect(
+			prepareForbinRemediationBundle(
+				{
+					...preparation,
+					productionCustody: {
+						...preparation.productionCustody,
+						allowedPaths: [
+							"src/commands/forbin-remediation-bundle.ts",
+							"src/features/forbin-policy.ts",
+						],
+					},
+				},
+				{ root, bundleId: "90909090909090909090909090909090" },
+			),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "bundle.production-custody-mismatch" }],
 		});
 	});
 
@@ -423,6 +528,20 @@ describe("Forbin remediation bundles", () => {
 			version: 1,
 			valid: true,
 			removed: true,
+			absenceVerified: true,
+			alreadyAbsent: false,
+			issues: [],
+		});
+		const acknowledgedRetry = await cleanupForbinRemediationBundleReceiptInput(
+			JSON.stringify(prepared.receipt),
+			{ root, allowAlreadyAbsent: true },
+		);
+		expect(acknowledgedRetry).toEqual({
+			version: 1,
+			valid: true,
+			removed: true,
+			absenceVerified: true,
+			alreadyAbsent: true,
 			issues: [],
 		});
 		expect(await readdir(root)).toEqual([]);

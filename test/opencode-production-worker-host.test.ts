@@ -108,14 +108,17 @@ function effect(
 	};
 }
 
-function context(steps: Array<OpencodeProductionResponse | Error>) {
+function context(
+	steps: Array<OpencodeProductionResponse | Error>,
+	role = "gb-task-runner",
+) {
 	const transport = new ScriptedTransport(steps);
 	return {
 		transport,
 		worker: new OpencodeProductionWorkerHost({
 			transport,
 			directory: "/repo",
-			role: "gb-task-runner",
+			role,
 		}),
 	};
 }
@@ -127,9 +130,10 @@ const compatibleSteps = () => [
 
 async function preflight(
 	worker: OpencodeProductionWorkerHost,
+	role = "gb-task-runner",
 ): Promise<string> {
 	const result = await worker.checkCompatibility(
-		effect("host.check-compatibility"),
+		effect("host.check-compatibility", { role }),
 	);
 	if (!result.valid) throw new Error(JSON.stringify(result));
 	return result.value.resultDigest;
@@ -228,7 +232,7 @@ function userMessage(effect: ForbinProductionEffect) {
 			id: "message-1",
 			sessionID: "child-1",
 			role: "user",
-			agent: "gb-task-runner",
+			agent: effect.role,
 		},
 		parts: [{ type: "text", text: canonicalForbinProductionRunJson(envelope) }],
 	};
@@ -614,6 +618,83 @@ describe("production-v2 OpenCode worker host", () => {
 				userMessage(reconcile),
 				assistantMessage(resultFor(reconcile, { status: "passed" })),
 			]),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "worker-result.contract-invalid" }],
+		});
+	});
+
+	it("requires exact receipt-bound meaning evidence for successful remediation", async () => {
+		async function reconcileRemediation(
+			mutate?: (result: ForbinProductionWorkerResult) => void,
+		) {
+			const ctx = context(
+				[
+					json({ healthy: true, version: "1.18.5" }),
+					json([{ name: "gb-builder", mode: "subagent" }]),
+				],
+				"gb-builder",
+			);
+			const attestation = await preflight(ctx.worker, "gb-builder");
+			const receiptDigest = "f".repeat(64);
+			const dispatch = workerEffect("worker.dispatch", attestation, {
+				purpose: "remediate-task",
+				role: "gb-builder",
+				payload: { receiptDigest },
+			});
+			const reconcile = workerEffect("worker.reconcile", attestation, {
+				purpose: "remediate-task",
+				role: "gb-builder",
+				dispatchEffect: dispatch,
+				payload: { receiptDigest },
+			});
+			const result = resultFor(reconcile, {
+				receiptDigest,
+				remediationEvidence: {
+					version: 1,
+					receiptDigest,
+					classification: "meaning-changing",
+					baselineReviewRequestDigest: "1".repeat(64),
+					baselineRepositoryDigest: "2".repeat(64),
+					implementationEvidenceDigest: "d".repeat(64),
+					changedPaths: ["owned.ts"],
+					verificationDigest: "3".repeat(64),
+				},
+			});
+			mutate?.(result);
+			ctx.transport.steps.push(
+				json(session("child-1", "parent-1")),
+				json({ "child-1": { type: "idle" } }),
+				json([userMessage(reconcile), assistantMessage(result)]),
+			);
+			return ctx.worker.reconcile(reconcile);
+		}
+
+		const accepted = await reconcileRemediation();
+		if (!accepted.valid) throw new Error(JSON.stringify(accepted));
+		expect(accepted).toMatchObject({
+			valid: true,
+			value: {
+				workerResult: {
+					remediationEvidence: { classification: "meaning-changing" },
+				},
+			},
+		});
+		await expect(
+			reconcileRemediation((result) => {
+				result.remediationEvidence = undefined;
+			}),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "worker-result.contract-invalid" }],
+		});
+		await expect(
+			reconcileRemediation((result) => {
+				if (!result.remediationEvidence) throw new Error("evidence required");
+				(
+					result.remediationEvidence as { classification: string }
+				).classification = "ambiguous";
+			}),
 		).resolves.toMatchObject({
 			valid: false,
 			issues: [{ code: "worker-result.contract-invalid" }],

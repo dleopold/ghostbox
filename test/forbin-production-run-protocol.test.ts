@@ -19,15 +19,33 @@ import {
 	type ForbinProductionWorkerResult,
 	type ForbinProductionWorkerResultStatus,
 	bindForbinProductionCanonicalHandoff,
+	bindForbinProductionRemediationGeneration,
 	bindForbinProductionSplitLifecycle,
 	canonicalForbinProductionRunJson,
 	forbinProductionEventDigest,
 	forbinProductionRunDigest,
 	replayForbinProductionRun,
 } from "../src/commands/forbin-production-run-protocol.js";
+import type { ForbinRemediationReceipt } from "../src/commands/forbin-remediation-bundle.js";
+import { evaluateForbinRemediation } from "../src/commands/forbin-remediation.js";
 import { evaluateForbinSplitLifecycle } from "../src/commands/forbin-split-lifecycle.js";
 
 const digest = (value: unknown) => forbinProductionRunDigest(value);
+
+function remediationReceipt(seed: string, attempt = 1) {
+	return {
+		version: 1 as const,
+		kind: "forbin-remediation-receipt" as const,
+		bundleId: seed
+			.padEnd(32, "a")
+			.slice(0, 32)
+			.replace(/[^a-f0-9]/g, "a"),
+		bundleDigest: digest(`${seed}:bundle`),
+		taskId: "TASK-88.3",
+		attempt,
+		attemptToken: `run-task-88-3:g1:TASK-88.3:remediation:${attempt}`,
+	};
+}
 
 function splitManifest(splitMode: "bounded" | "ask" = "bounded") {
 	return {
@@ -181,7 +199,47 @@ function next(events: ForbinProductionRunEvent[]): ForbinProductionEffect {
 						? { approvalSatisfied: true }
 						: {}),
 				})
-			: effect;
+			: effect.kind === "bundle.prepare-remediation"
+				? bindForbinProductionRemediationGeneration(
+						effect,
+						{
+							version: 2,
+							repairMode: replay.state.modes.repairMode,
+							task: {
+								taskId: effect.taskId,
+								acceptanceCriteria: ["done"],
+							},
+							review: { outcome: "must-fix" },
+							history: {
+								priorReviewFindingKeySets:
+									replay.state.remediation.findingKeySets.slice(0, -1),
+							},
+							findings:
+								replay.state.lastWorkerResult?.reviewEvidence?.findings ?? [],
+						},
+						{
+							version: 1,
+							runId: effect.runId,
+							generation: effect.generation,
+							taskFingerprint: digest("task-fingerprint"),
+							reviewRequestDigest:
+								replay.state.lastWorkerResult?.reviewEvidence?.requestDigest ??
+								digest("review-request"),
+							reviewEvidenceDigest: digest(
+								replay.state.lastWorkerResult?.reviewEvidence,
+							),
+							repositoryIdentityDigest: replay.state.repositoryIdentityDigest,
+							backlogDigest: digest("backlog"),
+							worktreeDigest:
+								replay.state.externalDigests.worktree ?? digest("worktree"),
+							intentInputDigest: effect.payload.inputDigest,
+							allowedPaths: ["src/commands/forbin-production-run-protocol.ts"],
+							acceptanceCriteria: ["done"],
+							maxPassesPerTask: 12,
+							maxUnresolvedPassesPerFinding: 4,
+						},
+					)
+				: effect;
 }
 
 function appendIntent(
@@ -225,11 +283,18 @@ function appendObservation(
 		splitEvaluation?: null;
 		materializationReceipt?: ForbinProductionObservation["materializationReceipt"];
 		materializationVerification?: ForbinMaterializationVerificationEvidence | null;
+		remediationReceipt?: ForbinProductionObservation["remediationReceipt"];
+		remediationEvaluation?: ForbinProductionObservation["remediationEvaluation"];
 	} = { outcome: "read-complete" },
 ): ForbinProductionRunEvent[] {
 	const previous = events.at(-1) as ForbinProductionRunEvent;
 	const writeBoundary =
-		options.writeBoundary ?? (effect.writeCapable ? "crossed" : "not-reached");
+		options.writeBoundary ??
+		(effect.kind === "bundle.evaluate-remediation"
+			? "not-reached"
+			: effect.writeCapable
+				? "crossed"
+				: "not-reached");
 	const lifecycleInput = effect.payload.splitLifecycleInput;
 	const lifecycleResult =
 		effect.kind === "helper.evaluate-split" &&
@@ -268,6 +333,68 @@ function appendObservation(
 		: null;
 	const materializationVerification =
 		options.materializationVerification ?? null;
+	const replay = replayForbinProductionRun(events);
+	const pendingRemediationReceipt =
+		replay.valid && effect.kind === "bundle.evaluate-remediation"
+			? (([...replay.state.pendingCleanup]
+					.reverse()
+					.find((item) => item.receipt?.kind === "forbin-remediation-receipt")
+					?.receipt as ForbinRemediationReceipt | undefined) ?? null)
+			: null;
+	const preparationEffect =
+		replay.valid && pendingRemediationReceipt
+			? replay.state.effects.find(
+					(entry) => entry.effect.kind === "bundle.prepare-remediation",
+				)?.effect
+			: null;
+	const remediationInput = preparationEffect?.payload.remediationInput ?? null;
+	const remediationResult = remediationInput
+		? evaluateForbinRemediation(remediationInput)
+		: null;
+	const remediationPlan =
+		remediationResult?.valid &&
+		remediationResult.nextAttempt &&
+		Array.isArray(remediationInput?.findings)
+			? {
+					taskId: effect.taskId as string,
+					attempt: remediationResult.nextAttempt,
+					action: remediationResult.action as
+						| "automatic-repair"
+						| "subset-repair"
+						| "approval-required",
+					findingKeys:
+						remediationResult.subsetRepair?.eligibleFindingKeys ??
+						remediationInput.findings.map((finding) =>
+							String((finding as Record<string, unknown>).key),
+						),
+					findings: remediationInput.findings as Record<string, unknown>[],
+				}
+			: null;
+	const remediationEvaluation =
+		options.remediationEvaluation ??
+		(pendingRemediationReceipt &&
+		remediationInput &&
+		remediationResult &&
+		remediationPlan &&
+		preparationEffect?.payload.remediationCustody
+			? {
+					version: 1 as const,
+					valid: true,
+					receipt: pendingRemediationReceipt,
+					authorizationKind:
+						replay.valid &&
+						replay.state.remediation.authorization?.kind === "approved"
+							? ("approved" as const)
+							: ("automatic" as const),
+					helperInputDigest: digest(remediationInput),
+					helperResultDigest: digest(remediationResult),
+					remediationInput,
+					helperResult: remediationResult,
+					remediationPlan,
+					productionCustody: preparationEffect.payload.remediationCustody,
+					issues: [],
+				}
+			: null);
 	const observation = {
 		version: 2 as const,
 		observationId: `observation-${events.length + 1}`,
@@ -279,7 +406,11 @@ function appendObservation(
 		purpose: effect.purpose,
 		kind: effect.kind,
 		payloadDigest: effect.payloadDigest,
-		outcome: options.outcome,
+		outcome:
+			effect.kind === "bundle.evaluate-remediation" &&
+			options.outcome === "worker-completed"
+				? "helper-complete"
+				: options.outcome,
 		resultCode:
 			options.resultCode ??
 			derivedSplitCode ??
@@ -294,6 +425,7 @@ function appendObservation(
 			digest({ evidence: events.length + 1 }),
 		resultDigest:
 			options.resultDigest ??
+			(remediationEvaluation ? digest(remediationEvaluation) : undefined) ??
 			splitEvaluation?.resultDigest ??
 			materializationVerification?.resultDigest ??
 			digest({ result: events.length + 1 }),
@@ -304,10 +436,16 @@ function appendObservation(
 		nextTaskId: options.nextTaskId ?? null,
 		receiptDigest: options.receiptDigest ?? null,
 		writeBoundary,
-		writesObserved: options.writesObserved ?? effect.writeCapable,
+		writesObserved:
+			options.writesObserved ??
+			(effect.kind === "bundle.evaluate-remediation"
+				? false
+				: effect.writeCapable),
 		splitEvaluation,
 		materializationReceipt: options.materializationReceipt ?? null,
 		materializationVerification,
+		remediationReceipt: options.remediationReceipt ?? null,
+		remediationEvaluation,
 	};
 	return [
 		...events,
@@ -335,7 +473,32 @@ function applyEffect(
 ): { events: ForbinProductionRunEvent[]; effect: ForbinProductionEffect } {
 	const effect = next(events);
 	const planned = appendIntent(events, effect);
-	return { events: appendObservation(planned, effect, options), effect };
+	const observed = appendObservation(
+		planned,
+		effect,
+		effect.kind === "git.observe-worktree" && effect.purpose === "review-task"
+			? { outcome: "read-complete" }
+			: options,
+	);
+	if (
+		effect.kind === "bundle.evaluate-remediation" &&
+		options?.outcome === "worker-completed"
+	) {
+		let workerEvents = applyEffect(observed, { outcome: "compatible" }).events;
+		workerEvents = applyEffect(workerEvents, {
+			outcome: "session-created",
+			sessionId: `remediation-session-${events.length}`,
+		}).events;
+		workerEvents = applyEffect(workerEvents, {
+			outcome: "dispatch-accepted",
+		}).events;
+		return applyEffect(workerEvents, options);
+	}
+	return effect.kind === "git.observe-worktree" &&
+		effect.purpose === "review-task" &&
+		options?.outcome === "worker-completed"
+		? applyEffect(observed, options)
+		: { events: observed, effect };
 }
 
 function throughWorkerCompleted(
@@ -517,6 +680,9 @@ function appendWorkerResult(
 		splitProposal?: ForbinProductionWorkerResult["splitProposal"];
 		splitRevision?: ForbinProductionWorkerResult["splitRevision"];
 		materialization?: ForbinProductionWorkerResult["materialization"];
+		reviewEvidence?: ForbinProductionWorkerResult["reviewEvidence"];
+		remediationEvidence?: ForbinProductionWorkerResult["remediationEvidence"];
+		remediationClassification?: "meaning-preserving" | "meaning-changing";
 	} = {},
 ): {
 	events: ForbinProductionRunEvent[];
@@ -559,6 +725,9 @@ function appendWorkerResult(
 		taskId: origin.taskId,
 		inputDigest: origin.payload.inputDigest,
 	});
+	const controlDigest = digest({ status, event: events.length + 1 });
+	const receiptDigest = options.receiptDigest ?? null;
+	const baselineReviewRequest = replay.state.review.requests.at(-1);
 	const result: ForbinProductionWorkerResult = {
 		version: 2,
 		resultId: `result-${events.length + 1}`,
@@ -570,10 +739,10 @@ function appendWorkerResult(
 		purpose: origin.purpose as ForbinProductionWorkerResult["purpose"],
 		payloadDigest: origin.payloadDigest,
 		status,
-		controlDigest: digest({ status, event: events.length + 1 }),
+		controlDigest,
 		progressDigest:
 			options.progressDigest ?? digest({ progress: events.length + 1 }),
-		receiptDigest: options.receiptDigest ?? null,
+		receiptDigest,
 		writeBoundary,
 		writesObserved: options.writesObserved ?? writeBoundary === "crossed",
 		recoveryEvidence:
@@ -593,6 +762,54 @@ function appendWorkerResult(
 		splitProposal: proposal,
 		splitRevision: options.splitRevision ?? null,
 		materialization: options.materialization ?? null,
+		reviewEvidence:
+			origin.purpose === "review-task" &&
+			(status === "passed" || status === "must-fix")
+				? (options.reviewEvidence ?? {
+						version: 1 as const,
+						requestDigest: origin.payload.reviewRequestDigest as string,
+						reviewerIdentity: (
+							origin.payload.reviewRequest as { reviewerIdentity: string }
+						).reviewerIdentity,
+						outcome: status,
+						findings:
+							status === "must-fix"
+								? [
+										{
+											key: "protocol-remediation-finding",
+											evidence: "Focused protocol evidence.",
+											mapping: { criterion: "done" },
+											correction: "Apply the bounded protocol correction.",
+											scope: "owned",
+											paths: ["src/commands/forbin-production-run-protocol.ts"],
+											verification: "Run focused protocol tests.",
+											comparison: "new",
+											ownerDecisionDomains: [],
+										},
+									]
+								: [],
+					})
+				: null,
+		remediationEvidence:
+			origin.purpose === "remediate-task" && status === "review-ready"
+				? (options.remediationEvidence ??
+					(baselineReviewRequest && receiptDigest
+						? {
+								version: 1 as const,
+								receiptDigest,
+								classification:
+									options.remediationClassification ?? "meaning-changing",
+								baselineReviewRequestDigest: digest(baselineReviewRequest),
+								baselineRepositoryDigest:
+									baselineReviewRequest.repositoryObservationDigest,
+								implementationEvidenceDigest: controlDigest,
+								changedPaths: [
+									"src/commands/forbin-production-run-protocol.ts",
+								],
+								verificationDigest: digest("focused protocol verification"),
+							}
+						: null))
+				: null,
 	};
 	const boundEvents =
 		effect.kind === "worker.reconcile"
@@ -943,11 +1160,215 @@ describe("Forbin production run protocol v2", () => {
 			"worker.create-session",
 			"worker.dispatch",
 			"worker.reconcile",
+			"git.observe-worktree",
 			"worker.review",
 			"worker.document",
 			"worker.finalize",
 			"backlog.refresh-pending",
 		]);
+	});
+
+	it("binds a fresh repository observation and controller-owned identity before review", () => {
+		const completed = throughWorkerCompleted();
+		const result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+		);
+		const observed = applyEffect(result.events, { outcome: "read-complete" });
+		expect(observed.effect).toMatchObject({
+			kind: "git.observe-worktree",
+			purpose: "review-task",
+		});
+		const reviewed = applyEffect(observed.events, {
+			outcome: "worker-completed",
+		});
+		const request = reviewed.effect.payload.reviewRequest;
+		const observation = observed.events.at(-1);
+		if (observation?.type !== "effect.observed") {
+			throw new Error("review worktree observation required");
+		}
+		if (!request) throw new Error("review custody required");
+		expect(reviewed.effect.payload.reviewRequest).toEqual({
+			version: 1,
+			runId: reviewed.effect.runId,
+			generation: reviewed.effect.generation,
+			taskId: reviewed.effect.taskId,
+			reviewPass: 1,
+			repositoryObservationDigest: observation.observation.resultDigest,
+			implementationEvidenceDigest: result.result.controlDigest,
+			implementationWorkerIdentity: `${result.result.role}:${result.result.resultId}`,
+			reviewerIdentity: `gb-reviewer:${reviewed.effect.runId}:g${reviewed.effect.generation}:review:1`,
+		});
+		expect(reviewed.effect.payload.reviewRequestDigest).toBe(digest(request));
+	});
+
+	it("refreshes the repository observation after approved ask-mode review", () => {
+		const completed = throughWorkerCompleted({ reviewMode: "ask" });
+		const result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+		);
+		const replay = replayForbinProductionRun(result.events);
+		if (!replay.valid || !replay.state.expectedOwnerDecision)
+			throw new Error("review approval required");
+		const decision: ForbinProductionOwnerDecision = {
+			version: 2,
+			decisionId: "review-approved",
+			subject: "review-approval",
+			decision: "approve",
+			authorizationDigest: replay.state.expectedOwnerDecision.inputDigest,
+			materialGenerationDigest: replay.state.externalDigests.materialGeneration,
+			targetEffectId: replay.state.expectedOwnerDecision.targetEffectId,
+		};
+		expect(
+			replayForbinProductionRun(appendOwnerDecision(result.events, decision)),
+		).toMatchObject({
+			valid: true,
+			state: { cursor: "observe-review-worktree" },
+			nextEffects: [{ kind: "git.observe-worktree", purpose: "review-task" }],
+		});
+	});
+
+	it("refreshes the review observation after a clean named resume", () => {
+		const completed = throughWorkerCompleted();
+		const result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+		);
+		const observed = applyEffect(result.events, { outcome: "read-complete" });
+		expect(replayForbinProductionRun(observed.events)).toMatchObject({
+			valid: true,
+			state: { generation: 1, cursor: "review-task" },
+		});
+
+		const resumedEvents = appendResume(observed.events, "named");
+		const resumed = replayForbinProductionRun(resumedEvents);
+		expect(resumed).toMatchObject({
+			valid: true,
+			state: { generation: 2, cursor: "observe-review-worktree" },
+			nextEffects: [
+				{ kind: "git.observe-worktree", purpose: "review-task", generation: 2 },
+			],
+		});
+		const refreshed = applyEffect(resumedEvents, { outcome: "read-complete" });
+		const observation = refreshed.events.at(-1);
+		if (observation?.type !== "effect.observed") {
+			throw new Error("fresh review observation required");
+		}
+		const review = next(refreshed.events);
+		expect(review.payload.reviewRequest).toMatchObject({
+			generation: 2,
+			repositoryObservationDigest: observation.observation.resultDigest,
+		});
+	});
+
+	it("rejects malformed, stale, mismatched, and self-review evidence before a review result can progress", () => {
+		const completed = throughWorkerCompleted();
+		let result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+		);
+		const reviewed = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		result = appendWorkerResult(reviewed.events, reviewed.effect, "passed");
+		const baseEvidence = result.result.reviewEvidence;
+		const request = reviewed.effect.payload.reviewRequest;
+		if (!baseEvidence || !request) throw new Error("review custody required");
+		for (const evidence of [
+			{
+				version: 1 as const,
+				requestDigest: "not-a-digest",
+				reviewerIdentity: "",
+				outcome: "passed" as const,
+				findings: [],
+			},
+			{ ...baseEvidence, requestDigest: digest("stale-request") },
+			{ ...baseEvidence, reviewerIdentity: "reviewer:mismatched" },
+			{
+				...baseEvidence,
+				reviewerIdentity: request.implementationWorkerIdentity,
+			},
+		]) {
+			const events = structuredClone(result.events);
+			const event = events.at(-1);
+			if (!event || event.type !== "worker.result-recorded")
+				throw new Error("review result event required");
+			event.result.reviewEvidence = evidence;
+			event.payloadDigest = digest(event.result);
+			const replay = replayForbinProductionRun(events);
+			expect(replay.valid).toBe(false);
+			if (replay.valid) throw new Error("invalid review evidence accepted");
+			expect(replay.issues[0]?.code).toBe(
+				evidence.requestDigest === "not-a-digest"
+					? "event.invalid"
+					: "worker-result.invalid",
+			);
+		}
+	});
+
+	it("routes an accepted reviewer failure to fail-closed recovery", () => {
+		const completed = throughWorkerCompleted();
+		const result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+		);
+		const reviewed = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		const failed = appendWorkerResult(
+			reviewed.events,
+			reviewed.effect,
+			"failed",
+		);
+		expect(replayForbinProductionRun(failed.events)).toMatchObject({
+			valid: true,
+			state: {
+				stage: "review",
+				expectedRecovery: {
+					transition: "worker.terminal-results",
+					disposition: "terminal-stop",
+					terminalOutcome: "failed",
+				},
+			},
+			nextEffects: [{ kind: "helper.evaluate-recovery" }],
+		});
+	});
+
+	it("fails closed on a legacy review intent without custody fields", () => {
+		const completed = throughWorkerCompleted();
+		const result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+		);
+		const observed = applyEffect(result.events, { outcome: "read-complete" });
+		const review = next(observed.events);
+		const legacy = appendIntent(observed.events, review);
+		const event = legacy.at(-1);
+		if (event?.type !== "effect.intent-recorded") {
+			throw new Error("review intent required");
+		}
+		const {
+			reviewRequest: _reviewRequest,
+			reviewRequestDigest: _reviewRequestDigest,
+			...legacyPayload
+		} = event.effect.payload;
+		event.effect = {
+			...event.effect,
+			payload: legacyPayload,
+			payloadDigest: digest(legacyPayload),
+		};
+		event.payloadDigest = event.effect.payloadDigest;
+		expect(replayForbinProductionRun(legacy)).toMatchObject({
+			valid: false,
+			issues: [{ code: "event.invalid", disposition: "terminal-stop" }],
+		});
 	});
 
 	it("refreshes authoritative pending work between serial tasks before terminating", () => {
@@ -2196,21 +2617,56 @@ describe("Forbin production run protocol v2", () => {
 			outcome: "worker-completed",
 		});
 		result = appendWorkerResult(reviewed.events, reviewed.effect, "must-fix");
-		const receiptDigest = digest("remediation-receipt");
+		const receipt = remediationReceipt("remediation");
+		const receiptDigest = digest(receipt);
 		const prepared = applyEffect(result.events, {
 			outcome: "bundle-prepared",
 			receiptDigest,
+			remediationReceipt: receipt,
 		});
 		const remediated = applyEffect(prepared.events, {
 			outcome: "worker-completed",
 			receiptDigest,
 		});
+		const lifecycle = replayForbinProductionRun(remediated.events);
+		if (!lifecycle.valid) throw new Error(JSON.stringify(lifecycle));
+		const preparation = lifecycle.state.effects.find(
+			(entry) => entry.effect.kind === "bundle.prepare-remediation",
+		)?.effect;
+		const evaluation = lifecycle.state.effects.find(
+			(entry) => entry.effect.kind === "bundle.evaluate-remediation",
+		)?.observation?.remediationEvaluation;
+		const remediationDispatch = lifecycle.state.effects.find(
+			(entry) =>
+				entry.effect.kind === "worker.dispatch" &&
+				entry.effect.purpose === "remediate-task",
+		)?.effect;
+		expect(preparation?.payload).toMatchObject({
+			remediationInput: {
+				version: 2,
+				history: { priorReviewFindingKeySets: [] },
+			},
+			remediationCustody: {
+				reviewRequestDigest: result.result.reviewEvidence?.requestDigest,
+				allowedPaths: ["src/commands/forbin-production-run-protocol.ts"],
+				maxPassesPerTask: 12,
+				maxUnresolvedPassesPerFinding: 4,
+			},
+		});
+		expect(evaluation).toMatchObject({
+			valid: true,
+			receipt,
+			helperResult: { action: "automatic-repair", nextAttempt: 1 },
+			remediationPlan: { findingKeys: ["protocol-remediation-finding"] },
+		});
+		expect(remediationDispatch?.payload.receiptDigest).toBe(receiptDigest);
 		result = appendWorkerResult(
 			remediated.events,
 			remediated.effect,
 			"review-ready",
 			{
 				receiptDigest,
+				remediationClassification: "meaning-preserving",
 			},
 		);
 		const cleanup = applyEffect(result.events, {
@@ -2238,11 +2694,221 @@ describe("Forbin production run protocol v2", () => {
 			valid: true,
 			state: {
 				stage: "review",
-				cursor: "review-task",
-				remediation: { attempts: 1 },
+				cursor: "observe-review-worktree",
+				remediation: {
+					attempts: 1,
+					outcomes: [
+						{
+							receiptDigest,
+							classification: "meaning-preserving",
+							invalidatedReviewRequestDigests: [],
+							cleanupAcknowledgementId: expect.any(String),
+							postRemediationRepositoryDigest: null,
+						},
+					],
+				},
+				review: { invalidatedRequestDigests: [] },
 				pendingCleanup: [],
 			},
-			nextEffects: [{ kind: "worker.review", role: "gb-reviewer" }],
+			nextEffects: [
+				{
+					kind: "git.observe-worktree",
+					purpose: "review-task",
+					role: "controller",
+				},
+			],
+		});
+	});
+
+	it("rejects first-pass review evidence against a fresh second pass", () => {
+		const completed = throughWorkerCompleted();
+		let result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+		);
+		const firstReview = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		result = appendWorkerResult(
+			firstReview.events,
+			firstReview.effect,
+			"must-fix",
+		);
+		const firstEvidence = result.result.reviewEvidence;
+		if (!firstEvidence) throw new Error("first review evidence required");
+
+		const receipt = remediationReceipt("second-pass");
+		const receiptDigest = digest(receipt);
+		const prepared = applyEffect(result.events, {
+			outcome: "bundle-prepared",
+			receiptDigest,
+			remediationReceipt: receipt,
+		});
+		const remediated = applyEffect(prepared.events, {
+			outcome: "worker-completed",
+			receiptDigest,
+		});
+		result = appendWorkerResult(
+			remediated.events,
+			remediated.effect,
+			"review-ready",
+			{ receiptDigest },
+		);
+		const cleaned = applyEffect(result.events, {
+			outcome: "cleanup-removed",
+			resultCode: "cleanup-removed",
+			receiptDigest,
+		});
+		const acknowledged = appendCleanupAcknowledgement(
+			cleaned.events,
+			cleaned.effect,
+		);
+		const resumed = appendResume(acknowledged, "named");
+		const secondReview = applyEffect(resumed, {
+			outcome: "worker-completed",
+		});
+		const secondRequest = secondReview.effect.payload.reviewRequest;
+		if (!secondRequest) throw new Error("second review request required");
+		expect(secondRequest).toMatchObject({ generation: 2, reviewPass: 2 });
+		expect(secondRequest.reviewerIdentity).not.toBe(
+			(firstReview.effect.payload.reviewRequest as { reviewerIdentity: string })
+				.reviewerIdentity,
+		);
+		const secondPassReplay = replayForbinProductionRun(secondReview.events);
+		if (!secondPassReplay.valid)
+			throw new Error(JSON.stringify(secondPassReplay));
+		const priorRequestDigest = digest(firstReview.effect.payload.reviewRequest);
+		expect(secondPassReplay.state).toMatchObject({
+			review: { invalidatedRequestDigests: [priorRequestDigest] },
+			remediation: {
+				authorization: null,
+				outcomes: [
+					{
+						classification: "meaning-changing",
+						invalidatedReviewRequestDigests: [priorRequestDigest],
+						cleanupAcknowledgementId: expect.any(String),
+						postRemediationRepositoryDigest: expect.any(String),
+					},
+				],
+			},
+		});
+		expect(secondRequest.implementationEvidenceDigest).toBe(
+			result.result.controlDigest,
+		);
+
+		const replayed = appendWorkerResult(
+			secondReview.events,
+			secondReview.effect,
+			"passed",
+			{ reviewEvidence: firstEvidence },
+		);
+		expect(replayForbinProductionRun(replayed.events)).toMatchObject({
+			valid: false,
+			issues: [{ code: "worker-result.invalid" }],
+		});
+	});
+
+	it("fails closed on absent, stale, or ambiguous remediation meaning evidence", () => {
+		const completed = throughWorkerCompleted();
+		let result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+		);
+		const reviewed = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		result = appendWorkerResult(reviewed.events, reviewed.effect, "must-fix");
+		const receipt = remediationReceipt("meaning-evidence");
+		const receiptDigest = digest(receipt);
+		const prepared = applyEffect(result.events, {
+			outcome: "bundle-prepared",
+			receiptDigest,
+			remediationReceipt: receipt,
+		});
+		const remediated = applyEffect(prepared.events, {
+			outcome: "worker-completed",
+			receiptDigest,
+		});
+		const successful = appendWorkerResult(
+			remediated.events,
+			remediated.effect,
+			"review-ready",
+			{ receiptDigest },
+		);
+
+		for (const mutate of [
+			(value: ForbinProductionWorkerResult) => {
+				value.remediationEvidence = undefined;
+			},
+			(value: ForbinProductionWorkerResult) => {
+				if (!value.remediationEvidence) throw new Error("evidence required");
+				value.remediationEvidence.baselineReviewRequestDigest = digest("stale");
+			},
+			(value: ForbinProductionWorkerResult) => {
+				if (!value.remediationEvidence) throw new Error("evidence required");
+				(
+					value.remediationEvidence as { classification: string }
+				).classification = "ambiguous";
+			},
+		]) {
+			const events = structuredClone(successful.events);
+			const event = events.at(-1);
+			if (event?.type !== "worker.result-recorded")
+				throw new Error("remediation result required");
+			mutate(event.result);
+			event.payloadDigest = digest(event.result);
+			expect(replayForbinProductionRun(events)).toMatchObject({
+				valid: false,
+				issues: [
+					{
+						code: expect.stringMatching(/event.invalid|worker-result.invalid/),
+					},
+				],
+			});
+		}
+
+		const cleanup = applyEffect(successful.events, {
+			outcome: "cleanup-removed",
+			resultCode: "cleanup-removed",
+			receiptDigest,
+		});
+		const acknowledged = appendCleanupAcknowledgement(
+			cleanup.events,
+			cleanup.effect,
+		);
+		const acknowledgedReplay = replayForbinProductionRun(acknowledged);
+		if (!acknowledgedReplay.valid)
+			throw new Error(JSON.stringify(acknowledgedReplay));
+		expect(acknowledgedReplay.state.remediation.outcomes.at(-1)).toMatchObject({
+			classification: "meaning-changing",
+			cleanupAcknowledgementId: expect.any(String),
+			postRemediationRepositoryDigest: null,
+		});
+		const baselineRepositoryDigest =
+			successful.result.remediationEvidence?.baselineRepositoryDigest;
+		if (!baselineRepositoryDigest)
+			throw new Error("baseline remediation repository evidence required");
+		const unchangedEffect = next(acknowledged);
+		const unchangedEvents = appendObservation(
+			appendIntent(acknowledged, unchangedEffect),
+			unchangedEffect,
+			{ outcome: "read-complete", resultDigest: baselineRepositoryDigest },
+		);
+		expect(unchangedEffect).toMatchObject({
+			kind: "git.observe-worktree",
+			purpose: "review-task",
+		});
+		const unchangedObservation = unchangedEvents.at(-1);
+		if (unchangedObservation?.type !== "effect.observed")
+			throw new Error("post-remediation observation required");
+		expect(unchangedObservation.observation.resultDigest).toBe(
+			baselineRepositoryDigest,
+		);
+		expect(replayForbinProductionRun(unchangedEvents)).toMatchObject({
+			valid: false,
+			issues: [{ code: "remediation.meaning-change-unproven" }],
 		});
 	});
 
@@ -2257,10 +2923,12 @@ describe("Forbin production run protocol v2", () => {
 			outcome: "worker-completed",
 		});
 		result = appendWorkerResult(reviewed.events, reviewed.effect, "must-fix");
-		const receiptDigest = digest("blocked-cleanup-receipt");
+		const receipt = remediationReceipt("blocked-cleanup");
+		const receiptDigest = digest(receipt);
 		const prepared = applyEffect(result.events, {
 			outcome: "bundle-prepared",
 			receiptDigest,
+			remediationReceipt: receipt,
 		});
 		const evaluationFailed = applyEffect(prepared.events, {
 			outcome: "blocked",
@@ -2383,8 +3051,8 @@ describe("Forbin production run protocol v2", () => {
 		const completedReplay = replayForbinProductionRun(completedResult.events);
 		expect(completedReplay).toMatchObject({
 			valid: true,
-			state: { stage: "review", cursor: "review-task" },
-			nextEffects: [{ kind: "worker.review" }],
+			state: { stage: "review", cursor: "observe-review-worktree" },
+			nextEffects: [{ kind: "git.observe-worktree" }],
 		});
 		expect(
 			completedReplay.valid &&
@@ -2881,10 +3549,12 @@ describe("Forbin production run protocol v2", () => {
 		result = appendWorkerResult(reviewed.events, reviewed.effect, "must-fix", {
 			progressDigest,
 		});
-		const receiptDigest = digest("no-progress-remediation-receipt");
+		const receipt = remediationReceipt("no-progress");
+		const receiptDigest = digest(receipt);
 		const prepared = applyEffect(result.events, {
 			outcome: "bundle-prepared",
 			receiptDigest,
+			remediationReceipt: receipt,
 		});
 		const remediated = applyEffect(prepared.events, {
 			outcome: "worker-completed",
@@ -3026,16 +3696,23 @@ describe("Forbin production run protocol v2", () => {
 			outcome: "worker-completed",
 		});
 		result = appendWorkerResult(reviewed.events, reviewed.effect, "must-fix");
-		const receiptDigest = digest("receipt-correct");
+		const receipt = remediationReceipt("receipt-correct");
+		const receiptDigest = digest(receipt);
 		const prepared = applyEffect(result.events, {
 			outcome: "bundle-prepared",
 			receiptDigest,
+			remediationReceipt: receipt,
 		});
-		const wrongObservation = applyEffect(prepared.events, {
-			outcome: "worker-completed",
-			receiptDigest: digest("receipt-wrong"),
-		});
-		expect(replayForbinProductionRun(wrongObservation.events)).toMatchObject({
+		const wrongEffect = next(prepared.events);
+		const wrongObservation = appendObservation(
+			appendIntent(prepared.events, wrongEffect),
+			wrongEffect,
+			{
+				outcome: "worker-completed",
+				receiptDigest: digest("receipt-wrong"),
+			},
+		);
+		expect(replayForbinProductionRun(wrongObservation)).toMatchObject({
 			valid: false,
 			issues: [{ code: "observation.receipt-mismatch" }],
 		});
@@ -3059,7 +3736,7 @@ describe("Forbin production run protocol v2", () => {
 		});
 	});
 
-	it("cleans a remediation no-write receipt before terminal recovery without reevaluation", () => {
+	it("retries one unchanged remediation receipt once before cleanup and terminal recovery", () => {
 		const completed = throughWorkerCompleted();
 		let result = appendWorkerResult(
 			completed.events,
@@ -3070,10 +3747,12 @@ describe("Forbin production run protocol v2", () => {
 			outcome: "worker-completed",
 		});
 		result = appendWorkerResult(reviewed.events, reviewed.effect, "must-fix");
-		const receiptDigest = digest("no-write-remediation-receipt");
+		const receipt = remediationReceipt("no-write");
+		const receiptDigest = digest(receipt);
 		const prepared = applyEffect(result.events, {
 			outcome: "bundle-prepared",
 			receiptDigest,
+			remediationReceipt: receipt,
 		});
 		const remediated = applyEffect(prepared.events, {
 			outcome: "worker-completed",
@@ -3090,7 +3769,27 @@ describe("Forbin production run protocol v2", () => {
 			valid: true,
 			state: {
 				expectedRecovery: {
-					transition: "handoff.no-write-assembly-stop",
+					transition: "remediation.same-receipt-no-write-retry",
+				},
+			},
+			nextEffects: [{ kind: "helper.evaluate-recovery" }],
+		});
+		const retryEvents = evaluateAndRecordRecovery(result.events);
+		const retried = applyEffect(retryEvents, {
+			outcome: "worker-completed",
+			receiptDigest,
+		});
+		result = appendWorkerResult(
+			retried.events,
+			retried.effect,
+			"handoff-assembly-no-write",
+			{ receiptDigest },
+		);
+		expect(replayForbinProductionRun(result.events)).toMatchObject({
+			valid: true,
+			state: {
+				expectedRecovery: {
+					transition: "remediation.no-write-recovery-exhausted",
 				},
 			},
 			nextEffects: [{ kind: "bundle.cleanup" }],
@@ -3108,7 +3807,9 @@ describe("Forbin production run protocol v2", () => {
 			nextEffects: [{ kind: "helper.evaluate-recovery" }],
 		});
 		events = evaluateAndRecordRecovery(events);
-		expect(replayForbinProductionRun(events)).toMatchObject({
+		const finalReplay = replayForbinProductionRun(events);
+		if (!finalReplay.valid) throw new Error(JSON.stringify(finalReplay));
+		expect(finalReplay).toMatchObject({
 			valid: true,
 			state: { pendingTerminal: { outcome: "blocked" } },
 			nextEffects: [],

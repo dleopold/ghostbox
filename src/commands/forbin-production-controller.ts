@@ -1,3 +1,4 @@
+import { FORBIN_REMEDIATION_POLICY } from "../features/forbin-policy.js";
 import {
 	type ForbinBacklogObservation,
 	type ForbinExecutionGraph,
@@ -33,12 +34,19 @@ import {
 	type ForbinProductionRunState,
 	type ForbinProductionWorkerResult,
 	bindForbinProductionCanonicalHandoff,
+	bindForbinProductionRemediationGeneration,
 	bindForbinProductionSplitLifecycle,
 	canonicalForbinProductionRunJson,
 	forbinProductionEventDigest,
 	forbinProductionRunDigest,
 	replayForbinProductionRun,
 } from "./forbin-production-run-protocol.js";
+import {
+	cleanupForbinRemediationBundleReceiptInput,
+	evaluateForbinRemediationBundleReceiptInput,
+	prepareForbinRemediationBundle,
+} from "./forbin-remediation-bundle.js";
+import { evaluateForbinRemediation } from "./forbin-remediation.js";
 import {
 	type ForbinProductionLedgerInspection,
 	type ForbinProductionLedgerReceipt,
@@ -123,6 +131,8 @@ export interface ForbinProductionControllerOptions {
 		context: ForbinProductionEffectContext,
 	): Promise<unknown> | unknown;
 	readCommand?: ForbinReadCommand;
+	/** Internal/test override for private remediation bundle custody. */
+	bundleStoreRoot?: string;
 	phaseAdapters?: Partial<
 		Record<ForbinProductionEffect["kind"], ForbinProductionPhaseAdapter>
 	>;
@@ -539,6 +549,34 @@ export class ForbinProductionController {
 					);
 				}
 			}
+			if (effect.kind === "bundle.prepare-remediation") {
+				try {
+					const generation = await this.#buildRemediationGeneration(
+						effect,
+						state,
+					);
+					effect = bindForbinProductionRemediationGeneration(
+						effect,
+						generation.input,
+						generation.custody,
+					);
+				} catch (error) {
+					return failure(
+						state.runId,
+						"blocked",
+						[
+							{
+								code: "remediation.generation-assembly-failed",
+								message:
+									error instanceof Error
+										? error.message
+										: "unknown remediation generation error",
+							},
+						],
+						state,
+					);
+				}
+			}
 			if (effect.kind === "worker.dispatch") {
 				const handoff =
 					this.#splitWorkerHandoff(effect, state) ??
@@ -554,9 +592,11 @@ export class ForbinProductionController {
 				return this.#appendFailure(state.runId);
 			await this.#options.hooks?.afterIntent?.(effect);
 			const current = this.#validState();
-			const rawExecution = effect.writeCapable
-				? await this.#preflightAndExecute(effect, current)
-				: await this.#execute(effect, current);
+			const rawExecution =
+				effect.writeCapable &&
+				!["bundle.prepare-remediation", "bundle.cleanup"].includes(effect.kind)
+					? await this.#preflightAndExecute(effect, current)
+					: await this.#execute(effect, current);
 			const execution: ForbinProductionEffectExecution =
 				effect.kind === "bundle.cleanup" &&
 				rawExecution.observation.outcome === "cleanup-removed" &&
@@ -679,6 +719,127 @@ export class ForbinProductionController {
 		};
 	}
 
+	async #buildRemediationGeneration(
+		effect: ForbinProductionEffect,
+		state: ForbinProductionRunState,
+	) {
+		if (effect.payload.targetEffectId) {
+			const retained = state.effects.find(
+				(entry) => entry.effect.effectId === effect.payload.targetEffectId,
+			)?.effect;
+			if (
+				retained?.kind !== "bundle.prepare-remediation" ||
+				!isRecord(retained.payload.remediationInput) ||
+				!isRecord(retained.payload.remediationCustody)
+			) {
+				throw new Error(
+					"Unresolved remediation preparation lacks its exact retained generation.",
+				);
+			}
+			return {
+				input: retained.payload.remediationInput,
+				custody: retained.payload.remediationCustody,
+			};
+		}
+		const reviewResult = state.lastWorkerResult;
+		const reviewEvidence = reviewResult?.reviewEvidence;
+		const authorization = state.remediation.authorization;
+		if (
+			!effect.taskId ||
+			!reviewResult ||
+			reviewResult.status !== "must-fix" ||
+			!reviewEvidence ||
+			reviewEvidence.outcome !== "must-fix" ||
+			!authorization
+		) {
+			throw new Error(
+				"Exact must-fix review evidence and remediation authorization are required.",
+			);
+		}
+		const [backlog, worktree] = await Promise.all([
+			observeForbinBacklog(
+				this.#options.repositoryRoot,
+				state.requestedTaskIds,
+				this.#options.readCommand,
+			),
+			observeForbinWorktree(
+				this.#options.repositoryRoot,
+				this.#options.readCommand,
+			),
+		]);
+		if (
+			backlog.evidenceDigest !== this.#backlog?.evidenceDigest ||
+			forbinProductionRunDigest(worktree) !== state.externalDigests.worktree
+		) {
+			throw new Error(
+				"Fresh Backlog and worktree evidence must match the reviewed generation.",
+			);
+		}
+		const task = backlog.tasks.find((item) => item.taskId === effect.taskId);
+		if (!task) throw new Error("The active task evidence is unavailable.");
+		const acceptanceCriteria = task.criteria.map((criterion) =>
+			String(criterion.index),
+		);
+		const priorReviewFindingKeySets = state.remediation.findingKeySets.slice(
+			0,
+			-1,
+		);
+		const input = {
+			version: 2,
+			repairMode: state.modes.repairMode,
+			task: { taskId: effect.taskId, acceptanceCriteria },
+			review: { outcome: "must-fix" },
+			history: { priorReviewFindingKeySets },
+			findings: structuredClone(reviewEvidence.findings),
+		};
+		const evaluatorResult = evaluateForbinRemediation(input);
+		if (!evaluatorResult.valid) {
+			throw new Error("The exact remediation generation is evaluator-invalid.");
+		}
+		const selectedFindingKeys =
+			evaluatorResult.subsetRepair?.eligibleFindingKeys ??
+			reviewEvidence.findings.map((finding) => String(finding.key));
+		const selectedFindingKeySet = new Set(selectedFindingKeys);
+		const allowedPaths = [
+			...new Set(
+				reviewEvidence.findings.flatMap((finding) =>
+					selectedFindingKeySet.has(String(finding.key)) &&
+					Array.isArray(finding.paths)
+						? finding.paths.filter(
+								(path): path is string =>
+									typeof path === "string" && path.length > 0,
+							)
+						: [],
+				),
+			),
+		].sort();
+		if (allowedPaths.length === 0) {
+			throw new Error("Must-fix findings require exact allowed paths.");
+		}
+		this.#backlog = backlog;
+		this.#worktree = worktree;
+		return {
+			input,
+			custody: {
+				version: 1 as const,
+				runId: state.runId,
+				generation: state.generation,
+				taskFingerprint: task.fingerprint,
+				reviewRequestDigest: reviewEvidence.requestDigest,
+				reviewEvidenceDigest: forbinProductionRunDigest(reviewEvidence),
+				repositoryIdentityDigest: state.repositoryIdentityDigest,
+				backlogDigest: backlog.evidenceDigest,
+				worktreeDigest: forbinProductionRunDigest(worktree),
+				intentInputDigest: effect.payload.inputDigest,
+				allowedPaths,
+				acceptanceCriteria,
+				maxPassesPerTask: FORBIN_REMEDIATION_POLICY.maxPassesPerTask,
+				maxUnresolvedPassesPerFinding:
+					FORBIN_REMEDIATION_POLICY.maxUnresolvedPassesPerFinding,
+			},
+		};
+	}
+
 	#splitWorkerHandoff(
 		effect: ForbinProductionEffect,
 		state: ForbinProductionRunState,
@@ -726,6 +887,36 @@ export class ForbinProductionController {
 						"handoff-assembly-no-write",
 					],
 					evidenceField: "materialization",
+				},
+			};
+		}
+		if (effect.purpose === "remediate-task") {
+			const pending = [...state.pendingCleanup]
+				.reverse()
+				.find(
+					(entry) =>
+						entry.receipt &&
+						"kind" in entry.receipt &&
+						entry.receipt.kind === "forbin-remediation-receipt",
+				);
+			if (!pending?.receipt)
+				throw new Error("Exact remediation receipt is missing.");
+			return {
+				version: 1,
+				role: "remediate-task",
+				taskId: effect.taskId,
+				receipt: pending.receipt,
+				outputContract: {
+					protocolVersion: FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION,
+					identitySource: "outer-dispatch-envelope",
+					statuses: [
+						"review-ready",
+						"blocked",
+						"failed",
+						"unsafe",
+						"handoff-assembly-no-write",
+					],
+					receiptOnly: true,
 				},
 			};
 		}
@@ -1101,6 +1292,142 @@ export class ForbinProductionController {
 						}),
 					};
 				}
+				case "bundle.prepare-remediation": {
+					const input = effect.payload.remediationInput;
+					const custody = effect.payload.remediationCustody;
+					const authorization = state.remediation.authorization;
+					if (
+						!effect.taskId ||
+						!isRecord(input) ||
+						!isRecord(custody) ||
+						!authorization ||
+						effect.payload.remediationInputDigest !==
+							forbinProductionRunDigest(input) ||
+						effect.payload.remediationCustodyDigest !==
+							forbinProductionRunDigest(custody)
+					) {
+						return {
+							observation: blockedObservation(
+								effect,
+								"remediation.generation-custody-missing",
+								{},
+							),
+						};
+					}
+					const evaluatorResult = evaluateForbinRemediation(input);
+					if (!evaluatorResult.valid || evaluatorResult.nextAttempt === null) {
+						return {
+							observation: blockedObservation(
+								effect,
+								"remediation.evaluator-stopped",
+								evaluatorResult,
+							),
+						};
+					}
+					const prepared = await prepareForbinRemediationBundle(
+						{
+							version: 1,
+							taskId: effect.taskId,
+							attempt: evaluatorResult.nextAttempt,
+							attemptToken: `${custody.runId}:g${custody.generation}:${effect.taskId}:remediation:${evaluatorResult.nextAttempt}`,
+							authorization: {
+								kind: authorization.kind,
+								approvalEvidence:
+									authorization.kind === "approved"
+										? { digest: authorization.evidenceDigest }
+										: null,
+							},
+							remediationInput: input,
+							evaluatorResult,
+							productionCustody: custody,
+						},
+						{
+							bundleId: custody.intentInputDigest.slice(0, 32),
+							...(this.#options.bundleStoreRoot
+								? { root: this.#options.bundleStoreRoot }
+								: {}),
+						},
+					);
+					if (!prepared.valid || !prepared.receipt) {
+						return {
+							observation: blockedObservation(
+								effect,
+								"remediation.prepare-rejected",
+								prepared,
+							),
+						};
+					}
+					const receiptDigest = forbinProductionRunDigest(prepared.receipt);
+					return {
+						observation: observation(effect, "bundle-prepared", {
+							evidence: prepared,
+							result: prepared,
+							receiptDigest,
+							writeBoundary: "crossed",
+							writesObserved: true,
+							remediationReceipt: prepared.receipt,
+						}),
+					};
+				}
+				case "bundle.evaluate-remediation": {
+					const pending = state.pendingCleanup.find(
+						(item) => item.receiptDigest === effect.payload.receiptDigest,
+					);
+					if (
+						!pending?.receipt ||
+						!("kind" in pending.receipt) ||
+						pending.receipt.kind !== "forbin-remediation-receipt"
+					) {
+						return {
+							observation: blockedObservation(
+								effect,
+								"remediation.receipt-custody-missing",
+								{},
+							),
+						};
+					}
+					const evaluated = await evaluateForbinRemediationBundleReceiptInput(
+						canonicalForbinProductionRunJson(pending.receipt),
+						this.#options.bundleStoreRoot
+							? { root: this.#options.bundleStoreRoot }
+							: {},
+					);
+					const custody = evaluated.productionCustody;
+					const task = this.#backlog?.tasks.find(
+						(item) => item.taskId === effect.taskId,
+					);
+					if (
+						!evaluated.valid ||
+						!custody ||
+						!task ||
+						custody.taskFingerprint !== task.fingerprint ||
+						custody.backlogDigest !== this.#backlog?.evidenceDigest ||
+						custody.worktreeDigest !==
+							(this.#worktree
+								? forbinProductionRunDigest(this.#worktree)
+								: null) ||
+						custody.repositoryIdentityDigest !== state.repositoryIdentityDigest
+					) {
+						return {
+							observation: blockedObservation(
+								effect,
+								"remediation.bundle-evaluation-rejected",
+								evaluated,
+							),
+						};
+					}
+					return {
+						observation: observation(effect, "helper-complete", {
+							evidence: evaluated.remediationInput,
+							result: evaluated,
+							resultDigest: forbinProductionRunDigest(evaluated),
+							receiptDigest: pending.receiptDigest,
+							writeBoundary: "not-reached",
+							writesObserved: false,
+							remediationEvaluation: evaluated,
+						}),
+					};
+				}
 				case "bundle.cleanup": {
 					const pending = state.pendingCleanup.find(
 						(item) => item.receiptDigest === effect.payload.receiptDigest,
@@ -1123,12 +1450,19 @@ export class ForbinProductionController {
 							entry.effect.kind === "bundle.cleanup" &&
 							entry.effect.payload.receiptDigest === pending.receiptDigest,
 					);
-					const cleanup = await cleanupForbinMaterializationBundleReceiptInput(
-						receiptInput,
-						{
-							allowAlreadyAbsent: priorCleanupAttempt,
-						},
-					);
+					const cleanup =
+						"kind" in pending.receipt &&
+						pending.receipt.kind === "forbin-remediation-receipt"
+							? await cleanupForbinRemediationBundleReceiptInput(receiptInput, {
+									allowAlreadyAbsent: priorCleanupAttempt,
+									...(this.#options.bundleStoreRoot
+										? { root: this.#options.bundleStoreRoot }
+										: {}),
+								})
+							: await cleanupForbinMaterializationBundleReceiptInput(
+									receiptInput,
+									{ allowAlreadyAbsent: priorCleanupAttempt },
+								);
 					if (!cleanup.valid || !cleanup.removed || !cleanup.absenceVerified) {
 						return {
 							observation: blockedObservation(
@@ -1656,6 +1990,8 @@ function observation(
 		splitEvaluation?: ForbinProductionObservation["splitEvaluation"];
 		materializationReceipt?: ForbinProductionObservation["materializationReceipt"];
 		materializationVerification?: ForbinProductionObservation["materializationVerification"];
+		remediationReceipt?: ForbinProductionObservation["remediationReceipt"];
+		remediationEvaluation?: ForbinProductionObservation["remediationEvaluation"];
 	},
 ): ForbinProductionObservation {
 	return {
@@ -1686,6 +2022,8 @@ function observation(
 		splitEvaluation: options.splitEvaluation ?? null,
 		materializationReceipt: options.materializationReceipt ?? null,
 		materializationVerification: options.materializationVerification ?? null,
+		remediationReceipt: options.remediationReceipt ?? null,
+		remediationEvaluation: options.remediationEvaluation ?? null,
 	};
 }
 
@@ -1796,6 +2134,7 @@ function blockedObservation(
 	return observation(effect, "blocked", {
 		evidence: { code, evidence },
 		result: { code, evidence },
+		receiptDigest: effect.payload.receiptDigest,
 		writeBoundary: "not-reached",
 		writesObserved: false,
 	});

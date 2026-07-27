@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -12,9 +12,11 @@ import {
 import {
 	type ForbinProductionEffect,
 	type ForbinProductionObservation,
+	type ForbinProductionRunState,
 	type ForbinProductionWorkerResult,
 	forbinProductionRunDigest,
 } from "../src/commands/forbin-production-run-protocol.js";
+import { cleanupForbinRemediationBundleReceiptInput } from "../src/commands/forbin-remediation-bundle.js";
 import {
 	acquireForbinProductionRepositoryOwnership,
 	inspectForbinProductionRun,
@@ -207,7 +209,13 @@ function directWorkerResult(
 	effect: ForbinProductionEffect,
 	status: ForbinProductionWorkerResult["status"],
 	writeBoundary: "not-reached" | "crossed",
+	remediationBaseline?: {
+		receiptDigest: string;
+		reviewRequest: ForbinProductionRunState["review"]["requests"][number];
+		classification?: "meaning-preserving" | "meaning-changing";
+	},
 ): ForbinProductionWorkerResult {
+	const controlDigest = digest({ control: effect.effectId, status });
 	return {
 		version: 2,
 		resultId: `${effect.effectId}:result`,
@@ -219,12 +227,59 @@ function directWorkerResult(
 		purpose: effect.purpose as ForbinProductionWorkerResult["purpose"],
 		payloadDigest: effect.payloadDigest,
 		status,
-		controlDigest: digest({ control: effect.effectId, status }),
+		controlDigest,
 		progressDigest: digest({ progress: effect.effectId, status }),
-		receiptDigest: null,
+		receiptDigest: remediationBaseline?.receiptDigest ?? null,
 		writeBoundary,
 		writesObserved: writeBoundary === "crossed",
 		recoveryEvidence: null,
+		reviewEvidence:
+			effect.purpose === "review-task" &&
+			(status === "passed" || status === "must-fix")
+				? {
+						version: 1,
+						requestDigest: effect.payload.reviewRequestDigest as string,
+						reviewerIdentity: (
+							effect.payload.reviewRequest as { reviewerIdentity: string }
+						).reviewerIdentity,
+						outcome: status,
+						findings:
+							status === "must-fix"
+								? [
+										{
+											key: "controller-remediation-finding",
+											evidence: "Controller integration evidence.",
+											mapping: { criterion: "1" },
+											correction: "Apply the bounded controller correction.",
+											scope: "owned",
+											paths: ["owned.ts"],
+											verification: "Run focused controller tests.",
+											comparison: "new",
+											ownerDecisionDomains: [],
+										},
+									]
+								: [],
+					}
+				: null,
+		remediationEvidence:
+			effect.purpose === "remediate-task" &&
+			status === "review-ready" &&
+			remediationBaseline
+				? {
+						version: 1,
+						receiptDigest: remediationBaseline.receiptDigest,
+						classification:
+							remediationBaseline.classification ?? "meaning-changing",
+						baselineReviewRequestDigest: digest(
+							remediationBaseline.reviewRequest,
+						),
+						baselineRepositoryDigest:
+							remediationBaseline.reviewRequest.repositoryObservationDigest,
+						implementationEvidenceDigest: controlDigest,
+						changedPaths: ["owned.ts"],
+						verificationDigest: digest("focused controller verification"),
+					}
+				: null,
 	};
 }
 
@@ -793,6 +848,72 @@ describe("Forbin production foreground controller", () => {
 		).toHaveLength(1);
 	});
 
+	it("refreshes review worktree evidence after a clean review-boundary restart", async () => {
+		const root = await repository();
+		const first = new ForbinProductionController({
+			repositoryRoot: root,
+			createHost: fakeHost,
+			buildCanonicalHandoff: (effect) => ({
+				version: 2,
+				taskId: effect.taskId,
+			}),
+			readCommand: readCommand("To Do"),
+			phaseAdapters: phaseAdapters(),
+			hooks: {
+				afterObservation: async (value) => {
+					if (
+						value.kind === "git.observe-worktree" &&
+						value.purpose === "review-task"
+					) {
+						throw new Error("simulated review-boundary interruption");
+					}
+				},
+			},
+		});
+		await expect(first.run(fresh("run-review-restart"))).rejects.toThrow(
+			"simulated review-boundary interruption",
+		);
+
+		const resumed = new ForbinProductionController({
+			repositoryRoot: root,
+			createHost: fakeHost,
+			buildCanonicalHandoff: (effect) => ({
+				version: 2,
+				taskId: effect.taskId,
+			}),
+			readCommand: readCommand("To Do"),
+			phaseAdapters: phaseAdapters(),
+		});
+		const result = await resumed.run({
+			kind: "named-resume",
+			runId: "run-review-restart",
+			parentSessionId: "new-parent-session",
+			authorizationDigest: digest("review-restart-authorization"),
+			materialGenerationDigest: digest("review-restart-generation"),
+		});
+		expect(result.status).toBe("blocked");
+		const inspected = await inspectForbinProductionRun(
+			root,
+			"run-review-restart",
+		);
+		if (!inspected.valid) throw new Error(JSON.stringify(inspected));
+		const observations = inspected.value.replay.state.effects.filter(
+			(entry) =>
+				entry.effect.kind === "git.observe-worktree" &&
+				entry.effect.purpose === "review-task",
+		);
+		expect(observations.map((entry) => entry.effect.generation)).toEqual([
+			1, 2,
+		]);
+		const review = inspected.value.replay.state.effects.find(
+			(entry) => entry.effect.kind === "worker.review",
+		);
+		expect(review?.effect.payload.reviewRequest).toMatchObject({
+			generation: 2,
+			repositoryObservationDigest: observations[1]?.observation?.resultDigest,
+		});
+	});
+
 	it("continues after acknowledged session creation without creating another child", async () => {
 		const root = await repository();
 		let creates = 0;
@@ -930,6 +1051,7 @@ describe("Forbin production foreground controller", () => {
 			"worker.create-session",
 			"worker.dispatch",
 			"worker.reconcile",
+			"git.observe-worktree",
 			"worker.review",
 			"helper.evaluate-recovery",
 		]);
@@ -967,7 +1089,6 @@ describe("Forbin production foreground controller", () => {
 
 	it("leaves cleanup unresolved when post-removal reread evidence is absent", async () => {
 		const root = await repository();
-		const receiptDigest = digest("remediation-receipt");
 		const adapters = phaseAdapters();
 		adapters["worker.review"] = async (effect) => {
 			const result = directWorkerResult(effect, "must-fix", "not-reached");
@@ -976,38 +1097,46 @@ describe("Forbin production foreground controller", () => {
 				workerResult: result,
 			};
 		};
-		adapters["bundle.prepare-remediation"] = async (effect) => ({
-			observation: observation(effect, "bundle-prepared", {
-				receiptDigest,
-				writeBoundary: "crossed",
-				writesObserved: true,
-			}),
-		});
-		adapters["bundle.evaluate-remediation"] = async (effect) => {
-			const result = {
-				...directWorkerResult(effect, "review-ready", "crossed"),
-				receiptDigest,
-			};
+		adapters["worker.reconcile"] = async (effect, context) => {
+			const binding = effect.payload.workerDispatchBinding;
+			const origin = context.state.effects.find(
+				(entry) => entry.effect.effectId === binding?.effectId,
+			)?.effect;
+			if (!origin) throw new Error("dispatch origin required");
+			const reviewRequest = context.state.review.requests.at(-1);
+			const result =
+				origin.purpose === "remediate-task"
+					? directWorkerResult(origin, "review-ready", "crossed", {
+							receiptDigest: origin.payload.receiptDigest as string,
+							reviewRequest: reviewRequest as NonNullable<typeof reviewRequest>,
+							classification: "meaning-preserving",
+						})
+					: workerResult(effect, context);
 			return {
-				observation: observation(effect, "worker-completed", {
-					result,
-					receiptDigest,
-					writeBoundary: "crossed",
-					writesObserved: true,
-				}),
+				observation: observation(effect, "worker-completed", { result }),
 				workerResult: result,
 			};
 		};
-		adapters["bundle.cleanup"] = async (effect) => ({
-			observation: {
-				...observation(effect, "cleanup-removed", {
-					receiptDigest,
-					writeBoundary: "crossed",
-					writesObserved: true,
-				}),
-				resultCode: "cleanup-removed" as const,
-			},
-		});
+		adapters["bundle.cleanup"] = async (effect, context) => {
+			const pending = context.state.pendingCleanup.find(
+				(item) => item.receiptDigest === effect.payload.receiptDigest,
+			);
+			if (!pending?.receipt) throw new Error("cleanup receipt required");
+			const cleanup = await cleanupForbinRemediationBundleReceiptInput(
+				JSON.stringify(pending.receipt),
+			);
+			if (!cleanup.valid) throw new Error(JSON.stringify(cleanup));
+			return {
+				observation: {
+					...observation(effect, "cleanup-removed", {
+						receiptDigest: effect.payload.receiptDigest,
+						writeBoundary: "crossed",
+						writesObserved: true,
+					}),
+					resultCode: "cleanup-removed" as const,
+				},
+			};
+		};
 		const controller = new ForbinProductionController({
 			repositoryRoot: root,
 			createHost: fakeHost,
@@ -1027,6 +1156,315 @@ describe("Forbin production foreground controller", () => {
 				(entry) => entry.effect.kind === "bundle.cleanup",
 			)?.observation,
 		).toMatchObject({ outcome: "indeterminate", writeBoundary: "unknown" });
+	});
+
+	it("recovers one intent-bound remediation bundle after preparation acknowledgement loss", async () => {
+		const root = await repository();
+		const bundleStoreRoot = join(root, ".gb", "forbin", "test-bundles");
+		let reviewCalls = 0;
+		const adapters = phaseAdapters();
+		adapters["worker.review"] = async (effect) => {
+			reviewCalls += 1;
+			const status = reviewCalls === 1 ? "must-fix" : "blocked";
+			const result = directWorkerResult(effect, status, "not-reached");
+			return {
+				observation: observation(effect, "worker-completed", { result }),
+				workerResult: result,
+			};
+		};
+		adapters["worker.reconcile"] = async (effect, context) => {
+			const binding = effect.payload.workerDispatchBinding;
+			const origin = context.state.effects.find(
+				(entry) => entry.effect.effectId === binding?.effectId,
+			)?.effect;
+			if (!origin) throw new Error("dispatch origin required");
+			const reviewRequest = context.state.review.requests.at(-1);
+			const result =
+				origin.purpose === "remediate-task"
+					? directWorkerResult(origin, "review-ready", "crossed", {
+							receiptDigest: origin.payload.receiptDigest as string,
+							reviewRequest: reviewRequest as NonNullable<typeof reviewRequest>,
+							classification: "meaning-preserving",
+						})
+					: workerResult(effect, context);
+			return {
+				observation: observation(effect, "worker-completed", { result }),
+				workerResult: result,
+			};
+		};
+
+		const first = new ForbinProductionController({
+			repositoryRoot: root,
+			bundleStoreRoot,
+			createHost: fakeHost,
+			buildCanonicalHandoff: (effect) => ({ taskId: effect.taskId }),
+			readCommand: readCommand("To Do"),
+			phaseAdapters: adapters,
+			hooks: {
+				afterEffect: async (execution) => {
+					if (execution.observation.kind === "bundle.prepare-remediation") {
+						throw new Error("simulated remediation preparation interruption");
+					}
+				},
+			},
+		});
+		await expect(
+			first.run(fresh("run-remediation-prepare-resume")),
+		).rejects.toThrow("simulated remediation preparation interruption");
+		expect(await readdir(bundleStoreRoot)).toHaveLength(1);
+		const interrupted = await inspectForbinProductionRun(
+			root,
+			"run-remediation-prepare-resume",
+		);
+		if (!interrupted.valid) throw new Error(JSON.stringify(interrupted));
+		const retainedPreparation = interrupted.value.replay.state.effects.find(
+			(entry) => entry.effect.kind === "bundle.prepare-remediation",
+		)?.effect;
+		expect(retainedPreparation?.payload).toMatchObject({
+			remediationInput: {
+				task: { acceptanceCriteria: ["1"] },
+				findings: [{ mapping: { criterion: "1" } }],
+			},
+			remediationCustody: { acceptanceCriteria: ["1"] },
+		});
+
+		const resumed = new ForbinProductionController({
+			repositoryRoot: root,
+			bundleStoreRoot,
+			createHost: fakeHost,
+			buildCanonicalHandoff: (effect) => ({ taskId: effect.taskId }),
+			readCommand: readCommand("To Do"),
+			phaseAdapters: adapters,
+		});
+		const result = await resumed.run({
+			kind: "named-resume",
+			runId: "run-remediation-prepare-resume",
+			parentSessionId: "resumed-parent",
+			authorizationDigest: digest("remediation-resume-authorization"),
+			materialGenerationDigest: digest("remediation-resume-generation"),
+		});
+		expect(result.status).toBe("blocked");
+		if (!result.state) throw new Error(JSON.stringify(result));
+		const preparations = result.state.effects.filter(
+			(entry) => entry.effect.kind === "bundle.prepare-remediation",
+		);
+		expect(preparations).toHaveLength(2);
+		expect(preparations[0]?.status).toBe("resolved-by-evidence");
+		expect(result.state.pendingCleanup).toEqual([]);
+		expect(await readdir(bundleStoreRoot)).toEqual([]);
+	});
+
+	it("invalidates changed remediation, cleans it, and requires a fresh passing re-review", async () => {
+		const root = await repository();
+		const bundleStoreRoot = join(root, ".gb", "forbin", "re-review-bundles");
+		let taskStatus = "To Do";
+		let reviewCalls = 0;
+		let remediationWrites = 0;
+		const adapters = phaseAdapters();
+		adapters["worker.review"] = async (effect) => {
+			reviewCalls += 1;
+			const result = directWorkerResult(
+				effect,
+				reviewCalls === 1 ? "must-fix" : "passed",
+				"not-reached",
+			);
+			return {
+				observation: observation(effect, "worker-completed", { result }),
+				workerResult: result,
+			};
+		};
+		adapters["worker.reconcile"] = async (effect, context) => {
+			const binding = effect.payload.workerDispatchBinding;
+			const origin = context.state.effects.find(
+				(entry) => entry.effect.effectId === binding?.effectId,
+			)?.effect;
+			if (!origin) throw new Error("dispatch origin required");
+			if (origin.purpose !== "remediate-task") {
+				const result = workerResult(effect, context);
+				return {
+					observation: observation(effect, "worker-completed", { result }),
+					workerResult: result,
+				};
+			}
+			remediationWrites += 1;
+			await writeFile(
+				join(root, "owned.ts"),
+				"export const remediated = true;\n",
+				"utf8",
+			);
+			const reviewRequest = context.state.review.requests.at(-1);
+			if (!reviewRequest || !origin.payload.receiptDigest)
+				throw new Error("remediation custody required");
+			const result = directWorkerResult(origin, "review-ready", "crossed", {
+				receiptDigest: origin.payload.receiptDigest,
+				reviewRequest,
+			});
+			return {
+				observation: observation(effect, "worker-completed", { result }),
+				workerResult: result,
+			};
+		};
+		adapters["worker.document"] = async (effect) => {
+			const result = directWorkerResult(
+				effect,
+				"documentation-completed",
+				"crossed",
+			);
+			return {
+				observation: observation(effect, "worker-completed", { result }),
+				workerResult: result,
+			};
+		};
+		adapters["worker.finalize"] = async (effect) => {
+			taskStatus = "Done";
+			const result = directWorkerResult(effect, "done", "crossed");
+			return {
+				observation: observation(effect, "worker-completed", { result }),
+				workerResult: result,
+			};
+		};
+
+		const controller = new ForbinProductionController({
+			repositoryRoot: root,
+			bundleStoreRoot,
+			createHost: fakeHost,
+			buildCanonicalHandoff: (effect) => ({
+				version: 2,
+				taskId: effect.taskId,
+				purpose: effect.purpose,
+			}),
+			readCommand: readCommand(() => taskStatus),
+			phaseAdapters: adapters,
+		});
+		const result = await controller.run(fresh("run-remediation-re-review"));
+		expect(result.status).toBe("blocked");
+		if (!result.state) throw new Error(JSON.stringify(result));
+		expect(reviewCalls).toBe(2);
+		expect(remediationWrites).toBe(1);
+		expect(result.state.pendingCleanup).toEqual([]);
+		expect(await readdir(bundleStoreRoot)).toEqual([]);
+		expect(result.state.review.requests).toHaveLength(2);
+		expect(result.state.review.reviewerIdentities[1]).not.toBe(
+			result.state.review.reviewerIdentities[0],
+		);
+		const firstRequestDigest = digest(result.state.review.requests[0]);
+		expect(result.state.review.invalidatedRequestDigests).toEqual([
+			firstRequestDigest,
+		]);
+		expect(result.state.remediation).toMatchObject({
+			attempts: 1,
+			authorization: null,
+			outcomes: [
+				{
+					classification: "meaning-changing",
+					invalidatedReviewRequestDigests: [firstRequestDigest],
+					cleanupAcknowledgementId: expect.any(String),
+					postRemediationRepositoryDigest:
+						result.state.review.requests[1]?.repositoryObservationDigest,
+				},
+			],
+		});
+		const orderedKinds = result.state.effects.map((entry) => entry.effect.kind);
+		const cleanupIndex = orderedKinds.indexOf("bundle.cleanup");
+		const reviews = result.state.effects
+			.map((entry, index) => ({ entry, index }))
+			.filter(({ entry }) => entry.effect.kind === "worker.review");
+		expect(cleanupIndex).toBeGreaterThan(reviews[0]?.index ?? -1);
+		expect(cleanupIndex).toBeLessThan(reviews[1]?.index ?? -1);
+		const terminalReasonEffect = result.state.effects.find(
+			(entry) =>
+				entry.observation?.resultDigest ===
+				result.state?.terminal?.reasonDigest,
+		);
+		expect(terminalReasonEffect).toMatchObject({
+			effect: { kind: "worker.document" },
+			observation: { outcome: "blocked" },
+		});
+	});
+
+	it("blocks same-receipt remediation redispatch when fresh repository evidence changed", async () => {
+		const root = await repository();
+		const bundleStoreRoot = join(root, ".gb", "forbin", "retry-bundles");
+		let remediationDispatches = 0;
+		const adapters = phaseAdapters();
+		adapters["worker.review"] = async (effect) => {
+			const result = directWorkerResult(effect, "must-fix", "not-reached");
+			return {
+				observation: observation(effect, "worker-completed", { result }),
+				workerResult: result,
+			};
+		};
+		adapters["worker.reconcile"] = async (effect, context) => {
+			const binding = effect.payload.workerDispatchBinding;
+			const origin = context.state.effects.find(
+				(entry) => entry.effect.effectId === binding?.effectId,
+			)?.effect;
+			if (!origin) throw new Error("dispatch origin required");
+			if (origin.purpose !== "remediate-task") {
+				const result = workerResult(effect, context);
+				return {
+					observation: observation(effect, "worker-completed", { result }),
+					workerResult: result,
+				};
+			}
+			remediationDispatches += 1;
+			const unchangedDigest = digest({ receipt: origin.payload.receiptDigest });
+			const result: ForbinProductionWorkerResult = {
+				...directWorkerResult(
+					origin,
+					"handoff-assembly-no-write",
+					"not-reached",
+				),
+				receiptDigest: origin.payload.receiptDigest,
+				recoveryEvidence: {
+					inputDigest: origin.payload.inputDigest,
+					baselineStateDigest: unchangedDigest,
+					currentStateDigest: unchangedDigest,
+					authorizationDigest: context.state.authorization.digest,
+					writeBoundary: "not-reached",
+					writesObserved: false,
+					authorizationConsumed: false,
+				},
+			};
+			return {
+				observation: observation(effect, "worker-completed", { result }),
+				workerResult: result,
+			};
+		};
+		const controller = new ForbinProductionController({
+			repositoryRoot: root,
+			bundleStoreRoot,
+			createHost: fakeHost,
+			buildCanonicalHandoff: (effect) => ({ taskId: effect.taskId }),
+			readCommand: readCommand("To Do"),
+			phaseAdapters: adapters,
+			hooks: {
+				afterRecoveryDisposition: async (recovery) => {
+					if (
+						recovery.transition === "remediation.same-receipt-no-write-retry"
+					) {
+						await writeFile(
+							join(root, "owned.ts"),
+							"export const changed = true;\n",
+						);
+					}
+				},
+			},
+		});
+		const result = await controller.run(fresh("run-remediation-stale-retry"));
+		if (result.status !== "blocked") throw new Error(JSON.stringify(result));
+		expect(result.status).toBe("blocked");
+		if (!result.state) throw new Error(JSON.stringify(result));
+		expect(remediationDispatches).toBe(1);
+		expect(result.state.pendingCleanup).toEqual([]);
+		expect(await readdir(bundleStoreRoot)).toEqual([]);
+		expect(
+			result.state.effects.filter(
+				(entry) =>
+					entry.effect.kind === "worker.dispatch" &&
+					entry.effect.purpose === "remediate-task",
+			),
+		).toHaveLength(1);
 	});
 
 	it("refreshes eligibility and deterministically selects newly ready roots one at a time", async () => {
@@ -1332,6 +1770,7 @@ describe("Forbin production foreground controller", () => {
 			const saga = context.state.splitSaga;
 			if (
 				!pending?.receipt ||
+				pending.receipt.kind !== "forbin-materialization-receipt" ||
 				!saga?.lifecycleInputDigest ||
 				!saga.lifecycleResultDigest
 			) {
@@ -1511,6 +1950,7 @@ describe("Forbin production foreground controller", () => {
 			if (
 				origin.purpose !== "materialize-split" ||
 				!pending?.receipt ||
+				pending.receipt.kind !== "forbin-materialization-receipt" ||
 				!saga?.lifecycleInputDigest ||
 				!saga.lifecycleResultDigest
 			) {
