@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:18'
-updated_date: '2026-07-27 20:42'
+updated_date: '2026-07-27 20:50'
 labels:
   - forbin
   - loop
@@ -46,3 +46,9 @@ Build and run the consolidated cross-component shadow, crash, restart, recovery,
 - [ ] #6 Focused matrix tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass, or the task recommends one exact bounded corrective task without weakening decision-1
 - [ ] #7 The package recommends owner cutover-prerequisite review only when evidence passes and explicitly states that review, cutover-task creation, authority handoff, compatibility, and rollback decisions remain unapproved
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Add one standalone pure version-1 cutover-evidence module with closed registries for all TASK-88 acceptance criteria, lifecycle intent/acknowledgement boundaries, required crash/recovery/overlap/corruption/cleanup scenarios, stable producing-suite/test identities, proof classes, and explicitly unsupported guarantees. 2. Accept one strict sealed observation envelope containing exact matrix-case outcomes, shadow comparison classifications, protocol/catalog versions, fixture and observed-result identities/digests, and separate source authority fields; reject unknown, missing, duplicate, skipped, stale-version, conflicting, mismatched, or expectation-inconsistent evidence without adapters or ambient reads. 3. Emit canonical deterministic machine-readable coverage and evidence rows, unsupported guarantees, residual risks, package digest, and fixed no-write/no-dispatch/no-authorization/no-transition/no-cutover invariants; distinguish catalogued, mapped, structurally observed, unsupported, missing, and conflicting evidence, and state that digests do not authenticate test execution, current owner approval, or current source freshness. 4. Gate the only positive recommendation to narrowly worded owner-review-may-be-requested when every required supported row and all 15 TASK-88 mappings are structurally complete and passing; otherwise emit no recommendation. Never emit cutover readiness, eligibility, approval, effects, receipts, or commands. 5. Add one focused test file covering complete matrix assembly, all required inventories and mappings, parity/approved-difference/refusal/ambiguity/divergence evidence, deterministic ordering/digests, frozen-input non-mutation, source dependency boundaries, and fail-closed malformed/incomplete/duplicate/stale/conflicting/synthetic-pass cases. 6. Run the focused matrix tests and every stable existing suite named by the package, including protocol, production controller/ledger/store, host, graph, recovery, split/materialization, remediation, shadow comparison/integration, inspection, and cleanup; retain real reboot, cross-machine, physical power-loss, live model/server, and unsupported platform claims as explicit non-proofs. 7. Run pnpm check, pnpm typecheck, full pnpm test, pnpm build, and git diff --check; then map objective command results to the package limitations and recommend only owner prerequisite review or one exact corrective task, without activating routing or changing compatibility/rollback policy.
+<!-- SECTION:PLAN:END -->
