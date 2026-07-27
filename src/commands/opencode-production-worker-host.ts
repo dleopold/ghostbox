@@ -1092,6 +1092,40 @@ function workerResultEvidenceMatches(
 	} else if (result.documentationResultEvidence != null) {
 		return false;
 	}
+	if (result.purpose === "finalize-task") {
+		const envelope = effect.payload.finalizationEvidence;
+		const finalization = result.finalizationResultEvidence;
+		if (result.status === "done") {
+			if (
+				!envelope ||
+				!finalization ||
+				finalization.finalizationIdentity !== envelope.finalizationIdentity ||
+				finalization.envelopeDigest !== envelope.envelopeDigest ||
+				finalization.taskId !== envelope.taskId ||
+				finalization.checkedCriteria.length !== envelope.task.criteria.length ||
+				!envelope.task.criteria.every(
+					(criterion, index) =>
+						finalization.checkedCriteria[index] === criterion.index,
+				) ||
+				finalization.ownedResourceIds.length !== 0 ||
+				finalization.cleanupAbsenceDigest !==
+					forbinProductionRunDigest({
+						version: 1,
+						finalizationIdentity: envelope.finalizationIdentity,
+						ownedResourceIds: [],
+						status: "absent",
+					}) ||
+				result.writeBoundary !== "crossed" ||
+				!result.writesObserved
+			) {
+				return false;
+			}
+		} else if (finalization != null || result.writeBoundary === "unknown") {
+			return false;
+		}
+	} else if (result.finalizationResultEvidence != null) {
+		return false;
+	}
 	if (result.purpose === "revise-split") {
 		return (
 			result.receiptDigest === null &&

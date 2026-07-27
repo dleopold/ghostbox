@@ -385,6 +385,63 @@ function documentationResult(
 	};
 }
 
+function finalizationAuthority(taskId = "TASK-88.11.2") {
+	const dependencies: Array<{
+		taskId: string;
+		status: string;
+		fingerprint: string;
+	}> = [];
+	const task = {
+		taskId,
+		status: "In Progress",
+		parentTaskId: null,
+		dependencyTaskIds: [] as string[],
+		subtaskIds: [] as string[],
+		modifiedPaths: ["owned.ts"],
+		generatedChildProvenance: null,
+		criteria: [{ index: 1, text: "complete", checked: false }],
+		fingerprint: "1".repeat(64),
+	};
+	const withoutDigest = {
+		version: 1 as const,
+		runId: "run-1",
+		generation: 1,
+		taskId,
+		finalizationIdentity: `run-1:g1:${taskId}:finalization`,
+		repositoryIdentityDigest: "2".repeat(64),
+		task,
+		dependencies,
+		dependencySnapshotDigest: forbinProductionRunDigest(dependencies),
+		relationships: [],
+		relationshipSnapshotDigest: forbinProductionRunDigest([]),
+		review: {
+			kind: "review-bypass" as const,
+			reviewMode: "off" as const,
+			basis: "policy-off" as const,
+			evidenceDigest: "3".repeat(64),
+		},
+		verification: {
+			implementationEvidenceDigest: "4".repeat(64),
+			focusedVerificationDigest: "5".repeat(64),
+		},
+		documentation: {
+			status: "no-drift-verified" as const,
+			evidenceDigest: "6".repeat(64),
+			acknowledgementDigest: "7".repeat(64),
+		},
+		repository: {
+			headCommit: "8".repeat(40),
+			observationDigest: "9".repeat(64),
+			changedPaths: [] as string[],
+			changedPathBaselines: [] as Array<{ path: string; digest: string }>,
+		},
+	};
+	return {
+		...withoutDigest,
+		envelopeDigest: forbinProductionRunDigest(withoutDigest),
+	};
+}
+
 function assistantMessage(result: unknown, info: Record<string, unknown> = {}) {
 	return {
 		info: {
@@ -876,6 +933,72 @@ describe("production-v2 OpenCode worker host", () => {
 			});
 		},
 	);
+
+	it("accepts only exact criterion- and cleanup-bound finalization results", async () => {
+		async function reconcileFinalization(
+			mutate?: (result: ForbinProductionWorkerResult) => void,
+		) {
+			const ctx = context(compatibleSteps());
+			const attestation = await preflight(ctx.worker);
+			const authority = finalizationAuthority();
+			const payload = {
+				finalizationEvidence: authority,
+				finalizationEvidenceDigest: forbinProductionRunDigest(authority),
+				finalizationPhase: null,
+			};
+			const dispatch = workerEffect("worker.dispatch", attestation, {
+				purpose: "finalize-task",
+				role: "gb-task-runner",
+				payload,
+			});
+			const reconcile = workerEffect("worker.reconcile", attestation, {
+				purpose: "finalize-task",
+				role: "gb-task-runner",
+				dispatchEffect: dispatch,
+				payload,
+			});
+			const result = resultFor(reconcile, {
+				status: "done",
+				finalizationResultEvidence: {
+					version: 1,
+					finalizationIdentity: authority.finalizationIdentity,
+					envelopeDigest: authority.envelopeDigest,
+					checkedCriteria: [1],
+					finalSummaryDigest: "a".repeat(64),
+					taskId: authority.taskId,
+					status: "Done",
+					ownedResourceIds: [],
+					cleanupAbsenceDigest: forbinProductionRunDigest({
+						version: 1,
+						finalizationIdentity: authority.finalizationIdentity,
+						ownedResourceIds: [],
+						status: "absent",
+					}),
+				},
+			});
+			mutate?.(result);
+			ctx.transport.steps.push(
+				json(session("child-1", "parent-1")),
+				json({ "child-1": { type: "idle" } }),
+				json([userMessage(reconcile), assistantMessage(result)]),
+			);
+			return ctx.worker.reconcile(reconcile);
+		}
+
+		await expect(reconcileFinalization()).resolves.toMatchObject({
+			valid: true,
+		});
+		await expect(
+			reconcileFinalization((result) => {
+				if (!result.finalizationResultEvidence)
+					throw new Error("evidence required");
+				result.finalizationResultEvidence.checkedCriteria = [2];
+			}),
+		).resolves.toMatchObject({
+			valid: false,
+			issues: [{ code: "worker-result.contract-invalid" }],
+		});
+	});
 
 	it("decodes exact abort errors and rejects malformed or contradictory terminal evidence", async () => {
 		async function reconcileError(info: Record<string, unknown>) {

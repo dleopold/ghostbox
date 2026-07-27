@@ -16,9 +16,11 @@ import {
 	type ForbinProductionRunEvent,
 	type ForbinProductionRunResumedEvent,
 	type ForbinProductionRunStartedEvent,
+	type ForbinProductionRunState,
 	type ForbinProductionWorkerResult,
 	type ForbinProductionWorkerResultStatus,
 	bindForbinProductionCanonicalHandoff,
+	bindForbinProductionFinalizationEvidence,
 	bindForbinProductionRemediationGeneration,
 	bindForbinProductionSplitLifecycle,
 	canonicalForbinProductionRunJson,
@@ -240,7 +242,78 @@ function next(events: ForbinProductionRunEvent[]): ForbinProductionEffect {
 							maxUnresolvedPassesPerFinding: 4,
 						},
 					)
-				: effect;
+				: effect.kind === "finalization.observe-authority" &&
+						effect.payload.finalizationPhase === "pre-dispatch"
+					? bindForbinProductionFinalizationEvidence(
+							effect,
+							finalizationFixture(replay.state),
+						)
+					: effect;
+}
+
+function finalizationFixture(state: ForbinProductionRunState) {
+	const documentation = state.documentation.evidence?.generation;
+	if (!documentation) throw new Error("documentation generation required");
+	const passedRequestDigest = state.review.passedRequestDigests.at(-1);
+	const review = passedRequestDigest
+		? {
+				kind: "passed-review" as const,
+				requestDigest: passedRequestDigest,
+				evidenceDigest: digest({
+					requestDigest: passedRequestDigest,
+					status: "passed",
+				}),
+			}
+		: {
+				kind: "review-bypass" as const,
+				reviewMode: "off" as const,
+				basis: "policy-off" as const,
+				evidenceDigest: digest({ reviewMode: "off" }),
+			};
+	const task = {
+		taskId: state.activeTaskId as string,
+		status: "To Do",
+		parentTaskId: null,
+		dependencyTaskIds: [] as string[],
+		subtaskIds: [] as string[],
+		modifiedPaths: ["src/commands/forbin-production-run-protocol.ts"],
+		generatedChildProvenance: null,
+		criteria: [{ index: 1, text: "done", checked: false }],
+		fingerprint: documentation.taskFingerprint,
+	};
+	const dependencies = documentation.dependencies;
+	const withoutDigest = {
+		version: 1 as const,
+		runId: state.runId,
+		generation: state.generation,
+		taskId: state.activeTaskId as string,
+		finalizationIdentity: `${state.runId}:g${state.generation}:${state.activeTaskId}:finalization`,
+		repositoryIdentityDigest: state.repositoryIdentityDigest,
+		task,
+		dependencies,
+		dependencySnapshotDigest: digest(dependencies),
+		relationships: [],
+		relationshipSnapshotDigest: digest([]),
+		review,
+		verification: {
+			implementationEvidenceDigest: documentation.implementationEvidenceDigest,
+			focusedVerificationDigest: documentation.focusedVerificationDigest,
+		},
+		documentation: {
+			status: state.documentation.status as "no-drift-verified" | "verified",
+			evidenceDigest: state.documentation.evidenceDigest as string,
+			acknowledgementDigest: (state.documentation
+				.postResultVerificationDigest ??
+				state.documentation.preDispatchVerificationDigest) as string,
+		},
+		repository: {
+			headCommit: documentation.headCommit,
+			observationDigest: documentation.repositoryObservationDigest,
+			changedPaths: documentation.changedPaths,
+			changedPathBaselines: documentation.changedPathBaselines,
+		},
+	};
+	return { ...withoutDigest, envelopeDigest: digest(withoutDigest) };
 }
 
 function appendIntent(
@@ -287,6 +360,7 @@ function appendObservation(
 		remediationReceipt?: ForbinProductionObservation["remediationReceipt"];
 		remediationEvaluation?: ForbinProductionObservation["remediationEvaluation"];
 		documentationVerification?: ForbinProductionObservation["documentationVerification"];
+		finalizationVerification?: ForbinProductionObservation["finalizationVerification"];
 	} = { outcome: "read-complete" },
 ): ForbinProductionRunEvent[] {
 	const previous = events.at(-1) as ForbinProductionRunEvent;
@@ -446,6 +520,40 @@ function appendObservation(
 					issues: [],
 				}
 			: null);
+	const finalizationEvidence = effect.payload.finalizationEvidence;
+	const finalizationVerification =
+		options.finalizationVerification ??
+		(effect.kind === "finalization.observe-authority" &&
+		finalizationEvidence &&
+		effect.payload.finalizationPhase
+			? {
+					version: 1 as const,
+					phase: effect.payload.finalizationPhase,
+					valid: true,
+					task:
+						effect.payload.finalizationPhase === "post-result"
+							? {
+									...finalizationEvidence.task,
+									status: "Done",
+									criteria: finalizationEvidence.task.criteria.map(
+										(criterion) => ({ ...criterion, checked: true }),
+									),
+									fingerprint: digest("finalized-task"),
+								}
+							: finalizationEvidence.task,
+					dependencySnapshotDigest:
+						finalizationEvidence.dependencySnapshotDigest,
+					relationshipSnapshotDigest:
+						finalizationEvidence.relationshipSnapshotDigest,
+					repositoryObservationDigest:
+						finalizationEvidence.repository.observationDigest,
+					changedPaths: finalizationEvidence.repository.changedPaths,
+					changedPathDigests:
+						finalizationEvidence.repository.changedPathBaselines,
+					finalizationIdentity: finalizationEvidence.finalizationIdentity,
+					issues: [],
+				}
+			: null);
 	const observation = {
 		version: 2 as const,
 		observationId: `observation-${events.length + 1}`,
@@ -458,7 +566,8 @@ function appendObservation(
 		kind: effect.kind,
 		payloadDigest: effect.payloadDigest,
 		outcome:
-			effect.kind === "documentation.observe-generation"
+			effect.kind === "documentation.observe-generation" ||
+			effect.kind === "finalization.observe-authority"
 				? "read-complete"
 				: effect.kind === "bundle.evaluate-remediation" &&
 						options.outcome === "worker-completed"
@@ -471,6 +580,11 @@ function appendObservation(
 				? documentationVerification.valid
 					? "documentation-verified"
 					: "documentation-stale"
+				: null) ??
+			(finalizationVerification
+				? finalizationVerification.valid
+					? "finalization-verified"
+					: "finalization-stale"
 				: null) ??
 			(materializationVerification
 				? materializationVerification.result.valid
@@ -485,6 +599,9 @@ function appendObservation(
 			options.resultDigest ??
 			(documentationVerification
 				? digest(documentationVerification)
+				: undefined) ??
+			(finalizationVerification
+				? digest(finalizationVerification)
 				: undefined) ??
 			(remediationEvaluation ? digest(remediationEvaluation) : undefined) ??
 			splitEvaluation?.resultDigest ??
@@ -516,6 +633,7 @@ function appendObservation(
 		remediationReceipt: options.remediationReceipt ?? null,
 		remediationEvaluation,
 		documentationVerification,
+		finalizationVerification,
 	};
 	return [
 		...events,
@@ -568,6 +686,26 @@ function applyEffect(
 		effect.kind === "documentation.observe-generation" &&
 		options?.outcome === "worker-completed"
 	) {
+		const afterDocumentation = replayForbinProductionRun(observed);
+		if (
+			afterDocumentation.valid &&
+			afterDocumentation.state.activePurpose === "finalize-task"
+		) {
+			let workerEvents = applyEffect(observed, {
+				outcome: "compatible",
+			}).events;
+			workerEvents = applyEffect(workerEvents, {
+				outcome: "session-created",
+				sessionId: `finalization-session-${events.length}`,
+			}).events;
+			workerEvents = applyEffect(workerEvents, {
+				outcome: "read-complete",
+			}).events;
+			workerEvents = applyEffect(workerEvents, {
+				outcome: "dispatch-accepted",
+			}).events;
+			return applyEffect(workerEvents, options);
+		}
 		return applyEffect(observed, options);
 	}
 	return effect.kind === "git.observe-worktree" &&
@@ -761,6 +899,7 @@ function appendWorkerResult(
 		remediationClassification?: "meaning-preserving" | "meaning-changing";
 		documentationEvidence?: ForbinProductionWorkerResult["documentationEvidence"];
 		documentationResultEvidence?: ForbinProductionWorkerResult["documentationResultEvidence"];
+		finalizationResultEvidence?: ForbinProductionWorkerResult["finalizationResultEvidence"];
 	} = {},
 ): {
 	events: ForbinProductionRunEvent[];
@@ -823,6 +962,33 @@ function appendWorkerResult(
 					`scribe-session:${origin.effectId}`,
 					`scribe-message:${origin.effectId}`,
 				)
+			: null);
+	const finalizationResultEvidence =
+		options.finalizationResultEvidence ??
+		(origin.purpose === "finalize-task" &&
+		status === "done" &&
+		origin.payload.finalizationEvidence
+			? {
+					version: 1 as const,
+					finalizationIdentity:
+						origin.payload.finalizationEvidence.finalizationIdentity,
+					envelopeDigest: origin.payload.finalizationEvidence.envelopeDigest,
+					checkedCriteria:
+						origin.payload.finalizationEvidence.task.criteria.map(
+							(criterion) => criterion.index,
+						),
+					finalSummaryDigest: digest("finalized"),
+					taskId: origin.payload.finalizationEvidence.taskId,
+					status: "Done" as const,
+					ownedResourceIds: [] as [],
+					cleanupAbsenceDigest: digest({
+						version: 1,
+						finalizationIdentity:
+							origin.payload.finalizationEvidence.finalizationIdentity,
+						ownedResourceIds: [],
+						status: "absent",
+					}),
+				}
 			: null);
 	const result: ForbinProductionWorkerResult = {
 		version: 2,
@@ -908,6 +1074,7 @@ function appendWorkerResult(
 				: null,
 		documentationEvidence,
 		documentationResultEvidence,
+		finalizationResultEvidence,
 	};
 	const boundEvents =
 		effect.kind === "worker.reconcile"
@@ -1097,7 +1264,8 @@ function finishCurrentTask(
 		"documentation-completed",
 	);
 	const finalized = applyEffect(result.events, { outcome: "worker-completed" });
-	return appendWorkerResult(finalized.events, finalized.effect, "done").events;
+	result = appendWorkerResult(finalized.events, finalized.effect, "done");
+	return applyEffect(result.events, { outcome: "read-complete" }).events;
 }
 
 function appendOwnerDecision(
@@ -1375,7 +1543,10 @@ describe("Forbin production run protocol v2", () => {
 			outcome: "worker-completed",
 		});
 		result = appendWorkerResult(finalized.events, finalized.effect, "done");
-		const refreshed = applyEffect(result.events, {
+		const verifiedFinalization = applyEffect(result.events, {
+			outcome: "read-complete",
+		});
+		const refreshed = applyEffect(verifiedFinalization.events, {
 			outcome: "read-complete",
 			nextTaskId: null,
 		});
@@ -1406,7 +1577,12 @@ describe("Forbin production run protocol v2", () => {
 			"documentation.observe-generation",
 			"worker.document",
 			"documentation.observe-generation",
-			"worker.finalize",
+			"host.check-compatibility",
+			"worker.create-session",
+			"finalization.observe-authority",
+			"worker.dispatch",
+			"worker.reconcile",
+			"finalization.observe-authority",
 			"backlog.refresh-pending",
 		]);
 	});
@@ -1449,7 +1625,7 @@ describe("Forbin production run protocol v2", () => {
 				stage: "finalization",
 				documentation: { status: "no-drift-verified" },
 			},
-			nextEffects: [{ kind: "worker.finalize" }],
+			nextEffects: [{ kind: "host.check-compatibility" }],
 		});
 		expect(
 			replay.valid &&
@@ -1468,6 +1644,161 @@ describe("Forbin production run protocol v2", () => {
 				},
 			],
 		});
+	});
+
+	it("binds a legitimate policy-off review bypass to one fresh finalizer", () => {
+		const completed = throughWorkerCompleted({ reviewMode: "off" });
+		const result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+			{
+				documentationEvidence: noDriftDocumentationFixture(
+					completed.effect.taskId as string,
+					digest({
+						status: "review-ready",
+						event: completed.events.length + 1,
+					}),
+				),
+			},
+		);
+		const finalized = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		const replay = replayForbinProductionRun(finalized.events);
+		expect(replay).toMatchObject({
+			valid: true,
+			state: {
+				activePurpose: "finalize-task",
+				finalization: {
+					status: "dispatched",
+					evidence: {
+						review: {
+							kind: "review-bypass",
+							reviewMode: "off",
+							basis: "policy-off",
+						},
+					},
+				},
+			},
+		});
+		expect(
+			replay.valid &&
+				replay.state.effects.filter(
+					(entry) =>
+						entry.effect.kind === "worker.dispatch" &&
+						entry.effect.purpose === "finalize-task",
+				).length,
+		).toBe(1);
+	});
+
+	it("rejects a finalizer that claims an unsupported criterion", () => {
+		const completed = throughWorkerCompleted();
+		let result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+			{
+				documentationEvidence: noDriftDocumentationFixture(
+					completed.effect.taskId as string,
+					digest({
+						status: "review-ready",
+						event: completed.events.length + 1,
+					}),
+				),
+			},
+		);
+		const reviewed = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		result = appendWorkerResult(reviewed.events, reviewed.effect, "passed");
+		const finalized = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		const beforeResult = replayForbinProductionRun(finalized.events);
+		if (!beforeResult.valid)
+			throw new Error("valid finalization replay required");
+		const dispatch = beforeResult.state.effects.find(
+			(entry) =>
+				entry.effect.effectId ===
+				finalized.effect.payload.workerDispatchBinding?.effectId,
+		)?.effect;
+		const authority = dispatch?.payload.finalizationEvidence;
+		if (!authority) throw new Error("finalization authority required");
+		const invalid = appendWorkerResult(
+			finalized.events,
+			finalized.effect,
+			"done",
+			{
+				finalizationResultEvidence: {
+					version: 1,
+					finalizationIdentity: authority.finalizationIdentity,
+					envelopeDigest: authority.envelopeDigest,
+					checkedCriteria: [2],
+					finalSummaryDigest: digest("finalized"),
+					taskId: authority.taskId,
+					status: "Done",
+					ownedResourceIds: [],
+					cleanupAbsenceDigest: digest({
+						version: 1,
+						finalizationIdentity: authority.finalizationIdentity,
+						ownedResourceIds: [],
+						status: "absent",
+					}),
+				},
+			},
+		);
+		expect(replayForbinProductionRun(invalid.events)).toMatchObject({
+			valid: false,
+			issues: [{ code: "worker-result.invalid" }],
+		});
+	});
+
+	it("refreshes post-result authority on named resume without redispatch", () => {
+		const completed = throughWorkerCompleted();
+		let result = appendWorkerResult(
+			completed.events,
+			completed.effect,
+			"review-ready",
+			{
+				documentationEvidence: noDriftDocumentationFixture(
+					completed.effect.taskId as string,
+					digest({
+						status: "review-ready",
+						event: completed.events.length + 1,
+					}),
+				),
+			},
+		);
+		const reviewed = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		result = appendWorkerResult(reviewed.events, reviewed.effect, "passed");
+		const finalized = applyEffect(result.events, {
+			outcome: "worker-completed",
+		});
+		result = appendWorkerResult(finalized.events, finalized.effect, "done");
+		const resumed = replayForbinProductionRun(
+			appendResume(result.events, "named"),
+		);
+		expect(resumed).toMatchObject({
+			valid: true,
+			state: { finalization: { status: "reported" } },
+			nextEffects: [
+				{
+					kind: "finalization.observe-authority",
+					payload: { finalizationPhase: "post-result" },
+				},
+			],
+		});
+		expect(
+			resumed.valid &&
+				resumed.state.effects.filter(
+					(entry) =>
+						entry.effect.kind === "worker.dispatch" &&
+						entry.effect.purpose === "finalize-task",
+				).length,
+		).toBe(1);
 	});
 
 	it("retains one exact durable proposal through pre-dispatch and post-result rereads", () => {
@@ -1896,7 +2227,7 @@ describe("Forbin production run protocol v2", () => {
 				documentation: { status: "verified" },
 				review: { passes: 2 },
 			},
-			nextEffects: [{ kind: "worker.finalize" }],
+			nextEffects: [{ kind: "host.check-compatibility" }],
 		});
 	});
 

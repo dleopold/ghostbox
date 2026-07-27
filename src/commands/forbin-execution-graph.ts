@@ -25,6 +25,7 @@ export interface ForbinBacklogTaskEvidence {
 	modifiedPaths: string[];
 	generatedChildProvenance: string | null;
 	criteria: ForbinBacklogCriterionEvidence[];
+	finalSummary?: string | null;
 	fingerprint: string;
 }
 
@@ -573,6 +574,10 @@ function parseBacklogTask(
 	});
 	const description =
 		typeof task.description === "string" ? task.description : "";
+	const finalSummary =
+		typeof task.finalSummary === "string" && task.finalSummary.trim().length > 0
+			? task.finalSummary
+			: null;
 	const generatedChildProvenance =
 		description.match(GENERATED_PROVENANCE_PATTERN)?.[1] ?? null;
 	const evidence = {
@@ -585,7 +590,11 @@ function parseBacklogTask(
 		generatedChildProvenance,
 		criteria,
 	};
-	return { ...evidence, fingerprint: forbinProductionRunDigest(evidence) };
+	return {
+		...evidence,
+		finalSummary,
+		fingerprint: forbinProductionRunDigest(evidence),
+	};
 }
 
 function parsePorcelainPaths(output: string): string[] {

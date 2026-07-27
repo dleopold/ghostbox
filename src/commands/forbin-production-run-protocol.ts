@@ -61,7 +61,8 @@ export type ForbinProductionRunCursor =
 	| "observe-documentation-generation"
 	| "route-documentation"
 	| "verify-documentation-result"
-	| "finalize-task"
+	| "observe-finalization-authority"
+	| "verify-finalization-result"
 	| "wait"
 	| "terminate";
 
@@ -106,8 +107,8 @@ export type ForbinProductionEffectKind =
 	| "bundle.prepare-remediation"
 	| "bundle.evaluate-remediation"
 	| "documentation.observe-generation"
+	| "finalization.observe-authority"
 	| "worker.document"
-	| "worker.finalize"
 	| "bundle.cleanup";
 
 export type ForbinProductionObservationOutcome =
@@ -142,6 +143,8 @@ export type ForbinProductionObservationResultCode =
 	| "materialization-stopped"
 	| "documentation-verified"
 	| "documentation-stale"
+	| "finalization-verified"
+	| "finalization-stale"
 	| "cleanup-removed";
 
 export type ForbinProductionWorkerResultStatus =
@@ -203,6 +206,9 @@ export interface ForbinProductionEffectPayload {
 	documentationEvidence?: ForbinProductionDocumentationEvidence | null;
 	documentationEvidenceDigest?: string | null;
 	documentationPhase?: "pre-dispatch" | "post-result" | null;
+	finalizationEvidence?: ForbinProductionFinalizationEvidence | null;
+	finalizationEvidenceDigest?: string | null;
+	finalizationPhase?: "pre-dispatch" | "post-result" | null;
 }
 
 export type ForbinProductionDurableDocumentationClassification =
@@ -291,6 +297,82 @@ export interface ForbinProductionDocumentationVerification {
 	changedPathDigests: Array<{ path: string; digest: string }>;
 	outputDigests: Array<{ identity: string; path: string; digest: string }>;
 	issues: string[];
+}
+
+export interface ForbinProductionFinalizationTaskSnapshot {
+	taskId: string;
+	status: string;
+	parentTaskId: string | null;
+	dependencyTaskIds: string[];
+	subtaskIds: string[];
+	modifiedPaths: string[];
+	generatedChildProvenance: string | null;
+	criteria: Array<{ index: number; text: string; checked: boolean }>;
+	fingerprint: string;
+}
+
+export interface ForbinProductionFinalizationEvidence {
+	version: 1;
+	runId: string;
+	generation: number;
+	taskId: string;
+	finalizationIdentity: string;
+	repositoryIdentityDigest: string;
+	task: ForbinProductionFinalizationTaskSnapshot;
+	dependencies: ForbinProductionDocumentationDependency[];
+	dependencySnapshotDigest: string;
+	relationships: ForbinProductionDocumentationDependency[];
+	relationshipSnapshotDigest: string;
+	review:
+		| { kind: "passed-review"; requestDigest: string; evidenceDigest: string }
+		| {
+				kind: "review-bypass";
+				reviewMode: "off";
+				basis: "policy-off";
+				evidenceDigest: string;
+		  };
+	verification: {
+		implementationEvidenceDigest: string;
+		focusedVerificationDigest: string;
+	};
+	documentation: {
+		status: "no-drift-verified" | "verified";
+		evidenceDigest: string;
+		acknowledgementDigest: string;
+	};
+	repository: {
+		headCommit: string;
+		observationDigest: string;
+		changedPaths: string[];
+		changedPathBaselines: Array<{ path: string; digest: string }>;
+	};
+	envelopeDigest: string;
+}
+
+export interface ForbinProductionFinalizationVerification {
+	version: 1;
+	phase: "pre-dispatch" | "post-result";
+	valid: boolean;
+	task: ForbinProductionFinalizationTaskSnapshot;
+	dependencySnapshotDigest: string;
+	relationshipSnapshotDigest: string;
+	repositoryObservationDigest: string;
+	changedPaths: string[];
+	changedPathDigests: Array<{ path: string; digest: string }>;
+	finalizationIdentity: string;
+	issues: string[];
+}
+
+export interface ForbinProductionFinalizationResultEvidence {
+	version: 1;
+	finalizationIdentity: string;
+	envelopeDigest: string;
+	checkedCriteria: number[];
+	finalSummaryDigest: string;
+	taskId: string;
+	status: "Done";
+	ownedResourceIds: [];
+	cleanupAbsenceDigest: string;
 }
 
 export interface ForbinProductionReviewRequest {
@@ -406,6 +488,7 @@ export interface ForbinProductionObservation {
 	/** Exact receipt evaluation consumed before remediation worker dispatch. */
 	remediationEvaluation?: ForbinRemediationBundleEvaluationResult | null;
 	documentationVerification?: ForbinProductionDocumentationVerification | null;
+	finalizationVerification?: ForbinProductionFinalizationVerification | null;
 }
 
 export interface ForbinProductionSplitRevisionResult {
@@ -475,6 +558,7 @@ export interface ForbinProductionWorkerResult {
 	remediationEvidence?: ForbinProductionRemediationEvidence | null;
 	documentationEvidence?: ForbinProductionDocumentationEvidence | null;
 	documentationResultEvidence?: ForbinProductionDocumentationResultEvidence | null;
+	finalizationResultEvidence?: ForbinProductionFinalizationResultEvidence | null;
 }
 
 export interface ForbinProductionOwnerDecision {
@@ -807,6 +891,7 @@ export interface ForbinProductionRunState {
 		requests: ForbinProductionReviewRequest[];
 		reviewerIdentities: string[];
 		invalidatedRequestDigests: string[];
+		passedRequestDigests: string[];
 	};
 	remediation: {
 		attempts: number;
@@ -845,6 +930,21 @@ export interface ForbinProductionRunState {
 			| "reported"
 			| "verified"
 			| "review-required"
+			| "blocked";
+	};
+	finalization: {
+		evidence: ForbinProductionFinalizationEvidence | null;
+		evidenceDigest: string | null;
+		preDispatchVerificationDigest: string | null;
+		dispatchEffectId: string | null;
+		resultEvidence: ForbinProductionFinalizationResultEvidence | null;
+		postResultVerificationDigest: string | null;
+		status:
+			| "unobserved"
+			| "dispatch-ready"
+			| "dispatched"
+			| "reported"
+			| "verified"
 			| "blocked";
 	};
 	pendingCleanup: ForbinProductionPendingCleanup[];
@@ -1009,6 +1109,31 @@ export function bindForbinProductionRemediationGeneration(
 		remediationInputDigest: forbinProductionRunDigest(remediationInput),
 		remediationCustody: structuredClone(remediationCustody),
 		remediationCustodyDigest: forbinProductionRunDigest(remediationCustody),
+	};
+	return {
+		...effect,
+		payload,
+		payloadDigest: forbinProductionPayloadDigest(payload),
+	};
+}
+
+/** Binds one fresh authoritative finalization generation before its reread. */
+export function bindForbinProductionFinalizationEvidence(
+	effect: ForbinProductionEffect,
+	evidence: ForbinProductionFinalizationEvidence,
+): ForbinProductionEffect {
+	if (
+		effect.kind !== "finalization.observe-authority" ||
+		effect.payload.finalizationEvidenceDigest !== null
+	) {
+		throw new Error(
+			"Finalization authority binding requires one unbound pre-dispatch observation effect.",
+		);
+	}
+	const payload: ForbinProductionEffectPayload = {
+		...effect.payload,
+		finalizationEvidence: structuredClone(evidence),
+		finalizationEvidenceDigest: forbinProductionRunDigest(evidence),
 	};
 	return {
 		...effect,
@@ -1295,11 +1420,12 @@ function descriptorForCursor(state: ForbinProductionRunState): {
 				role: "scribe",
 				taskId,
 			};
-		case "finalize-task":
+		case "observe-finalization-authority":
+		case "verify-finalization-result":
 			return {
-				kind: "worker.finalize",
+				kind: "finalization.observe-authority",
 				purpose: "finalize-task",
-				role: "gb-task-runner",
+				role: "controller",
 				taskId,
 			};
 		default:
@@ -1393,6 +1519,24 @@ function buildEffect(
 		documentationPhase:
 			descriptor.kind === "documentation.observe-generation"
 				? state.cursor === "verify-documentation-result"
+					? "post-result"
+					: "pre-dispatch"
+				: null,
+		finalizationEvidence:
+			descriptor.kind === "finalization.observe-authority" ||
+			(state.activePurpose === "finalize-task" &&
+				workerEffectKinds.includes(descriptor.kind))
+				? structuredClone(state.finalization.evidence)
+				: null,
+		finalizationEvidenceDigest:
+			descriptor.kind === "finalization.observe-authority" ||
+			(state.activePurpose === "finalize-task" &&
+				workerEffectKinds.includes(descriptor.kind))
+				? state.finalization.evidenceDigest
+				: null,
+		finalizationPhase:
+			descriptor.kind === "finalization.observe-authority"
+				? state.cursor === "verify-finalization-result"
 					? "post-result"
 					: "pre-dispatch"
 				: null,
@@ -1506,6 +1650,7 @@ function initialState(
 			requests: [],
 			reviewerIdentities: [],
 			invalidatedRequestDigests: [],
+			passedRequestDigests: [],
 		},
 		remediation: {
 			attempts: 0,
@@ -1524,11 +1669,39 @@ function initialState(
 			invalidatedReviewRequestDigests: [],
 			status: "unclassified",
 		},
+		finalization: emptyFinalizationState(),
 		pendingCleanup: [],
 		pause: null,
 		pendingTerminal: null,
 		terminal: null,
 	};
+}
+
+function emptyFinalizationState(): ForbinProductionRunState["finalization"] {
+	return {
+		evidence: null,
+		evidenceDigest: null,
+		preDispatchVerificationDigest: null,
+		dispatchEffectId: null,
+		resultEvidence: null,
+		postResultVerificationDigest: null,
+		status: "unobserved",
+	};
+}
+
+function startFinalizationWorker(state: ForbinProductionRunState): void {
+	state.stage = "finalization";
+	state.activeRole = "gb-task-runner";
+	state.activePurpose = "finalize-task";
+	state.worker = {
+		sessionId: null,
+		messageId: null,
+		parentSessionId: null,
+		canonicalHandoffDigest: null,
+		status: "not-created",
+	};
+	state.finalization = emptyFinalizationState();
+	state.cursor = "check-host-compatibility";
 }
 
 function applyEvent(
@@ -1824,6 +1997,30 @@ function applyResume(
 		state.pause = null;
 		state.expectedOwnerDecision = null;
 		if (
+			event.payload.resumeKind === "named" &&
+			state.finalization.status === "dispatch-ready"
+		) {
+			state.finalization.preDispatchVerificationDigest = null;
+			state.finalization.evidence = null;
+			state.finalization.evidenceDigest = null;
+			state.finalization.status = "unobserved";
+			state.stage = "finalization";
+			state.worker = {
+				sessionId: null,
+				messageId: null,
+				parentSessionId: null,
+				canonicalHandoffDigest: null,
+				status: "not-created",
+			};
+			state.cursor = "check-host-compatibility";
+		} else if (
+			event.payload.resumeKind === "named" &&
+			state.finalization.status === "reported"
+		) {
+			state.finalization.postResultVerificationDigest = null;
+			state.stage = "finalization";
+			state.cursor = "verify-finalization-result";
+		} else if (
 			event.payload.resumeKind === "named" &&
 			(state.documentation.status === "no-drift-verified" ||
 				(state.documentation.status === "dispatch-ready" &&
@@ -2208,6 +2405,7 @@ function applySuccessfulObservation(
 				invalidatedReviewRequestDigests: [],
 				status: "unclassified",
 			};
+			state.finalization = emptyFinalizationState();
 			state.worker = {
 				sessionId: null,
 				messageId: null,
@@ -2281,10 +2479,17 @@ function applySuccessfulObservation(
 			state.worker.parentSessionId = effect.payload.parentSessionId;
 			state.worker.canonicalHandoffDigest = null;
 			state.worker.status = "created";
-			state.cursor = "dispatch-worker";
+			state.cursor =
+				effect.purpose === "finalize-task"
+					? "observe-finalization-authority"
+					: "dispatch-worker";
 			break;
 		case "worker.dispatch":
 			state.worker.status = "running";
+			if (effect.purpose === "finalize-task") {
+				state.finalization.dispatchEffectId = effect.effectId;
+				state.finalization.status = "dispatched";
+			}
 			state.stage = "task-work";
 			state.cursor = "reconcile-worker";
 			break;
@@ -2573,8 +2778,7 @@ function applySuccessfulObservation(
 					observation.resultDigest;
 				if (state.documentation.evidence.impact === "no-durable-drift") {
 					state.documentation.status = "no-drift-verified";
-					state.stage = "finalization";
-					state.cursor = "finalize-task";
+					startFinalizationWorker(state);
 				} else {
 					state.documentation.status = "dispatch-ready";
 					state.cursor = "route-documentation";
@@ -2606,13 +2810,11 @@ function applySuccessfulObservation(
 				state.cursor = "observe-review-worktree";
 			} else {
 				state.documentation.status = "verified";
-				state.stage = "finalization";
-				state.cursor = "finalize-task";
+				startFinalizationWorker(state);
 			}
 			break;
 		}
 		case "worker.review":
-		case "worker.finalize":
 			state.awaiting = "worker-result";
 			state.cursor = "wait";
 			break;
@@ -2665,6 +2867,55 @@ function applySuccessfulObservation(
 			state.documentation.status = "dispatched";
 			state.awaiting = "worker-result";
 			state.cursor = "wait";
+			break;
+		}
+		case "finalization.observe-authority": {
+			const verification = observation.finalizationVerification;
+			const evidence = effect.payload.finalizationEvidence;
+			const phase = effect.payload.finalizationPhase;
+			if (
+				!verification ||
+				!evidence ||
+				!phase ||
+				verification.phase !== phase ||
+				verification.finalizationIdentity !== evidence.finalizationIdentity
+			) {
+				return [
+					"finalization.verification-custody-missing",
+					"event.observation.finalizationVerification",
+					"Finalization verification must bind the exact retained authority generation and phase.",
+				];
+			}
+			if (!verification.valid) {
+				state.finalization.status = "blocked";
+				setExpectedRecovery(state, {
+					transition: `finalization.${phase}-stale`,
+					disposition: "terminal-stop",
+					inputDigest: observation.resultDigest,
+					budgetKey: `finalization:${state.activeTaskId}:${evidence.finalizationIdentity}`,
+					limit: null,
+					downstream: "skips",
+					nextCursor: null,
+					terminalOutcome: "blocked",
+					reasonDigest: observation.resultDigest,
+				});
+				break;
+			}
+			if (phase === "pre-dispatch") {
+				state.finalization.evidence = structuredClone(evidence);
+				state.finalization.evidenceDigest =
+					effect.payload.finalizationEvidenceDigest ?? null;
+				state.finalization.preDispatchVerificationDigest =
+					observation.resultDigest;
+				state.finalization.status = "dispatch-ready";
+				state.cursor = "dispatch-worker";
+			} else {
+				state.finalization.postResultVerificationDigest =
+					observation.resultDigest;
+				state.finalization.status = "verified";
+				state.stage = "scheduling";
+				state.cursor = "refresh-pending-backlog";
+			}
 			break;
 		}
 		case "bundle.evaluate-remediation": {
@@ -2865,8 +3116,11 @@ function applyWorkerResult(
 			break;
 		case "finalize-task":
 			if (result.status === "done") {
-				state.stage = "scheduling";
-				state.cursor = "refresh-pending-backlog";
+				state.finalization.resultEvidence = structuredClone(
+					result.finalizationResultEvidence as ForbinProductionFinalizationResultEvidence,
+				);
+				state.finalization.status = "reported";
+				state.cursor = "verify-finalization-result";
 			} else {
 				setTerminalWorkerRecovery(state, result);
 			}
@@ -3065,11 +3319,11 @@ function applyReviewResult(
 	state.review.requests.push(structuredClone(request));
 	state.review.reviewerIdentities.push(evidence.reviewerIdentity);
 	if (result.status === "passed") {
+		state.review.passedRequestDigests.push(forbinProductionRunDigest(request));
 		state.remediation.authorization = null;
 		if (state.documentation.status === "review-required") {
 			state.documentation.status = "verified";
-			state.stage = "finalization";
-			state.cursor = "finalize-task";
+			startFinalizationWorker(state);
 		} else {
 			state.stage = "documentation";
 			state.cursor = "observe-documentation-generation";
@@ -3941,6 +4195,34 @@ function validateObservationContract(
 		];
 	}
 	if (
+		effect.kind === "finalization.observe-authority" &&
+		observation.outcome === "read-complete"
+	) {
+		const verification = observation.finalizationVerification;
+		const evidence = effect.payload.finalizationEvidence;
+		if (
+			!verification ||
+			!evidence ||
+			verification.phase !== effect.payload.finalizationPhase ||
+			verification.finalizationIdentity !== evidence.finalizationIdentity ||
+			observation.resultDigest !== forbinProductionRunDigest(verification) ||
+			observation.resultCode !==
+				(verification.valid ? "finalization-verified" : "finalization-stale")
+		) {
+			return [
+				"finalization.verification-evidence-invalid",
+				"event.observation.finalizationVerification",
+				"Finalization observation must bind the exact phase and authoritative reread.",
+			];
+		}
+	} else if (observation.finalizationVerification != null) {
+		return [
+			"finalization.verification-effect-invalid",
+			"event.observation.finalizationVerification",
+			"Finalization verification is valid only for its read-only authority effect.",
+		];
+	}
+	if (
 		[
 			"bundle.evaluate-materialization",
 			"bundle.evaluate-remediation",
@@ -4224,6 +4506,10 @@ function observationResultCodeAllowed(
 			return ["documentation-verified", "documentation-stale"].includes(
 				resultCode,
 			);
+		case "finalization.observe-authority":
+			return ["finalization-verified", "finalization-stale"].includes(
+				resultCode,
+			);
 		case "bundle.cleanup":
 			return resultCode === "cleanup-removed";
 		default:
@@ -4305,6 +4591,32 @@ function effectMatchesDerivedIntent(
 			remediationCustodyDigest: actual.payload.remediationCustodyDigest,
 		};
 		const rebound: ForbinProductionEffect = {
+			...expected,
+			payload: reboundPayload,
+			payloadDigest: forbinProductionPayloadDigest(reboundPayload),
+		};
+		return (
+			canonicalForbinProductionRunJson(rebound) ===
+			canonicalForbinProductionRunJson(actual)
+		);
+	}
+	if (
+		expected.kind === "finalization.observe-authority" &&
+		expected.payload.finalizationPhase === "pre-dispatch"
+	) {
+		if (
+			expected.payload.finalizationEvidenceDigest !== null ||
+			!digest(actual.payload.finalizationEvidenceDigest) ||
+			!parseFinalizationEvidence(actual.payload.finalizationEvidence)
+		) {
+			return false;
+		}
+		const reboundPayload: ForbinProductionEffectPayload = {
+			...expected.payload,
+			finalizationEvidence: actual.payload.finalizationEvidence,
+			finalizationEvidenceDigest: actual.payload.finalizationEvidenceDigest,
+		};
+		const rebound = {
 			...expected,
 			payload: reboundPayload,
 			payloadDigest: forbinProductionPayloadDigest(reboundPayload),
@@ -4692,10 +5004,40 @@ function workerResultEvidenceValid(
 			!result.writesObserved
 		);
 	}
+	if (result.purpose === "finalize-task") {
+		const envelope = effect.payload.finalizationEvidence;
+		const evidence = result.finalizationResultEvidence;
+		if (result.status !== "done") {
+			return evidence == null;
+		}
+		const expectedCriteria = envelope?.task.criteria.map(
+			(criterion) => criterion.index,
+		);
+		return (
+			parseFinalizationEvidence(envelope) &&
+			parseFinalizationResultEvidence(evidence) &&
+			evidence.finalizationIdentity === envelope.finalizationIdentity &&
+			evidence.envelopeDigest === envelope.envelopeDigest &&
+			evidence.taskId === envelope.taskId &&
+			canonicalForbinProductionRunJson(evidence.checkedCriteria) ===
+				canonicalForbinProductionRunJson(expectedCriteria) &&
+			evidence.cleanupAbsenceDigest ===
+				forbinProductionRunDigest({
+					version: 1,
+					finalizationIdentity: envelope.finalizationIdentity,
+					ownedResourceIds: [],
+					status: "absent",
+				}) &&
+			result.writeBoundary === "crossed" &&
+			result.writesObserved
+		);
+	}
 	if (
 		(result.reviewEvidence !== undefined && result.reviewEvidence !== null) ||
 		(result.remediationEvidence !== undefined &&
-			result.remediationEvidence !== null)
+			result.remediationEvidence !== null) ||
+		(result.finalizationResultEvidence !== undefined &&
+			result.finalizationResultEvidence !== null)
 	)
 		return false;
 	return result.writeBoundary === "crossed";
@@ -4789,7 +5131,6 @@ const writeCapableEffectKinds: ForbinProductionEffectKind[] = [
 	"bundle.prepare-remediation",
 	"bundle.evaluate-remediation",
 	"worker.document",
-	"worker.finalize",
 	"bundle.cleanup",
 ];
 
@@ -4855,15 +5196,8 @@ const allowedObservationOutcomes: Record<
 		"mismatch",
 	],
 	"documentation.observe-generation": ["read-complete", "blocked", "failed"],
+	"finalization.observe-authority": ["read-complete", "blocked", "failed"],
 	"worker.document": ["worker-completed", "blocked", "failed"],
-	"worker.finalize": [
-		"worker-completed",
-		"blocked",
-		"failed",
-		"partial",
-		"conflict",
-		"mismatch",
-	],
 	"bundle.cleanup": [
 		"cleanup-removed",
 		"blocked",
@@ -5180,6 +5514,9 @@ function parseEffectPayload(
 				"documentationEvidence",
 				"documentationEvidenceDigest",
 				"documentationPhase",
+				"finalizationEvidence",
+				"finalizationEvidenceDigest",
+				"finalizationPhase",
 			],
 		) &&
 		digest(value.materialGenerationDigest) &&
@@ -5232,7 +5569,17 @@ function parseEffectPayload(
 			value.documentationPhase === null ||
 			["pre-dispatch", "post-result"].includes(
 				String(value.documentationPhase),
-			))
+			)) &&
+		(!("finalizationEvidenceDigest" in value) ||
+			value.finalizationEvidenceDigest === null ||
+			digest(value.finalizationEvidenceDigest)) &&
+		(!digest(value.finalizationEvidenceDigest) ||
+			(parseFinalizationEvidence(value.finalizationEvidence) &&
+				value.finalizationEvidenceDigest ===
+					forbinProductionRunDigest(value.finalizationEvidence))) &&
+		(!("finalizationPhase" in value) ||
+			value.finalizationPhase === null ||
+			["pre-dispatch", "post-result"].includes(String(value.finalizationPhase)))
 	);
 }
 
@@ -5324,6 +5671,34 @@ function effectPayloadBindingValid(
 	) {
 		return false;
 	}
+	const finalizationEvidenceDigest = payload.finalizationEvidenceDigest ?? null;
+	if (kind === "finalization.observe-authority") {
+		if (
+			!digest(finalizationEvidenceDigest) ||
+			!parseFinalizationEvidence(payload.finalizationEvidence) ||
+			finalizationEvidenceDigest !==
+				forbinProductionRunDigest(payload.finalizationEvidence) ||
+			!["pre-dispatch", "post-result"].includes(
+				String(payload.finalizationPhase),
+			)
+		) {
+			return false;
+		}
+	} else if (workerEffectKinds.includes(kind)) {
+		if (
+			finalizationEvidenceDigest !== null &&
+			(!parseFinalizationEvidence(payload.finalizationEvidence) ||
+				payload.finalizationPhase !== null)
+		) {
+			return false;
+		}
+	} else if (
+		finalizationEvidenceDigest !== null ||
+		payload.finalizationEvidence != null ||
+		payload.finalizationPhase != null
+	) {
+		return false;
+	}
 	if (kind === "host.check-compatibility") {
 		return (
 			payload.compatibilityAttestationDigest === null &&
@@ -5401,6 +5776,7 @@ function parseObservation(
 				"remediationReceipt",
 				"remediationEvaluation",
 				"documentationVerification",
+				"finalizationVerification",
 			],
 		)
 	)
@@ -5451,7 +5827,10 @@ function parseObservation(
 			parseRemediationEvaluation(value.remediationEvaluation)) &&
 		(!("documentationVerification" in value) ||
 			value.documentationVerification === null ||
-			parseDocumentationVerification(value.documentationVerification))
+			parseDocumentationVerification(value.documentationVerification)) &&
+		(!("finalizationVerification" in value) ||
+			value.finalizationVerification === null ||
+			parseFinalizationVerification(value.finalizationVerification))
 	);
 }
 
@@ -5499,6 +5878,48 @@ function parseDocumentationVerification(
 				safeRepositoryPath(output.path) &&
 				digest(output.digest),
 		) &&
+		Array.isArray(value.issues) &&
+		value.issues.every(nonEmpty) &&
+		(value.valid ? value.issues.length === 0 : value.issues.length > 0)
+	);
+}
+
+function parseFinalizationVerification(
+	value: unknown,
+): value is ForbinProductionFinalizationVerification {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"version",
+			"phase",
+			"valid",
+			"task",
+			"dependencySnapshotDigest",
+			"relationshipSnapshotDigest",
+			"repositoryObservationDigest",
+			"changedPaths",
+			"changedPathDigests",
+			"finalizationIdentity",
+			"issues",
+		]) &&
+		value.version === 1 &&
+		["pre-dispatch", "post-result"].includes(String(value.phase)) &&
+		typeof value.valid === "boolean" &&
+		parseFinalizationTaskSnapshot(value.task) &&
+		digest(value.dependencySnapshotDigest) &&
+		digest(value.relationshipSnapshotDigest) &&
+		digest(value.repositoryObservationDigest) &&
+		Array.isArray(value.changedPaths) &&
+		value.changedPaths.every(safeRepositoryPath) &&
+		Array.isArray(value.changedPathDigests) &&
+		value.changedPathDigests.every(
+			(entry) =>
+				isRecord(entry) &&
+				hasExactKeys(entry, ["path", "digest"]) &&
+				safeRepositoryPath(entry.path) &&
+				digest(entry.digest),
+		) &&
+		nonEmpty(value.finalizationIdentity) &&
 		Array.isArray(value.issues) &&
 		value.issues.every(nonEmpty) &&
 		(value.valid ? value.issues.length === 0 : value.issues.length > 0)
@@ -5610,6 +6031,7 @@ function parseWorkerResult(
 				"remediationEvidence",
 				"documentationEvidence",
 				"documentationResultEvidence",
+				"finalizationResultEvidence",
 			],
 		) &&
 		value.version === FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION &&
@@ -5654,7 +6076,10 @@ function parseWorkerResult(
 			parseDocumentationEvidence(value.documentationEvidence)) &&
 		(!("documentationResultEvidence" in value) ||
 			value.documentationResultEvidence === null ||
-			parseDocumentationResultEvidence(value.documentationResultEvidence))
+			parseDocumentationResultEvidence(value.documentationResultEvidence)) &&
+		(!("finalizationResultEvidence" in value) ||
+			value.finalizationResultEvidence === null ||
+			parseFinalizationResultEvidence(value.finalizationResultEvidence))
 	);
 }
 
@@ -5679,6 +6104,199 @@ function parseDocumentationEvidence(
 		parseDocumentationProposal(value.proposal) &&
 		canonicalForbinProductionRunJson(value.proposal.generation) ===
 			canonicalForbinProductionRunJson(value.generation)
+	);
+}
+
+function parseFinalizationTaskSnapshot(
+	value: unknown,
+): value is ForbinProductionFinalizationTaskSnapshot {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"taskId",
+			"status",
+			"parentTaskId",
+			"dependencyTaskIds",
+			"subtaskIds",
+			"modifiedPaths",
+			"generatedChildProvenance",
+			"criteria",
+			"fingerprint",
+		]) &&
+		nonEmpty(value.taskId) &&
+		nonEmpty(value.status) &&
+		(value.parentTaskId === null || nonEmpty(value.parentTaskId)) &&
+		Array.isArray(value.dependencyTaskIds) &&
+		value.dependencyTaskIds.every(nonEmpty) &&
+		Array.isArray(value.subtaskIds) &&
+		value.subtaskIds.every(nonEmpty) &&
+		Array.isArray(value.modifiedPaths) &&
+		value.modifiedPaths.every(safeRepositoryPath) &&
+		(value.generatedChildProvenance === null ||
+			nonEmpty(value.generatedChildProvenance)) &&
+		Array.isArray(value.criteria) &&
+		value.criteria.length > 0 &&
+		value.criteria.every(
+			(criterion) =>
+				isRecord(criterion) &&
+				hasExactKeys(criterion, ["index", "text", "checked"]) &&
+				positiveInteger(criterion.index) &&
+				nonEmpty(criterion.text) &&
+				typeof criterion.checked === "boolean",
+		) &&
+		digest(value.fingerprint)
+	);
+}
+
+function parseFinalizationEvidence(
+	value: unknown,
+): value is ForbinProductionFinalizationEvidence {
+	if (
+		!isRecord(value) ||
+		!hasExactKeys(value, [
+			"version",
+			"runId",
+			"generation",
+			"taskId",
+			"finalizationIdentity",
+			"repositoryIdentityDigest",
+			"task",
+			"dependencies",
+			"dependencySnapshotDigest",
+			"relationships",
+			"relationshipSnapshotDigest",
+			"review",
+			"verification",
+			"documentation",
+			"repository",
+			"envelopeDigest",
+		]) ||
+		value.version !== 1 ||
+		!nonEmpty(value.runId) ||
+		!positiveInteger(value.generation) ||
+		!nonEmpty(value.taskId) ||
+		!nonEmpty(value.finalizationIdentity) ||
+		value.finalizationIdentity !==
+			`${value.runId}:g${value.generation}:${value.taskId}:finalization` ||
+		!digest(value.repositoryIdentityDigest) ||
+		!parseFinalizationTaskSnapshot(value.task) ||
+		value.task.taskId !== value.taskId ||
+		!Array.isArray(value.dependencies) ||
+		!value.dependencies.every(parseDocumentationDependency) ||
+		!digest(value.dependencySnapshotDigest) ||
+		value.dependencySnapshotDigest !==
+			forbinProductionRunDigest(value.dependencies) ||
+		canonicalForbinProductionRunJson(
+			value.dependencies.map((dependency) => dependency.taskId),
+		) !== canonicalForbinProductionRunJson(value.task.dependencyTaskIds) ||
+		!Array.isArray(value.relationships) ||
+		!value.relationships.every(parseDocumentationDependency) ||
+		!digest(value.relationshipSnapshotDigest) ||
+		value.relationshipSnapshotDigest !==
+			forbinProductionRunDigest(value.relationships) ||
+		canonicalForbinProductionRunJson(
+			value.relationships.map((relationship) => relationship.taskId),
+		) !==
+			canonicalForbinProductionRunJson([
+				...(value.task.parentTaskId ? [value.task.parentTaskId] : []),
+				...value.task.subtaskIds,
+			]) ||
+		!isRecord(value.review) ||
+		!isRecord(value.verification) ||
+		!hasExactKeys(value.verification, [
+			"implementationEvidenceDigest",
+			"focusedVerificationDigest",
+		]) ||
+		!digest(value.verification.implementationEvidenceDigest) ||
+		!digest(value.verification.focusedVerificationDigest) ||
+		!isRecord(value.documentation) ||
+		!hasExactKeys(value.documentation, [
+			"status",
+			"evidenceDigest",
+			"acknowledgementDigest",
+		]) ||
+		!["no-drift-verified", "verified"].includes(
+			String(value.documentation.status),
+		) ||
+		!digest(value.documentation.evidenceDigest) ||
+		!digest(value.documentation.acknowledgementDigest) ||
+		!isRecord(value.repository) ||
+		!hasExactKeys(value.repository, [
+			"headCommit",
+			"observationDigest",
+			"changedPaths",
+			"changedPathBaselines",
+		]) ||
+		!/^([a-f0-9]{40}|[a-f0-9]{64})$/.test(
+			String(value.repository.headCommit),
+		) ||
+		!digest(value.repository.observationDigest) ||
+		!Array.isArray(value.repository.changedPaths) ||
+		!value.repository.changedPaths.every(safeRepositoryPath) ||
+		!Array.isArray(value.repository.changedPathBaselines) ||
+		!value.repository.changedPathBaselines.every(
+			(entry) =>
+				isRecord(entry) &&
+				hasExactKeys(entry, ["path", "digest"]) &&
+				safeRepositoryPath(entry.path) &&
+				digest(entry.digest),
+		) ||
+		canonicalForbinProductionRunJson(
+			value.repository.changedPathBaselines.map((entry) => entry.path),
+		) !== canonicalForbinProductionRunJson(value.repository.changedPaths) ||
+		!digest(value.envelopeDigest)
+	) {
+		return false;
+	}
+	const reviewValid =
+		(value.review.kind === "passed-review" &&
+			hasExactKeys(value.review, ["kind", "requestDigest", "evidenceDigest"]) &&
+			digest(value.review.requestDigest) &&
+			digest(value.review.evidenceDigest)) ||
+		(value.review.kind === "review-bypass" &&
+			hasExactKeys(value.review, [
+				"kind",
+				"reviewMode",
+				"basis",
+				"evidenceDigest",
+			]) &&
+			value.review.reviewMode === "off" &&
+			value.review.basis === "policy-off" &&
+			digest(value.review.evidenceDigest));
+	if (!reviewValid) return false;
+	const { envelopeDigest, ...envelope } = value;
+	return envelopeDigest === forbinProductionRunDigest(envelope);
+}
+
+function parseFinalizationResultEvidence(
+	value: unknown,
+): value is ForbinProductionFinalizationResultEvidence {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"version",
+			"finalizationIdentity",
+			"envelopeDigest",
+			"checkedCriteria",
+			"finalSummaryDigest",
+			"taskId",
+			"status",
+			"ownedResourceIds",
+			"cleanupAbsenceDigest",
+		]) &&
+		value.version === 1 &&
+		nonEmpty(value.finalizationIdentity) &&
+		digest(value.envelopeDigest) &&
+		Array.isArray(value.checkedCriteria) &&
+		value.checkedCriteria.length > 0 &&
+		value.checkedCriteria.every(positiveInteger) &&
+		new Set(value.checkedCriteria).size === value.checkedCriteria.length &&
+		digest(value.finalSummaryDigest) &&
+		nonEmpty(value.taskId) &&
+		value.status === "Done" &&
+		Array.isArray(value.ownedResourceIds) &&
+		value.ownedResourceIds.length === 0 &&
+		digest(value.cleanupAbsenceDigest)
 	);
 }
 
@@ -6266,8 +6884,8 @@ const EFFECT_KINDS: ForbinProductionEffectKind[] = [
 	"bundle.prepare-remediation",
 	"bundle.evaluate-remediation",
 	"documentation.observe-generation",
+	"finalization.observe-authority",
 	"worker.document",
-	"worker.finalize",
 	"bundle.cleanup",
 ];
 
@@ -6304,6 +6922,8 @@ const OBSERVATION_RESULT_CODES: ForbinProductionObservationResultCode[] = [
 	"materialization-stopped",
 	"documentation-verified",
 	"documentation-stale",
+	"finalization-verified",
+	"finalization-stale",
 	"cleanup-removed",
 ];
 

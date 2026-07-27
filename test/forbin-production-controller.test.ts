@@ -119,6 +119,7 @@ function taskView(
 	dependencies: string[] = [],
 	description = "bounded controller test",
 ) {
+	const done = status.trim().toLowerCase() === "done";
 	return JSON.stringify({
 		schemaVersion: 1,
 		kind: "task-view",
@@ -130,7 +131,8 @@ function taskView(
 			subtasks: [],
 			modifiedFiles,
 			description,
-			acceptanceCriteria: [{ index: 1, text: "done", checked: false }],
+			acceptanceCriteria: [{ index: 1, text: "done", checked: done }],
+			finalSummary: done ? "finalized" : null,
 		},
 	});
 }
@@ -1032,7 +1034,6 @@ describe("Forbin production foreground controller", () => {
 		const tasks = {
 			"TASK-88.8": { status: "To Do", dependencies: [] as string[] },
 		};
-		let finalizerCalls = 0;
 		const adapters = phaseAdapters();
 		adapters["documentation.observe-generation"] = undefined;
 		adapters["worker.reconcile"] = async (effect, context) => {
@@ -1085,10 +1086,6 @@ describe("Forbin production foreground controller", () => {
 				workerResult: result,
 			};
 		};
-		adapters["worker.finalize"] = async () => {
-			finalizerCalls += 1;
-			throw new Error("post-Scribe drift must not preserve review");
-		};
 		const controller = new ForbinProductionController({
 			repositoryRoot: root,
 			createHost: fakeHost,
@@ -1113,8 +1110,14 @@ describe("Forbin production foreground controller", () => {
 		const result = await controller.run(fresh("run-post-scribe-content-drift"));
 
 		expect(result.status).toBe("blocked");
-		expect(finalizerCalls).toBe(0);
 		if (!result.state) throw new Error(JSON.stringify(result));
+		expect(
+			result.state.effects.some(
+				(entry) =>
+					entry.effect.kind === "worker.dispatch" &&
+					entry.effect.purpose === "finalize-task",
+			),
+		).toBe(false);
 		const postVerification = result.state.effects
 			.filter(
 				(entry) => entry.effect.kind === "documentation.observe-generation",
@@ -1460,7 +1463,7 @@ describe("Forbin production foreground controller", () => {
 			authorizationDigest: digest("owner-pause-resume-authorization"),
 			materialGenerationDigest: digest("owner-pause-resume-generation"),
 		});
-		expect(result.status).toBe("done");
+		expect(result.status, JSON.stringify(result)).toBe("done");
 		if (!result.state) throw new Error(JSON.stringify(result));
 		expect(result.state.generation).toBe(2);
 	});
@@ -1922,7 +1925,7 @@ describe("Forbin production foreground controller", () => {
 	it("invalidates changed remediation, cleans it, and requires a fresh passing re-review", async () => {
 		const root = await repository();
 		const bundleStoreRoot = join(root, ".gb", "forbin", "re-review-bundles");
-		let taskStatus = "To Do";
+		const taskStatus = "To Do";
 		let reviewCalls = 0;
 		let remediationWrites = 0;
 		const adapters = phaseAdapters();
@@ -1975,18 +1978,6 @@ describe("Forbin production foreground controller", () => {
 				"documentation-completed",
 				"crossed",
 			);
-			return {
-				observation: observation(effect, "worker-completed", {
-					result,
-					writeBoundary: "crossed",
-					writesObserved: true,
-				}),
-				workerResult: result,
-			};
-		};
-		adapters["worker.finalize"] = async (effect) => {
-			taskStatus = "Done";
-			const result = directWorkerResult(effect, "done", "crossed");
 			return {
 				observation: observation(effect, "worker-completed", {
 					result,
@@ -2170,15 +2161,39 @@ describe("Forbin production foreground controller", () => {
 				workerResult: result,
 			};
 		};
-		adapters["worker.finalize"] = async (effect) => {
-			statuses[effect.taskId as string] = "Done";
-			const result = directWorkerResult(effect, "done", "crossed");
-			return {
-				observation: observation(effect, "worker-completed", {
-					result,
-					writeBoundary: "crossed",
-					writesObserved: true,
+		const reconcile = adapters["worker.reconcile"];
+		adapters["worker.reconcile"] = async (effect, context) => {
+			const origin = context.state.effects.find(
+				(entry) =>
+					entry.effect.effectId ===
+					effect.payload.workerDispatchBinding?.effectId,
+			)?.effect;
+			if (origin?.purpose !== "finalize-task") {
+				if (!reconcile) throw new Error("reconcile adapter required");
+				return reconcile(effect, context);
+			}
+			statuses[origin.taskId as string] = "Done";
+			const authority = origin.payload.finalizationEvidence;
+			if (!authority) throw new Error("finalization authority required");
+			const result = directWorkerResult(origin, "done", "crossed");
+			result.finalizationResultEvidence = {
+				version: 1,
+				finalizationIdentity: authority.finalizationIdentity,
+				envelopeDigest: authority.envelopeDigest,
+				checkedCriteria: authority.task.criteria.map((item) => item.index),
+				finalSummaryDigest: digest("finalized"),
+				taskId: authority.taskId,
+				status: "Done",
+				ownedResourceIds: [],
+				cleanupAbsenceDigest: digest({
+					version: 1,
+					finalizationIdentity: authority.finalizationIdentity,
+					ownedResourceIds: [],
+					status: "absent",
 				}),
+			};
+			return {
+				observation: observation(effect, "worker-completed", { result }),
 				workerResult: result,
 			};
 		};
@@ -2207,7 +2222,7 @@ describe("Forbin production foreground controller", () => {
 		const input = fresh("run-ready-refresh");
 		input.requestedTaskIds = ["TASK-88.8", "TASK-89"];
 		const result = await controller.run(input);
-		expect(result.status).toBe("done");
+		expect(result.status, JSON.stringify(result)).toBe("done");
 		expect(selected).toEqual(["TASK-88.8", "TASK-89"]);
 		const inspected = await inspectForbinProductionRun(
 			root,
@@ -2218,7 +2233,156 @@ describe("Forbin production foreground controller", () => {
 			inspected.value.replay.state.effects.filter(
 				(entry) => entry.effect.kind === "worker.dispatch",
 			),
-		).toHaveLength(2);
+		).toHaveLength(4);
+	});
+
+	it.each(["task", "git"] as const)(
+		"refuses %s drift in the authoritative pre-finalization reread",
+		async (drift) => {
+			const root = await repository();
+			let taskStatus = "To Do";
+			const adapters = phaseAdapters();
+			adapters["worker.review"] = async (effect) => {
+				const result = directWorkerResult(effect, "passed", "not-reached");
+				return {
+					observation: observation(effect, "worker-completed", { result }),
+					workerResult: result,
+				};
+			};
+			adapters["worker.document"] = async (effect) => {
+				const result = directWorkerResult(
+					effect,
+					"documentation-completed",
+					"crossed",
+				);
+				return {
+					observation: observation(effect, "worker-completed", {
+						result,
+						writeBoundary: "crossed",
+						writesObserved: true,
+					}),
+					workerResult: result,
+				};
+			};
+			const controller = new ForbinProductionController({
+				repositoryRoot: root,
+				createHost: fakeHost,
+				buildCanonicalHandoff: (effect) => ({ taskId: effect.taskId }),
+				readCommand: readCommand(() => taskStatus),
+				phaseAdapters: adapters,
+				hooks: {
+					afterIntent: async (effect) => {
+						if (
+							effect.kind !== "finalization.observe-authority" ||
+							effect.payload.finalizationPhase !== "pre-dispatch"
+						) {
+							return;
+						}
+						if (drift === "task") taskStatus = "Blocked";
+						else
+							await writeFile(
+								join(root, "owned.ts"),
+								"export const stale = true;\n",
+							);
+					},
+				},
+			});
+			const result = await controller.run(
+				fresh(`run-finalization-${drift}-stale`),
+			);
+			expect(result.status).toBe("blocked");
+			if (!result.state) throw new Error(JSON.stringify(result));
+			expect(result.state.finalization.status).toBe("blocked");
+			expect(result.state.expectedRecovery).toBeNull();
+			expect(
+				result.state.effects.filter(
+					(entry) =>
+						entry.effect.kind === "worker.dispatch" &&
+						entry.effect.purpose === "finalize-task",
+				),
+			).toHaveLength(0);
+			const verification = result.state.effects.find(
+				(entry) => entry.effect.kind === "finalization.observe-authority",
+			)?.observation?.finalizationVerification;
+			expect(verification).toMatchObject({
+				phase: "pre-dispatch",
+				valid: false,
+				issues: expect.arrayContaining([
+					drift === "task" ? "task-state-stale" : "changed-paths-stale",
+				]),
+			});
+		},
+	);
+
+	it("leaves the task unfinished when the finalizer reports a Backlog write failure", async () => {
+		const root = await repository();
+		const adapters = phaseAdapters();
+		adapters["worker.review"] = async (effect) => {
+			const result = directWorkerResult(effect, "passed", "not-reached");
+			return {
+				observation: observation(effect, "worker-completed", { result }),
+				workerResult: result,
+			};
+		};
+		adapters["worker.document"] = async (effect) => {
+			const result = directWorkerResult(
+				effect,
+				"documentation-completed",
+				"crossed",
+			);
+			return {
+				observation: observation(effect, "worker-completed", {
+					result,
+					writeBoundary: "crossed",
+					writesObserved: true,
+				}),
+				workerResult: result,
+			};
+		};
+		const reconcile = adapters["worker.reconcile"];
+		adapters["worker.reconcile"] = async (effect, context) => {
+			const origin = context.state.effects.find(
+				(entry) =>
+					entry.effect.effectId ===
+					effect.payload.workerDispatchBinding?.effectId,
+			)?.effect;
+			if (origin?.purpose !== "finalize-task") {
+				if (!reconcile) throw new Error("reconcile adapter required");
+				return reconcile(effect, context);
+			}
+			const result = directWorkerResult(origin, "failed", "crossed");
+			return {
+				observation: observation(effect, "worker-completed", { result }),
+				workerResult: result,
+			};
+		};
+		const controller = new ForbinProductionController({
+			repositoryRoot: root,
+			createHost: fakeHost,
+			buildCanonicalHandoff: (effect) => ({ taskId: effect.taskId }),
+			readCommand: readCommand("To Do"),
+			phaseAdapters: adapters,
+		});
+		const result = await controller.run(
+			fresh("run-finalization-write-failure"),
+		);
+		expect(result.status).toBe("failed");
+		if (!result.state) throw new Error(JSON.stringify(result));
+		expect(result.state.finalization.status).toBe("dispatched");
+		expect(
+			result.state.effects.filter(
+				(entry) =>
+					entry.effect.kind === "worker.dispatch" &&
+					entry.effect.purpose === "finalize-task",
+			),
+		).toHaveLength(1);
+		expect(
+			result.state.effects.some(
+				(entry) =>
+					entry.effect.kind === "finalization.observe-authority" &&
+					entry.effect.payload.finalizationPhase === "post-result",
+			),
+		).toBe(false);
 	});
 
 	it("resumes one exact interrupted dispatch without redispatching it", async () => {
