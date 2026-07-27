@@ -1,0 +1,51 @@
+---
+id: TASK-88.13
+title: Cut over future Forbin loop runs to production-v2
+status: To Do
+assignee: []
+created_date: '2026-07-27 23:11'
+labels:
+  - forbin
+  - loop
+  - controller
+  - cutover
+dependencies:
+  - TASK-88.12
+references:
+  - src/program.ts
+  - src/commands/forbin-production-controller.ts
+  - src/features/forbin.ts
+  - src/features/forbin-policy.ts
+  - .opencode/agent/forbin.md
+  - .opencode/command/loop.md
+  - .opencode/skills/gb-forbin-loop/SKILL.md
+  - test/forbin-production-controller.test.ts
+  - test/forbin-production-run-controls.test.ts
+  - test/init.test.ts
+documentation:
+  - decision-1
+  - doc-3
+  - doc-4
+parent_task_id: TASK-88
+priority: high
+type: enhancement
+ordinal: 139000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Cut over future fresh and named-resume Forbin loop-mode runs from prompt transition bookkeeping to the existing durable production-v2 controller through the smallest typed execution adapter and synchronized canonical routing. Ordinary single-task Forbin remains unchanged. TASK-88.12 owner review authorizes creation of this task only; assignment or execution preparation does not authorize the authority-changing write. Immediately before that write, require a fresh visible exact owner Yes bound to this task, exact repository/worktree and candidate digests, target paths, bounded compatibility evidence, quiescence/no-active evidence, and the one transaction; changed evidence invalidates confirmation and the first attempted authority write consumes it regardless of outcome. Preserve decision-1: one foreground controller, one serial write-capable effect, Backlog/Git/Chat authority boundaries, append-only journals, explicit retention, no prompt fallback or takeover, and future-run-only rollback with no journal-to-prompt conversion. Existing uncommitted changes remain allowed and untouched when unrelated. Do not redesign protocols, migrate journals, broaden compatibility, activate daemons or parallel writers, perform live model/server exercises without separate authorization, commit/push, or claim deployment, reboot, cross-machine, or already-loaded-session guarantees.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Authority gates remain distinct: TASK-88.12 authorizes task creation only; an explicit request may start non-authoritative preparation; and a later fresh visible exact owner Yes bound to task ID, repository/worktree and candidate digests, target paths, compatibility evidence, quiescence evidence, and one transaction is required immediately before the first authority-changing write, which consumes that confirmation regardless of outcome
+- [ ] #2 Immediately before handoff, fresh evidence proves no active legacy loop, production controller ownership, write-capable worker/effect, or new dispatch; the local production journal root is either proven absent or contains no active, unresolved, uncertain, corrupt, stale, or ambiguous run, and the no-new-dispatch window remains in force through the transaction
+- [ ] #3 Fresh non-mutating compatibility preflight requires canonical >=1.18.5 <1.19.0 membership plus health/version, gb-task-runner role, endpoint/response-shape, staged lifecycle-contract, and current durable-attestation evidence; any missing, malformed, stale, changed, mismatched, or unsupported evidence blocks, and no live model/server behavior is inferred
+- [ ] #4 An exact pre-handoff worktree baseline preserves unrelated uncommitted changes; every target-file change is attributable to reconciled prerequisites or the cutover delta, while overlap, ownership ambiguity, unknown writes, or baseline drift stops for fresh preflight and owner confirmation without reset, stash, clean, revert, overwrite, commit, or push
+- [ ] #5 One bounded serial transaction exposes one typed production execution route outside the read-only runs namespace and synchronizes canonical future loop fresh-start and named-resume routing across source templates, managed Forbin agent, loop command, loop skill, and applicable profile output; no prompt transition path, hidden activation, synthetic authorization, fallback, or second writer remains reachable for new loop runs
+- [ ] #6 Focused execution-route, controller, run-control, init/generated-parity, and profile tests prove fresh-start and named-resume routing, malformed/stale refusal, unchanged shadow/compare inspection, one transition authority, and no fallback; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass without creating a workspace production run or exercising a live model
+- [ ] #7 Before the write boundary, refusal leaves prompt loop routing unchanged; after it, failed, partial, or ambiguous verification freezes new loop starts, preserves exact evidence, never falls back or converts journals to prompt state, and requires a separate visible owner decision for any future-run-only routing change
+- [ ] #8 Final evidence records the owner confirmation, pre/post worktree identities, exact changed paths, compatibility and quiescence results, source/generated parity, verification output, and unchanged or no-new journal inventory; README, AGENTS.md, doc-3, and doc-4 describe production-v2 authority for future loops and retain limitations without claiming commit, deployment, retirement of already-loaded sessions, live behavior, reboot, or cross-machine guarantees
+<!-- AC:END -->
