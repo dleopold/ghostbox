@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:03'
-updated_date: '2026-07-27 03:42'
+updated_date: '2026-07-27 12:49'
 labels:
   - forbin
   - loop
@@ -43,6 +43,12 @@ Make independent review, bounded remediation, and fresh re-review executable run
 - [ ] #6 Focused and integration tests cover clean review, findings, bounded repair, fresh re-review, invalidation, reviewer failure, stale evidence, budget exhaustion, no-progress, regression, owner pause, crash boundaries, and cleanup; required project checks pass.
 - [ ] #7 Finalization records a one-line documentation-drift assessment and defers map-repo until TASK-88 completion.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Reconcile the three completed serial subtasks against parent acceptance criteria and authority/no-cutover constraints. 2. Verify the committed integrated state with project checks, typecheck, full tests, build evidence, and repository cleanliness. 3. Record aggregate validation and no-durable-drift evidence, check supported acceptance criteria, write the parent final summary, and mark it Done.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
