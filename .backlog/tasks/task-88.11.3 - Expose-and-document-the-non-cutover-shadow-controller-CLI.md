@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 13:30'
-updated_date: '2026-07-27 17:09'
+updated_date: '2026-07-27 18:05'
 labels:
   - forbin
   - loop
@@ -68,4 +68,6 @@ Owner decision: use explicit typed cross-run references for cleanup eligibility.
 Owner approved explicit supersession semantics. A digest-bound depends-on relationship prevents deletion. A digest-bound supersedes relationship also protects the predecessor until the successor reaches terminal done with reconciliation; only then may cleanup treat a blocked predecessor as resolved. The successor retains the predecessor identity and digest after deletion. No same-task/path inference is permitted.
 
 Implemented the core non-cutover surfaces. Production-v2 start envelopes can now carry optional typed digest-bound depends-on or supersedes relationships, and fresh controller start validates every target against a complete valid current inventory before journaling. Added dedicated validation, single-run inventory/reference-bound cleanup preview and consumption with ownership/reread/absence proof, compatibility aliases, and a separate replay-only shadow evaluator with explicit no-authority/no-write evidence and comparison:not-performed. Successful reconciled successors preserve superseded predecessor identity/digest after cleanup; unresolved dependencies, incomplete relationship proof, corruption, active/unreconciled state, stale inventory, mismatches, and ownership conflicts refuse cleanup. Coverage classification: add/update. Focused run-control 11/11, protocol 64/64, controller 37/37, init 203/203, check, and typecheck pass after compact template synchronization; normal loop dispatch was not changed.
+
+Independent review returned must-fix with three bounded owned findings: persisted run relationships need protocol-level safe-ID/self-reference rejection; destructive coverage must prove blocked-predecessor retention and release only by an exact terminal-done reconciled successor while failed/incomplete successors retain it; and public/generated/durable guidance plus CLI tests must state and cover exact 0/1 exits including validation and both aliases. Task remains In Progress for remediation and fresh re-review.
 <!-- SECTION:NOTES:END -->
