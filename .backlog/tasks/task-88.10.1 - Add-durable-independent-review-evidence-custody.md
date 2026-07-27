@@ -4,7 +4,7 @@ title: Add durable independent-review evidence custody
 status: In Progress
 assignee: []
 created_date: '2026-07-27 03:42'
-updated_date: '2026-07-27 03:58'
+updated_date: '2026-07-27 04:03'
 labels:
   - forbin
   - loop
@@ -50,4 +50,6 @@ Make each post-implementation or post-fan-in review a fresh independent runtime-
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented durable review request/result custody: launch intents now bind run, generation, task, pass, worktree observation, implementation evidence, and source worker identity; review results bind the retained request and a fresh non-self reviewer identity. Replay rejects stale/self/malformed review evidence before progression. Added protocol/controller regression coverage; pnpm check, pnpm typecheck, focused 66/66 tests, and git diff --check pass. Coverage: add—new durable state and fail-closed branches require regression tests.
+
+Remediation pass 1 addressed task88-10-1-review-observation-is-pre-implementation, task88-10-1-reviewer-independence-uses-untrusted-incomparable-identities, and task88-10-1-required-review-boundary-coverage-incomplete. Added a fresh pre-review worktree observation, controller-bound reviewer launch identity matching, and protocol/controller sequencing coverage. Verified: pnpm check; pnpm typecheck; pnpm vitest run test/forbin-production-run-protocol.test.ts test/forbin-production-controller.test.ts (67/67).
 <!-- SECTION:NOTES:END -->
