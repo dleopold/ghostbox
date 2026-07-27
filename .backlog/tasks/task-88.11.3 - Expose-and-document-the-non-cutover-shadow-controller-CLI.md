@@ -42,7 +42,7 @@ Expose the completed internal controller only through thin non-authoritative CLI
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Stable list, show, and validate commands are read-only, emit one versioned machine-readable result, expose required run/integrity/recovery evidence, and use documented success and failure exit codes.
-- [ ] #2 Stable preview-cleanup and cleanup commands bind exact repository and run identities; cleanup accepts only a fresh eligible preview and deletes only terminal, reconciled, unreferenced journals while refusing active, blocked, uncertain, corrupt, stale, referenced, or ownership-conflicted runs.
+- [x] #2 Stable preview-cleanup and cleanup commands bind exact repository and run identities; cleanup accepts only a fresh eligible preview and deletes only terminal, reconciled, unreferenced journals while refusing active, blocked, uncertain, corrupt, stale, referenced, or ownership-conflicted runs.
 - [ ] #3 A read-only shadow command evaluates the internal controller boundary and emits parity/evidence output without dispatching workers, mutating Backlog/Git/journals, consuming authorization, acquiring transition authority, or changing normal production loop routing.
 - [ ] #4 The normal loop command and prompt-controller transition authority remain byte-for-byte behaviorally unchanged unless a separately owner-approved cutover occurs; no prompt fallback or hidden activation path is introduced.
 - [ ] #5 Source templates, generated OpenCode artifacts, README, root AGENTS guidance, doc-3, and doc-4 consistently distinguish TASK-88.1 prototype evidence, implemented shadow capability, current prompt-controller authority, owner-gated cutover, retention rules, and unsupported recovery branches.
