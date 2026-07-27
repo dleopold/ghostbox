@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:18'
-updated_date: '2026-07-27 19:47'
+updated_date: '2026-07-27 19:48'
 labels:
   - forbin
   - loop
@@ -55,4 +55,6 @@ Define the versioned, normalized input and pure comparison semantics that let th
 Preflight classification: ready. The child is bounded to one new pure contract/oracle module and one focused test file, reuses existing canonical production-v2 digest helpers, and does not alter the replay-only shadow CLI, reducer, store, host, templates, generated artifacts, durable docs, compatibility policy, rollback policy, or production routing. Coverage classification: add, because the new public contract and each classification/refusal path require direct regression tests. No owner decision is inferred: approved-difference records only encode and bind separately obtained current-user evidence; the oracle cannot establish semantic approval freshness or authorize cutover.
 
 Implemented the comparison-contract slice in src/commands/forbin-shadow-comparison.ts and test/forbin-shadow-comparison.test.ts. The new read-free/write-free module defines the 12-domain decision vocabulary, strict normalized owner-request/observation/proposal/policy envelope, canonical identity and digest checks, deterministic exact-parity/approved-intentional-difference/legacy-ambiguity/executable-refusal/unsafe-divergence precedence, exact post-observation approval binding, stable evidence JSON/digests, and explicit false authority/cutover/fallback/rollback flags. Focused verification passed 10/10 tests; pnpm check and pnpm typecheck passed. The replay-only shadow CLI is intentionally unchanged for TASK-88.12.2.
+
+Final validation: pnpm vitest run test/forbin-shadow-comparison.test.ts passed 10/10; pnpm check passed across 76 files; pnpm typecheck passed; pnpm test passed 722/722 across 27 files; pnpm build produced the ESM bundle and declarations successfully; git diff --check passed. Acceptance evidence: focused tests exercise all five classifications, all 12 decision domains, normalized byte-stable output, malformed/unsupported/stale/mismatched evidence, exact post-observation owner-approval bindings, unsafe default divergence, and every false authority flag. Documentation drift: no-durable-drift; this child adds an internal pure contract and tests only, while shadow CLI/source-generated/durable guidance synchronization is explicitly owned by TASK-88.12.2 and TASK-88.12.4. Remaining non-assumptions: the oracle cannot authenticate chat identity, prove semantic approval sufficiency, perform fresh observations, dispatch, write, select transitions, authorize cutover/fallback/rollback, or change compatibility policy. TASK-88.12 and production cutover remain owner-gated downstream work; milestone map-repo remains deferred until the eventual TASK-88 cutover sequence.
 <!-- SECTION:NOTES:END -->
