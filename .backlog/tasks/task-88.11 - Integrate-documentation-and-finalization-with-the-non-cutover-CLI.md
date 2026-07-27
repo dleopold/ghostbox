@@ -1,9 +1,11 @@
 ---
 id: TASK-88.11
 title: Integrate documentation and finalization with the non-cutover CLI
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-26 16:03'
+updated_date: '2026-07-27 13:18'
 labels:
   - forbin
   - loop
