@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 23:43'
-updated_date: '2026-07-27 01:22'
+updated_date: '2026-07-27 01:23'
 labels:
   - forbin
   - loop
@@ -40,7 +40,7 @@ Complete the controller split saga after a materialization worker returns by ind
 <!-- AC:BEGIN -->
 - [x] #1 Materialization success is accepted only after fresh exact rereads prove every expected child, deterministic provenance value, parent relationship, dependency edge, inherited prerequisite, lineage identity, and absence of unexpected generated children or cycles.
 - [x] #2 Partial, stale, ambiguous, mismatched, exhausted, conflicting, unknown, or extra child and relationship evidence remains a visible hard stop with authorization state and downstream implications preserved; no created task is deleted, archived, silently repaired, or retried.
-- [ ] #3 The private materialization bundle remains in custody until worker-result validation and authoritative provenance rereads complete, and cleanup uses only the exact retained receipt with a digest-bound removal reread and acknowledgement.
+- [x] #3 The private materialization bundle remains in custody until worker-result validation and authoritative provenance rereads complete, and cleanup uses only the exact retained receipt with a digest-bound removal reread and acknowledgement.
 - [ ] #4 Named resume supports the existing same-receipt no-write recovery boundaries and every prepare, write, evaluate, verify, cleanup, and acknowledgement interruption without prompt reconstruction, replacement receipt, broad filesystem cleanup, or duplicated writes.
 - [ ] #5 After verified materialization and acknowledged cleanup, the controller recompiles fresh Backlog state, inserts generated children deterministically through the execution graph, preserves parent fan-in and downstream barriers, and schedules only from the acknowledged complete child set.
 - [ ] #6 Approved-create-and-stop records complete verified creation and cleanup but pauses before child execution; approved-and-run and automatic modes resume only through freshly compiled eligibility.
