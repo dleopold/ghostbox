@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-27 17:12'
+updated_date: '2026-07-27 17:54'
 tags:
   - ghostbox
   - workflows
@@ -41,9 +41,9 @@ The TASK-88.1 prototype supports exactly OpenCode 1.18.5 after its non-model hea
 
 Production-v2 retains one private untracked append-only journal per run under .gb/forbin/. A foreground controller can own one repository and one write-capable worker/effect at a time; process exit releases ownership but never resolves uncertainty. A fresh run compiles current Backlog work; a named resume preserves its recorded identity, roots, modes, contract version, and effects. Prior journals are continuous safety history for relevant writes, never imported state.
 
-gb loop runs list, show, and validate, plus gb loop shadow, are read-only evidence surfaces. They provide versioned run, integrity, recovery, and shadow parity, blocked, or unsupported evidence. Shadow is replay-only: it has no dispatch, write, authorization-consumption, or transition authority. Normal loop routing remains prompt-controller routing.
+gb loop runs list, show, and validate, plus gb loop runs shadow <run-id>, are read-only evidence surfaces. The inspection commands provide versioned run, integrity, and recovery evidence; shadow reports proposal, blocked, or unsupported evidence with comparison not performed. Shadow is replay-only: it has no dispatch, write, authorization-consumption, or transition authority. Normal loop routing remains prompt-controller routing.
 
-Retention is explicit and single-run only. preview-cleanup binds a complete fresh validated inventory and exact repository/run identities. cleanup consumes only that fresh eligible preview, proves ownership and post-delete absence, and deletes only a terminal, reconciled, unreferenced journal. It refuses active, blocked, uncertain, corrupt, stale, referenced, identity-mismatched, or ownership-conflicted runs. Typed digest-bound depends-on retains its target. Typed digest-bound supersedes retains its predecessor until the exact successor is terminal done and reconciled; only then may an otherwise eligible predecessor be deleted while the successor retains predecessor identity and digest. Relationships are never inferred from tasks, paths, or arbitrary JSON.
+Retention is explicit and single-run only. preview-cleanup binds a complete fresh validated inventory and exact repository/run identities. cleanup consumes only that fresh eligible preview, proves ownership and post-delete absence, and deletes only a terminal, reconciled, unreferenced journal. It refuses active, unsuperseded blocked, uncertain, corrupt, stale, referenced, identity-mismatched, or ownership-conflicted runs. Typed digest-bound depends-on retains its target. Typed digest-bound supersedes retains its predecessor until the exact successor is terminal done and reconciled; only then may an otherwise eligible predecessor be deleted while the successor retains predecessor identity and digest. Relationships are never inferred from tasks, paths, or arbitrary JSON.
 
 Non-activated branches are controller-managed/per-run servers, daemons or schedulers, multiple controllers or parallel writers, distributed leases/heartbeats/fencing/failover, automatic takeover/resume/pruning/session deletion, prompt fallback, journal import/merge, remote backup/cross-machine recovery, dashboards/telemetry, and duplicated chat/Backlog/Git state. Any need for one returns to an owner decision.
 
