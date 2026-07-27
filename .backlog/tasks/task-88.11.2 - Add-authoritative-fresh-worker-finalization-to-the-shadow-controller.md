@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 13:30'
-updated_date: '2026-07-27 15:40'
+updated_date: '2026-07-27 15:43'
 labels:
   - forbin
   - loop
@@ -47,3 +47,9 @@ Integrate the final task-status lifecycle into the internal non-cutover producti
 - [ ] #6 Protocol, controller, host, and integration tests cover success, review bypass, refusal, stale task state, changed Git evidence, unsupported criteria, Backlog write failure, terminal cleanup, interruption at each intent/observation/acknowledgement boundary, and named resume.
 - [ ] #7 Required focused checks, project check, typecheck, build, and git diff --check pass; finalization records one-line documentation drift and defers map-repo until TASK-88 completes.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Extend production-v2 protocol custody with an exact generation-bound finalization envelope, pre/post authoritative finalization observations, one fresh direct-child dispatch identity, strict result evidence, replay/resume invariants, and fail-closed transitions that never accept Done before verified Backlog/Git rereads. 2. Add controller-owned finalization assembly and verification using fresh task/dependency/relationship/criterion/worktree observations plus passed-review or legitimate-bypass and documentation acknowledgement evidence; route finalization through the existing host create/dispatch/reconcile lifecycle and reject stale, contradictory, partial, unknown-write, or identity-mismatched evidence. 3. Harden the OpenCode production host decoder and canonical handoff for finalize-task so only the exact bounded envelope and scoped result contract are accepted, with no duplicate dispatch on named resume. 4. Add or update focused protocol, controller, host, and boundary regressions for success, review bypass, stale task/Git, unsupported criteria, contradictory verification, Backlog failure, terminal cleanup, every journal boundary, and named resume. 5. Run focused suites, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; then perform required review/finalization and record no-durable-drift or exact bounded durable drift while deferring map-repo until TASK-88.
+<!-- SECTION:PLAN:END -->
