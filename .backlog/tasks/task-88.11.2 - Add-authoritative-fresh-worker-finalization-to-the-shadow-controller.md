@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 13:30'
-updated_date: '2026-07-27 16:08'
+updated_date: '2026-07-27 16:09'
 labels:
   - forbin
   - loop
@@ -41,7 +41,7 @@ Integrate the final task-status lifecycle into the internal non-cutover producti
 <!-- AC:BEGIN -->
 - [x] #1 Only one fresh finalize-task direct child receives an exact run-, generation-, task-, review-or-bypass-, criterion-, verification-, dependency-, documentation-, and repository-bound finalization envelope.
 - [x] #2 Immediately before and after finalization, authoritative Backlog and Git rereads verify task status, acceptance criteria, dependencies and relationships, exact changed paths, test evidence, documentation acknowledgements, and unchanged review/finalization identities.
-- [ ] #3 The worker uses existing scoped Backlog workflows to check only supported criteria, write a concise final summary, and move only the exact task to Done; it never archives a task or changes scope, dependencies, criteria, plans, implementation, or unrelated metadata.
+- [x] #3 The worker uses existing scoped Backlog workflows to check only supported criteria, write a concise final summary, and move only the exact task to Done; it never archives a task or changes scope, dependencies, criteria, plans, implementation, or unrelated metadata.
 - [ ] #4 Stale task state, changed Git evidence, unsupported criteria, contradictory tests, invalidated review, incomplete documentation, wrong task identity, unknown writes, partial Backlog results, or uncertain cleanup leaves the task unfinished with an explicit fail-closed terminal or pause outcome.
 - [ ] #5 Terminal outcomes and every owned private-resource cleanup are journaled and acknowledged only after exact result and absence rereads; restart or named resume never duplicates finalization or cleanup.
 - [ ] #6 Protocol, controller, host, and integration tests cover success, review bypass, refusal, stale task state, changed Git evidence, unsupported criteria, Backlog write failure, terminal cleanup, interruption at each intent/observation/acknowledgement boundary, and named resume.
