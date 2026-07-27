@@ -37,7 +37,7 @@ Complete the review/remediation controller saga by invalidating prior review evi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A successful remediation with changed implementation meaning invalidates all prior review authorization and cannot progress until a newly bound independent review pass succeeds
+- [x] #1 A successful remediation with changed implementation meaning invalidates all prior review authorization and cannot progress until a newly bound independent review pass succeeds
 - [ ] #2 Meaning-preserving and meaning-changing outcomes are distinguished by exact runtime evidence; ambiguous or stale evidence fails closed rather than preserving review
 - [ ] #3 Fresh re-review uses a new reviewer lifecycle and exact post-remediation repository and implementation evidence, with no reviewer or remediation worker transition authority
 - [ ] #4 No-progress, equivalent repeated failure, regression, stale relevant state, exhausted budgets, owner uncertainty, unknown writes, malformed results, and partial cleanup produce explicit bounded pause or terminal dispositions
