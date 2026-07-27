@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 13:30'
-updated_date: '2026-07-27 16:15'
+updated_date: '2026-07-27 16:21'
 labels:
   - forbin
   - loop
@@ -60,4 +60,6 @@ Expose the completed internal controller only through thin non-authoritative CLI
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready. TASK-88.11.2 is Done and this already-split child is bounded to existing ledger inspection/deletion, pure replay-derived shadow evidence, CLI wiring, tests, and required source/generated/durable documentation synchronization. No production cutover, prompt fallback, loop dispatch change, automatic pruning, or task archival is authorized. Coverage classification: add/update because stable result contracts, destructive cleanup refusal, read-only shadow behavior, CLI exit codes, and generated artifact parity require direct regressions.
+
+Pre-implementation safety critique found one blocking contract ambiguity: the deletion preview exposes referencedByRunIds but production journals currently contain no typed cross-run reference field, while the controller reads prior journals as continuous safety history. Heuristic task/path or recursive JSON matching would not prove the acceptance criterion's unreferenced requirement. Implementation remains paused before file edits pending an owner definition of durable cross-run reference semantics; no source files changed.
 <!-- SECTION:NOTES:END -->
