@@ -43,7 +43,7 @@ Extend the internal production-v2 run contract so one split proposal and its sub
 - [x] #4 Reducer state and derived effects enforce bounded acyclic child scope, exclusive acceptance-criterion ownership, complete parent criterion coverage, and pre-edit-only splitting without reconstructing policy outside supported helpers.
 - [x] #5 Named resume reproduces the exact split saga from journal events; legacy, incomplete, stale, malformed, mismatched, or ambiguous evidence stops visibly without inference or replay.
 - [x] #6 Focused protocol, parser, reducer, and replay tests cover no-split, automatic and both approved modes, invalid and revision-required manifests, stale evidence, approval staleness, interruption at each new durable event boundary, and backward fail-closed journal handling.
-- [ ] #7 Required project checks pass and finalization records one-line documentation drift while deferring map-repo until TASK-88 completion.
+- [x] #7 Required project checks pass and finalization records one-line documentation drift while deferring map-repo until TASK-88 completion.
 <!-- AC:END -->
 
 ## Implementation Plan
