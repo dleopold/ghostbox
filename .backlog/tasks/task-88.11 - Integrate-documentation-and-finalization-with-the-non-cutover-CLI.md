@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:03'
-updated_date: '2026-07-27 13:20'
+updated_date: '2026-07-27 13:30'
 labels:
   - forbin
   - loop
@@ -49,4 +49,6 @@ Complete the internal controller lifecycle with bounded documentation routing, t
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: needs-split. The task spans three serial safety-critical contract migrations across the production-v2 protocol/replay schema, controller adapters, direct-child host results, authoritative Backlog/Git observations, private journal retention controls, CLI wiring, managed workflow templates/generated artifacts, durable docs, and crash/integration coverage. Current code already has journal list/show/validate and preview-delete/delete controls plus skeletal worker.document/worker.finalize transitions, but it does not yet establish the fresh generation-bound Scribe route, authoritative finalization write/reread lifecycle, meaning-change invalidation, read-only shadow entry, or the exact preview-cleanup/cleanup public contract required here. Implementing these together in one focused context risks mixing documentation authority, task-status authority, terminal cleanup, and non-cutover CLI exposure. No implementation files were edited; TASK-88.10 is Done, the worktree is clean, and decision-1/doc-3/doc-4 preserve prompt-controller authority until owner-gated cutover. Proposed serial split: (1) durable documentation classification/Scribe-routing saga with fresh task, Git diff, dependency, output-baseline, exact identity, typed result, reread, and review-invalidation custody; (2) fresh direct-child finalization saga with authoritative Backlog/Git rereads, criterion/test evidence, existing scoped Backlog writes, terminal outcomes, cleanup acknowledgements, and stale/changed-evidence refusal; (3) stable non-cutover run list/show/validate/preview-cleanup/cleanup plus read-only shadow CLI, synchronized source/generated templates, README/AGENTS/doc-3/doc-4, and focused/end-to-end integration coverage. Coverage classification: add/update, because each new protocol transition, host result, authoritative reread boundary, cleanup/retention action, CLI exit-code/output contract, shadow refusal, and managed-template synchronization path requires regression tests.
+
+Owner approved the proposed serial split. Created TASK-88.11.1 for generation-bound documentation classification, bounded fresh Scribe routing, authoritative rereads, and review invalidation (depends on TASK-88.10); TASK-88.11.2 for fresh direct-child finalization, scoped Backlog writes, authoritative Backlog/Git rereads, terminal outcomes, and cleanup acknowledgement (depends on TASK-88.11.1); and TASK-88.11.3 for stable non-cutover inspection/cleanup/shadow CLI surfaces, source/generated/template/documentation synchronization, and end-to-end coverage (depends on TASK-88.11.2). The parent remains the integration objective and stays In Progress until all three serial children are Done and its acceptance criteria are reconciled.
 <!-- SECTION:NOTES:END -->
