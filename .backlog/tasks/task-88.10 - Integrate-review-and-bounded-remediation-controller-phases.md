@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:03'
-updated_date: '2026-07-27 03:40'
+updated_date: '2026-07-27 03:42'
 labels:
   - forbin
   - loop
@@ -48,4 +48,6 @@ Make independent review, bounded remediation, and fresh re-review executable run
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: needs-split. The current production-v2 controller contains only a skeletal review/remediation path: reviewer results are bound to generic worker identity but not an exact review generation/pass/repository/implementation record; must-fix routing prepares a receipt without carrying the canonical remediation evaluator input/result through protocol state; remediation uses a hard-coded aggregate attempt count and does not preserve TASK-87 finding budgets, owner gates, meaning-change invalidation, fresh independent re-review identity, regression/no-progress evidence, or complete exact-receipt cleanup semantics. Closing the task spans the durable run protocol/replay contract, fresh reviewer/remediator host handoffs, remediation evaluator and private bundle custody, controller adapters, and crash/integration coverage across multiple safety-critical files. Implementing it as one focused context risks mixing evidence schema, effect execution, and cleanup/recovery authority. No implementation files were edited; TASK-88.9 is Done, the worktree is clean, and decision-1/doc-3/doc-4 plus current controller, protocol, remediation, bundle, and tests were inspected. Proposed serial split: (1) durable independent-review generation/pass/evidence custody and stale/self-review rejection; (2) runtime-owned TASK-87 remediation evaluator/bundle/worker lifecycle with budgets, owner gates, intent-before-write, and exact cleanup; (3) meaning-change invalidation, fresh re-review, fail-closed recovery/crash boundaries, and end-to-end controller integration tests. Coverage classification: add/update, because each new protocol transition, receipt lifecycle, reviewer/remediator binding, budget stop, and crash boundary requires focused and integration regression tests.
+
+Owner approved the needs-split proposal. Created three serial subtasks: TASK-88.10.1 durable independent-review generation/pass/evidence custody and stale/self-review rejection; TASK-88.10.2 runtime-owned TASK-87 remediation evaluator, private receipt, fresh worker, budget/owner-gate, intent-before-write, and exact-cleanup lifecycle (depends on TASK-88.10.1); and TASK-88.10.3 meaning-change invalidation, fresh independent re-review, fail-closed recovery/crash behavior, cleanup ordering, and end-to-end integration coverage (depends on TASK-88.10.2). The parent remains the bounded integration objective and is not implemented directly; each child must be executed and finalized separately before parent acceptance can be reconciled.
 <!-- SECTION:NOTES:END -->
