@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 13:29'
-updated_date: '2026-07-27 15:32'
+updated_date: '2026-07-27 15:33'
 labels:
   - forbin
   - loop
@@ -43,7 +43,7 @@ Integrate final-phase documentation classification and bounded Scribe routing in
 - [x] #3 Scribe may update only exact authorized durable outputs; authoritative rereads verify changed outputs and task/dependency state before acknowledgement or continuation.
 - [x] #4 Stale, malformed, broadened, owner-decision-dependent, unavailable, unsafe, identity-mismatched, partial, or unknown-write evidence blocks without prose reconstruction, inferred authority, or duplicate dispatch.
 - [x] #5 Documentation-only changes preserve passed review only when source, generated artifacts, tests, acceptance meaning, and verification remain unchanged; every meaning-changing result invalidates stale review evidence and requires fresh review.
-- [ ] #6 Journal replay and controller tests cover no-drift, successful Scribe routing, refusal, stale task/dependency/output baselines, changed Git evidence, identity mismatch, interruption, named resume, and review invalidation.
+- [x] #6 Journal replay and controller tests cover no-drift, successful Scribe routing, refusal, stale task/dependency/output baselines, changed Git evidence, identity mismatch, interruption, named resume, and review invalidation.
 - [ ] #7 Required focused checks, project check, typecheck, build, and git diff --check pass; finalization records one-line documentation drift and defers map-repo until TASK-88 completes.
 <!-- AC:END -->
 
