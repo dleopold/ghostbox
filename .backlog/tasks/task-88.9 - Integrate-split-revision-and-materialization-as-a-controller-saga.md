@@ -45,6 +45,12 @@ Integrate the existing bounded split revision, lifecycle, materialization, and r
 - [ ] #7 Finalization records a one-line documentation-drift assessment and defers map-repo until TASK-88 completion.
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Reconcile the three Done serial subtask records against the parent contract without expanding scope or activating production cutover. 2. Independently review the complete durable saga diff for replay authority, fresh reviser/materializer workers, mechanical-only revision, receipt/write-boundary custody, provenance verification, cleanup/recovery, mode separation, and fresh queue fan-in/barriers. 3. Remediate every concrete must-fix finding within the parent acceptance criteria and repeat fresh blocker-focused review until no material finding remains. 4. Run parent-focused and project verification, record documentation drift, check evidence-supported parent acceptance criteria, and finalize.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
