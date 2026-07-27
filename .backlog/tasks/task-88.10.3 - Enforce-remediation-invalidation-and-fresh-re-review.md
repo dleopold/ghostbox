@@ -1,7 +1,7 @@
 ---
 id: TASK-88.10.3
 title: Enforce remediation invalidation and fresh re-review
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-27 03:42'
