@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 16:04'
-updated_date: '2026-07-27 23:12'
+updated_date: '2026-07-27 23:13'
 labels:
   - forbin
   - loop
@@ -36,7 +36,7 @@ Implement and run the final read-only shadow comparison and cross-component cras
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Read-only shadow mode consumes the same normalized owner request and fresh authoritative observations as the legacy controller, records comparison evidence without dispatching or mutating task or repository state, and cannot become a second writer or transition authority.
-- [ ] #2 An explicit comparison oracle classifies exact parity, approved intentional differences, legacy ambiguity, executable refusal, and unsafe divergence across ordered roots, dependencies, skips, parent fan-in, splitting, review, remediation, documentation, finalization, pauses, retries, and cleanup.
+- [x] #2 An explicit comparison oracle classifies exact parity, approved intentional differences, legacy ambiguity, executable refusal, and unsafe divergence across ordered roots, dependencies, skips, parent fan-in, splitting, review, remediation, documentation, finalization, pauses, retries, and cleanup.
 - [ ] #3 The cross-component matrix covers deterministic replay, repository ownership rejection and crash release, every intent and acknowledgement boundary, process and application restart, machine-reboot assumptions, host interruption, cancellation, complete and partial child creation, unknown writes, dirty unrelated changes, concrete overlap, corrupt history, no-progress, and orphaned private-bundle cleanup.
 - [ ] #4 Full verification passes focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check, with any opt-in live host or model exercise separately authorized and reported.
 - [ ] #5 The final evidence package maps every TASK-88 acceptance criterion to objective evidence, names unsupported guarantees and unresolved risks, confirms source and generated documentation synchronization, and recommends either owner cutover review or a bounded corrective task without weakening decision-1.
