@@ -68,3 +68,9 @@ Third review found clean-resume freshness and historical-parent identity gaps. O
 
 Independent final re-review passed with no must-fix, should-fix, or nit findings and confirmed all prior blocker keys resolved. Documentation drift: no-durable-drift — this child changes runtime protocol/controller/host behavior and regression tests only; no durable Backlog docs, decisions, managed-agent guidance, README, or generated-template outputs became stale, and map-repo remains deferred until TASK-88 completes.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added generation-bound documentation classification and bounded Scribe routing to the internal production-v2 controller. The protocol now retains exact proposals and session/result/write custody, skips Scribe for verified no-drift, verifies task/dependency/Git/exact-byte/output baselines before and after writes, invalidates meaning-changing review evidence, refreshes documentation authority across clean named resume, and reconciles interrupted Scribe intent without duplicate dispatch. Host decoding and focused regressions fail closed on stale, broadened, malformed, identity-mismatched, unknown-write, unauthorized-path, and resume-stale evidence. Independent final review passed. Verified with focused suites 112/112, pnpm check, pnpm typecheck, full pnpm test 698/698, pnpm build, and git diff --check.
+<!-- SECTION:FINAL_SUMMARY:END -->
