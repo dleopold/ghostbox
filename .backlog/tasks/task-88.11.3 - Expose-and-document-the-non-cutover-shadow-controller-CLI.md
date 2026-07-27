@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 13:30'
-updated_date: '2026-07-27 18:19'
+updated_date: '2026-07-27 18:20'
 labels:
   - forbin
   - loop
@@ -75,3 +75,9 @@ Review remediation completed. Persisted start-envelope decoding now enforces saf
 
 Final review passed with no findings after all three prior keys were independently confirmed resolved. Final validation: controls 13/13, protocol 64/64, controller 37/37, init 203/203, pnpm check, pnpm typecheck, full pnpm test 712/712 across 26 files, pnpm build, and git diff --check pass. Documentation drift: source-generated-sync and durable-doc-drift completed — source templates/generated artifacts/README/AGENTS plus doc-3/doc-4 are synchronized and reread; no durable decision drift remains. Milestone-level map-repo is explicitly deferred until the TASK-88 implementation sequence completes. Residual scope: shadow comparison remains comparison:not-performed; TASK-88.12 parity and any owner-approved cutover remain separate and unauthorized.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Exposed stable non-cutover production-v2 run controls: versioned list/show/validate, exact single-run preview-cleanup/cleanup with ownership and full inventory/reference freshness, and replay-only shadow evidence with explicit no-authority/no-write flags. Added strict typed digest-bound depends-on and successful reconciled supersedes retention relationships so blocked predecessors remain protected until exact successful completion evidence exists. Preserved normal prompt-controller routing, added compatibility aliases and documented 0/1 exits, synchronized source/generated workflows, README, AGENTS, doc-3, and doc-4, and resolved all independent review findings. Verified controls 13/13, protocol 64/64, controller 37/37, init 203/203, full tests 712/712, check, typecheck, build, and diff-check. Shadow parity/cutover remains deferred to TASK-88.12 and separate owner approval; map-repo remains deferred until TASK-88 completes.
+<!-- SECTION:FINAL_SUMMARY:END -->
