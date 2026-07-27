@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 23:43'
-updated_date: '2026-07-27 00:18'
+updated_date: '2026-07-27 00:39'
 labels:
   - forbin
   - loop
@@ -58,4 +58,6 @@ Integrate the durable split saga with the existing direct-child OpenCode host an
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready. TASK-88.9.1 is Done and its two modified files are the intentional uncommitted dependency baseline. The parent was already split serially; this child is bounded to purpose-bound worker routing, exact fresh lifecycle assembly, bundle preparation/receipt custody, and first-write/no-write recovery. TASK-88.9.3 retains post-write provenance verification, queue recomputation, and cleanup acknowledgement. Oracle raised opaque reviser transport as a possible split blocker, but current source policy explicitly authorizes split-revision prompts carrying only exact rejected-envelope transition fields; this is exact journaled transport, not semantic prompt reconstruction, so no additional owner decision or subtask is required. Coverage classification: add/update because role/purpose decoding, fresh-session custody, exact receipt replay, authorization boundary, recovery budget, and interruption points require direct regression defense.
+
+Implemented purpose-bound split worker routing across the production protocol, controller, and OpenCode host boundary. The controller now assembles fresh relevant parent/lineage/prerequisite/generated-child/downstream-barrier snapshots, binds exact lifecycle input before intent, evaluates through supported helpers, routes eligible replacements through one fresh gb-split-reviser, fully re-evaluates replacement evidence, prepares one canonical private materialization bundle, journals the complete opaque receipt, and routes one fresh gb-task-runner materializer with only receipt and bounded command/output context. The protocol retains exact revision/receipt/materialization evidence, binds all roles/sessions/messages/effects, keeps split authorization available through preparation and dispatch, consumes it on proven writes, marks unknown writes uncertain, permits one same-receipt no-write retry, and pauses successful complete writes at materialization-verification for TASK-88.9.3 without cleanup or queue claims. Host decoding now recognizes only purpose-appropriate revision/materialization results. Coverage classification remains add/update: added protocol/controller coverage for revision replacement, fresh roles, full receipt replay, complete/partial/conflict/mismatch/unknown outcomes, receipt swap rejection, one no-write retry, materializer restart stop, and retained bundle custody. gb-tester independently added four hard-stop cases and reported 76/76 protocol/controller/host tests plus check/typecheck/diff-check passing with no production blocker. Post-write provenance verification, queue recomputation, and cleanup remain intentionally deferred to TASK-88.9.3.
 <!-- SECTION:NOTES:END -->
