@@ -45,7 +45,7 @@ Integrate the final task-status lifecycle into the internal non-cutover producti
 - [x] #4 Stale task state, changed Git evidence, unsupported criteria, contradictory tests, invalidated review, incomplete documentation, wrong task identity, unknown writes, partial Backlog results, or uncertain cleanup leaves the task unfinished with an explicit fail-closed terminal or pause outcome.
 - [x] #5 Terminal outcomes and every owned private-resource cleanup are journaled and acknowledged only after exact result and absence rereads; restart or named resume never duplicates finalization or cleanup.
 - [x] #6 Protocol, controller, host, and integration tests cover success, review bypass, refusal, stale task state, changed Git evidence, unsupported criteria, Backlog write failure, terminal cleanup, interruption at each intent/observation/acknowledgement boundary, and named resume.
-- [ ] #7 Required focused checks, project check, typecheck, build, and git diff --check pass; finalization records one-line documentation drift and defers map-repo until TASK-88 completes.
+- [x] #7 Required focused checks, project check, typecheck, build, and git diff --check pass; finalization records one-line documentation drift and defers map-repo until TASK-88 completes.
 <!-- AC:END -->
 
 ## Implementation Plan
