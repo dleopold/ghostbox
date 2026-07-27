@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:18'
-updated_date: '2026-07-27 20:22'
+updated_date: '2026-07-27 20:23'
 labels:
   - forbin
   - loop
@@ -37,7 +37,7 @@ Integrate the approved comparison contract into the non-cutover shadow CLI so on
 <!-- AC:BEGIN -->
 - [x] #1 Shadow comparison consumes one normalized owner request and explicit legacy proposal plus fresh Backlog, dependency, parent/child, Git/worktree, compatibility, journal, and controller observations bound to exact repository, run, generation, and evidence identities
 - [x] #2 The executable proposal is derived through the existing reducer/controller decision path while the shadow path cannot dispatch workers, invoke write-capable effects, mutate Backlog or Git, append or clean journals, acquire transition authority, or consume authorization
-- [ ] #3 CLI output contains exactly one stable versioned JSON result with oracle classification, evidence identities and digests, proposed transitions, limitations, and mutation/authority invariants; exit behavior distinguishes completed comparison from typed refusal
+- [x] #3 CLI output contains exactly one stable versioned JSON result with oracle classification, evidence identities and digests, proposed transitions, limitations, and mutation/authority invariants; exit behavior distinguishes completed comparison from typed refusal
 - [ ] #4 Fresh-run and named-resume comparisons cover queue, split, review, remediation, documentation, finalization, inspection, and cleanup proposals without changing the normal prompt-authoritative loop workflow
 - [ ] #5 Stale observations, changed repository state, malformed or mismatched identities, unsupported host/platform evidence, legacy ambiguity, and executable refusal fail closed and remain visible rather than being normalized into parity
 - [ ] #6 Focused integration tests prove output and exit contracts, source-state byte preservation, zero dispatch and writes, no authority acquisition, same-input determinism, and all oracle outcomes
