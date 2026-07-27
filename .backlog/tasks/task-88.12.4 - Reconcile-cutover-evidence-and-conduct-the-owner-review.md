@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:19'
-updated_date: '2026-07-27 22:01'
+updated_date: '2026-07-27 22:44'
 labels:
   - forbin
   - loop
@@ -73,4 +73,6 @@ Decision 2 compatibility subdecision recorded on TASK-88.12: exact answer B sele
 Decision 2 rollback subdecision recorded: owner accepted A, retaining future-run-only owner rollback and no in-flight journal-to-prompt conversion. Decision 2 therefore yields one accepted rollback policy plus one changed compatibility policy that is not implemented or verified. The selected >=1.18.5 <1.19.0 compatibility range with fail-closed probes is the exact bounded corrective blocker; decision 3 cutover-task creation is premature until that correction and refreshed evidence complete.
 
 Owner authorized creation of the bounded corrective task. Created TASK-88.12.5, Adopt bounded OpenCode patch compatibility for production-v2, as a sibling under TASK-88.12 with TASK-88.12.3 prerequisite; TASK-88.12.4 now explicitly depends on TASK-88.12.5. The corrective task owns >=1.18.5 <1.19.0 implementation, mandatory fail-closed probes, 1.18.5/1.18.7 deterministic coverage, stale-policy rejection, source/generated/durable synchronization, full verification, and residual-risk evidence. It prohibits live exercises without separate authorization and prohibits cutover. TASK-88.12.4 is blocked pending TASK-88.12.5 Done and fresh evidence reread; owner review decision 3 remains unasked and unapproved.
+
+Fresh corrective-dependency reconciliation (2026-07-27): reread confirms TASK-88.12.5 is Done with all seven criteria checked and final summary present. The owner-selected canonical >=1.18.5 <1.19.0 policy is implemented in one immutable digest-bound contract; deterministic 1.18.5/1.18.7 host lifecycle tests pass; prior exact-policy attestations and sealed evidence fail stale; membership remains necessary but insufficient; and no upstream SemVer/server-API or real 1.18.7 model/server guarantee is claimed. Current reconciled verification from TASK-88.12.5 passed focused 364/364 across 10 files, consolidated matrix 423/423 across 22 files, full 742/742 across 30 files, pnpm check across 82 files, typecheck, build, and diff-check; a fresh git diff --check also passed during this reread. Source templates, generated artifacts, README, AGENTS.md, doc-3, and doc-4 now agree on bounded compatibility, prompt authority, recovery, retention, future-run-only rollback, unsupported guarantees, and owner-gated cutover. Decision 1 remains A (evidence sufficient); decision 2 is now fully implemented/reconciled as bounded compatibility B plus rollback A. Decision 3 alone remains unanswered. No cutover task, authority handoff, routing change, fallback, journal migration, live exercise, or cutover occurred.
 <!-- SECTION:NOTES:END -->
