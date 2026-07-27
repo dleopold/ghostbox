@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-27 17:54'
+updated_date: '2026-07-27 18:13'
 tags:
   - ghostbox
   - workflows
@@ -43,7 +43,9 @@ Production-v2 retains one private untracked append-only journal per run under .g
 
 gb loop runs list, show, and validate, plus gb loop runs shadow <run-id>, are read-only evidence surfaces. The inspection commands provide versioned run, integrity, and recovery evidence; shadow reports proposal, blocked, or unsupported evidence with comparison not performed. Shadow is replay-only: it has no dispatch, write, authorization-consumption, or transition authority. Normal loop routing remains prompt-controller routing.
 
-Retention is explicit and single-run only. preview-cleanup binds a complete fresh validated inventory and exact repository/run identities. cleanup consumes only that fresh eligible preview, proves ownership and post-delete absence, and deletes only a terminal, reconciled, unreferenced journal. It refuses active, unsuperseded blocked, uncertain, corrupt, stale, referenced, identity-mismatched, or ownership-conflicted runs. Typed digest-bound depends-on retains its target. Typed digest-bound supersedes retains its predecessor until the exact successor is terminal done and reconciled; only then may an otherwise eligible predecessor be deleted while the successor retains predecessor identity and digest. Relationships are never inferred from tasks, paths, or arbitrary JSON.
+Each operation emits one versioned machine-readable result. Exit 0 means list readable, show found, validation fully valid, preview eligible, cleanup proven, or shadow proposal respectively; malformed, unavailable, invalid, ineligible, stale, blocked, unsupported, or refused outcomes exit 1. The preview-delete and delete compatibility aliases have identical semantics and exits.
+
+Retention is explicit and single-run only. preview-cleanup binds a complete fresh validated inventory and exact repository/run identities. cleanup consumes only that fresh eligible preview, proves ownership and post-delete absence, and deletes only a terminal, reconciled, unreferenced journal. It refuses active, unsuperseded blocked, uncertain, corrupt, stale, referenced, identity-mismatched, or ownership-conflicted runs. Typed digest-bound relationship identities are persisted, safe, bounded, non-self, and unique. depends-on retains its target. supersedes retains its predecessor until the exact successor is terminal done and reconciled; absent, active, failed, or otherwise non-qualifying successors retain the blocked predecessor. Only then may an otherwise eligible predecessor be deleted while the successor retains predecessor identity and digest. Relationships are never inferred from tasks, paths, or arbitrary JSON.
 
 Non-activated branches are controller-managed/per-run servers, daemons or schedulers, multiple controllers or parallel writers, distributed leases/heartbeats/fencing/failover, automatic takeover/resume/pruning/session deletion, prompt fallback, journal import/merge, remote backup/cross-machine recovery, dashboards/telemetry, and duplicated chat/Backlog/Git state. Any need for one returns to an owner decision.
 
@@ -57,11 +59,11 @@ Scribe curates compact non-derivable durable context. Direct UI checks are expli
 
 ## Suggested Search Terms And Freshness
 
-Search for bounded recovery disposition, canonical handoff custody, remediation receipt, split lifecycle evaluator, relevant-state digest, write-boundary consumption, documentation-required, TASK-88.1 prototype, production-v2 shadow, prompt-controller authority, owner-gated cutover, preview-cleanup, typed depends-on, reconciled supersedes, and .gb/forbin.
+Search for bounded recovery disposition, canonical handoff custody, remediation receipt, split lifecycle evaluator, relevant-state digest, write-boundary consumption, documentation-required, TASK-88.1 prototype, production-v2 shadow, prompt-controller authority, owner-gated cutover, preview-cleanup, 0/1 exits, safe relationship identity, reconciled supersedes, and .gb/forbin.
 
 ## Evidence
 
 - Current loop contract: src/features/forbin.ts, src/features/forbin-policy.ts, src/features/permissions.ts, src/program.ts, and src/features/agents.ts.
 - Prototype evidence: src/commands/opencode-worker-host.ts, src/commands/forbin-run-protocol.ts, and src/commands/forbin-run-store.ts; test/opencode-worker-host.test.ts, test/forbin-host-boundary.test.ts, test/forbin-run-protocol.test.ts, and test/forbin-run-store.test.ts.
-- Implemented non-cutover shadow and retention controls: TASK-88.11.3; src/program.ts, src/commands/forbin-run-store.ts, and src/commands/forbin-production-controller.ts; test/forbin-production-run-controls.test.ts. Focused controls 11/11, protocol 64/64, controller 37/37, init 203/203, check, typecheck, full 710/710, build, and diff-check passed.
+- Implemented non-cutover shadow and retention controls: TASK-88.11.3; src/program.ts, src/commands/forbin-run-store.ts, and src/commands/forbin-production-controller.ts; test/forbin-production-run-controls.test.ts. Focused controls 13/13, protocol 64/64, controller 37/37, init 203/203, check, typecheck, full 712/712, build, and diff-check passed.
 - Owner-approved boundary and separately required cutover decision: decision-1, Adopt the minimal production Forbin control-plane contract.
