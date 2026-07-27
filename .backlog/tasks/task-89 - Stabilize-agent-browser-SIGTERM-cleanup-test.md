@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 12:52'
-updated_date: '2026-07-27 12:52'
+updated_date: '2026-07-27 12:53'
 labels: []
 dependencies: []
 references:
@@ -27,3 +27,15 @@ The full Vitest suite repeatedly fails the agent-browser operation test that exp
 - [ ] #3 The root race is corrected without arbitrary sleeps or weakening the production cleanup assertion
 - [ ] #4 Focused stress/repetition, pnpm check, pnpm typecheck, and the full test suite pass
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Move the child fixture readiness handshake into the lifecycle run callback so readiness is emitted only after runOwnedResourceLifecycle installs its SIGINT/SIGTERM handlers. 2. Retain the delayed cleanup and second-signal behavior so the test still proves both cleanup-before-reraise and duplicate-host-signal containment. 3. Stress the focused test repeatedly, then run pnpm check, pnpm typecheck, and the full suite; finalize only on clean evidence.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preflight classification: ready. Investigation found a test-fixture race: the child writes 'ready' immediately before calling runOwnedResourceLifecycle, while signal handlers are installed only inside that call. Under full-suite load the parent can receive readiness and send SIGTERM before handler installation, terminating the child without the cleanup marker. Scope is one test fixture string in test/agent-browser-operation.test.ts; production signal behavior remains unchanged. Coverage classification: update—the existing regression assertion is retained but its readiness synchronization is corrected.
+<!-- SECTION:NOTES:END -->
