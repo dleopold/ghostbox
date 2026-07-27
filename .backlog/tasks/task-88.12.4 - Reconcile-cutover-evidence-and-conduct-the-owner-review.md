@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 19:19'
-updated_date: '2026-07-27 21:34'
+updated_date: '2026-07-27 21:58'
 labels:
   - forbin
   - loop
@@ -68,4 +68,6 @@ Owner review decision 1 recorded on TASK-88.12: exact current-user answer A acce
 Decision 2 paused without inferred approval: owner expressed uncertainty about coupling production-v2 execution to exact OpenCode 1.18.5 support. Research will present bounded compatibility alternatives before asking for a revised decision; rollback and cutover-task authorization remain unanswered.
 
 Decision 2 compatibility subdecision recorded on TASK-88.12: exact answer B selects a bounded >=1.18.5 <1.19.0 policy with mandatory fail-closed compatibility probes, rather than current exact-version support or capability-only acceptance. This creates one named corrective requirement before cutover evidence can be considered reconciled under the selected policy. Rollback acceptability remains unanswered; no implementation or task creation is inferred.
+
+Decision 2 rollback subdecision recorded: owner accepted A, retaining future-run-only owner rollback and no in-flight journal-to-prompt conversion. Decision 2 therefore yields one accepted rollback policy plus one changed compatibility policy that is not implemented or verified. The selected >=1.18.5 <1.19.0 compatibility range with fail-closed probes is the exact bounded corrective blocker; decision 3 cutover-task creation is premature until that correction and refreshed evidence complete.
 <!-- SECTION:NOTES:END -->
