@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 03:42'
-updated_date: '2026-07-27 05:51'
+updated_date: '2026-07-27 05:53'
 labels:
   - forbin
   - loop
@@ -45,3 +45,9 @@ Complete the review/remediation controller saga by invalidating prior review evi
 - [ ] #6 End-to-end controller tests cover clean review, findings, bounded repair, invalidation, fresh re-review, reviewer/remediator failure, budgets, no-progress, regression, owner pause, stale state, every effect boundary, restart, and cleanup
 - [ ] #7 Required project checks pass and finalization records one-line documentation drift while deferring map-repo until TASK-88
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preflight classification: ready. TASK-88.10.2 is Done. Current uncommitted protocol/controller/bundle/test changes are the completed dependency baseline and overlap the assigned files; they are preserved rather than treated as new ownership. The runtime already provides fresh review requests, receipt-bound remediation, and acknowledgement-gated cleanup, but successful remediation has no typed meaning-change evidence or explicit durable review invalidation custody. Focused baseline protocol/controller/host tests pass 89/89. Coverage classification: add/update because the worker result contract, replay state/transitions, host evidence gate, cleanup ordering, restart boundaries, and end-to-end dispositions require regression coverage.
+<!-- SECTION:NOTES:END -->
