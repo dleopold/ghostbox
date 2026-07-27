@@ -44,7 +44,7 @@ Integrate final-phase documentation classification and bounded Scribe routing in
 - [x] #4 Stale, malformed, broadened, owner-decision-dependent, unavailable, unsafe, identity-mismatched, partial, or unknown-write evidence blocks without prose reconstruction, inferred authority, or duplicate dispatch.
 - [x] #5 Documentation-only changes preserve passed review only when source, generated artifacts, tests, acceptance meaning, and verification remain unchanged; every meaning-changing result invalidates stale review evidence and requires fresh review.
 - [x] #6 Journal replay and controller tests cover no-drift, successful Scribe routing, refusal, stale task/dependency/output baselines, changed Git evidence, identity mismatch, interruption, named resume, and review invalidation.
-- [ ] #7 Required focused checks, project check, typecheck, build, and git diff --check pass; finalization records one-line documentation drift and defers map-repo until TASK-88 completes.
+- [x] #7 Required focused checks, project check, typecheck, build, and git diff --check pass; finalization records one-line documentation drift and defers map-repo until TASK-88 completes.
 <!-- AC:END -->
 
 ## Implementation Plan
