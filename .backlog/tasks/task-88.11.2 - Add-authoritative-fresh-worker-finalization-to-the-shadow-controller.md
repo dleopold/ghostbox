@@ -1,9 +1,11 @@
 ---
 id: TASK-88.11.2
 title: Add authoritative fresh-worker finalization to the shadow controller
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-27 13:30'
+updated_date: '2026-07-27 15:40'
 labels:
   - forbin
   - loop
