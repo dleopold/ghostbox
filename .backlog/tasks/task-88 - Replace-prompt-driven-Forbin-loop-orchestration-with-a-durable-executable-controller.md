@@ -45,7 +45,7 @@ Eliminate the recurring brittleness caused by primary Forbin reconstructing and 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A supported host integration proves that executable code can launch, observe, correlate, and cancel exactly one fresh role-scoped OpenCode worker; after cutover the visible Forbin host may execute typed effects but cannot independently choose loop transitions.
+- [x] #1 A supported host integration proves that executable code can launch, observe, correlate, and cancel exactly one fresh role-scoped OpenCode worker; after cutover the visible Forbin host may execute typed effects but cannot independently choose loop transitions.
 - [ ] #2 A versioned durable run model records immutable ordered roots and effective modes, queue and active phase, dependency and generated-child lineage, run/generation/effect identities, authorization and write-boundary state, retry and no-progress budgets, review/remediation state, pauses, skips, cleanup, and terminal outcomes; replay of the same accepted events produces byte-identical state and next effects.
 - [ ] #3 Atomic persistence, schema validation, single-controller leasing or locking, and restart inspection prevent concurrent dispatch and unsafe replay; crashes with an outstanding or write-capable effect never infer that no write occurred or automatically redispatch from missing results.
 - [ ] #4 Every implementation, split, reconciliation, review, remediation, documentation, and finalization request and result uses a typed versioned contract bound to the exact run, effect, task, role, generation, and canonical payload identity; missing, duplicate, stale, out-of-order, or mismatched observations fail closed without prompt reconstruction.
