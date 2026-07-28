@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 05:42'
-updated_date: '2026-07-28 04:19'
+updated_date: '2026-07-28 04:28'
 labels:
   - forbin
   - loop
@@ -72,4 +72,6 @@ Eliminate the recurring brittleness caused by primary Forbin reconstructing and 
 
 <!-- SECTION:NOTES:BEGIN -->
 Owner architecture directive (2026-07-26): work interactively with the owner to formalize consequential control-plane details; do not turn TASK-88.1 prototype choices into blanket production assumptions. Preserve text chat as the flexible human clarification, negotiation, and approval interface while removing only the safety-critical transition bookkeeping that has proven brittle when held exclusively in chat. Prefer the smallest flexible framework that solves observed failures. Future child creation must explicitly name: decisions already approved; decisions still requiring one-at-a-time owner interview; what remains authoritative in chat, Backlog, Git, and the journal; the exact failure modes justifying new persistent state or machinery; rejected simpler alternatives; and a stop condition against speculative generalization. No production storage root, retention period, stale-lease policy, fencing design, daemon or server ownership, event granularity, queue representation, or cutover mechanism is approved merely because the spike implemented a prototype.
+
+Parent closeout preflight: ready. All 13 direct children and their serial subtasks are Done; TASK-87 is Done; the integrated worktree began clean. Fresh milestone verification initially passed pnpm check, pnpm typecheck, pnpm test 754/754, pnpm build, and git diff --check. Required parent review then found two bounded stale-authority documentation issues: source/generated delegation text still attributed loop-worker dispatch to prompt Forbin, and doc-3/doc-4 did not clearly confine no-steal leases to TASK-88.1 prototype evidence. Remediation synchronized src/features/forbin.ts and .opencode/agent/forbin.md so production-v2 exclusively dispatches loop workers, added an init regression rejecting the stale wording, and used one bounded Scribe handoff to clarify prototype lease versus production live-process ownership in doc-3/doc-4. Coverage classification: update, because existing generated-template coverage now directly defends the authority boundary. Fresh re-review passed with no findings. Post-remediation verification passed focused init forbin/loop tests 62/62, pnpm check, pnpm typecheck, pnpm test 754/754, pnpm build, and git diff --check. Documentation drift: source-generated-sync and durable-doc-drift resolved; no durable-decision or managed-agent drift remains. Milestone-level /map-repo is now appropriate after TASK-88 completion.
 <!-- SECTION:NOTES:END -->
