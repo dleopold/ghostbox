@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-27 23:11'
-updated_date: '2026-07-27 23:47'
+updated_date: '2026-07-28 01:16'
 labels:
   - forbin
   - loop
@@ -64,4 +64,6 @@ Cut over future fresh and named-resume Forbin loop-mode runs from prompt transit
 Preflight classification: blocked pending one owner decision on the public adapter contract, followed later by the separate fresh exact cutover Yes required by the task. Read-only scout/oracle review found a clean worktree and no local .gb journal root, but current program wiring exposes only inspection/shadow/compare routes and does not define how a production execution adapter receives the credential-free OpenCode endpoint or active parent-session identity. Coverage classification: add the typed execution-route tests; update init/generated-parity/profile/documentation assertions; retain controller, protocol, host, shadow, compare, and crash coverage. No implementation files were edited and no live model/server behavior was exercised.
 
 Owner contract decision: current user answered exactly Yes to the recommended single public adapter gb loop execute --input <exact-v1-json>. The version-1 JSON will explicitly carry a credential-free OpenCode base URL, parent session ID, and one typed fresh or named-resume controller request; execution remains outside gb loop runs, uses no ambient endpoint/session discovery, and provides no prompt fallback. This approves candidate preparation only and is not the later authority-changing cutover confirmation.
+
+Cutover transaction executed after the current user replied exactly Yes to the complete confirmation envelope. The confirmation bound TASK-88.13, repository /home/mockingbird/Projects/ghostbox, HEAD 55b7c2ef78e8ef743ba0c23d2a68f29f21069ba2, worktree digest b61b1c5144620af31c835520db3ced5dcc07c117a603ca87620c08ebaed682d3, candidate digest 54c1cb6b046c50575bb5be206bc97549b0631465119600ac2aa4c112ab4d8d3b, the ten ordered target paths, compatibility attestation 6a790bb683d799a7e1e1177d4e1df5ff3cf648be8cb0206f983a814ac5d5dc01, absent production journal inventory, current-session-only busy status, and the one serial copy transaction. Unchanged rereads passed immediately before the write; confirmation was consumed at the first copy attempt regardless of outcome. The transaction completed and post-copy target digest exactly matched the candidate. Added the typed gb loop execute route, production host/controller adapter and canonical task handoff, fresh/named-resume validation with canonical digest derivation, no-fallback exit policy, synchronized source/managed/profile guidance, README/AGENTS routing, and regression coverage. Preserved the unrelated Scout step-limit changes in .opencode/agent/gb-scout.md, src/features/forbin.ts, and test/init.test.ts. Verification passed: focused 276/276, pnpm check, pnpm typecheck, pnpm build, full pnpm test 754/754, and git diff --check. No workspace .gb production journal or live model/session execution was created.
 <!-- SECTION:NOTES:END -->
