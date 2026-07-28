@@ -881,7 +881,7 @@ description: Documentation research agent for current framework, API, and tool r
 mode: subagent
 hidden: true
 textVerbosity: low
-steps: 8
+steps: 24
 ${MANAGED_FRONTMATTER}
 permission:
   edit: deny
@@ -928,7 +928,7 @@ description: Read-only advisor for high-risk technical decisions and Metis-style
 mode: subagent
 hidden: true
 textVerbosity: low
-steps: 8
+steps: 24
 ${MANAGED_FRONTMATTER}
 permission:
   edit: deny

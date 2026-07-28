@@ -2962,11 +2962,11 @@ describe("forbin templates", () => {
 		});
 		expectAgentDefaults(gbLibrarianTemplate(), {
 			textVerbosity: "low",
-			steps: 8,
+			steps: 24,
 		});
 		expectAgentDefaults(gbOracleTemplate(), {
 			textVerbosity: "low",
-			steps: 8,
+			steps: 24,
 		});
 		expectAgentDefaults(gbReviewerTemplate(), {
 			textVerbosity: "low",

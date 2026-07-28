@@ -3,7 +3,7 @@ description: Read-only advisor for high-risk technical decisions and Metis-style
 mode: subagent
 hidden: true
 textVerbosity: low
-steps: 8
+steps: 24
 ghostbox:
   managed: forbin
 permission:

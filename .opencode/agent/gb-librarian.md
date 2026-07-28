@@ -3,7 +3,7 @@ description: Documentation research agent for current framework, API, and tool r
 mode: subagent
 hidden: true
 textVerbosity: low
-steps: 8
+steps: 24
 ghostbox:
   managed: forbin
 permission:
