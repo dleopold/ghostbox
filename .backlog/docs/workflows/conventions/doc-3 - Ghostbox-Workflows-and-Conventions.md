@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-28 01:19'
+updated_date: '2026-07-28 01:22'
 tags:
   - ghostbox
   - workflows
@@ -27,7 +27,7 @@ User-facing init changes align target types, registry, defaults, Commander help,
 
 ## Forbin Safety Contracts
 
-Forbin is single-task by default. In requested loop mode, primary Forbin is the sole serial controller. It accepts only explicit loop authority and preserves unrelated worktree changes without reset, stash, clean, revert, overwrite, ownership claims, or implicit commits. Every non-done transition has one disposition: generation-keyed bounded automatic recovery, visible pause/resume, named-owner deferral, or terminal stop. Automatic work is side-effect-free or exactly bounded and cannot repeat on unchanged material input.
+Forbin is single-task by default. Prompt Forbin remains the Chat-facing intent and owner-decision transport. In requested loop mode, production-v2, through the sole foreground gb loop execute --input <exact-v1-json> route, is the sole serial loop-transition authority. It accepts only explicit loop authority and preserves unrelated worktree changes without reset, stash, clean, revert, overwrite, ownership claims, or implicit commits. Every non-done transition has one disposition: generation-keyed bounded automatic recovery, visible pause/resume, named-owner deferral, or terminal stop. Automatic work is side-effect-free or exactly bounded and cannot repeat on unchanged material input.
 
 The controller has no implementation, Backlog-write, commit, or push authority. Retained hard stops include worktree overlap, destructive or unsafe operations, failed verification, unsatisfied dependencies, owner decisions, ambiguous or expanded scope, incomplete required UI tooling, partial or mismatched Backlog writes, exhausted budgets, and unavailable ownership. Correction-plus-resume is one named Done corrective task followed by one same-root-session continuation after fresh roots, dependency closure, statuses, relationships, approvals, and option rereads; first transition consumption never grants retry or restart authority.
 
