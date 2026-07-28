@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-07-28 01:20'
+updated_date: '2026-07-28 01:23'
 tags:
   - ghostbox
   - glossary
@@ -18,7 +18,7 @@ tags:
 ## Glossary
 
 - gb: shipped CLI built from src/main.ts into dist/main.js.
-- forbin: single-task-by-default Backlog execution orchestrator and sole serial controller in requested loop mode.
+- forbin: single-task-by-default Backlog execution orchestrator and Chat-facing intent/owner-decision transport. In requested loop mode, production-v2, through the sole foreground gb loop execute --input <exact-v1-json> route, is the sole serial loop-transition authority.
 - Pre-queue boundary: trigger recognition, ordered-chain validation, entry authorization, and root-order normalization. It is non-recoverable: loop mode never retries interpretation, repairs malformed input, reorders explicit roots, or derives authority from ambiguity.
 - Recovery disposition: exactly one outcome for every non-done loop transition: generation-keyed bounded automatic recovery, visible pause/resume, named-owner deferral, or terminal stop.
 - Split-lifecycle evaluator: pure loop gate that reports a current action, relevant-state digest, write-authorization consumption, deterministic child provenance, and machine-readable issues; it has no Backlog I/O, semantic interpretation, approval, or write authority.
