@@ -62,6 +62,12 @@ Eliminate the recurring brittleness caused by primary Forbin reconstructing and 
 - [ ] #15 Every future TASK-88 child repeats its applicable owner-decision gates, explicit non-assumptions, source-of-truth boundaries, and simplicity budget in its description or acceptance criteria; implementation pauses rather than inferring architecture from TASK-88.1, and final review rejects duplicated state, speculative generality, unnecessary event or service layers, and mechanisms that are more complex than the demonstrated problem requires
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Reconcile the 13 completed direct children and their recorded verification, owner-decision, review, cutover, and documentation evidence against TASK-88 acceptance criteria without changing implementation scope. 2. Run fresh milestone verification from the clean integrated repository: pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check. 3. Record the aggregate evidence and documentation-impact classification, complete only objectively supported criteria, write the parent final summary, and move TASK-88 to Done without archiving it.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
