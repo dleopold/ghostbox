@@ -4,6 +4,7 @@ title: global-profile-documentation
 status: To Do
 assignee: []
 created_date: '2026-07-26 01:50'
+updated_date: '2026-07-28 05:15'
 labels: []
 dependencies:
   - TASK-78
@@ -37,3 +38,9 @@ Verification expectations:
 - [ ] #1 Parent criterion #10: README and durable workflow context document ownership, precedence, migration, and restart contracts.
 - [ ] #2 Parent criterion #11: finalization includes documentation-drift note and milestone /map-repo recommendation.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Established upstream runtime-identity contract for documentation: the managed gb_loop_runtime OpenCode custom tool returns version 1 with serverBaseUrl from credential-free GB_OPENCODE_SERVER_URL and parentSessionId from the active OpenCode tool context. Prompt Forbin no longer asks users to transcribe either value and must not infer identity from processes, session inventories, prior runs, or model context. Missing, malformed, or mismatched tool evidence remains fail-closed. Document one-time environment configuration and the required OpenCode restart; synchronize doc-3/doc-4 during this task's existing durable workflow-context scope.
+<!-- SECTION:NOTES:END -->
