@@ -4663,6 +4663,12 @@ describe("forbin templates", () => {
 		expect(templateFrontmatter(controller)).not.toContain("permission:");
 		expect(forbinAgentTemplate()).toContain("gb-task-runner: allow");
 		expect(forbinAgentTemplate()).toContain("gb-reviewer: allow");
+		expect(forbinAgentTemplate()).toContain(
+			"dispatched exclusively by the production-v2 controller",
+		);
+		expect(forbinAgentTemplate()).not.toContain(
+			"dispatched by root Forbin after a validated loop entry",
+		);
 		expect(controller).toContain("Initial loop mode is serial-only");
 		expect(controller).toContain(
 			"skip every downstream task that depends on it",
