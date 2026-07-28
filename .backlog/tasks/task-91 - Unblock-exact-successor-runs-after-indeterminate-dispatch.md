@@ -5,6 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-28 16:32'
+updated_date: '2026-07-28 16:48'
 labels: []
 dependencies: []
 references:
@@ -32,9 +33,9 @@ A production-v2 run with an indeterminate write-capable dispatch and unknown tas
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A fresh version-1 execution request may carry an exact digest-bound supersedes relationship to one or more existing predecessor runs while existing fresh envelopes remain valid
-- [ ] #2 Malformed, duplicate, self-referential, missing, stale, or non-supersedes external relationships are refused before successor journal creation
-- [ ] #3 History overlap excludes only predecessors exactly superseded by the active successor and retains every unrelated, stale, ambiguous, or merely dependent footprint
+- [ ] #1 A fresh version-1 execution request may carry exactly one owner-authorized digest-bound supersedes relationship while existing fresh envelopes remain valid
+- [ ] #2 The current user instruction must name the exact predecessor and journal digest; malformed, multiple, duplicate, self-referential, missing, stale, mismatched, or non-supersedes external relationships are refused before successor journal creation
+- [ ] #3 History overlap excludes only the predecessor exactly superseded by the active successor while retaining every unrelated, stale, ambiguous, or merely dependent footprint
 - [ ] #4 A successfully superseding successor can execute while the predecessor remains immutable and cleanup remains unavailable until successor terminal success
 - [ ] #5 Managed loop guidance and tests describe the explicit future-run-only supersession path without prompt fallback or automatic takeover
 <!-- AC:END -->
