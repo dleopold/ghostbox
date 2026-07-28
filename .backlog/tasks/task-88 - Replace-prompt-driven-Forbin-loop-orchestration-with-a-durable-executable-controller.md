@@ -3,10 +3,11 @@ id: TASK-88
 title: >-
   Replace prompt-driven Forbin loop orchestration with a durable executable
   controller
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-26 05:42'
-updated_date: '2026-07-26 14:29'
+updated_date: '2026-07-28 04:19'
 labels:
   - forbin
   - loop
