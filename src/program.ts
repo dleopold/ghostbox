@@ -13,6 +13,10 @@ import {
 } from "./commands/forbin-materialization-bundle.js";
 import { evaluateForbinProductionControllerShadow } from "./commands/forbin-production-controller.js";
 import {
+	executeForbinProductionInput,
+	isForbinProductionExecutionSuccess,
+} from "./commands/forbin-production-execution.js";
+import {
 	cleanupForbinRemediationBundleReceiptInput,
 	evaluateForbinRemediationBundleReceiptInput,
 	prepareForbinRemediationBundleInput,
@@ -448,6 +452,24 @@ export function createProgram() {
 			const validation = validateForbinResumeInput(options.input ?? "");
 			console.log(JSON.stringify(validation));
 			if (!validation.valid) process.exitCode = 1;
+		});
+
+	loop
+		.command("execute")
+		.description(
+			"execute one foreground production-v2 fresh start or named resume",
+		)
+		.requiredOption(
+			"--input <json>",
+			"exact version-1 production execution envelope",
+		)
+		.action(async (options: { input: string }) => {
+			const result = await executeForbinProductionInput(
+				process.cwd(),
+				options.input,
+			);
+			console.log(JSON.stringify(result));
+			if (!isForbinProductionExecutionSuccess(result)) process.exitCode = 1;
 		});
 
 	const runs = loop

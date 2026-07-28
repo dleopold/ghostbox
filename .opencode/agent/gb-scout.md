@@ -3,7 +3,7 @@ description: Repository exploration agent for locating relevant code, symbols, t
 mode: subagent
 hidden: true
 textVerbosity: low
-steps: 12
+steps: 32
 ghostbox:
   managed: forbin
 permission:

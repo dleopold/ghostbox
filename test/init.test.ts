@@ -2958,7 +2958,7 @@ describe("forbin templates", () => {
 		});
 		expectAgentDefaults(gbScoutTemplate(), {
 			textVerbosity: "low",
-			steps: 12,
+			steps: 32,
 		});
 		expectAgentDefaults(gbLibrarianTemplate(), {
 			textVerbosity: "low",
@@ -3744,17 +3744,14 @@ describe("forbin templates", () => {
 			"wrong correction or ordered-root/options identity",
 		);
 		expect(forbin).toContain("normally finalize only that corrective task");
-		expect(forbin).toContain(
-			"never spawn or impersonate a separate controller, retry implicitly, claim replay prevention",
-		);
+		expect(forbin).toContain("prompt Forbin never resumes transitions itself");
 		expect(loop).toContain("Same-session continuation contract");
 		expect(loop).toContain(
-			"same root Forbin session without a fresh controller",
+			"one fresh foreground production-v2 `named-resume` invocation",
 		);
 		expect(loop).toContain("Ordinary single-task Forbin never loads it");
-		expect(loop).toContain("exact ordered original roots");
-		expect(loop).toContain("dependency closure");
-		expect(loop).toContain("parent/child relationships");
+		expect(loop).toContain("ordered roots/options");
+		expect(loop).toContain("roots, dependencies, relationships");
 		expect(loop).toContain("never retry implicitly");
 		expect(templateFrontmatter(loop)).not.toMatch(/\t/);
 		for (const reportField of [
@@ -3769,9 +3766,10 @@ describe("forbin templates", () => {
 			expect(loop).toContain(reportField);
 	});
 
-	it("documents the non-cutover shadow controller and exact run commands", async () => {
+	it("routes future loops to production-v2 while preserving inspection boundaries", async () => {
 		const forbin = forbinAgentTemplate();
 		const loop = gbForbinLoopSkillTemplate();
+		const command = loopCommandTemplate();
 		const readme = await readFile(join(process.cwd(), "README.md"), "utf8");
 		const agents = await readFile(join(process.cwd(), "AGENTS.md"), "utf8");
 		for (const command of FORBIN_SHADOW_RUN_COMMANDS) {
@@ -3779,25 +3777,12 @@ describe("forbin templates", () => {
 			expect(loop).toContain(command);
 		}
 		for (const template of [forbin, loop]) {
-			expect(template).toContain(
-				"visible prompt Forbin remains the only loop transition authority",
-			);
-			expect(template).toContain("non-authoritative shadow");
-			expect(template).toContain(
-				"no hidden activation path or prompt fallback",
-			);
-			expect(template).toContain("depends-on relationship");
-			expect(template).toContain("supersedes relationship");
+			expect(template).toContain("gb loop execute --input <exact-v1-json>");
+			expect(template).toContain("credential-free OpenCode base URL");
+			expect(template).toContain("parent-session");
+			expect(template).toContain("no ambient endpoint/session discovery");
+			expect(template).toContain("prompt transition fallback");
 			expect(template).toContain("journals are never auto-pruned");
-			expect(template).toContain("TASK-88.1 remains prototype evidence");
-			expect(template).toContain(
-				"malformed, unavailable, invalid, ineligible, stale, blocked, ambiguous, divergent, unsupported, or otherwise refused operations exit 1",
-			);
-			expect(template).toContain("aliases use identical behavior");
-			expect(template).toContain("authority-free 12-domain semantic proposal");
-			expect(template).toContain(
-				"compare proved exact parity or one exactly bound owner-approved intentional difference",
-			);
 			expect(template).toContain(
 				"owner-selected canonical >=1.18.5 <1.19.0 range",
 			);
@@ -3808,35 +3793,25 @@ describe("forbin templates", () => {
 				"no OpenCode SemVer or server-API compatibility guarantee is assumed",
 			);
 		}
-		for (const statement of [
-			"gb loop runs compare --input '<exact-v1-json>'",
-			"authority-free 12-domain semantic comparison",
-			"owner-review-may-be-requested",
-			"owner-selected canonical `>=1.18.5 <1.19.0` range",
-			"range membership is necessary rather than sufficient",
-			"rollback remains owner-only for future runs",
-			"cross-machine journals",
-		]) {
-			expect(readme).toContain(statement);
-		}
-		expect(readme).toContain(
-			"never converts unresolved runtime journals back into prompt state",
+		expect(command).toContain(
+			"invoke one foreground `gb loop execute` process",
 		);
+		expect(readme).toContain(
+			"Production-v2 is authoritative for future fresh loop starts and named resumes",
+		);
+		expect(readme).toContain("there is no prompt transition path");
+		expect(readme).toContain("Rollback is owner-only and future-run-only");
 		expect(readme).not.toContain("cutover-ready");
 		for (const statement of [
-			"Production-v2 remains non-cutover",
-			"prompt Forbin is authoritative",
-			"authority-free 12-domain semantic comparison",
-			"owner-review-may-be-requested` is not readiness",
-			"owner-selected `>=1.18.5 <1.19.0` range",
-			"membership is necessary, never sufficient",
-			"No upstream SemVer/server-API guarantee is assumed",
-			"prior exact-policy evidence is stale",
-			"owner rollback is future-run-only",
+			"Production-v2 is authoritative for future fresh loop starts and named resumes",
+			"foreground `gb loop execute --input <exact-v1-json>` route",
+			"Prompt Forbin remains the Chat-facing intent/decision transport",
+			"Owner rollback is future-run-only",
+			"never journal-to-prompt conversion",
+			"Do not claim commit, deployment, reboot, cross-machine behavior",
 		]) {
 			expect(agents).toContain(statement);
 		}
-		expect(agents).toContain("never journal-to-prompt conversion");
 	});
 
 	it("labels the public split example without presenting it as the resume envelope", async () => {
@@ -4693,11 +4668,9 @@ describe("forbin templates", () => {
 			"skip every downstream task that depends on it",
 		);
 		expect(controller).toContain(
-			"Do not silently fall back to executing queue tasks in this controller context",
+			"Prompt Forbin never invokes `gb-task-runner`",
 		);
-		expect(controller).toContain(
-			"Do not spawn `gb-task-runner` with shell commands",
-		);
+		expect(controller).toContain("There is no degraded child-context path");
 		expect(controller).toContain(
 			"`split=off` treats `needs-split` as terminal",
 		);
