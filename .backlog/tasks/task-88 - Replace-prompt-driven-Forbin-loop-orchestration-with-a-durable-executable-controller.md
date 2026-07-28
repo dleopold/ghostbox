@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 05:42'
-updated_date: '2026-07-28 04:28'
+updated_date: '2026-07-28 04:29'
 labels:
   - forbin
   - loop
@@ -50,7 +50,7 @@ Eliminate the recurring brittleness caused by primary Forbin reconstructing and 
 - [x] #3 Atomic persistence, schema validation, single-controller leasing or locking, and restart inspection prevent concurrent dispatch and unsafe replay; crashes with an outstanding or write-capable effect never infer that no write occurred or automatically redispatch from missing results.
 - [x] #4 Every implementation, split, reconciliation, review, remediation, documentation, and finalization request and result uses a typed versioned contract bound to the exact run, effect, task, role, generation, and canonical payload identity; missing, duplicate, stale, out-of-order, or mismatched observations fail closed without prompt reconstruction.
 - [x] #5 Ordered multi-root queues preserve explicit root order, dependency expansion, downstream skips, generated-child insertion, parent fan-in barriers, fresh per-task context, and one-active-worker serial execution across interruption and restart.
-- [ ] #6 Dynamic splitting remains pre-edit and bounded, preserves exclusive criterion ownership and acyclic child scope, honors automatic and owner-approved modes, consumes authorization only at the first creation write, reuses current manifest/lifecycle/materialization helpers, continues only from an exact complete known-child provenance set, never rolls back or silently repairs partial or conflicting children, and recomputes the queue only after verified materialization.
+- [x] #6 Dynamic splitting remains pre-edit and bounded, preserves exclusive criterion ownership and acyclic child scope, honors automatic and owner-approved modes, consumes authorization only at the first creation write, reuses current manifest/lifecycle/materialization helpers, continues only from an exact complete known-child provenance set, never rolls back or silently repairs partial or conflicting children, and recomputes the queue only after verified materialization.
 - [ ] #7 Review, bounded remediation, independent re-review, documentation routing, and finalization are runtime-owned phases that retain current owner gates, finding and task budgets, TASK-87 machine-bound remediation contracts, no-progress and regression stops, and review invalidation when implementation meaning changes.
 - [ ] #8 The runtime observes fresh Backlog relationships and statuses, Git/worktree state, worker lifecycle, changed paths, approvals, helper attempts, bundle acknowledgements, and cleanup where technically available instead of accepting controller assertions; unrelated dirty changes remain allowed while concrete overlap, unknown writes, ambiguity, and unsafe scope remain blocking.
 - [ ] #9 A no-write pre-authorization transport or formatting defect may reacquire canonical state and recover only within a small generation-keyed budget, while post-write uncertainty, stale or changed relevant state, semantic or owner uncertainty, repeated equivalent failure, exhausted budgets, and unsafe evidence retain visible fail-closed outcomes.
