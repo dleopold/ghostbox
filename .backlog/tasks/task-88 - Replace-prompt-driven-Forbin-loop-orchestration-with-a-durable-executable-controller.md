@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 05:42'
-updated_date: '2026-07-28 04:29'
+updated_date: '2026-07-28 04:30'
 labels:
   - forbin
   - loop
@@ -75,3 +75,9 @@ Owner architecture directive (2026-07-26): work interactively with the owner to 
 
 Parent closeout preflight: ready. All 13 direct children and their serial subtasks are Done; TASK-87 is Done; the integrated worktree began clean. Fresh milestone verification initially passed pnpm check, pnpm typecheck, pnpm test 754/754, pnpm build, and git diff --check. Required parent review then found two bounded stale-authority documentation issues: source/generated delegation text still attributed loop-worker dispatch to prompt Forbin, and doc-3/doc-4 did not clearly confine no-steal leases to TASK-88.1 prototype evidence. Remediation synchronized src/features/forbin.ts and .opencode/agent/forbin.md so production-v2 exclusively dispatches loop workers, added an init regression rejecting the stale wording, and used one bounded Scribe handoff to clarify prototype lease versus production live-process ownership in doc-3/doc-4. Coverage classification: update, because existing generated-template coverage now directly defends the authority boundary. Fresh re-review passed with no findings. Post-remediation verification passed focused init forbin/loop tests 62/62, pnpm check, pnpm typecheck, pnpm test 754/754, pnpm build, and git diff --check. Documentation drift: source-generated-sync and durable-doc-drift resolved; no durable-decision or managed-agent drift remains. Milestone-level /map-repo is now appropriate after TASK-88 completion.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Completed the TASK-88 executable-controller milestone across 13 direct children: production-v2 now owns future fresh and named-resume loop transitions through one foreground typed route with durable append-only journals, crash-releasing repository ownership, fresh direct-child workers, authoritative Backlog/Git observations, bounded split/review/remediation/documentation/finalization sagas, read-only shadow/comparison and explicit retention controls, and no prompt fallback or journal-to-chat conversion. Parent closeout reconciled every child and owner gate, corrected stale source/generated loop-dispatch wording, clarified TASK-88.1 prototype leases versus production live-process ownership in doc-3/doc-4, added a regression for the authority wording, and passed fresh independent re-review with no findings. Final verification passed focused init coverage 62/62, pnpm check, pnpm typecheck, full tests 754/754, pnpm build, and git diff --check. Documentation drift: source-generated-sync and durable-doc-drift resolved; milestone-level /map-repo is now recommended. Remaining limitations are intentional and documented: no live model/server, deployment, reboot, cross-machine, or already-loaded-session guarantee, and bounded OpenCode patch compatibility remains necessary but insufficient.
+<!-- SECTION:FINAL_SUMMARY:END -->
