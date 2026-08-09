@@ -55,3 +55,9 @@ Final implementation verification: focused global-profile tests 27/27, pnpm chec
 
 Documentation drift: no durable drift; this child changes focused regression coverage only. Recommend milestone-level /map-repo after the TASK-79 global-profile sequence completes.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Completed the global-profile regression matrix without product changes. Strengthened clean-install ownership metadata, byte-stable idempotence across configuration/manifest/all 26 artifacts, unmanaged collision preservation, and complete clean removal while retaining existing preservation, upgrade, precedence, and bounded isolation coverage. Verified focused tests 27/27, check, typecheck, full tests 798/798 with the established Node deprecation suppression, build, and diff validation. Documentation drift: none; recommend milestone-level /map-repo after TASK-79 completes.
+<!-- SECTION:FINAL_SUMMARY:END -->
