@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-08-09 20:30'
+updated_date: '2026-08-09 20:31'
 labels: []
 dependencies:
   - TASK-78
@@ -45,3 +45,9 @@ Verification expectations:
 <!-- SECTION:PLAN:BEGIN -->
 1. Map each delegated regression category to existing focused tests and identify assertions that only claim rather than prove the contract. 2. Strengthen the focused global-profile suite without changing product behavior, prioritizing byte-stable idempotence and complete preservation/removal evidence. 3. Run the focused suite, check, typecheck, full tests under the established Node deprecation suppression, build, and diff validation. 4. Reconcile criterion #1 against objective evidence and finalize the child task.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Regression audit confirmed all delegated categories are represented in test/global-profile.test.ts. Coverage classification: update. Strengthened clean-install metadata assertions, byte-stable reinstall proof across configuration, manifest, and all 26 artifacts, collision preservation of the unmanaged file, and complete clean removal of every recorded artifact plus owned configuration. No product behavior changed. Focused global-profile tests pass 27/27.
+<!-- SECTION:NOTES:END -->
