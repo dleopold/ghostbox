@@ -40,6 +40,12 @@ Verification expectations:
 - [ ] #2 Parent criterion #11: finalization includes documentation-drift note and milestone /map-repo recommendation.
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Add a focused README global-profile section documenting supported install/diagnose/remove commands, managed ownership, repository precedence, migration/upgrade/removal safety, global exclusions, and restart/runtime-environment requirements. 2. Verify README statements against src/commands/global-profile.ts, CLI wiring, and focused global-profile tests; add documentation regression assertions only if existing behavior checks do not adequately defend the contract. 3. After implementation verification, classify durable drift and dispatch one bounded Scribe handoff for doc-3 and doc-4 to curate the established global-profile plus runtime-identity and future-run supersession contracts. 4. Re-read all outputs, run focused and normal checks, reconcile both acceptance criteria, and finalize with the required documentation-drift note and milestone /map-repo recommendation.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
