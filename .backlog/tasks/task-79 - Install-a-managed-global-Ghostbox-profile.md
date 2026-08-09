@@ -28,7 +28,7 @@ Provide a user-level Ghostbox profile under the supported global OpenCode config
 - [x] #6 Repository-specific Backlog data, CodeGraph state, portable AGENTS.md project guidance, UI-check decisions, and project overrides are excluded from the global profile
 - [x] #7 Ghostbox workflows remain inactive in ordinary repositories unless explicitly invoked, and non-Ghostbox project behavior is validated
 - [x] #8 Users are told to restart OpenCode after global configuration-time changes
-- [ ] #9 Automated tests cover clean installation, existing user configuration, unmanaged collisions, idempotence, upgrade, removal, precedence, and non-Ghostbox isolation
+- [x] #9 Automated tests cover clean installation, existing user configuration, unmanaged collisions, idempotence, upgrade, removal, precedence, and non-Ghostbox isolation
 - [ ] #10 README and durable workflow context document the global-profile ownership, precedence, migration, and restart contracts
 - [ ] #11 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
 <!-- AC:END -->
