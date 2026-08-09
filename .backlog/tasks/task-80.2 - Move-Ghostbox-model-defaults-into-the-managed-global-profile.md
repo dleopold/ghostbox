@@ -1,9 +1,11 @@
 ---
 id: TASK-80.2
 title: Move Ghostbox model defaults into the managed global profile
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-08-09 21:50'
+updated_date: '2026-08-09 22:54'
 labels: []
 dependencies:
   - TASK-80.1
