@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-08-09 18:34'
+updated_date: '2026-08-09 18:47'
 labels: []
 dependencies:
   - TASK-78
@@ -53,4 +53,6 @@ Preflight classification: blocked before implementation. Current OpenCode docume
 Implemented the owner-approved bounded isolation policy in src/commands/global-profile.ts and test/global-profile.test.ts. Global install now appends a managed gb-* Task deny for built-in Build and Plan in the effective global JSON/JSONC source, preserves unrelated configuration/comments, refuses conflicting rules before artifact writes, records field-level ownership, and removes only rules/containers it added. Ghostbox remains unset as default and explicit commands/agents/subagents remain installed. Coverage classification: update. Focused verification passed: global-profile tests 20/20, pnpm check, and pnpm typecheck.
 
 Final implementation verification passed: global-profile tests 21/21, pnpm check, pnpm typecheck, pnpm build, and git diff --check. Unsuppressed pnpm test reached 789/791 with only the two previously established unrelated Node v24 DEP0190 stderr failures in agent-browser-preflight; NODE_OPTIONS=--no-deprecation pnpm test passed 792/792. The final rule-ordering regression also confirms installation refuses an existing gb-* deny when a later Task rule could reactivate a Ghostbox worker.
+
+Independent review requested changes on five bounded findings: Task-eligible scribe was not denied; effective multi-source rule ordering was not validated; reinstall could recreate formerly user-owned policy without updating ownership; created-file removal could discard later user comments; and manifest validation accepted impossible config.json ownership. Task remains In Progress for bounded remediation and fresh re-review.
 <!-- SECTION:NOTES:END -->
