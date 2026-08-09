@@ -1,9 +1,11 @@
 ---
 id: TASK-80
 title: Migrate project setup and model policy to the global profile
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-25 14:50'
+updated_date: '2026-08-09 21:43'
 labels: []
 dependencies:
   - TASK-78
