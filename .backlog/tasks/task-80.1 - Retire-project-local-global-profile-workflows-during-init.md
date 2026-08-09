@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-09 21:50'
-updated_date: '2026-08-09 22:21'
+updated_date: '2026-08-09 22:22'
 labels: []
 dependencies: []
 parent_task_id: TASK-80
@@ -21,7 +21,7 @@ Reduce gb init to repository-specific enrollment and feature state once the mana
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Fresh initialization installs only repository-specific Ghostbox state and does not copy globally owned workflow artifacts or universal defaults into the project
-- [ ] #2 Existing project-local Ghostbox-managed workflow artifacts are retired or migrated through explicit ownership checks while unmanaged, foreign-managed, changed, and ambiguous files are preserved exactly or fail safely
+- [x] #2 Existing project-local Ghostbox-managed workflow artifacts are retired or migrated through explicit ownership checks while unmanaged, foreign-managed, changed, and ambiguous files are preserved exactly or fail safely
 - [ ] #3 Migration behavior is idempotent and remains Git-root guarded
 - [ ] #4 Selected optional targets, including Backlog and CodeGraph, retain their repository-specific behavior and partial target selection does not cause unrelated project mutation
 - [ ] #5 Automated tests cover fresh repositories, legacy managed installations, unmanaged and foreign-managed collisions, partial target selections, configuration preservation, and repeated initialization
