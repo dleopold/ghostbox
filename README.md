@@ -46,6 +46,31 @@ Valid targets are:
 
 The current directory must be the Git repository root unless `--force` is passed.
 
+## Global Ghostbox Profile
+
+Install Ghostbox's reusable OpenCode workflow profile once at the user level:
+
+```sh
+gb global-profile install
+gb global-profile diagnose --project-dir /path/to/repository
+```
+
+The profile defaults to `$XDG_CONFIG_HOME/opencode` when `XDG_CONFIG_HOME` is an absolute non-empty path, otherwise `~/.config/opencode`. `--config-dir <path>` selects another supported configuration root. Installation adds the complete managed Ghostbox agents, commands, skills, and `gb_loop_runtime` tool without selecting a default agent. It also appends deny rules for `gb-*` and `scribe` tasks to OpenCode's standard Build and Plan agents, so Ghostbox remains dormant in ordinary repositories until a Ghostbox agent or workflow is explicitly invoked.
+
+Ownership is recorded in `.ghostbox/global-profile.json` under the selected global configuration root. The versioned manifest lists every managed artifact and its content hash, plus only the configuration fields Ghostbox added. Reinstalling an unchanged profile is idempotent; an upgrade may add newly managed artifacts, but refuses changed or missing recorded files, unmanaged same-name or singular/plural aliases, ambiguous permission ordering, invalid ownership metadata, and symbolic-link traversal. Unrelated global configuration and unmanaged files remain user-owned.
+
+OpenCode deep-merges global configuration before repository configuration, with later project sources winning; same-name repository workflow artifacts are expected overrides, although directory loading order is source-derived rather than an upstream compatibility promise. Use `gb global-profile diagnose` to report overlapping configuration values and artifacts before migrating an existing repository. Migration is intentionally incremental: install the global profile, inspect each repository's overrides, and retain repo-local artifacts or settings for as long as they are intentional. The global profile excludes repository-specific Backlog data, CodeGraph state, `AGENTS.md` guidance, UI-check decisions, project model choices, and other project state.
+
+Remove the profile with:
+
+```sh
+gb global-profile remove
+```
+
+Removal deletes only unchanged manifest-recorded artifacts and Ghostbox-owned configuration fields. It refuses changed artifacts or policy, incomplete ownership evidence, and comment-bearing configuration when comment-safe field removal cannot be guaranteed. Resolve the reported conflict rather than deleting the manifest by hand.
+
+Restart OpenCode after every install, upgrade, or removal. Production-v2 loop execution additionally requires the credential-free `GB_OPENCODE_SERVER_URL` to be configured in the OpenCode server environment; configure it once and restart OpenCode so the managed runtime tool can obtain that URL and the active tool-context session without asking the user to transcribe either value.
+
 ## Backlog Initialization
 
 For a new Backlog project, Ghostbox runs:
