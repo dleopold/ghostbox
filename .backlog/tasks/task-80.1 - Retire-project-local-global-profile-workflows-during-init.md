@@ -1,7 +1,7 @@
 ---
 id: TASK-80.1
 title: Retire project-local global-profile workflows during init
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-08-09 21:50'
