@@ -15,6 +15,7 @@ import {
 	ForbinProductionController,
 	type ForbinProductionControllerOptions,
 	type ForbinProductionEffectContext,
+	type ForbinProductionFreshControllerInput,
 } from "../src/commands/forbin-production-controller.js";
 import {
 	type ForbinProductionEffect,
@@ -665,7 +666,7 @@ function phaseAdapters(): NonNullable<
 	};
 }
 
-function fresh(runId: string) {
+function fresh(runId: string): ForbinProductionFreshControllerInput {
 	return {
 		kind: "fresh" as const,
 		runId,
@@ -1393,6 +1394,102 @@ describe("Forbin production foreground controller", () => {
 		const result = await current.run(currentInput);
 		expect(result.status).toBe("owner-paused");
 		expect(hostChecks).toBe(0);
+	});
+
+	it("allows only an exact persisted superseding successor to exclude a predecessor footprint", async () => {
+		const root = await repository();
+		const taskReader = async (command: string, args: string[], cwd: string) => {
+			if (command === "backlog") {
+				const taskId = args[2] as string;
+				return taskView(
+					taskId,
+					"To Do",
+					taskId === "TASK-77" ? [] : ["owned.ts"],
+				);
+			}
+			const result = await execute(command, args, { cwd, encoding: "buffer" });
+			return Buffer.isBuffer(result.stdout)
+				? result.stdout.toString("utf8")
+				: result.stdout;
+		};
+		const prior = new ForbinProductionController({
+			repositoryRoot: root,
+			createHost: fakeHost,
+			buildCanonicalHandoff: () => ({ version: 2 }),
+			readCommand: taskReader,
+			phaseAdapters: phaseAdapters(),
+			hooks: {
+				afterObservation: async (value) => {
+					if (value.kind === "worker.dispatch") throw new Error("stop prior");
+				},
+			},
+		});
+		const priorInput = fresh("run-superseded-predecessor");
+		priorInput.requestedTaskIds = ["TASK-77"];
+		await expect(prior.run(priorInput)).rejects.toThrow("stop prior");
+		const priorInspection = await inspectForbinProductionRun(
+			root,
+			"run-superseded-predecessor",
+		);
+		if (!priorInspection.valid)
+			throw new Error(JSON.stringify(priorInspection));
+		const relationship = {
+			runId: "run-superseded-predecessor",
+			journalDigest: priorInspection.value.receipt.journalDigest,
+			relation: "supersedes" as const,
+		};
+
+		const staleInput = fresh("run-stale-successor");
+		staleInput.requestedTaskIds = ["TASK-78"];
+		staleInput.runRelationships = [
+			{ ...relationship, journalDigest: "0".repeat(64) },
+		];
+		const stale = await new ForbinProductionController({
+			repositoryRoot: root,
+			createHost: fakeHost,
+			buildCanonicalHandoff: () => ({ version: 2 }),
+			readCommand: taskReader,
+		}).run(staleInput);
+		expect(stale).toMatchObject({
+			status: "blocked",
+			issues: [{ code: "controller.run-relationship-stale" }],
+		});
+		expect(
+			await inspectForbinProductionRun(root, "run-stale-successor"),
+		).toMatchObject({ valid: false });
+
+		let historyResult: string | null = null;
+		const successor = new ForbinProductionController({
+			repositoryRoot: root,
+			createHost: fakeHost,
+			buildCanonicalHandoff: () => ({ version: 2 }),
+			readCommand: taskReader,
+			phaseAdapters: phaseAdapters(),
+			hooks: {
+				afterObservation: async (value) => {
+					if (value.kind === "history.check-overlap") {
+						historyResult = value.resultCode;
+						throw new Error("successor history observed");
+					}
+				},
+			},
+		});
+		const successorInput = fresh("run-exact-successor");
+		successorInput.requestedTaskIds = ["TASK-78"];
+		successorInput.runRelationships = [relationship];
+		await expect(successor.run(successorInput)).rejects.toThrow(
+			"successor history observed",
+		);
+		expect(historyResult).toBe("history-clear");
+		const successorInspection = await inspectForbinProductionRun(
+			root,
+			"run-exact-successor",
+		);
+		if (!successorInspection.valid)
+			throw new Error(JSON.stringify(successorInspection));
+		expect(successorInspection.value.events[0]).toMatchObject({
+			payload: { runRelationships: [relationship] },
+		});
 	});
 
 	it("creates and terminates a fresh empty run under live repository ownership", async () => {
@@ -2736,7 +2833,9 @@ describe("Forbin production foreground controller", () => {
 						status: "To Do",
 						parentTaskId: null,
 						dependencies: [],
-						subtasks: materialized ? ["TASK-88.8.1"] : [],
+						subtasks: materialized
+							? [{ id: "TASK-88.8.1", title: "generated child" }]
+							: [],
 						modifiedFiles: ["owned.ts"],
 						description: "bounded controller test",
 						acceptanceCriteria: [{ index: 1, text: "done", checked: false }],

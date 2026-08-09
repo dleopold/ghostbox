@@ -94,7 +94,7 @@ Git workflow:
 - Do not run tests, builds, linters, formatters, or other verification commands unless the user explicitly asks, a commit hook fails, or you need a read-only command to understand what should be staged.
 - If you skip verification, report that no tests were run because this command is commit-only.
 - Do not amend, reset, clean, rebase, or rewrite history unless the user explicitly requests it.
-- This is a self-contained terminal command. Return only the requested git report and state that the invoking parent must relay it and stop; do not suggest, start, resume, or dispatch task work.
+- This is a self-contained terminal command. Return only the requested git report, then stop; do not suggest, start, resume, or dispatch task work.
 
 Push boundary:
 

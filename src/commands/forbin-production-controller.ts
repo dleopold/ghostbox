@@ -2630,8 +2630,25 @@ export class ForbinProductionController {
 		const taskEvidence = new Map(
 			backlog.tasks.map((task) => [task.taskId, task] as const),
 		);
+		const started = this.#inspection?.events[0];
+		const supersededRuns = new Map(
+			started?.type === "run.started"
+				? (started.payload.runRelationships ?? [])
+						.filter((relationship) => relationship.relation === "supersedes")
+						.map(
+							(relationship) =>
+								[relationship.runId, relationship.journalDigest] as const,
+						)
+				: [],
+		);
 		for (const summary of inventory.value.runs) {
 			if (summary.runId === activeRunId) continue;
+			if (
+				summary.receipt &&
+				supersededRuns.get(summary.runId) === summary.receipt.journalDigest
+			) {
+				continue;
+			}
 			if (summary.integrity !== "valid") {
 				footprints.push(ambiguousFootprint(summary.runId, "corrupt"));
 				continue;
@@ -2796,6 +2813,16 @@ function validateInput(
 			code: "input.run-relationships-invalid",
 			message:
 				"Run relationships require unique, external, digest-bound depends-on or supersedes identities.",
+		});
+	if (
+		input.kind === "fresh" &&
+		(input.runRelationships?.filter(
+			(relationship) => relationship.relation === "supersedes",
+		).length ?? 0) > 1
+	)
+		issues.push({
+			code: "input.run-relationship-supersedes-multiple",
+			message: "A fresh successor may supersede exactly one predecessor run.",
 		});
 	return issues.length > 0 ? issues : null;
 }

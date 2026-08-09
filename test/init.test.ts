@@ -8,7 +8,7 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	type InitFeature,
@@ -118,6 +118,7 @@ import {
 	scribeAgentTemplate,
 } from "../src/features/scribe.js";
 import {
+	gbLoopRuntimeToolTemplate,
 	ghostboxMcpTools,
 	installTools,
 	removeRetiredModelRouterToolPermissions,
@@ -2149,6 +2150,10 @@ describe("tools feature", () => {
 		const config = JSON.parse(
 			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
 		);
+		const runtimeTool = await readFile(
+			join(cwd, ".opencode", "tools", "gb_loop_runtime.ts"),
+			"utf8",
+		);
 		await expect(
 			readFile(join(cwd, ".opencode", "plugin", "gb-model-router.ts"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });
@@ -2158,6 +2163,22 @@ describe("tools feature", () => {
 		expect(config.mcp).toEqual(ghostboxMcpTools());
 		expect(config.mcp).not.toHaveProperty("playwright");
 		expect(config.mcp).not.toHaveProperty("agent-browser");
+		expect(runtimeTool).toBe(gbLoopRuntimeToolTemplate());
+		expect(runtimeTool).toContain("context.sessionID");
+		expect(runtimeTool).toContain("GB_OPENCODE_SERVER_URL");
+	});
+
+	it("preserves an unmanaged runtime identity tool", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "tools", "gb_loop_runtime.ts");
+		await mkdir(dirname(path), { recursive: true });
+		await writeFile(path, "export default {};\n", "utf8");
+
+		await expect(installTools(cwd)).rejects.toThrow(
+			"Refusing to overwrite unmanaged file",
+		);
+		await expect(readFile(path, "utf8")).resolves.toBe("export default {};\n");
 	});
 
 	it("removes managed retired model-router artifacts idempotently", async () => {
@@ -3605,14 +3626,14 @@ describe("forbin templates", () => {
 		const pusher = gbCommitPusherTemplate();
 
 		expect(commitCommandTemplate()).toContain("agent: gb-committer");
-		expect(commitCommandTemplate()).toContain("subtask: true");
+		expect(commitCommandTemplate()).toContain("subtask: false");
 		expect(commitPushCommandTemplate()).toContain("agent: gb-commit-pusher");
-		expect(commitPushCommandTemplate()).toContain("subtask: true");
+		expect(commitPushCommandTemplate()).toContain("subtask: false");
 		expect(forbinAgentTemplate()).toContain(
-			"treat OpenCode's synthetic continuation only as a request to relay the git result, then stop",
+			"execute their named commit agent directly as self-contained terminal turns",
 		);
 		expect(forbinAgentTemplate()).toContain(
-			"until a new explicit user request",
+			"without a new explicit user request",
 		);
 		expect(committer).toContain("mode: subagent");
 		expect(committer).toContain("hidden: true");
@@ -3636,7 +3657,9 @@ describe("forbin templates", () => {
 			"no tests were run because this command is commit-only",
 		);
 		expect(committer).toContain("self-contained terminal command");
-		expect(committer).toContain("the invoking parent must relay it and stop");
+		expect(committer).toContain(
+			"Return only the requested git report, then stop",
+		);
 		expect(pusher).toContain("mode: subagent");
 		expect(pusher).toContain("hidden: true");
 		expectAgentDefaults(pusher, {
@@ -3660,7 +3683,7 @@ describe("forbin templates", () => {
 			"no tests were run because this command is commit-only",
 		);
 		expect(pusher).toContain("self-contained terminal command");
-		expect(pusher).toContain("the invoking parent must relay it and stop");
+		expect(pusher).toContain("Return only the requested git report, then stop");
 		expect(pusher).toContain(
 			"push the current branch to its configured upstream",
 		);
@@ -3731,6 +3754,11 @@ describe("forbin templates", () => {
 			expect(template).toContain("splitMode");
 			expect(template).toContain("repairMode");
 		}
+		expect(loop).toContain(
+			'request.runRelationships:[{runId,journalDigest,relation:"supersedes"}]',
+		);
+		expect(loop).toContain("supersede <run-id> at journal digest <digest>");
+		expect(loop).toContain("never retries or mutates the predecessor");
 		expect(forbin).toContain(
 			"Only an exact current-user instruction in this same conversation",
 		);
@@ -3778,9 +3806,10 @@ describe("forbin templates", () => {
 		}
 		for (const template of [forbin, loop]) {
 			expect(template).toContain("gb loop execute --input <exact-v1-json>");
-			expect(template).toContain("credential-free OpenCode base URL");
-			expect(template).toContain("parent-session");
-			expect(template).toContain("no ambient endpoint/session discovery");
+			expect(template).toContain("gb_loop_runtime");
+			expect(template).toContain("GB_OPENCODE_SERVER_URL");
+			expect(template).toContain("active tool context");
+			expect(template).toContain("session-inventory selection");
 			expect(template).toContain("prompt transition fallback");
 			expect(template).toContain("journals are never auto-pruned");
 			expect(template).toContain(
@@ -3796,18 +3825,28 @@ describe("forbin templates", () => {
 		expect(command).toContain(
 			"invoke one foreground `gb loop execute` process",
 		);
+		expect(command).toContain("call the managed `gb_loop_runtime` tool");
+		expect(command).toContain("must not ask the user to transcribe");
 		expect(readme).toContain(
 			"Production-v2 is authoritative for future fresh loop starts and named resumes",
 		);
+		expect(readme).toContain("GB_OPENCODE_SERVER_URL");
+		expect(readme).toContain("users do not transcribe either value");
 		expect(readme).toContain("there is no prompt transition path");
 		expect(readme).toContain("Rollback is owner-only and future-run-only");
+		expect(readme).toContain(
+			"exactly one digest-bound `supersedes` relationship",
+		);
 		expect(readme).not.toContain("cutover-ready");
 		for (const statement of [
 			"Production-v2 is authoritative for future fresh loop starts and named resumes",
 			"foreground `gb loop execute --input <exact-v1-json>` route",
 			"Prompt Forbin remains the Chat-facing intent/decision transport",
+			"managed `gb_loop_runtime` tool",
+			"never asks users to transcribe them",
 			"Owner rollback is future-run-only",
 			"never journal-to-prompt conversion",
+			"exactly one current digest-bound `supersedes` relationship",
 			"Do not claim commit, deployment, reboot, cross-machine behavior",
 		]) {
 			expect(agents).toContain(statement);
@@ -6078,6 +6117,12 @@ describe("initCommand", () => {
 			model: "openai/gpt-5.6-luna",
 			variant: "low",
 		});
+		for (const name of ["gb-committer", "gb-commit-pusher"]) {
+			expect(config.agent[name]).toMatchObject({
+				model: "openai/gpt-5.6-luna",
+				variant: "low",
+			});
+		}
 		await expect(
 			readFile(join(cwd, "AGENTS.md"), "utf8"),
 		).rejects.toMatchObject({

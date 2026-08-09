@@ -8,6 +8,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { parse } from "jsonc-parser";
 import { afterEach, describe, expect, it } from "vitest";
 import {
 	defaultGlobalProfileDir,
@@ -100,6 +101,55 @@ describe("global profile", () => {
 		expect(Object.isFrozen(result.configSources)).toBe(true);
 	});
 
+	it("does not attribute conflicts between global configuration files to the project", async () => {
+		const globalDir = await tempProfileDir();
+		const projectDir = await tempProfileDir();
+		await writeFile(
+			join(globalDir, "config.json"),
+			JSON.stringify({ model: "legacy/model" }),
+			"utf8",
+		);
+		await writeFile(
+			join(globalDir, "opencode.json"),
+			JSON.stringify({ model: "global/model" }),
+			"utf8",
+		);
+		await writeFile(
+			join(globalDir, "opencode.jsonc"),
+			'{ // later global source\n "model": "global/jsonc" }',
+			"utf8",
+		);
+
+		const result = await diagnoseGlobalProfilePrecedence(globalDir, projectDir);
+
+		expect(result.configSources).toEqual([
+			join(globalDir, "config.json"),
+			join(globalDir, "opencode.json"),
+			join(globalDir, "opencode.jsonc"),
+		]);
+		expect(result.globalConfigPath).toBe(join(globalDir, "opencode.jsonc"));
+		expect(result.configurationOverrides).toEqual([]);
+	});
+
+	it("does not report additive project instructions as a global override", async () => {
+		const globalDir = await tempProfileDir();
+		const projectDir = await tempProfileDir();
+		await writeFile(
+			join(globalDir, "opencode.json"),
+			JSON.stringify({ instructions: ["global.md"], plugin: ["global"] }),
+			"utf8",
+		);
+		await writeFile(
+			join(projectDir, "opencode.json"),
+			JSON.stringify({ instructions: ["project.md"], plugin: ["project"] }),
+			"utf8",
+		);
+
+		const result = await diagnoseGlobalProfilePrecedence(globalDir, projectDir);
+
+		expect(result.configurationOverrides).toEqual(["plugin"]);
+	});
+
 	it("rejects every JSONC parse error without changing configuration", async () => {
 		const globalDir = await tempProfileDir();
 		const projectDir = await tempProfileDir();
@@ -145,10 +195,13 @@ describe("global profile", () => {
 		const configDir = await tempProfileDir();
 		const first = await installGlobalProfile(configDir);
 		const second = await installGlobalProfile(configDir);
+		const config = JSON.parse(
+			await readFile(join(configDir, "opencode.json"), "utf8"),
+		);
 
 		expect(first).toMatchObject({
 			operation: "install",
-			artifacts: 25,
+			artifacts: 26,
 			restartRequired: true,
 		});
 		expect(second.message).toContain("Restart OpenCode");
@@ -162,8 +215,276 @@ describe("global profile", () => {
 			readFile(join(configDir, "skills", "gb-forbin-loop", "SKILL.md"), "utf8"),
 		).resolves.toContain("name: gb-forbin-loop");
 		await expect(
-			readFile(join(configDir, "opencode.json"), "utf8"),
+			readFile(join(configDir, "tools", "gb_loop_runtime.ts"), "utf8"),
+		).resolves.toContain("GB_OPENCODE_SERVER_URL");
+		expect(config.default_agent).toBeUndefined();
+		expect(config.agent.build.permission.task).toEqual({
+			"gb-*": "deny",
+			scribe: "deny",
+		});
+		expect(config.agent.plan.permission.task).toEqual({
+			"gb-*": "deny",
+			scribe: "deny",
+		});
+	});
+
+	it("isolates Ghostbox subagents from ordinary Plan and Build without changing unrelated JSONC configuration", async () => {
+		const configDir = await tempProfileDir();
+		const projectDir = await tempProfileDir();
+		const configPath = join(configDir, "opencode.jsonc");
+		const projectConfigPath = join(projectDir, "opencode.json");
+		await writeFile(
+			configPath,
+			'{\n\t// user model remains unmanaged\n\t"model": "user/model",\n\t"agent": {\n\t\t"build": { "permission": { "task": { "ordinary-*": "deny" } } }\n\t}\n}\n',
+			"utf8",
+		);
+		await writeFile(
+			projectConfigPath,
+			JSON.stringify({ model: "project/model" }),
+			"utf8",
+		);
+
+		await installGlobalProfile(configDir);
+
+		const installed = await readFile(configPath, "utf8");
+		expect(installed).toContain("// user model remains unmanaged");
+		expect(installed).toContain('"model": "user/model"');
+		const parsed = parse(installed);
+		expect(parsed.default_agent).toBeUndefined();
+		expect(parsed.agent.build.permission.task).toEqual({
+			"ordinary-*": "deny",
+			"gb-*": "deny",
+			scribe: "deny",
+		});
+		expect(parsed.agent.plan.permission.task).toEqual({
+			"gb-*": "deny",
+			scribe: "deny",
+		});
+		await expect(readFile(projectConfigPath, "utf8")).resolves.toBe(
+			JSON.stringify({ model: "project/model" }),
+		);
+		await expect(
+			readFile(join(configDir, "command", "loop.md"), "utf8"),
+		).resolves.toContain("explicit request");
+		await expect(
+			readFile(join(configDir, "agent", "gb-scout.md"), "utf8"),
+		).resolves.toContain("mode: subagent");
+		await expect(
+			readFile(join(configDir, "agent", "scribe.md"), "utf8"),
+		).resolves.toContain("mode: all");
+	});
+
+	it("refuses conflicting standard-agent isolation rules before writing artifacts", async () => {
+		const configDir = await tempProfileDir();
+		const configPath = join(configDir, "opencode.json");
+		const original = JSON.stringify({
+			agent: {
+				build: { permission: { task: { "gb-*": "allow" } } },
+			},
+		});
+		await writeFile(configPath, original, "utf8");
+
+		await expect(installGlobalProfile(configDir)).rejects.toThrow(
+			'Refusing to overwrite existing task permission "gb-*"',
+		);
+		await expect(readFile(configPath, "utf8")).resolves.toBe(original);
+		await expect(
+			readFile(join(configDir, "agent", "forbin.md"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });
+	});
+
+	it("refuses an existing Ghostbox deny that a later task rule could override", async () => {
+		const configDir = await tempProfileDir();
+		const configPath = join(configDir, "opencode.json");
+		const original = JSON.stringify({
+			agent: {
+				build: {
+					permission: {
+						task: { "gb-*": "deny", "gb-scout": "allow" },
+					},
+				},
+			},
+		});
+		await writeFile(configPath, original, "utf8");
+
+		await expect(installGlobalProfile(configDir)).rejects.toThrow(
+			"Refusing ambiguous task permission ordering",
+		);
+		await expect(readFile(configPath, "utf8")).resolves.toBe(original);
+		await expect(
+			readFile(join(configDir, "agent", "forbin.md"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
+	});
+
+	it("refuses unsafe effective Task ordering across global configuration sources", async () => {
+		const configDir = await tempProfileDir();
+		const legacyPath = join(configDir, "config.json");
+		const configPath = join(configDir, "opencode.json");
+		await writeFile(
+			legacyPath,
+			JSON.stringify({
+				agent: {
+					build: { permission: { task: { "gb-*": "deny" } } },
+					plan: { permission: { task: { "gb-*": "deny" } } },
+				},
+			}),
+			"utf8",
+		);
+		const original = JSON.stringify({
+			agent: {
+				build: { permission: { task: { "gb-scout": "allow" } } },
+				plan: { permission: { task: { "gb-tester": "allow" } } },
+			},
+		});
+		await writeFile(configPath, original, "utf8");
+
+		await expect(installGlobalProfile(configDir)).rejects.toThrow(
+			"Refusing ineffective global-profile task isolation",
+		);
+		await expect(readFile(configPath, "utf8")).resolves.toBe(original);
+		await expect(
+			readFile(join(configDir, "agent", "forbin.md"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
+	});
+
+	it("removes only Ghostbox-owned isolation rules and preserves user policy", async () => {
+		const configDir = await tempProfileDir();
+		const configPath = join(configDir, "opencode.json");
+		await writeFile(
+			configPath,
+			JSON.stringify({
+				theme: "user-theme",
+				agent: {
+					build: { permission: { task: { "ordinary-*": "deny" } } },
+					plan: { permission: { task: { "gb-*": "deny" } } },
+				},
+			}),
+			"utf8",
+		);
+		await installGlobalProfile(configDir);
+
+		await removeGlobalProfile(configDir);
+
+		const config = JSON.parse(await readFile(configPath, "utf8"));
+		expect(config).toEqual({
+			theme: "user-theme",
+			agent: {
+				build: { permission: { task: { "ordinary-*": "deny" } } },
+				plan: { permission: { task: { "gb-*": "deny" } } },
+			},
+		});
+	});
+
+	it("takes ownership of policy fields recreated during an upgrade", async () => {
+		const configDir = await tempProfileDir();
+		const configPath = join(configDir, "opencode.json");
+		await writeFile(
+			configPath,
+			JSON.stringify({
+				theme: "user-theme",
+				agent: {
+					plan: {
+						permission: {
+							task: { "gb-*": "deny", scribe: "deny" },
+						},
+					},
+				},
+			}),
+			"utf8",
+		);
+		await installGlobalProfile(configDir);
+		const installed = JSON.parse(await readFile(configPath, "utf8"));
+		installed.agent.plan = undefined;
+		await writeFile(configPath, JSON.stringify(installed), "utf8");
+
+		await installGlobalProfile(configDir);
+		await removeGlobalProfile(configDir);
+
+		expect(JSON.parse(await readFile(configPath, "utf8"))).toEqual({
+			theme: "user-theme",
+			agent: {},
+		});
+	});
+
+	it.each([
+		[
+			"before a managed rule",
+			(content: string) =>
+				content.replace('"gb-*": "deny"', '// user note\n"gb-*": "deny"'),
+		],
+		[
+			"between managed rules",
+			(content: string) =>
+				content.replace('"scribe": "deny"', '// user note\n"scribe": "deny"'),
+		],
+		[
+			"inside a managed container",
+			(content: string) =>
+				content.replace('"permission": {', '// user note\n"permission": {'),
+		],
+	])(
+		"refuses comment-unsafe removal %s before any write",
+		async (_label, addComment) => {
+			const configDir = await tempProfileDir();
+			const configPath = join(configDir, "opencode.json");
+			const manifestPath = join(configDir, ".ghostbox", "global-profile.json");
+			const artifactPath = join(configDir, "agent", "forbin.md");
+			await installGlobalProfile(configDir);
+			const commented = addComment(await readFile(configPath, "utf8"));
+			await writeFile(configPath, commented, "utf8");
+
+			await expect(removeGlobalProfile(configDir)).rejects.toThrow(
+				"Refusing to remove global-profile configuration with user comments",
+			);
+
+			await expect(readFile(configPath, "utf8")).resolves.toBe(commented);
+			await expect(readFile(artifactPath, "utf8")).resolves.toBe(
+				forbinAgentTemplate(),
+			);
+			await expect(readFile(manifestPath, "utf8")).resolves.toContain(
+				'"managed": "global-profile"',
+			);
+		},
+	);
+
+	it("rejects impossible managed configuration ownership before removal", async () => {
+		const configDir = await tempProfileDir();
+		await installGlobalProfile(configDir);
+		const manifestPath = join(configDir, ".ghostbox", "global-profile.json");
+		const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+		manifest.configuration.path = "config.json";
+		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
+		const legacyPath = join(configDir, "config.json");
+		await writeFile(legacyPath, '{"theme":"user"}', "utf8");
+
+		await expect(removeGlobalProfile(configDir)).rejects.toThrow(
+			"Refusing to use invalid global-profile ownership metadata",
+		);
+		await expect(readFile(legacyPath, "utf8")).resolves.toBe(
+			'{"theme":"user"}',
+		);
+		await expect(
+			readFile(join(configDir, "agent", "forbin.md"), "utf8"),
+		).resolves.toBe(forbinAgentTemplate());
+	});
+
+	it("reports an explicit repository override of global Plan isolation", async () => {
+		const globalDir = await tempProfileDir();
+		const projectDir = await tempProfileDir();
+		await installGlobalProfile(globalDir);
+		await writeFile(
+			join(projectDir, "opencode.json"),
+			JSON.stringify({
+				agent: { plan: { permission: { task: { "gb-*": "allow" } } } },
+			}),
+			"utf8",
+		);
+
+		const result = await diagnoseGlobalProfilePrecedence(globalDir, projectDir);
+
+		expect(result.configurationOverrides).toContain(
+			"agent.plan.permission.task.gb-*",
+		);
 	});
 
 	it("refuses unmanaged collisions and removes only recorded unchanged artifacts", async () => {
@@ -186,6 +507,36 @@ describe("global profile", () => {
 		);
 	});
 
+	it("refuses unmanaged singular and plural artifact aliases before installation", async () => {
+		const agentConfigDir = await tempProfileDir();
+		await mkdir(join(agentConfigDir, "agents"));
+		await writeFile(
+			join(agentConfigDir, "agents", "forbin.md"),
+			"user agent",
+			"utf8",
+		);
+		await expect(installGlobalProfile(agentConfigDir)).rejects.toThrow(
+			"Refusing ambiguous global-profile artifact aliases",
+		);
+		await expect(
+			readFile(join(agentConfigDir, "agent", "forbin.md"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
+
+		const commandConfigDir = await tempProfileDir();
+		await mkdir(join(commandConfigDir, "commands"));
+		await writeFile(
+			join(commandConfigDir, "commands", "loop.md"),
+			"user command",
+			"utf8",
+		);
+		await expect(installGlobalProfile(commandConfigDir)).rejects.toThrow(
+			"Refusing ambiguous global-profile artifact aliases",
+		);
+		await expect(
+			readFile(join(commandConfigDir, "command", "loop.md"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
+	});
+
 	it("refuses to overwrite changed recorded artifacts during an upgrade", async () => {
 		const configDir = await tempProfileDir();
 		const artifactPath = join(configDir, "agent", "forbin.md");
@@ -195,6 +546,44 @@ describe("global profile", () => {
 
 		await expect(installGlobalProfile(configDir)).rejects.toThrow(
 			"Refusing to upgrade missing or changed global-profile artifact",
+		);
+		await expect(readFile(artifactPath, "utf8")).resolves.toBe(changedContent);
+	});
+
+	it("adds a newly managed artifact to an unchanged older profile", async () => {
+		const configDir = await tempProfileDir();
+		await installGlobalProfile(configDir);
+		const manifestPath = join(configDir, ".ghostbox", "global-profile.json");
+		const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+		manifest.artifacts = manifest.artifacts.filter(
+			(entry: { path: string }) => entry.path !== "tools/gb_loop_runtime.ts",
+		);
+		await rm(join(configDir, "tools", "gb_loop_runtime.ts"));
+		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
+
+		await expect(installGlobalProfile(configDir)).resolves.toMatchObject({
+			artifacts: 26,
+		});
+		await expect(
+			readFile(join(configDir, "tools", "gb_loop_runtime.ts"), "utf8"),
+		).resolves.toContain("GB_OPENCODE_SERVER_URL");
+	});
+
+	it("refuses to adopt an existing artifact omitted from the ownership manifest", async () => {
+		const configDir = await tempProfileDir();
+		await installGlobalProfile(configDir);
+		const manifestPath = join(configDir, ".ghostbox", "global-profile.json");
+		const artifactPath = join(configDir, "agent", "forbin.md");
+		const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+		manifest.artifacts = manifest.artifacts.filter(
+			(entry: { path: string }) => entry.path !== "agent/forbin.md",
+		);
+		const changedContent = `${forbinAgentTemplate()}\nuser change\n`;
+		await writeFile(artifactPath, changedContent, "utf8");
+		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
+
+		await expect(installGlobalProfile(configDir)).rejects.toThrow(
+			"Refusing to adopt unrecorded global-profile artifact",
 		);
 		await expect(readFile(artifactPath, "utf8")).resolves.toBe(changedContent);
 	});
@@ -218,7 +607,7 @@ describe("global profile", () => {
 		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
 		await expect(removeGlobalProfile(configDir)).resolves.toMatchObject({
 			operation: "remove",
-			artifacts: 25,
+			artifacts: 26,
 		});
 		await expect(readFile(manifestPath, "utf8")).rejects.toMatchObject({
 			code: "ENOENT",

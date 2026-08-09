@@ -420,20 +420,40 @@ export class OpencodeProductionWorkerHost {
 					),
 				);
 			}
-		} catch {
+			return success(
+				observation(
+					effect,
+					"indeterminate",
+					effect.sessionId,
+					effect.messageId,
+					"unknown",
+					true,
+					response.status === 204
+						? { acknowledgement: "lost", cause: "unexpected-body" }
+						: {
+								acknowledgement: "lost",
+								cause: "unexpected-status",
+								httpStatus: boundedHttpStatus(response.status),
+							},
+				),
+			);
+		} catch (error) {
 			// A lost acknowledgement cannot prove the handoff was not accepted.
+			return success(
+				observation(
+					effect,
+					"indeterminate",
+					effect.sessionId,
+					effect.messageId,
+					"unknown",
+					true,
+					{
+						acknowledgement: "lost",
+						cause: dispatchFailureCause(error),
+					},
+				),
+			);
 		}
-		return success(
-			observation(
-				effect,
-				"indeterminate",
-				effect.sessionId,
-				effect.messageId,
-				"unknown",
-				true,
-				{ acknowledgement: "lost" },
-			),
-		);
 	}
 
 	async abort(
@@ -898,7 +918,7 @@ async function readBoundedBody(
 	const length = Number(response.headers.get("content-length"));
 	if (Number.isFinite(length) && length > limit) {
 		await response.body?.cancel();
-		throw new Error("OpenCode response exceeded the configured size limit");
+		throw new Error("opencode.response-too-large");
 	}
 	if (!response.body) return "";
 	const reader = response.body.getReader();
@@ -911,7 +931,7 @@ async function readBoundedBody(
 			total += value.byteLength;
 			if (total > limit) {
 				await reader.cancel();
-				throw new Error("OpenCode response exceeded the configured size limit");
+				throw new Error("opencode.response-too-large");
 			}
 			chunks.push(Buffer.from(value));
 		}
@@ -919,6 +939,28 @@ async function readBoundedBody(
 		reader.releaseLock();
 	}
 	return Buffer.concat(chunks, total).toString("utf8");
+}
+
+function dispatchFailureCause(
+	error: unknown,
+): "timeout" | "network-error" | "response-too-large" | "unknown-error" {
+	if (error instanceof DOMException && error.name === "TimeoutError") {
+		return "timeout";
+	}
+	if (error instanceof TypeError) return "network-error";
+	if (
+		error instanceof Error &&
+		error.message === "opencode.response-too-large"
+	) {
+		return "response-too-large";
+	}
+	return "unknown-error";
+}
+
+function boundedHttpStatus(status: number): number | null {
+	return Number.isInteger(status) && status >= 100 && status <= 599
+		? status
+		: null;
 }
 
 export function decodeOpencodeProductionWorkerResult(

@@ -1,7 +1,7 @@
 ---
 description: Commit current repository changes without pushing.
 agent: gb-committer
-subtask: true
+subtask: false
 ghostbox:
   managed: forbin
 ---

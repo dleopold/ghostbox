@@ -658,7 +658,7 @@ describe("production-v2 OpenCode worker host", () => {
 		const dispatched = context([
 			...compatibleSteps(),
 			json(session("child-1", "parent-1")),
-			new Error("lost dispatch"),
+			new TypeError("lost dispatch"),
 		]);
 		const dispatchAttestation = await preflight(dispatched.worker);
 		const dispatch = workerEffect("worker.dispatch", dispatchAttestation);
@@ -666,7 +666,14 @@ describe("production-v2 OpenCode worker host", () => {
 			dispatched.worker.dispatch(dispatch, HANDOFF_JSON),
 		).resolves.toMatchObject({
 			valid: true,
-			value: { outcome: "indeterminate", writeBoundary: "unknown" },
+			value: {
+				outcome: "indeterminate",
+				writeBoundary: "unknown",
+				evidenceDigest: forbinProductionRunDigest({
+					acknowledgement: "lost",
+					cause: "network-error",
+				}),
+			},
 		});
 		await expect(
 			dispatched.worker.dispatch(dispatch, HANDOFF_JSON),
@@ -690,6 +697,62 @@ describe("production-v2 OpenCode worker host", () => {
 		});
 		expect(aborted.transport.requests).toHaveLength(4);
 	});
+
+	it.each([
+		{
+			name: "timeout",
+			response: new DOMException("timed out", "TimeoutError"),
+			evidence: { acknowledgement: "lost", cause: "timeout" },
+		},
+		{
+			name: "oversized response",
+			response: new Error("opencode.response-too-large"),
+			evidence: { acknowledgement: "lost", cause: "response-too-large" },
+		},
+		{
+			name: "unexpected status",
+			response: { status: 503, contentType: "application/json", body: "{}" },
+			evidence: {
+				acknowledgement: "lost",
+				cause: "unexpected-status",
+				httpStatus: 503,
+			},
+		},
+		{
+			name: "unexpected body",
+			response: { status: 204, contentType: "", body: "unexpected" },
+			evidence: { acknowledgement: "lost", cause: "unexpected-body" },
+		},
+	])(
+		"records sanitized $name dispatch evidence",
+		async ({ response, evidence }) => {
+			const { worker } = context([
+				...compatibleSteps(),
+				json(session("child-1", "parent-1")),
+				response,
+			]);
+			const attestation = await preflight(worker);
+			const dispatch = workerEffect("worker.dispatch", attestation);
+
+			await expect(
+				worker.dispatch(dispatch, HANDOFF_JSON),
+			).resolves.toMatchObject({
+				valid: true,
+				value: {
+					outcome: "indeterminate",
+					writeBoundary: "unknown",
+					writesObserved: true,
+					evidenceDigest: forbinProductionRunDigest(evidence),
+				},
+			});
+			await expect(
+				worker.dispatch(dispatch, HANDOFF_JSON),
+			).resolves.toMatchObject({
+				valid: false,
+				issues: [{ code: "dispatch.already-attempted" }],
+			});
+		},
+	);
 
 	it("rejects stale or reparented lifecycle evidence before non-idempotent transport", async () => {
 		const { worker, transport } = context([

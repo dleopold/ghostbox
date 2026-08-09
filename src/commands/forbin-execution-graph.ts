@@ -596,7 +596,7 @@ function parseBacklogTask(
 		"dependencies",
 		expectedTaskId,
 	);
-	const subtaskIds = stringArray(task.subtasks, "subtasks", expectedTaskId);
+	const subtaskIds = subtaskIdArray(task.subtasks, expectedTaskId);
 	const modifiedPaths = stringArray(
 		task.modifiedFiles,
 		"modifiedFiles",
@@ -738,6 +738,21 @@ function stringArray(value: unknown, field: string, taskId: string): string[] {
 		throw new Error(`Backlog ${field} were malformed for ${taskId}.`);
 	}
 	return value as string[];
+}
+
+function subtaskIdArray(value: unknown, taskId: string): string[] {
+	if (
+		!Array.isArray(value) ||
+		value.some(
+			(entry) =>
+				!isRecord(entry) ||
+				typeof entry.id !== "string" ||
+				entry.id.trim().length === 0,
+		)
+	) {
+		throw new Error(`Backlog subtasks were malformed for ${taskId}.`);
+	}
+	return value.map((entry) => (entry as { id: string }).id);
 }
 
 function unique<T>(values: T[]): T[] {

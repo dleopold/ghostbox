@@ -67,7 +67,7 @@ describe("fresh authoritative observations", () => {
 				status: "To Do",
 				parentTaskId: null,
 				dependencies: ["TASK-2"],
-				subtasks: ["TASK-1.1"],
+				subtasks: [{ id: "TASK-1.1", title: "generated child" }],
 				modifiedFiles: ["src/root.ts"],
 				description: "root",
 				acceptanceCriteria: [

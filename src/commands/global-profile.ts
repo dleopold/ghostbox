@@ -8,7 +8,13 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { type ParseError, parse } from "jsonc-parser";
+import {
+	type ParseError,
+	applyEdits,
+	modify,
+	parse,
+	stripComments,
+} from "jsonc-parser";
 import {
 	commitCommandTemplate,
 	commitPushCommandTemplate,
@@ -43,6 +49,10 @@ import {
 	scribeAgentTemplate,
 } from "../features/scribe.js";
 import {
+	GB_LOOP_RUNTIME_MANAGED_MARKER,
+	gbLoopRuntimeToolTemplate,
+} from "../features/tools.js";
+import {
 	isManagedTemplate,
 	writeManagedTemplate,
 } from "../lib/managed-template.js";
@@ -71,7 +81,30 @@ interface GlobalProfileManifest {
 	version: typeof GLOBAL_PROFILE_VERSION;
 	managed: "global-profile";
 	artifacts: Array<{ path: string; hash: string }>;
+	configuration?: ManagedGlobalConfiguration;
 }
+
+interface ManagedGlobalConfiguration {
+	path: string;
+	addedRules: ManagedTaskRule[];
+	createdContainers: string[];
+	createdFile: boolean;
+}
+
+interface ManagedTaskRule {
+	agent: "build" | "plan";
+	rule: "gb-*" | "scribe";
+}
+
+interface PreparedGlobalConfiguration {
+	path: string;
+	content: string;
+	ownership: ManagedGlobalConfiguration;
+}
+
+const STANDARD_AGENT_NAMES = ["build", "plan"] as const;
+const GHOSTBOX_TASK_ACTION = "deny";
+const GHOSTBOX_TASK_RULES = ["gb-*", "scribe"] as const;
 
 /** Installs only Ghostbox's reusable OpenCode workflow artifacts globally. */
 export async function installGlobalProfile(
@@ -80,7 +113,12 @@ export async function installGlobalProfile(
 	const root = resolve(configDir);
 	const artifacts = globalProfileArtifacts();
 	await assertNoSymlinks(root);
-	await assertInstallable(root, artifacts);
+	const existingManifest = await readManifest(root);
+	await assertInstallable(root, artifacts, existingManifest);
+	const configuration = await prepareGlobalConfiguration(
+		root,
+		existingManifest?.configuration,
+	);
 
 	for (const artifact of artifacts) {
 		await writeManagedTemplate(
@@ -89,7 +127,9 @@ export async function installGlobalProfile(
 			artifact.marker,
 		);
 	}
-	await writeManifest(root, artifacts);
+	await mkdir(dirname(configuration.path), { recursive: true });
+	await writeFile(configuration.path, configuration.content, "utf8");
+	await writeManifest(root, artifacts, configuration.ownership);
 	return result("install", root, artifacts.length);
 }
 
@@ -124,9 +164,16 @@ export async function removeGlobalProfile(
 			);
 		}
 	}
+	const configuration = manifest.configuration
+		? await prepareConfigurationRemoval(root, manifest.configuration)
+		: null;
 
 	for (const entry of manifest.artifacts) {
 		await rm(join(root, entry.path));
+	}
+	if (configuration) {
+		if (configuration.removeFile) await rm(configuration.path);
+		else await writeFile(configuration.path, configuration.content, "utf8");
 	}
 	await rm(join(root, MANIFEST_PATH));
 	return result("remove", root, manifest.artifacts.length);
@@ -144,8 +191,12 @@ export async function diagnoseGlobalProfilePrecedence(
 	const globalRoot = resolve(configDir);
 	const repositoryRoot = resolve(projectDir);
 	const configSources = await readConfigSources(globalRoot, repositoryRoot);
-	const globalConfigPath = join(globalRoot, "opencode.json");
-	const projectConfigPath = join(repositoryRoot, ".opencode", "opencode.json");
+	const globalConfigPath =
+		configSources.filter(({ tier }) => tier === "global").at(-1)?.path ??
+		join(globalRoot, "opencode.json");
+	const projectConfigPath =
+		configSources.filter(({ tier }) => tier === "project").at(-1)?.path ??
+		join(repositoryRoot, ".opencode", "opencode.json");
 	const configurationOverrides = configurationOverridePaths(configSources);
 	const artifactOverrides = await sharedProfileArtifactPaths(
 		globalRoot,
@@ -239,6 +290,11 @@ function globalProfileArtifacts(): ProfileArtifact[] {
 			["gb-forbin-remediation", gbForbinRemediationSkillTemplate],
 			["gb-forbin-loop", gbForbinLoopSkillTemplate],
 		]),
+		{
+			path: "tools/gb_loop_runtime.ts",
+			content: gbLoopRuntimeToolTemplate(),
+			marker: GB_LOOP_RUNTIME_MANAGED_MARKER,
+		},
 	];
 }
 
@@ -278,23 +334,48 @@ function skillArtifacts(
 async function assertInstallable(
 	root: string,
 	artifacts: ProfileArtifact[],
+	existingManifest: GlobalProfileManifest | null,
 ): Promise<void> {
-	const existingManifest = await readOptionalFile(join(root, MANIFEST_PATH));
+	let recordedPaths: ReadonlySet<string> | null = null;
 	if (existingManifest !== null) {
-		const manifest = parseManifest(existingManifest, root);
 		const knownPaths = new Set(artifacts.map((artifact) => artifact.path));
-		if (!hasExactArtifactPaths(manifest, knownPaths)) {
+		if (
+			!existingManifest.artifacts.every((entry) => knownPaths.has(entry.path))
+		) {
 			throw new Error(
 				`Refusing to upgrade ${root}: global-profile ownership metadata does not match this Ghostbox version.`,
 			);
 		}
-		await assertRecordedArtifactsUnchanged(root, manifest);
+		await assertRecordedArtifactsUnchanged(root, existingManifest);
+		recordedPaths = new Set(
+			existingManifest.artifacts.map((entry) => entry.path),
+		);
 	}
 	for (const artifact of artifacts) {
-		const existing = await readOptionalFile(join(root, artifact.path));
+		const artifactPath = join(root, artifact.path);
+		for (const alias of artifactPathAliases(artifact.path).filter(
+			(path) => path !== artifact.path,
+		)) {
+			const aliasPath = join(root, alias);
+			if ((await readOptionalFile(aliasPath)) !== null) {
+				throw new Error(
+					`Refusing ambiguous global-profile artifact aliases: ${artifactPath} conflicts with existing ${aliasPath}. Remove or rename the unowned alias before installing.`,
+				);
+			}
+		}
+		const existing = await readOptionalFile(artifactPath);
+		if (
+			recordedPaths !== null &&
+			!recordedPaths.has(artifact.path) &&
+			existing !== null
+		) {
+			throw new Error(
+				`Refusing to adopt unrecorded global-profile artifact during upgrade: ${artifactPath}. Remove or rename the unowned file before installing.`,
+			);
+		}
 		if (existing !== null && !isManagedTemplate(existing, artifact.marker)) {
 			throw new Error(
-				`Refusing to overwrite unmanaged global-profile artifact: ${join(root, artifact.path)}.`,
+				`Refusing to overwrite unmanaged global-profile artifact: ${artifactPath}.`,
 			);
 		}
 	}
@@ -330,6 +411,7 @@ function hasExactArtifactPaths(
 async function writeManifest(
 	root: string,
 	artifacts: ProfileArtifact[],
+	configuration: ManagedGlobalConfiguration,
 ): Promise<void> {
 	const manifest: GlobalProfileManifest = {
 		version: GLOBAL_PROFILE_VERSION,
@@ -338,6 +420,7 @@ async function writeManifest(
 			path: artifact.path,
 			hash: hash(artifact.content),
 		})),
+		configuration,
 	};
 	const path = join(root, MANIFEST_PATH);
 	await mkdir(dirname(path), { recursive: true });
@@ -383,8 +466,386 @@ function isManifest(value: unknown): value is GlobalProfileManifest {
 				typeof entry?.hash === "string" &&
 				relative(".", entry.path) === entry.path &&
 				!entry.path.startsWith(".."),
-		)
+		) &&
+		((value as GlobalProfileManifest).configuration === undefined ||
+			isManagedGlobalConfiguration(
+				(value as GlobalProfileManifest).configuration,
+			))
 	);
+}
+
+function isManagedGlobalConfiguration(
+	value: unknown,
+): value is ManagedGlobalConfiguration {
+	if (!isPlainObject(value)) return false;
+	const addedRules = value.addedRules;
+	const createdContainers = value.createdContainers;
+	return (
+		typeof value.path === "string" &&
+		managedGlobalConfigPaths().includes(value.path) &&
+		Array.isArray(addedRules) &&
+		new Set(addedRules.map((entry) => `${entry?.agent}:${entry?.rule}`))
+			.size === addedRules.length &&
+		addedRules.every(
+			(entry) =>
+				isPlainObject(entry) &&
+				STANDARD_AGENT_NAMES.includes(
+					entry.agent as (typeof STANDARD_AGENT_NAMES)[number],
+				) &&
+				GHOSTBOX_TASK_RULES.includes(
+					entry.rule as (typeof GHOSTBOX_TASK_RULES)[number],
+				),
+		) &&
+		Array.isArray(createdContainers) &&
+		new Set(createdContainers).size === createdContainers.length &&
+		createdContainers.every(
+			(path) =>
+				typeof path === "string" && managedContainerPaths().includes(path),
+		) &&
+		typeof value.createdFile === "boolean"
+	);
+}
+
+async function prepareGlobalConfiguration(
+	root: string,
+	previous: ManagedGlobalConfiguration | undefined,
+): Promise<PreparedGlobalConfiguration> {
+	const relativePath = await globalConfigurationTarget(root);
+	if (previous && previous.path !== relativePath) {
+		throw new Error(
+			`Refusing to update the global profile: effective global configuration moved from ${join(root, previous.path)} to ${join(root, relativePath)}. Remove the later configuration source or remove and reinstall the profile.`,
+		);
+	}
+
+	await assertNoConflictingGlobalTaskRules(root);
+	const path = join(root, relativePath);
+	const existing = await readOptionalFile(path);
+	if (previous?.createdFile === false && existing === null) {
+		throw new Error(
+			`Refusing to update missing global-profile configuration: ${path}.`,
+		);
+	}
+	let content = existing ?? "{}\n";
+	const config = parseConfigurationContent(content, path);
+	assertStandardAgentPolicyShape(config, path);
+	for (const name of STANDARD_AGENT_NAMES) {
+		const rules = taskRules(config, name);
+		if (rules && !hasSafeManagedRuleSuffix(rules)) {
+			throw new Error(
+				`Refusing ambiguous task permission ordering for agent "${name}" in ${path}: managed Ghostbox denies must be the final rules so later matches cannot reactivate Ghostbox subagents.`,
+			);
+		}
+	}
+
+	const newlyAddedRules = STANDARD_AGENT_NAMES.flatMap((agent) =>
+		GHOSTBOX_TASK_RULES.flatMap((rule) =>
+			taskRule(config, agent, rule) === undefined ? [{ agent, rule }] : [],
+		),
+	);
+	const addedRules = uniqueManagedRules([
+		...(previous?.addedRules ?? []),
+		...newlyAddedRules,
+	]);
+	const createdContainers = [
+		...new Set([
+			...(previous?.createdContainers ?? []),
+			...missingManagedContainers(config),
+		]),
+	];
+
+	for (const name of STANDARD_AGENT_NAMES) {
+		for (const rule of GHOSTBOX_TASK_RULES) {
+			if (
+				taskRule(parseConfigurationContent(content, path), name, rule) ===
+				undefined
+			) {
+				content = editConfiguration(
+					content,
+					["agent", name, "permission", "task", rule],
+					GHOSTBOX_TASK_ACTION,
+				);
+			}
+		}
+	}
+	await assertEffectiveGlobalTaskPolicy(root, relativePath, content);
+
+	return {
+		path,
+		content,
+		ownership: {
+			path: relativePath,
+			addedRules: [...addedRules],
+			createdContainers: [...createdContainers],
+			createdFile: previous?.createdFile ?? existing === null,
+		},
+	};
+}
+
+async function prepareConfigurationRemoval(
+	root: string,
+	ownership: ManagedGlobalConfiguration,
+): Promise<{ path: string; content: string; removeFile: boolean }> {
+	const path = join(root, ownership.path);
+	let content = await readRequiredConfiguration(path);
+	if (
+		hasJsoncComments(content) &&
+		(ownership.addedRules.length > 0 || ownership.createdContainers.length > 0)
+	) {
+		throw new Error(
+			`Refusing to remove global-profile configuration with user comments in ${path}: comment-safe field removal cannot be guaranteed. Remove or relocate the comments before retrying.`,
+		);
+	}
+	const config = parseConfigurationContent(content, path);
+	assertStandardAgentPolicyShape(config, path);
+	for (const name of STANDARD_AGENT_NAMES) {
+		for (const rule of GHOSTBOX_TASK_RULES) {
+			if (taskRule(config, name, rule) !== GHOSTBOX_TASK_ACTION) {
+				throw new Error(
+					`Refusing to remove changed global-profile task policy "${rule}" for agent "${name}" in ${path}.`,
+				);
+			}
+		}
+	}
+
+	for (const { agent, rule } of ownership.addedRules) {
+		content = editConfiguration(
+			content,
+			["agent", agent, "permission", "task", rule],
+			undefined,
+		);
+	}
+	for (const container of [...ownership.createdContainers].sort(
+		(left, right) => right.split(".").length - left.split(".").length,
+	)) {
+		const current = parseConfigurationContent(content, path);
+		const segments = container.split(".");
+		const value = valueAtPath(current, segments);
+		if (isPlainObject(value) && Object.keys(value).length === 0) {
+			content = editConfiguration(content, segments, undefined);
+		}
+	}
+
+	const remaining = parseConfigurationContent(content, path);
+	return {
+		path,
+		content,
+		removeFile:
+			ownership.createdFile &&
+			Object.keys(remaining).length === 0 &&
+			!hasJsoncComments(content),
+	};
+}
+
+async function globalConfigurationTarget(root: string): Promise<string> {
+	return (await readOptionalFile(join(root, "opencode.jsonc"))) !== null
+		? "opencode.jsonc"
+		: "opencode.json";
+}
+
+async function assertNoConflictingGlobalTaskRules(root: string): Promise<void> {
+	for (const relativePath of globalConfigRelativePaths()) {
+		const path = join(root, relativePath);
+		const content = await readOptionalFile(path);
+		if (content === null) continue;
+		const config = parseConfigurationContent(content, path);
+		assertStandardAgentPolicyShape(config, path);
+		for (const name of STANDARD_AGENT_NAMES) {
+			for (const managedRule of GHOSTBOX_TASK_RULES) {
+				const action = taskRule(config, name, managedRule);
+				if (action !== undefined && action !== GHOSTBOX_TASK_ACTION) {
+					throw new Error(
+						`Refusing to overwrite existing task permission "${managedRule}" for agent "${name}" in ${path}. Remove it if Ghostbox should manage standard-agent isolation.`,
+					);
+				}
+			}
+		}
+	}
+}
+
+function assertStandardAgentPolicyShape(
+	config: Record<string, unknown>,
+	path: string,
+): void {
+	if (config.agent !== undefined && !isPlainObject(config.agent)) {
+		throw new Error(
+			`Refusing to update ${path}: expected "agent" to be an object when present.`,
+		);
+	}
+	for (const name of STANDARD_AGENT_NAMES) {
+		const agent = isPlainObject(config.agent) ? config.agent[name] : undefined;
+		if (agent !== undefined && !isPlainObject(agent)) {
+			throw new Error(
+				`Refusing to update ${path}: expected agent "${name}" to be an object when present.`,
+			);
+		}
+		const permission = isPlainObject(agent) ? agent.permission : undefined;
+		if (permission !== undefined && !isPlainObject(permission)) {
+			throw new Error(
+				`Refusing to update ${path}: expected agent "${name}" permission to be an object when present.`,
+			);
+		}
+		const task = isPlainObject(permission) ? permission.task : undefined;
+		if (task !== undefined && !isPlainObject(task)) {
+			throw new Error(
+				`Refusing to update ${path}: expected agent "${name}" permission.task to be an object when present.`,
+			);
+		}
+	}
+}
+
+function taskRule(
+	config: Record<string, unknown>,
+	name: (typeof STANDARD_AGENT_NAMES)[number],
+	rule: (typeof GHOSTBOX_TASK_RULES)[number],
+): unknown {
+	return taskRules(config, name)?.[rule];
+}
+
+function taskRules(
+	config: Record<string, unknown>,
+	name: (typeof STANDARD_AGENT_NAMES)[number],
+): Record<string, unknown> | undefined {
+	const value = valueAtPath(config, ["agent", name, "permission", "task"]);
+	return isPlainObject(value) ? value : undefined;
+}
+
+function missingManagedContainers(config: Record<string, unknown>): string[] {
+	return managedContainerPaths().filter(
+		(path) => valueAtPath(config, path.split(".")) === undefined,
+	);
+}
+
+function managedContainerPaths(): string[] {
+	return [
+		"agent",
+		...STANDARD_AGENT_NAMES.flatMap((name) => [
+			`agent.${name}`,
+			`agent.${name}.permission`,
+			`agent.${name}.permission.task`,
+		]),
+	];
+}
+
+function globalConfigRelativePaths(): string[] {
+	return ["config.json", "opencode.json", "opencode.jsonc"];
+}
+
+function managedGlobalConfigPaths(): string[] {
+	return ["opencode.json", "opencode.jsonc"];
+}
+
+function uniqueManagedRules(
+	rules: readonly ManagedTaskRule[],
+): ManagedTaskRule[] {
+	const unique = new Map(
+		rules.map((entry) => [`${entry.agent}:${entry.rule}`, entry]),
+	);
+	return [...unique.values()];
+}
+
+function hasSafeManagedRuleSuffix(rules: Record<string, unknown>): boolean {
+	const keys = Object.keys(rules);
+	const firstManaged = keys.findIndex((key) =>
+		GHOSTBOX_TASK_RULES.includes(key as (typeof GHOSTBOX_TASK_RULES)[number]),
+	);
+	return (
+		firstManaged < 0 ||
+		keys
+			.slice(firstManaged)
+			.every((key) =>
+				GHOSTBOX_TASK_RULES.includes(
+					key as (typeof GHOSTBOX_TASK_RULES)[number],
+				),
+			)
+	);
+}
+
+async function assertEffectiveGlobalTaskPolicy(
+	root: string,
+	targetPath: string,
+	targetContent: string,
+): Promise<void> {
+	let effective: Record<string, unknown> = {};
+	for (const relativePath of globalConfigRelativePaths()) {
+		const content =
+			relativePath === targetPath
+				? targetContent
+				: await readOptionalFile(join(root, relativePath));
+		if (content === null) continue;
+		effective = deepMerge(
+			effective,
+			parseConfigurationContent(content, join(root, relativePath)),
+		);
+	}
+	for (const name of STANDARD_AGENT_NAMES) {
+		const rules = taskRules(effective, name);
+		const suffix = Object.keys(rules ?? {}).slice(-GHOSTBOX_TASK_RULES.length);
+		if (
+			!rules ||
+			suffix.length !== GHOSTBOX_TASK_RULES.length ||
+			!GHOSTBOX_TASK_RULES.every((rule) => suffix.includes(rule)) ||
+			GHOSTBOX_TASK_RULES.some((rule) => rules[rule] !== GHOSTBOX_TASK_ACTION)
+		) {
+			throw new Error(
+				`Refusing ineffective global-profile task isolation for agent "${name}": merged global configuration must end with the managed Ghostbox denies.`,
+			);
+		}
+	}
+}
+
+function hasJsoncComments(content: string): boolean {
+	return stripComments(content) !== content;
+}
+
+function valueAtPath(value: unknown, path: readonly string[]): unknown {
+	return path.reduce<unknown>(
+		(current, segment) =>
+			isPlainObject(current) ? current[segment] : undefined,
+		value,
+	);
+}
+
+function parseConfigurationContent(
+	content: string,
+	path: string,
+): Record<string, unknown> {
+	if (content.trim() === "") return {};
+	const errors: ParseError[] = [];
+	const value: unknown = parse(content, errors, { allowTrailingComma: true });
+	if (errors.length > 0) {
+		throw new Error(
+			`Incompatible OpenCode configuration at ${path}: parse errors are not supported.`,
+		);
+	}
+	if (!isPlainObject(value)) {
+		throw new Error(
+			`Incompatible OpenCode configuration at ${path}: expected a JSON object.`,
+		);
+	}
+	return value;
+}
+
+function editConfiguration(
+	content: string,
+	path: readonly string[],
+	value: unknown,
+): string {
+	return applyEdits(
+		content,
+		modify(content, [...path], value, {
+			formattingOptions: { insertSpaces: false, tabSize: 1, eol: "\n" },
+		}),
+	);
+}
+
+async function readRequiredConfiguration(path: string): Promise<string> {
+	const content = await readOptionalFile(path);
+	if (content === null) {
+		throw new Error(
+			`Refusing to remove missing global-profile configuration: ${path}.`,
+		);
+	}
+	return content;
 }
 
 async function assertNoSymlinks(path: string): Promise<void> {
@@ -415,25 +876,39 @@ async function readOptionalFile(path: string): Promise<string | null> {
 interface ConfigSource {
 	path: string;
 	config: Record<string, unknown>;
+	tier: "global" | "project";
 }
 
 async function readConfigSources(
 	globalRoot: string,
 	repositoryRoot: string,
 ): Promise<ConfigSource[]> {
-	const paths = [
-		...configPaths(globalRoot),
-		...configPaths(repositoryRoot),
-		...configPaths(join(repositoryRoot, ".opencode")),
+	const sources: Array<{ path: string; tier: ConfigSource["tier"] }> = [
+		...globalConfigPaths(globalRoot).map((path) => ({
+			path,
+			tier: "global" as const,
+		})),
+		...configPaths(repositoryRoot).map((path) => ({
+			path,
+			tier: "project" as const,
+		})),
+		...configPaths(join(repositoryRoot, ".opencode")).map((path) => ({
+			path,
+			tier: "project" as const,
+		})),
 	];
 	return (
 		await Promise.all(
-			paths.map(async (path) => {
+			sources.map(async ({ path, tier }) => {
 				const config = await readConfig(path);
-				return config === null ? null : { path, config };
+				return config === null ? null : { path, config, tier };
 			}),
 		)
 	).filter((source): source is ConfigSource => source !== null);
+}
+
+function globalConfigPaths(root: string): string[] {
+	return [join(root, "config.json"), ...configPaths(root)];
 }
 
 function configPaths(root: string): string[] {
@@ -463,15 +938,28 @@ async function readConfig(
 function configurationOverridePaths(
 	sources: readonly ConfigSource[],
 ): string[] {
-	let effectiveConfig: Record<string, unknown> = {};
-	const overrides = new Set<string>();
-	for (const { config } of sources) {
-		for (const path of sharedConfigPaths(effectiveConfig, config)) {
-			overrides.add(path);
-		}
-		effectiveConfig = deepMerge(effectiveConfig, config);
-	}
-	return [...overrides];
+	const globalConfig = mergeConfigSources(
+		sources.filter(({ tier }) => tier === "global"),
+		deepMerge,
+	);
+	const projectConfig = mergeConfigSources(
+		sources.filter(({ tier }) => tier === "project"),
+		mergeConfigConcatInstructions,
+	);
+	return sharedConfigPaths(globalConfig, projectConfig);
+}
+
+function mergeConfigSources(
+	sources: readonly ConfigSource[],
+	merge: (
+		earlier: Record<string, unknown>,
+		later: Record<string, unknown>,
+	) => Record<string, unknown>,
+): Record<string, unknown> {
+	return sources.reduce(
+		(effective, { config }) => merge(effective, config),
+		{},
+	);
 }
 
 function sharedConfigPaths(
@@ -483,11 +971,34 @@ function sharedConfigPaths(
 		if (!(key in earlierConfig)) return [];
 		const path = prefix ? `${prefix}.${key}` : key;
 		const earlierValue = earlierConfig[key];
+		if (
+			path === "instructions" &&
+			Array.isArray(earlierValue) &&
+			Array.isArray(laterValue)
+		) {
+			return [];
+		}
 		if (isPlainObject(earlierValue) && isPlainObject(laterValue)) {
 			return sharedConfigPaths(earlierValue, laterValue, path);
 		}
 		return [path];
 	});
+}
+
+function mergeConfigConcatInstructions(
+	earlierConfig: Record<string, unknown>,
+	laterConfig: Record<string, unknown>,
+): Record<string, unknown> {
+	const merged = deepMerge(earlierConfig, laterConfig);
+	if (
+		Array.isArray(earlierConfig.instructions) &&
+		Array.isArray(laterConfig.instructions)
+	) {
+		merged.instructions = [
+			...new Set([...earlierConfig.instructions, ...laterConfig.instructions]),
+		];
+	}
+	return merged;
 }
 
 function deepMerge(

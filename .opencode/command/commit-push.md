@@ -1,7 +1,7 @@
 ---
 description: Commit current repository changes and push the current branch.
 agent: gb-commit-pusher
-subtask: true
+subtask: false
 ghostbox:
   managed: forbin
 ---

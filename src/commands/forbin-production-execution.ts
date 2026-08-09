@@ -8,6 +8,7 @@ import type {
 	ForbinProductionEffect,
 	ForbinProductionOwnerDecision,
 	ForbinProductionRunModes,
+	ForbinProductionRunRelationship,
 } from "./forbin-production-run-protocol.js";
 import { forbinProductionRunDigest } from "./forbin-production-run-protocol.js";
 import {
@@ -34,7 +35,7 @@ export interface ForbinProductionExecutionInput {
 export type ForbinProductionExecutionRequest =
 	| Omit<
 			Extract<ForbinProductionControllerInput, { kind: "fresh" }>,
-			"authorizationDigest" | "materialGenerationDigest" | "runRelationships"
+			"authorizationDigest" | "materialGenerationDigest"
 	  >
 	| Omit<
 			Extract<ForbinProductionControllerInput, { kind: "named-resume" }>,
@@ -235,6 +236,7 @@ function parseExecutionInput(
 		!credentialFreeHttpUrl(value.serverBaseUrl) ||
 		!authorization(value.authorization) ||
 		!controllerInput(value.request) ||
+		!supersessionAuthorized(value.authorization, value.request) ||
 		!(value.ownerDecision === null || ownerDecision(value.ownerDecision))
 	) {
 		return null;
@@ -259,13 +261,68 @@ function controllerInput(
 			"requestedTaskIds",
 			"modes",
 			"parentSessionId",
+			...(value.runRelationships === undefined ? [] : ["runRelationships"]),
 		]) &&
 		Array.isArray(value.requestedTaskIds) &&
 		value.requestedTaskIds.length > 0 &&
 		new Set(value.requestedTaskIds).size === value.requestedTaskIds.length &&
 		value.requestedTaskIds.every(identity) &&
-		modes(value.modes)
+		modes(value.modes) &&
+		(value.runRelationships === undefined ||
+			supersedesRelationships(value.runRelationships, value.runId as string))
 	);
+}
+
+function supersedesRelationships(
+	value: unknown,
+	sourceRunId: string,
+): value is ForbinProductionRunRelationship[] {
+	if (!Array.isArray(value) || value.length !== 1) return false;
+	const runIds = new Set<string>();
+	for (const relationship of value) {
+		if (
+			!record(relationship) ||
+			!exactKeys(relationship, ["runId", "journalDigest", "relation"]) ||
+			!identity(relationship.runId) ||
+			relationship.runId === sourceRunId ||
+			runIds.has(relationship.runId) ||
+			!digest(relationship.journalDigest) ||
+			relationship.relation !== "supersedes"
+		) {
+			return false;
+		}
+		runIds.add(relationship.runId);
+	}
+	return true;
+}
+
+function supersessionAuthorized(
+	authorizationValue: unknown,
+	requestValue: unknown,
+): boolean {
+	if (!record(requestValue) || requestValue.kind !== "fresh") return true;
+	if (requestValue.runRelationships === undefined) return true;
+	if (
+		!record(authorizationValue) ||
+		typeof authorizationValue.currentUserInstruction !== "string" ||
+		!Array.isArray(requestValue.runRelationships) ||
+		requestValue.runRelationships.length !== 1
+	) {
+		return false;
+	}
+	const relationship = requestValue.runRelationships[0];
+	return (
+		record(relationship) &&
+		typeof relationship.runId === "string" &&
+		typeof relationship.journalDigest === "string" &&
+		new RegExp(
+			`(?:^|\\s)${escapeRegExp(`supersede ${relationship.runId} at journal digest ${relationship.journalDigest}`)}(?=$|\\s|[.,;:!?])`,
+		).test(authorizationValue.currentUserInstruction)
+	);
+}
+
+function escapeRegExp(value: string): string {
+	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function authorization(
