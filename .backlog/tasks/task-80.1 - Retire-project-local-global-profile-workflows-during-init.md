@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-09 21:50'
-updated_date: '2026-08-09 22:05'
+updated_date: '2026-08-09 22:21'
 labels: []
 dependencies: []
 parent_task_id: TASK-80
@@ -38,4 +38,6 @@ Reduce gb init to repository-specific enrollment and feature state once the mana
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented repository-enrollment migration slice. Workflow targets now retire only matching Ghostbox-managed local agents, commands, skills, and the runtime tool; unmanaged and foreign-managed overrides are preserved, and retirement remains target-scoped. The tools target retains repository Context7 and legacy router cleanup, removes only a complete recognizable local Build/Plan policy signature, and preserves partial/conflicting policy as ambiguous. gb init no longer seeds repository model defaults or exposes --update-model-policy; standalone gb model behavior is unchanged. Removed checked-in repository copies now inherited from the global profile and synchronized README. Coverage classification: update existing init/template/config tests and add fresh-repository, selected-target isolation, foreign-managed preservation, global-owned policy retirement, and idempotence regressions. Focused evidence passed: init 205/205, tools runtime plus global-profile 39/39, and pnpm typecheck; pnpm check has only one formatting diagnostic pending correction.
+
+Final validation supersedes the earlier focused note. Current-path managed artifacts now require byte-identical current-template content before retirement; changed matching managed files fail before writes and remain intact, while known legacy paths retain marker-based retirement. Verification passed: pnpm vitest run test/init.test.ts (208/208); tools runtime plus global-profile tests (39/39); pnpm check; pnpm typecheck; env NODE_OPTIONS=--no-deprecation pnpm test (802/802); pnpm build; git diff --check. The unsuppressed full suite produced only the repository's known Node DEP0190 stderr warning in two agent-browser preflight assertions, so the established no-deprecation invocation supplied the trustworthy full-suite result. Documentation classifications: source-generated-sync, durable-doc-drift, and managed-agents-drift. README, removed repository-local generated artifacts, AGENTS.md, doc-1, doc-3, and doc-4 are synchronized and re-read; no durable decision drift. Recommend milestone-level /map-repo after the TASK-80 parent completes.
 <!-- SECTION:NOTES:END -->
