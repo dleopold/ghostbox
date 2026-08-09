@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 14:49'
-updated_date: '2026-08-09 20:52'
+updated_date: '2026-08-09 20:53'
 labels: []
 dependencies:
   - TASK-78
@@ -38,3 +38,9 @@ Provide a user-level Ghostbox profile under the supported global OpenCode config
 <!-- SECTION:PLAN:BEGIN -->
 1. Reconcile all eleven parent acceptance criteria against the five Done child tasks and current global-profile implementation, focused tests, README, and durable docs. 2. Run the focused global-profile suite plus check, typecheck, full tests with the established Node deprecation suppression, build, and diff/worktree validation; make no source changes unless integrated verification exposes a parent-scope defect. 3. Record parent-level validation and documentation-impact evidence, check only objectively proven criteria, then finalize TASK-79 with the milestone /map-repo recommendation.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Parent reconciliation preflight: ready; all five deterministic child tasks are Done, TASK-78 is Done, and the worktree was clean before validation. No additional source edit was required. Child evidence maps criteria #1/#3/#4/#6/#8 to TASK-79.1, #2/#5 to TASK-79.2, #7 to TASK-79.3, #9 to TASK-79.4, and #10/#11 to TASK-79.5. Current integrated verification passed: global-profile tests 27/27, pnpm check, pnpm typecheck, env NODE_OPTIONS=--no-deprecation pnpm test 798/798, pnpm build, and git diff --check. Documentation drift: no remaining durable drift after README, doc-3, and doc-4 synchronization; recommend milestone-level /map-repo after TASK-79 completion.
+<!-- SECTION:NOTES:END -->
