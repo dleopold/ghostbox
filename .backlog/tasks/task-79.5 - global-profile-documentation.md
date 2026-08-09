@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-08-09 20:42'
+updated_date: '2026-08-09 20:48'
 labels: []
 dependencies:
   - TASK-78
@@ -54,4 +54,6 @@ Established upstream runtime-identity contract for documentation: the managed gb
 Established upstream future-run-only supersession contract for documentation: after read-only predecessor inspection, an owner may authorize one fresh successor by naming exactly `supersede <run-id> at journal digest <digest>` in the current instruction. The v1 fresh request may then carry exactly one matching `runRelationships` entry with relation `supersedes`. Missing, malformed, multiple, self, stale, mismatched, inferred, or non-supersedes evidence blocks before successor creation. The successor never retries or mutates the predecessor, excludes only that exact current predecessor from overlap evaluation, and retains it unless the successor completes terminal Done and reconciled. Synchronize doc-3/doc-4 within this task existing durable workflow-context scope.
 
 Task-size preflight: ready; bounded documentation-only child with established behavior and no new product decisions. Added README global-profile usage and contract guidance covering ownership metadata, precedence, incremental migration, conservative upgrade/removal, repository-specific exclusions, explicit invocation, runtime environment, and restart requirements. Coverage classification: none—existing focused behavioral tests adequately defend the documented contract; no brittle prose assertions added. Initial verification passed: global-profile tests 27/27, pnpm check, pnpm typecheck, and git diff --check.
+
+Final validation: re-read README.md, doc-3, and doc-4 after the bounded Scribe handoff and confirmed they match implemented global-profile ownership, precedence, migration, removal/upgrade, restart, runtime-identity, and supersession behavior. Focused global-profile tests passed 27/27; pnpm check, pnpm typecheck, pnpm build, and git diff --check passed. Unsuppressed pnpm test exposed only the known Node DEP0190 stderr issue in two agent-browser preflight assertions; the established env NODE_OPTIONS=--no-deprecation pnpm test run passed all 798/798 tests. Documentation drift: README and durable doc-3/doc-4 drift resolved; no durable decision or AGENTS.md drift remains. Recommend milestone-level /map-repo after the TASK-79 global-profile sequence completes.
 <!-- SECTION:NOTES:END -->
