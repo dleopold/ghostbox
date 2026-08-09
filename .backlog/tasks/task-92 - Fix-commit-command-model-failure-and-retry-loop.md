@@ -40,3 +40,9 @@ Implemented the bounded fix. Exported failed child sessions proved gb-committer 
 
 Final verification passed: focused commit/init tests 2/2, full init tests 204/204, global-profile tests 27/27, pnpm check, pnpm typecheck, NODE_OPTIONS=--no-deprecation pnpm test 798/798, pnpm build, model list resolution, and git diff --check. Effective model output confirms gb-committer and gb-commit-pusher use openai/gpt-5.6-luna low. Documentation classification: source-generated-sync only; source, generated artifacts, README, and tests are synchronized with no durable Scribe handoff. Runtime smoke remains intentionally deferred until the required OpenCode restart.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Fixed /commit and /commit-push failures by replacing the region-gated DeepSeek repository overrides with the source-policy Luna/low model and routing both named hidden commit agents directly with subtask: false. Preserved Task-deny, commit-only, and push safety boundaries; synchronized source/generated artifacts, README, and tests. Verified focused tests, init 204/204, global-profile 27/27, full suite 798/798, check, typecheck, build, effective model resolution, and diff validation. Restart OpenCode before smoke-testing either command. Documentation drift: none beyond synchronized source/generated guidance.
+<!-- SECTION:FINAL_SUMMARY:END -->
