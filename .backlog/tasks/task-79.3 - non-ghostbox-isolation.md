@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-08-09 18:49'
+updated_date: '2026-08-09 18:55'
 labels: []
 dependencies:
   - TASK-78
@@ -57,4 +57,6 @@ Final implementation verification passed: global-profile tests 21/21, pnpm check
 Independent review requested changes on five bounded findings: Task-eligible scribe was not denied; effective multi-source rule ordering was not validated; reinstall could recreate formerly user-owned policy without updating ownership; created-file removal could discard later user comments; and manifest validation accepted impossible config.json ownership. Task remains In Progress for bounded remediation and fresh re-review.
 
 Remediation pass 1 addressed all five reviewer keys in the owned source/test files. Plan/Build now deny both gb-* and Task-eligible scribe; install validates the final managed-rule suffix after effective config.json→opencode.json→opencode.jsonc merging; reinstall unions newly created fields into ownership; removal preserves user comments in a profile-created config; and manifests reject config.json as impossible managed ownership. Added focused regressions for each case. Focused global-profile tests pass 25/25 with check and typecheck.
+
+Remediation pass 2 narrowed and resolved TASK79.3-CREATED-CONFIG-COMMENT-LOSS conservatively: before any artifact/configuration write, removal now refuses when user JSONC comments coexist with Ghostbox-owned policy fields because jsonc-parser cannot guarantee comment-safe nested deletion. Three regressions cover comments before a managed rule, between managed rules, and inside a managed-created container, each proving configuration, artifacts, and manifest remain unchanged. Focused tests pass 27/27 with check, typecheck, and diff-check.
 <!-- SECTION:NOTES:END -->
