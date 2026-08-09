@@ -36,5 +36,5 @@ Provide a user-level Ghostbox profile under the supported global OpenCode config
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Define conservative global-profile ownership, installation, upgrade, and removal behavior. 2. Implement the supported CLI surface and managed global artifacts while preserving repository-specific exclusions. 3. Add focused tests for installation, conflicts, idempotence, upgrade/removal, precedence, and isolation. 4. Update required ownership/precedence/migration documentation and verify the complete contract.
+1. Reconcile all eleven parent acceptance criteria against the five Done child tasks and current global-profile implementation, focused tests, README, and durable docs. 2. Run the focused global-profile suite plus check, typecheck, full tests with the established Node deprecation suppression, build, and diff/worktree validation; make no source changes unless integrated verification exposes a parent-scope defect. 3. Record parent-level validation and documentation-impact evidence, check only objectively proven criteria, then finalize TASK-79 with the milestone /map-repo recommendation.
 <!-- SECTION:PLAN:END -->
