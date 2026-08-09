@@ -44,3 +44,9 @@ Provide a user-level Ghostbox profile under the supported global OpenCode config
 <!-- SECTION:NOTES:BEGIN -->
 Parent reconciliation preflight: ready; all five deterministic child tasks are Done, TASK-78 is Done, and the worktree was clean before validation. No additional source edit was required. Child evidence maps criteria #1/#3/#4/#6/#8 to TASK-79.1, #2/#5 to TASK-79.2, #7 to TASK-79.3, #9 to TASK-79.4, and #10/#11 to TASK-79.5. Current integrated verification passed: global-profile tests 27/27, pnpm check, pnpm typecheck, env NODE_OPTIONS=--no-deprecation pnpm test 798/798, pnpm build, and git diff --check. Documentation drift: no remaining durable drift after README, doc-3, and doc-4 synchronization; recommend milestone-level /map-repo after TASK-79 completion.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Finalized the managed user-level Ghostbox profile across all five child tasks. The shipped global-profile install/diagnose/remove lifecycle provides complete prompted workflows without a Ghostbox default, versioned hash-bound ownership, conservative collision/upgrade/removal safety, verified project-over-global diagnostics, bounded Plan/Build isolation, repository-specific exclusions, restart guidance, comprehensive regressions, and synchronized README/doc-3/doc-4 guidance. All eleven parent criteria reconcile to Done child evidence. Verified focused tests 27/27, full tests 798/798 with the established Node deprecation suppression, pnpm check, pnpm typecheck, pnpm build, and git diff --check. Documentation drift: none remaining; recommend milestone-level /map-repo.
+<!-- SECTION:FINAL_SUMMARY:END -->
