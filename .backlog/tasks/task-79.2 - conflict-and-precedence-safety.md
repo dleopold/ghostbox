@@ -1,7 +1,7 @@
 ---
 id: TASK-79.2
 title: conflict-and-precedence-safety
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-07-26 01:50'
