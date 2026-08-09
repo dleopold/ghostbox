@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-08-09 18:55'
+updated_date: '2026-08-09 18:58'
 labels: []
 dependencies:
   - TASK-78
@@ -36,7 +36,7 @@ Verification expectations:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Parent criterion #7 under the owner-approved bounded interpretation: the built-in Plan and Build agents cannot automatically invoke Ghostbox subagents through Task; the profile does not set a Ghostbox default agent or startup action; explicit Ghostbox agent, command, direct subagent invocation, and explicit repository overrides remain available, while custom primary agents are outside the isolation guarantee.
+- [x] #1 Parent criterion #7 under the owner-approved bounded interpretation: the built-in Plan and Build agents cannot automatically invoke Ghostbox subagents through Task; the profile does not set a Ghostbox default agent or startup action; explicit Ghostbox agent, command, direct subagent invocation, and explicit repository overrides remain available, while custom primary agents are outside the isolation guarantee.
 <!-- AC:END -->
 
 ## Implementation Plan
