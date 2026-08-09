@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 14:50'
-updated_date: '2026-08-09 21:43'
+updated_date: '2026-08-09 21:47'
 labels: []
 dependencies:
   - TASK-78
@@ -33,3 +33,9 @@ Reduce gb init to repository-specific enrollment and feature state after the man
 - [ ] #10 README, affected generated artifacts, and durable workflow context are reconciled with the global-profile and repository-enrollment contract
 - [ ] #11 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preparation preflight: dependencies TASK-78 and TASK-79 are Done; worktree is clean; TASK-80 is classified needs-split before implementation. Current behavior still duplicates globally owned workflows through gb init, applies repository-local model policy, lacks a unified conservative migration inventory, and has incomplete global-config/source resolution. The task spans init/migration, global-profile ownership, model CLI/TUI, tests, README, and durable docs across more than a dozen primary files. Material ambiguity: criterion #6 requires session-only precedence while TASK-77 retired Ghostbox session overrides as unsupported; current official OpenCode APIs expose active message model only with an explicit server/session and do not expose reliable global/project/session provenance or variant provenance. Proposed bounded decomposition pending owner approval: (1) repository enrollment and conservative local-artifact retirement; (2) global model-policy ownership plus repository set/unset/config preservation; (3) supported session observability and list/TUI source presentation after resolving criterion #6; then parent integration, documentation, and full verification. No implementation files changed and no tests were run during preparation.
+<!-- SECTION:NOTES:END -->
