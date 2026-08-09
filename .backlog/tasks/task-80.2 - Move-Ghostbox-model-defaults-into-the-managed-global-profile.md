@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-09 21:50'
-updated_date: '2026-08-09 23:13'
+updated_date: '2026-08-09 23:19'
 labels: []
 dependencies:
   - TASK-80.1
@@ -34,6 +34,8 @@ Make the managed global Ghostbox profile the inherited baseline for model and va
 
 <!-- SECTION:PLAN:BEGIN -->
 Preflight: ready. The work spans global-profile configuration ownership and model-resolution surfaces but is bounded to one focused task; no task split is needed. 1. Export the approved complete-agent model policy and extend global-profile install/upgrade/remove ownership to add only missing Ghostbox model/variant fields, validate recorded values, preserve unmanaged fields and JSONC, and avoid model-only agents. 2. Align model listing with OpenCode's supported global and repository config source order while keeping all writes repository-visible in .opencode/opencode.json; revise user-facing labels/messages to describe configured policy rather than proven runtime state and consistently require restart after changes. 3. Add/update regression coverage for clean/existing profiles, ownership conflicts, idempotence, upgrade/removal, repository precedence, set/unset preservation, and configured-source reporting. Coverage choice: update existing model/global-profile suites and add focused lifecycle/preference cases because this changes persisted configuration contracts. 4. Update README and exact durable guidance established by verified behavior, then run focused tests, check, typecheck, full tests, build, and diff checks.
+
+5. Remediate required review findings before finalization: retain source-level repository provenance and reject any model mutation shadowed by later .opencode/opencode.jsonc or same-name project agent-file model/variant declarations; correct configured provenance to follow supported agent-file ordering; decouple manifest ownership validation from current defaults and migrate only verified previously owned values to current policy while preserving changed/unmanaged values. Add focused regressions for every conflict and prior-policy lifecycle, rerun all verification, then request re-review.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
