@@ -24,7 +24,7 @@ Provide a user-level Ghostbox profile under the supported global OpenCode config
 - [x] #2 Installation preserves unmanaged global files and unrelated configuration exactly, refuses ambiguous ownership or name conflicts, and reports actionable diagnostics
 - [x] #3 The global profile has explicit managed ownership and version metadata supporting idempotent installation, conservative upgrades, and safe removal of only Ghostbox-owned artifacts
 - [x] #4 Global installation never creates model-only or promptless Ghostbox agents, and representative Ghostbox agents retain their prompts, modes, visibility, permissions, and safety contracts
-- [ ] #5 Repository configuration overrides global settings according to verified current OpenCode precedence, and conflicting or incompatible states are surfaced accurately
+- [x] #5 Repository configuration overrides global settings according to verified current OpenCode precedence, and conflicting or incompatible states are surfaced accurately
 - [ ] #6 Repository-specific Backlog data, CodeGraph state, portable AGENTS.md project guidance, UI-check decisions, and project overrides are excluded from the global profile
 - [ ] #7 Ghostbox workflows remain inactive in ordinary repositories unless explicitly invoked, and non-Ghostbox project behavior is validated
 - [ ] #8 Users are told to restart OpenCode after global configuration-time changes
