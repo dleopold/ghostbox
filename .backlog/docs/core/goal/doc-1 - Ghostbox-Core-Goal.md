@@ -10,6 +10,7 @@ tags:
   - cli
   - bootstrap
   - agents
+  - global-profile
 ---
 # Ghostbox Core Goal
 
