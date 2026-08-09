@@ -20,11 +20,11 @@ Restore reliable /commit and /commit-push execution after the configured DeepSee
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The repository model overrides for gb-committer and gb-commit-pusher use an accessible supported model and variant consistent with the source model policy
-- [ ] #2 /commit and /commit-push execute their selected hidden commit agent directly without creating a command subtask or synthetic parent continuation
-- [ ] #3 Commit agents remain unavailable to ordinary Task delegation and retain their commit-only and push boundaries
-- [ ] #4 Generated artifacts, README guidance, and automated tests match the direct terminal command contract
-- [ ] #5 Focused and full verification pass, and the user is told to restart OpenCode before runtime smoke testing
+- [x] #1 The repository model overrides for gb-committer and gb-commit-pusher use an accessible supported model and variant consistent with the source model policy
+- [x] #2 /commit and /commit-push execute their selected hidden commit agent directly without creating a command subtask or synthetic parent continuation
+- [x] #3 Commit agents remain unavailable to ordinary Task delegation and retain their commit-only and push boundaries
+- [x] #4 Generated artifacts, README guidance, and automated tests match the direct terminal command contract
+- [x] #5 Focused and full verification pass, and the user is told to restart OpenCode before runtime smoke testing
 <!-- AC:END -->
 
 ## Implementation Plan
