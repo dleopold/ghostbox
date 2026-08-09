@@ -37,7 +37,7 @@ Verification expectations:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Parent criterion #9: automated coverage for installation, preservation, conflicts, idempotence, upgrade/removal, precedence, and isolation.
+- [x] #1 Parent criterion #9: automated coverage for installation, preservation, conflicts, idempotence, upgrade/removal, precedence, and isolation.
 <!-- AC:END -->
 
 ## Implementation Plan
