@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-08-09 20:32'
+updated_date: '2026-08-09 20:33'
 labels: []
 dependencies:
   - TASK-78
@@ -52,4 +52,6 @@ Verification expectations:
 Regression audit confirmed all delegated categories are represented in test/global-profile.test.ts. Coverage classification: update. Strengthened clean-install metadata assertions, byte-stable reinstall proof across configuration, manifest, and all 26 artifacts, collision preservation of the unmanaged file, and complete clean removal of every recorded artifact plus owned configuration. No product behavior changed. Focused global-profile tests pass 27/27.
 
 Final implementation verification: focused global-profile tests 27/27, pnpm check, pnpm typecheck, NODE_OPTIONS=--no-deprecation pnpm test 798/798, pnpm build, and git diff --check all pass. Diff is confined to test/global-profile.test.ts; worktree contains no unrelated changes. Coverage now objectively demonstrates clean installation metadata, user preservation, unmanaged collision refusal without overwrite, byte-stable idempotence, conservative upgrade behavior, complete owned removal, precedence, and bounded non-Ghostbox isolation.
+
+Documentation drift: no durable drift; this child changes focused regression coverage only. Recommend milestone-level /map-repo after the TASK-79 global-profile sequence completes.
 <!-- SECTION:NOTES:END -->
