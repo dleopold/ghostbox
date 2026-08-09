@@ -1,9 +1,11 @@
 ---
 id: TASK-80.1
 title: Retire project-local global-profile workflows during init
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-08-09 21:50'
+updated_date: '2026-08-09 21:53'
 labels: []
 dependencies: []
 parent_task_id: TASK-80
