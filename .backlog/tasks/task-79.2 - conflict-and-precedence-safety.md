@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-08-09 17:42'
+updated_date: '2026-08-09 17:48'
 labels: []
 dependencies:
   - TASK-78
@@ -43,7 +43,7 @@ Verification expectations:
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Inspect the global-profile ownership and configuration merge interfaces plus focused tests. 2. Add conservative unmanaged configuration/name-collision diagnostics and project-over-global precedence validation without changing profile artifacts. 3. Run focused regression coverage and record criterion evidence.
+1. Revalidate OpenCode configuration source and merge semantics for the supported compatibility range. 2. Harden install ownership checks so newly introduced manifest artifacts are created only when absent and singular/plural agent or command aliases refuse ambiguous unmanaged collisions before writes. 3. Track configuration source provenance and report only verified cross-tier overrides while modeling field-specific merge behavior such as instructions concatenation. 4. Add focused regressions for manifest-subset ownership, alias collisions, global-only conflicts, and instructions merging. 5. Run focused and full verification, obtain fresh independent re-review, then finalize supported acceptance criteria.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
