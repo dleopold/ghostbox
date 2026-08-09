@@ -3,7 +3,7 @@ id: doc-1
 title: Ghostbox Core Goal
 type: readme
 created_date: '2026-07-01 04:18'
-updated_date: '2026-08-09 22:11'
+updated_date: '2026-08-09 22:18'
 tags:
   - ghostbox
   - core-goal
@@ -23,14 +23,14 @@ Ghostbox is a personal TypeScript ESM CLI for bootstrapping a standard agent-ass
 
 ## Success Criteria
 
-- gb init applies only selected repository-specific state, remains idempotent and conservative, and retires only matching Ghostbox-managed local workflow copies now owned by the global profile.
+- gb init applies only selected repository-specific state, remains idempotent and conservative, and retires a current-path local workflow artifact only when its managed content is byte-identical to the current template. A changed matching managed artifact fails before retirement and remains intact.
 - gb global-profile installs, diagnoses, and removes complete reusable workflow artifacts without selecting a Ghostbox default agent, while preserving repository-specific state and user-owned global configuration.
 - The default target order is codegraph, backlog, tools, frontend, icculus, forbin, scribe.
 - CodeGraph is optional: when available, the codegraph target initializes or syncs the repository index; when unavailable, Ghostbox reports how to install it separately and continues without CodeGraph guidance.
-- Target repositories receive Backlog state, the repository Context7 MCP entry, and optional CodeGraph state. The global profile supplies reusable agents, commands, skills, permissions, and the runtime tool; selected migration targets only retire their matching managed local copies.
+- Target repositories receive Backlog state, the repository Context7 MCP entry, and optional CodeGraph state. The global profile supplies reusable agents, commands, skills, permissions, and the runtime tool; selected migration targets only retire their matching current managed local copies.
 - Direct checks run only when the current user request or assigned Backlog task explicitly requires browser/UI validation. Only then do they discover stable approved lifecycle defaults lazily from one exact-title Direct UI Check Configuration Backlog document. Normal Forbin owns any visible setup interview; the loop keeps that interview in its visible controller and resumes with a fresh worker.
 - gb model can change explicit persistent repository choices in .opencode/opencode.json without editing globally managed workflow files. TASK-80.1 deliberately does not seed or refresh repository model policy; model-policy migration remains TASK-80.2 work.
-- Globally managed workflow files carry Ghostbox ownership metadata; repository migration is safe because it removes only matching managed local copies.
+- Globally managed workflow files carry Ghostbox ownership metadata; repository migration is safe because current-path retirement requires byte-identical managed content.
 
 ## Constraints And Non-Goals
 
@@ -38,7 +38,7 @@ Ghostbox is a personal TypeScript ESM CLI for bootstrapping a standard agent-ass
 - Global profile ownership is manifest- and hash-bound. It is conservative on unmanaged or changed artifacts, aliases, symlinks, invalid ownership, unsafe policy removal, and configuration uncertainty; users resolve reported conflicts rather than bypassing the manifest.
 - Global configuration deep-merges before project configuration, with later project sources winning. Same-name unmanaged project artifacts remain intentional overrides, but artifact-directory loading is diagnostic-only source evidence, not an upstream compatibility promise.
 - Only selected features whose InitFeature.command is non-null are required-command preflighted; currently the required external command is backlog. CodeGraph is checked at feature runtime.
-- Do not overwrite unmanaged user files. Globally managed Markdown agent, command, and skill files carry ghostbox.managed ownership; repository migration removes only matching managed local copies. Legacy HTML markers remain accepted for migration.
+- Do not overwrite unmanaged user files. Globally managed Markdown agent, command, and skill files carry ghostbox.managed ownership; current-path repository migration removes only byte-identical managed local copies and leaves changed matching copies intact after failure. Legacy HTML markers remain accepted for migration.
 - AGENTS.md remains compact operational guidance. Durable non-derivable knowledge belongs in Backlog docs and decisions; repo maps and architecture docs are produced only on explicit request.
 - Browser/UI checks are always explicit opt-in through gb-ui-check: run them only when the current user request or assigned Backlog task explicitly requires browser/UI validation. Direct UI Check Configuration supplies lifecycle defaults only and never authorizes a check. Configuration discovery performs no browser, app, package, or agent-browser setup, and persisted defaults never authorize production, credentials, real accounts, destructive effects, payments, external messages, or shared data.
 - /curate-tests changes only approved tests and directly necessary fixtures by default. It does not silently change production code, dependencies, frameworks, CI, coverage configuration, snapshots, Backlog tasks, or git state.
@@ -46,7 +46,7 @@ Ghostbox is a personal TypeScript ESM CLI for bootstrapping a standard agent-ass
 
 ## Suggested Search Terms
 
-core goal, repository enrollment, gb init targets, global profile, managed-local migration, global-profile manifest, global/project precedence, optional CodeGraph, Context7, project model choices, managed templates.
+core goal, repository enrollment, byte-identical migration, current-path managed artifact, global profile, managed-local migration, global-profile manifest, global/project precedence, optional CodeGraph, Context7, project model choices, managed templates.
 
 ## Open Questions And Freshness Notes
 
@@ -57,6 +57,6 @@ core goal, repository enrollment, gb init targets, global profile, managed-local
 
 ## Evidence
 
-- Repository enrollment migration: TASK-80.1; src/commands/init.ts, src/features/tools.ts, src/features/frontend.ts, src/features/icculus.ts, src/features/forbin.ts, src/features/scribe.ts, README.md, and test/init.test.ts. Init passed 205/205; tools runtime plus global profile passed 39/39; full suite passed 799/799 with NODE_OPTIONS=--no-deprecation; check, typecheck, build, and diff-check passed.
+- Repository enrollment migration: TASK-80.1; src/lib/managed-template.ts, src/commands/init.ts, src/features/tools.ts, src/features/frontend.ts, src/features/icculus.ts, src/features/forbin.ts, src/features/scribe.ts, README.md, and test/init.test.ts. Current-path managed artifacts retire only when byte-identical to their current templates; changed matching managed artifacts fail before retirement and remain intact. Init passed 208/208; tools runtime plus global profile passed 39/39; full suite passed 802/802 with NODE_OPTIONS=--no-deprecation; check, typecheck, build, and diff-check passed.
 - Global-profile lifecycle: TASK-79; src/commands/global-profile.ts, src/program.ts, README.md, and test/global-profile.test.ts.
 - Regression coverage: test/init.test.ts, test/tools-runtime-context.test.ts, and test/global-profile.test.ts.
