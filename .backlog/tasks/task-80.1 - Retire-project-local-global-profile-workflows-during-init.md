@@ -25,7 +25,7 @@ Reduce gb init to repository-specific enrollment and feature state once the mana
 - [x] #3 Migration behavior is idempotent and remains Git-root guarded
 - [x] #4 Selected optional targets, including Backlog and CodeGraph, retain their repository-specific behavior and partial target selection does not cause unrelated project mutation
 - [x] #5 Automated tests cover fresh repositories, legacy managed installations, unmanaged and foreign-managed collisions, partial target selections, configuration preservation, and repeated initialization
-- [ ] #6 Affected generated-artifact and user-facing init guidance is synchronized without broadening model-management behavior
+- [x] #6 Affected generated-artifact and user-facing init guidance is synchronized without broadening model-management behavior
 <!-- AC:END -->
 
 ## Implementation Plan
