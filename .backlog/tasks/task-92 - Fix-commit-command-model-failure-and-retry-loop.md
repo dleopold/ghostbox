@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-09 19:26'
-updated_date: '2026-08-09 19:27'
+updated_date: '2026-08-09 19:29'
 labels: []
 dependencies: []
 type: bug
@@ -32,3 +32,9 @@ Restore reliable /commit and /commit-push execution after the configured DeepSee
 <!-- SECTION:PLAN:BEGIN -->
 1. Restore gb-committer and gb-commit-pusher repository overrides to the existing source-policy default openai/gpt-5.6-luna low. 2. Keep both agents hidden subagents with Task denied, but set their slash commands to subtask: false so OpenCode executes the named agent directly and returns errors/results in the visible turn. 3. Replace stale synthetic-continuation wording in source and generated guidance, regenerate only the affected checked-in artifacts, and update README/tests. 4. Run focused template/model/global-profile tests, check, typecheck, full tests, build, and diff validation; obtain review if warranted, then finalize with restart and smoke-test guidance.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented the bounded fix. Exported failed child sessions proved gb-committer never received tokens or ran tools because opencode-go/deepseek-v4-flash returned a non-retryable region-gated 403. Restored gb-committer and gb-commit-pusher repository overrides to the source-policy default openai/gpt-5.6-luna low. Changed /commit and /commit-push to subtask: false while keeping both agents hidden subagents with Task denied, and synchronized source/generated guidance, README, and focused assertions. Coverage classification: update. Focused commit/init tests, check, typecheck, and diff-check pass.
+<!-- SECTION:NOTES:END -->
