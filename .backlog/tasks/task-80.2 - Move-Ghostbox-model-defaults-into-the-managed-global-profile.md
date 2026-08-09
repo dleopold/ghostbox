@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-09 21:50'
-updated_date: '2026-08-09 23:30'
+updated_date: '2026-08-09 23:44'
 labels: []
 dependencies:
   - TASK-80.1
@@ -50,4 +50,6 @@ Required gb-reviewer outcome: changes-requested with three must-fix findings—w
 Remediated all three required review findings. Mutations now fail before writes when later repository JSONC or same-name direct/nested agent frontmatter would shadow targeted fields; configured listing follows agent-frontmatter precedence. Manifest ownership values are validated as historical evidence independent of current defaults, verified before mutation, safely migrated to current approved values, and removable without an upgrade. Added regressions for JSONC and nested agent-file conflicts plus prior-policy upgrade/removal. Verification passed: check, typecheck, init 202/202, global-profile 31/31, focused model/TUI 49/49, full suite 800/800, build, and diff-check.
 
 Re-review resolved historical manifest lifecycle but narrowed two precedence findings to one residual defect: nested agent files must use OpenCode relative-path identities (for example team/gb-scout), not basenames. Current test encoded the wrong identity. This is the second failed review boundary for the remediation slice, so implementation is paused for gb-oracle critique before the next fix.
+
+After gb-oracle critique, nested agent identities now derive from each agent root's relative path with slash normalization; direct and nested identities remain distinct, targeted duplicate singular/plural definitions fail closed, and unrelated mutations remain available. Added regressions for nested/direct identity, Windows separator normalization, duplicate ambiguity, and false-positive avoidance. Final gb-reviewer verdict: pass with no findings. Final verification: pnpm check, pnpm typecheck, focused model/TUI 51/51, init 204/204, global-profile 31/31, full suite 802/802 with NODE_OPTIONS=--no-deprecation, pnpm build, and git diff --check. Latest Scribe generation refreshed and primary reread doc-3/doc-4 with final reviewed facts and counts.
 <!-- SECTION:NOTES:END -->
