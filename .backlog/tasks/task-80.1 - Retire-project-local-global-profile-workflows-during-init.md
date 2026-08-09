@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-09 21:50'
-updated_date: '2026-08-09 21:53'
+updated_date: '2026-08-09 21:55'
 labels: []
 dependencies: []
 parent_task_id: TASK-80
@@ -27,3 +27,9 @@ Reduce gb init to repository-specific enrollment and feature state once the mana
 - [ ] #5 Automated tests cover fresh repositories, legacy managed installations, unmanaged and foreign-managed collisions, partial target selections, configuration preservation, and repeated initialization
 - [ ] #6 Affected generated-artifact and user-facing init guidance is synchronized without broadening model-management behavior
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Replace repository-local workflow installation for tools, frontend, icculus, forbin, and scribe targets with target-scoped retirement of only Ghostbox-managed current and legacy artifacts, preserving unmanaged and foreign-managed files. 2. Keep repository-specific Context7 MCP and retired-router cleanup under tools, remove only the complete recognizable local Build/Plan task-policy signature now owned globally, and stop writing the globally owned runtime tool. 3. Stop init-time repository model-policy seeding and retire the now-obsolete --update-model-policy init flag while preserving standalone gb model behavior for TASK-80.2. 4. Update focused init/config/migration tests, remove checked-in project-local generated workflow artifacts now inherited globally, and synchronize README plus exact durable init/global-profile context. 5. Run focused init and global-profile tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; then reconcile acceptance criteria and documentation impact.
+<!-- SECTION:PLAN:END -->
