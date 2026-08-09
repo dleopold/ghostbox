@@ -36,7 +36,7 @@ Verification expectations:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Parent criterion #2: preserve unmanaged global files/configuration, refuse ambiguous ownership/name conflicts, and report diagnostics.
+- [x] #1 Parent criterion #2: preserve unmanaged global files/configuration, refuse ambiguous ownership/name conflicts, and report diagnostics.
 - [ ] #2 Parent criterion #5: verified global-versus-repository precedence and incompatible-state diagnostics.
 <!-- AC:END -->
 
