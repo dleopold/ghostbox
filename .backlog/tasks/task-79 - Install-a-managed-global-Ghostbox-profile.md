@@ -3,9 +3,9 @@ id: TASK-79
 title: Install a managed global Ghostbox profile
 status: In Progress
 assignee:
-  - '@gb-task-runner'
+  - '@forbin'
 created_date: '2026-07-25 14:49'
-updated_date: '2026-07-26 01:45'
+updated_date: '2026-08-09 20:52'
 labels: []
 dependencies:
   - TASK-78
