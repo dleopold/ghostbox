@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-08-09 18:28'
+updated_date: '2026-08-09 18:32'
 labels: []
 dependencies:
   - TASK-78
@@ -49,4 +49,6 @@ Verification expectations:
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: blocked before implementation. Current OpenCode documentation states globally discovered subagents may be invoked automatically by primary agents based on descriptions; hidden agents remain Task-eligible, while hard task permissions are caller-side. Therefore static assertions that the profile creates no default_agent/config and commands require slash invocation cannot prove the literal criterion that Ghostbox workflows remain inactive unless explicitly invoked. Resolving this requires an owner choice between a strict opt-in isolation contract (with parent/scope revision for an enforceable activation gate) and a weaker no-default/no-startup/no-auto-command contract that acknowledges globally discoverable subagents may still be selected. No implementation files were changed for TASK-79.3.
+
+Implemented the owner-approved bounded isolation policy in src/commands/global-profile.ts and test/global-profile.test.ts. Global install now appends a managed gb-* Task deny for built-in Build and Plan in the effective global JSON/JSONC source, preserves unrelated configuration/comments, refuses conflicting rules before artifact writes, records field-level ownership, and removes only rules/containers it added. Ghostbox remains unset as default and explicit commands/agents/subagents remain installed. Coverage classification: update. Focused verification passed: global-profile tests 20/20, pnpm check, and pnpm typecheck.
 <!-- SECTION:NOTES:END -->
