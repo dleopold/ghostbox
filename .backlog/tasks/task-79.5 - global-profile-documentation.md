@@ -57,3 +57,9 @@ Task-size preflight: ready; bounded documentation-only child with established be
 
 Final validation: re-read README.md, doc-3, and doc-4 after the bounded Scribe handoff and confirmed they match implemented global-profile ownership, precedence, migration, removal/upgrade, restart, runtime-identity, and supersession behavior. Focused global-profile tests passed 27/27; pnpm check, pnpm typecheck, pnpm build, and git diff --check passed. Unsuppressed pnpm test exposed only the known Node DEP0190 stderr issue in two agent-browser preflight assertions; the established env NODE_OPTIONS=--no-deprecation pnpm test run passed all 798/798 tests. Documentation drift: README and durable doc-3/doc-4 drift resolved; no durable decision or AGENTS.md drift remains. Recommend milestone-level /map-repo after the TASK-79 global-profile sequence completes.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Documented the established global Ghostbox profile contract in README, doc-3, and doc-4: supported lifecycle commands, versioned ownership, project-over-global precedence, incremental migration, conservative upgrade/removal, repository exclusions, explicit invocation, restart/runtime identity, and exact future-run supersession boundaries. Verified the durable outputs against implementation and focused tests; global-profile tests passed 27/27, full tests passed 798/798 with the established Node deprecation suppression, and check, typecheck, build, and diff validation passed. Documentation drift: resolved; recommend milestone-level /map-repo after TASK-79 completes.
+<!-- SECTION:FINAL_SUMMARY:END -->
