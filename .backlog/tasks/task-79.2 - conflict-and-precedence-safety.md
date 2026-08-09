@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-08-09 17:52'
+updated_date: '2026-08-09 17:57'
 labels: []
 dependencies:
   - TASK-78
@@ -58,4 +58,6 @@ Remediation pass 2 addressed TASK-79.2-project-config-root-path and TASK-79.2-ar
 Finalization re-review found three must-fix issues: manifest-subset upgrades can adopt existing unrecorded marker-bearing artifacts; singular/plural workflow aliases are not refused during installation; and override reporting conflates source tiers and treats instructions arrays as replacement. Task-size preflight: ready (bounded to global-profile safety logic and focused tests). Coverage classification: update. Finalization paused for bounded remediation and fresh re-review.
 
 Remediation pass 3 implemented bounded fixes in src/commands/global-profile.ts and test/global-profile.test.ts. Install preflight now refuses existing unrecorded manifest-subset artifacts and singular/plural agent/command aliases before writes. Diagnostics classify exact global/project sources, include v1.18.5 legacy global config.json as source-derived compatibility input, merge global files separately, model project instructions concatenation, and report only cross-tier replacements. Added focused regressions for all three reviewer findings. Passed focused global-profile tests (16/16), pnpm check, pnpm typecheck, and git diff --check.
+
+Final verification: fresh independent re-review passed with no must-fix, should-fix, or nit findings and confirmed AC1/AC2. Passed focused global-profile tests 16/16, pnpm check, pnpm typecheck, pnpm build, and git diff --check. On host Node v24.18.0, unsuppressed pnpm test reached 785/787 with only two unrelated agent-browser-preflight stderr assertions failing because Node emits DEP0190; the isolated suite reproduced that environment warning, while NODE_OPTIONS=--no-deprecation pnpm test passed 787/787. Documentation drift: no new durable drift in this child; README/doc-3 ownership and precedence synchronization remains explicitly assigned to TASK-79.5. Unrelated dirty worktree changes were preserved.
 <!-- SECTION:NOTES:END -->
