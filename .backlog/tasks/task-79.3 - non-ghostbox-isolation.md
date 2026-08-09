@@ -62,3 +62,9 @@ Remediation pass 2 narrowed and resolved TASK79.3-CREATED-CONFIG-COMMENT-LOSS co
 
 Final validation after remediation passed: focused global-profile tests 27/27, pnpm check, pnpm typecheck, NODE_OPTIONS=--no-deprecation pnpm test 798/798, pnpm build, and git diff --check. Fresh independent re-review passed with all five prior finding keys resolved and no new findings. Documentation drift: no additional durable handoff in this child; README and durable global-profile ownership/isolation documentation remain explicitly assigned to TASK-79.5.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented bounded non-Ghostbox isolation for the managed global profile. Built-in Plan and Build now receive final effective Task denies for gb-* workers and Task-eligible Scribe without setting a Ghostbox default or startup action; explicit Ghostbox invocation and repository overrides remain available. Added conservative multi-source ordering, conflict, ownership, upgrade/removal, manifest, and JSONC comment-safety handling with 27 focused regressions. Independent review passed. Verified with check, typecheck, full tests 798/798 under the established Node deprecation suppression, build, and diff validation. Documentation drift remains assigned to TASK-79.5.
+<!-- SECTION:FINAL_SUMMARY:END -->
