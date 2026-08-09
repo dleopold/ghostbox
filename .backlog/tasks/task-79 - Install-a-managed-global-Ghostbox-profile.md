@@ -20,7 +20,7 @@ Provide a user-level Ghostbox profile under the supported global OpenCode config
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A supported Ghostbox command installs complete managed Ghostbox agents, commands, skills, permission boundaries, and universal defaults into OpenCode global configuration locations without making Ghostbox the default agent
+- [x] #1 A supported Ghostbox command installs complete managed Ghostbox agents, commands, skills, permission boundaries, and universal defaults into OpenCode global configuration locations without making Ghostbox the default agent
 - [ ] #2 Installation preserves unmanaged global files and unrelated configuration exactly, refuses ambiguous ownership or name conflicts, and reports actionable diagnostics
 - [ ] #3 The global profile has explicit managed ownership and version metadata supporting idempotent installation, conservative upgrades, and safe removal of only Ghostbox-owned artifacts
 - [ ] #4 Global installation never creates model-only or promptless Ghostbox agents, and representative Ghostbox agents retain their prompts, modes, visibility, permissions, and safety contracts
