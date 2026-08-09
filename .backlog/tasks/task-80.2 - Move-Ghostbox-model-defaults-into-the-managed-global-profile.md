@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-09 21:50'
-updated_date: '2026-08-09 23:44'
+updated_date: '2026-08-09 23:45'
 labels: []
 dependencies:
   - TASK-80.1
@@ -53,3 +53,9 @@ Re-review resolved historical manifest lifecycle but narrowed two precedence fin
 
 After gb-oracle critique, nested agent identities now derive from each agent root's relative path with slash normalization; direct and nested identities remain distinct, targeted duplicate singular/plural definitions fail closed, and unrelated mutations remain available. Added regressions for nested/direct identity, Windows separator normalization, duplicate ambiguity, and false-positive avoidance. Final gb-reviewer verdict: pass with no findings. Final verification: pnpm check, pnpm typecheck, focused model/TUI 51/51, init 204/204, global-profile 31/31, full suite 802/802 with NODE_OPTIONS=--no-deprecation, pnpm build, and git diff --check. Latest Scribe generation refreshed and primary reread doc-3/doc-4 with final reviewed facts and counts.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Moved the approved model/variant baseline into ownership-safe global-profile configuration for all complete managed agents while preserving unmanaged values and supporting verified historical-policy upgrades/removal. Repository model commands continue writing only .opencode/opencode.json, resolve supported global/project/agent sources with correct provenance, reject shadowed or ambiguous writes before mutation, reveal inherited policy on clear, and distinguish configured policy from runtime state. Updated tests, README, AGENTS, doc-3, and doc-4; final gb-reviewer passed with no findings. Verified with pnpm check, pnpm typecheck, focused model/TUI 51/51, init 204/204, global-profile 31/31, full suite 802/802, pnpm build, and git diff --check.
+<!-- SECTION:FINAL_SUMMARY:END -->
