@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-09 21:50'
-updated_date: '2026-08-09 23:09'
+updated_date: '2026-08-09 23:13'
 labels: []
 dependencies:
   - TASK-80.1
@@ -40,4 +40,6 @@ Preflight: ready. The work spans global-profile configuration ownership and mode
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented the first two bounded slices. The managed global profile now has an exact one-to-one policy for all 14 complete managed agents, records only model/variant fields it adds, preserves pre-existing user model choices as unmanaged overrides, upgrades legacy manifests, removes owned fields conservatively, and refuses changed owned policy before writes. Model listing now merges supported global and repository JSON/JSONC sources while writes remain scoped to .opencode/opencode.json; unset/clear paths expose inherited configured values, top-level TUI clears now remove repository defaults, and CLI/TUI output explicitly distinguishes configured provenance from runtime/session attestation with restart guidance. Coverage: updated global-profile and model/TUI suites; focused verification passed (global-profile 30/30, model/TUI 46/46) and typecheck passed. Initial check found only import ordering, which was corrected.
+
+Completed regression and documentation slice. README and compact AGENTS guidance now describe inherited global defaults, repository-only overrides, configured provenance, and restart requirements. Fresh Scribe handoff updated and re-read doc-3 and doc-4 only. Verification passed: pnpm check; pnpm typecheck; test/init.test.ts 199/199; test/global-profile.test.ts 30/30; full suite 796/796 with NODE_OPTIONS=--no-deprecation; pnpm build; git diff --check. Documentation impact: source-generated-sync for README/AGENTS/tests plus verified durable-doc-drift synchronized in doc-3/doc-4; no decision drift found.
 <!-- SECTION:NOTES:END -->
