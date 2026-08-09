@@ -191,13 +191,28 @@ describe("global profile", () => {
 		]);
 	});
 
-	it("installs complete managed artifacts idempotently without changing defaults", async () => {
+	it("installs complete managed artifacts and is byte-stable across idempotent reinstall", async () => {
 		const configDir = await tempProfileDir();
 		const first = await installGlobalProfile(configDir);
-		const second = await installGlobalProfile(configDir);
-		const config = JSON.parse(
-			await readFile(join(configDir, "opencode.json"), "utf8"),
+		const configPath = join(configDir, "opencode.json");
+		const manifestPath = join(configDir, ".ghostbox", "global-profile.json");
+		const firstConfig = await readFile(configPath, "utf8");
+		const firstManifest = await readFile(manifestPath, "utf8");
+		const manifest = JSON.parse(firstManifest);
+		const firstArtifacts = await Promise.all(
+			manifest.artifacts.map(async (entry: { path: string }) => [
+				entry.path,
+				await readFile(join(configDir, entry.path), "utf8"),
+			]),
 		);
+		const second = await installGlobalProfile(configDir);
+		const secondArtifacts = await Promise.all(
+			manifest.artifacts.map(async (entry: { path: string }) => [
+				entry.path,
+				await readFile(join(configDir, entry.path), "utf8"),
+			]),
+		);
+		const config = JSON.parse(firstConfig);
 
 		expect(first).toMatchObject({
 			operation: "install",
@@ -205,6 +220,23 @@ describe("global profile", () => {
 			restartRequired: true,
 		});
 		expect(second.message).toContain("Restart OpenCode");
+		expect(manifest).toMatchObject({
+			version: 1,
+			managed: "global-profile",
+		});
+		expect(manifest.artifacts).toHaveLength(26);
+		expect(
+			new Set(manifest.artifacts.map((entry: { path: string }) => entry.path))
+				.size,
+		).toBe(26);
+		expect(
+			manifest.artifacts.every((entry: { hash: string }) =>
+				/^[a-f0-9]{64}$/.test(entry.hash),
+			),
+		).toBe(true);
+		await expect(readFile(configPath, "utf8")).resolves.toBe(firstConfig);
+		await expect(readFile(manifestPath, "utf8")).resolves.toBe(firstManifest);
+		expect(secondArtifacts).toEqual(firstArtifacts);
 		await expect(
 			readFile(join(configDir, "agent", "forbin.md"), "utf8"),
 		).resolves.toBe(forbinAgentTemplate());
@@ -498,6 +530,9 @@ describe("global profile", () => {
 		await expect(installGlobalProfile(configDir)).rejects.toThrow(
 			"Refusing to overwrite unmanaged global-profile artifact",
 		);
+		await expect(
+			readFile(join(configDir, "agent", "forbin.md"), "utf8"),
+		).resolves.toBe("user agent");
 
 		await rm(join(configDir, "agent"), { recursive: true });
 		await installGlobalProfile(configDir);
@@ -609,6 +644,14 @@ describe("global profile", () => {
 			operation: "remove",
 			artifacts: 26,
 		});
+		for (const entry of manifest.artifacts) {
+			await expect(
+				readFile(join(configDir, entry.path), "utf8"),
+			).rejects.toMatchObject({ code: "ENOENT" });
+		}
+		await expect(
+			readFile(join(configDir, "opencode.json"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
 		await expect(readFile(manifestPath, "utf8")).rejects.toMatchObject({
 			code: "ENOENT",
 		});
