@@ -26,7 +26,7 @@ Make the managed global Ghostbox profile the inherited baseline for model and va
 - [x] #3 Repository .opencode/opencode.json values override inherited global model policy according to the supported OpenCode merge contract
 - [x] #4 gb model set and variant-setting commands create or update only repository-visible overrides and preserve unrelated project and agent configuration
 - [x] #5 gb model unset and corresponding clearing operations remove only the repository override so the inherited global Ghostbox default becomes effective
-- [ ] #6 Model resolution uses supported global and project configuration locations, distinguishes configured source from proven runtime state, and consistently communicates restart requirements
+- [x] #6 Model resolution uses supported global and project configuration locations, distinguishes configured source from proven runtime state, and consistently communicates restart requirements
 - [ ] #7 Automated tests cover clean and existing global profiles, policy ownership conflicts, repository precedence, set and unset behavior, config preservation, idempotence, upgrade, and removal
 <!-- AC:END -->
 
