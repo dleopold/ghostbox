@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-08-09 18:17'
+updated_date: '2026-08-09 18:28'
 labels: []
 dependencies:
   - TASK-78
@@ -36,8 +36,14 @@ Verification expectations:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Parent criterion #7: workflows remain inactive in ordinary repositories unless explicitly invoked; validate non-Ghostbox behavior.
+- [ ] #1 Parent criterion #7 under the owner-approved bounded interpretation: the built-in Plan and Build agents cannot automatically invoke Ghostbox subagents through Task; the profile does not set a Ghostbox default agent or startup action; explicit Ghostbox agent, command, direct subagent invocation, and explicit repository overrides remain available, while custom primary agents are outside the isolation guarantee.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Reuse the established standard-agent Task policy to add ordered Ghostbox deny rules for built-in Build and Plan in the effective global OpenCode configuration, without setting default_agent. 2. Extend global-profile ownership metadata and conservative install/remove handling so only Ghostbox-added policy fields are owned, conflicting user policy is refused, and unrelated global configuration is preserved. 3. Add focused non-Ghostbox isolation regressions covering clean and existing configuration, Build/Plan denial, explicit Ghostbox availability, conflicts, idempotence, removal, and repository override diagnostics. 4. Run the focused global-profile suite, check, typecheck, build when required, and diff validation; then finalize against the clarified criterion.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
