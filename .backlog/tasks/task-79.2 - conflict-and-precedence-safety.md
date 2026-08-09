@@ -3,9 +3,9 @@ id: TASK-79.2
 title: conflict-and-precedence-safety
 status: In Progress
 assignee:
-  - '@gb-task-runner'
+  - '@forbin'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-07-26 04:58'
+updated_date: '2026-08-09 17:42'
 labels: []
 dependencies:
   - TASK-78
