@@ -1,0 +1,29 @@
+---
+id: TASK-80.2
+title: Move Ghostbox model defaults into the managed global profile
+status: To Do
+assignee: []
+created_date: '2026-08-09 21:50'
+labels: []
+dependencies:
+  - TASK-80.1
+parent_task_id: TASK-80
+ordinal: 144000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Make the managed global Ghostbox profile the inherited baseline for model and variant policy while retaining repository-visible overrides in .opencode/opencode.json. Extend global-profile ownership and diagnostics conservatively so install, upgrade, and removal preserve unmanaged user configuration and complete globally installed agents receive the intended defaults.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Global-profile installation supplies the approved Ghostbox model and variant defaults for every complete globally installed agent without creating promptless or model-only agents
+- [ ] #2 Global-profile ownership records and lifecycle operations add, upgrade, diagnose, and remove only Ghostbox-owned model fields while preserving unrelated global configuration and failing safely on conflicts
+- [ ] #3 Repository .opencode/opencode.json values override inherited global model policy according to the supported OpenCode merge contract
+- [ ] #4 gb model set and variant-setting commands create or update only repository-visible overrides and preserve unrelated project and agent configuration
+- [ ] #5 gb model unset and corresponding clearing operations remove only the repository override so the inherited global Ghostbox default becomes effective
+- [ ] #6 Model resolution uses supported global and project configuration locations, distinguishes configured source from proven runtime state, and consistently communicates restart requirements
+- [ ] #7 Automated tests cover clean and existing global profiles, policy ownership conflicts, repository precedence, set and unset behavior, config preservation, idempotence, upgrade, and removal
+<!-- AC:END -->
