@@ -1,9 +1,11 @@
 ---
 id: TASK-79.4
 title: global-profile-regressions
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-26 01:50'
+updated_date: '2026-08-09 20:30'
 labels: []
 dependencies:
   - TASK-78
