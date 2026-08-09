@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-08-09 17:48'
+updated_date: '2026-08-09 17:52'
 labels: []
 dependencies:
   - TASK-78
@@ -56,4 +56,6 @@ Remediation pass 1 addressed TASK-79.2-project-config-root-path in src/commands/
 Remediation pass 2 addressed TASK-79.2-project-config-root-path and TASK-79.2-artifact-alias-precedence. Added runtime dependency jsonc-parser ^3.3.1; diagnose now reads supported global, repository-root, and later .opencode JSON/JSONC sources in precedence order, rejects every parser error, returns frozen diagnostic arrays, and detects singular/plural agent and command alias collisions by artifact identity. Updated package.json, pnpm-lock.yaml, src/commands/global-profile.ts, and test/global-profile.test.ts. Passed focused tests (11/11), pnpm check, pnpm typecheck, pnpm test (499/499), pnpm build, and git diff --check. Durable README.md/doc-3 precedence and diagnostics documentation remains deferred to TASK-79.5. Task remains In Progress for independent re-review.
 
 Finalization re-review found three must-fix issues: manifest-subset upgrades can adopt existing unrecorded marker-bearing artifacts; singular/plural workflow aliases are not refused during installation; and override reporting conflates source tiers and treats instructions arrays as replacement. Task-size preflight: ready (bounded to global-profile safety logic and focused tests). Coverage classification: update. Finalization paused for bounded remediation and fresh re-review.
+
+Remediation pass 3 implemented bounded fixes in src/commands/global-profile.ts and test/global-profile.test.ts. Install preflight now refuses existing unrecorded manifest-subset artifacts and singular/plural agent/command aliases before writes. Diagnostics classify exact global/project sources, include v1.18.5 legacy global config.json as source-derived compatibility input, merge global files separately, model project instructions concatenation, and report only cross-tier replacements. Added focused regressions for all three reviewer findings. Passed focused global-profile tests (16/16), pnpm check, pnpm typecheck, and git diff --check.
 <!-- SECTION:NOTES:END -->
