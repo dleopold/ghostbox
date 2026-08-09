@@ -61,3 +61,9 @@ Remediation pass 3 implemented bounded fixes in src/commands/global-profile.ts a
 
 Final verification: fresh independent re-review passed with no must-fix, should-fix, or nit findings and confirmed AC1/AC2. Passed focused global-profile tests 16/16, pnpm check, pnpm typecheck, pnpm build, and git diff --check. On host Node v24.18.0, unsuppressed pnpm test reached 785/787 with only two unrelated agent-browser-preflight stderr assertions failing because Node emits DEP0190; the isolated suite reproduced that environment warning, while NODE_OPTIONS=--no-deprecation pnpm test passed 787/787. Documentation drift: no new durable drift in this child; README/doc-3 ownership and precedence synchronization remains explicitly assigned to TASK-79.5. Unrelated dirty worktree changes were preserved.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Finalized conservative global-profile collision and precedence safety. Installation now refuses unrecorded manifest-subset adoption and singular/plural workflow alias collisions before writes; diagnostics preserve exact source provenance, reject malformed JSON/JSONC, model verified global/project ordering and instructions concatenation, and report only cross-tier replacements. Fresh independent review passed with no findings. Verified with global-profile tests 16/16, check, typecheck, build, diff validation, and the full 787-test suite with Node v24 deprecation output suppressed; the unsuppressed run's only two failures were isolated unrelated DEP0190 stderr assertions. Documentation drift remains delegated to TASK-79.5.
+<!-- SECTION:FINAL_SUMMARY:END -->
