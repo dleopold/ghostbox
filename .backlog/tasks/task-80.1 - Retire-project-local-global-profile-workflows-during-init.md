@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-09 21:50'
-updated_date: '2026-08-09 21:55'
+updated_date: '2026-08-09 22:05'
 labels: []
 dependencies: []
 parent_task_id: TASK-80
@@ -33,3 +33,9 @@ Reduce gb init to repository-specific enrollment and feature state once the mana
 <!-- SECTION:PLAN:BEGIN -->
 1. Replace repository-local workflow installation for tools, frontend, icculus, forbin, and scribe targets with target-scoped retirement of only Ghostbox-managed current and legacy artifacts, preserving unmanaged and foreign-managed files. 2. Keep repository-specific Context7 MCP and retired-router cleanup under tools, remove only the complete recognizable local Build/Plan task-policy signature now owned globally, and stop writing the globally owned runtime tool. 3. Stop init-time repository model-policy seeding and retire the now-obsolete --update-model-policy init flag while preserving standalone gb model behavior for TASK-80.2. 4. Update focused init/config/migration tests, remove checked-in project-local generated workflow artifacts now inherited globally, and synchronize README plus exact durable init/global-profile context. 5. Run focused init and global-profile tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check; then reconcile acceptance criteria and documentation impact.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented repository-enrollment migration slice. Workflow targets now retire only matching Ghostbox-managed local agents, commands, skills, and the runtime tool; unmanaged and foreign-managed overrides are preserved, and retirement remains target-scoped. The tools target retains repository Context7 and legacy router cleanup, removes only a complete recognizable local Build/Plan policy signature, and preserves partial/conflicting policy as ambiguous. gb init no longer seeds repository model defaults or exposes --update-model-policy; standalone gb model behavior is unchanged. Removed checked-in repository copies now inherited from the global profile and synchronized README. Coverage classification: update existing init/template/config tests and add fresh-repository, selected-target isolation, foreign-managed preservation, global-owned policy retirement, and idempotence regressions. Focused evidence passed: init 205/205, tools runtime plus global-profile 39/39, and pnpm typecheck; pnpm check has only one formatting diagnostic pending correction.
+<!-- SECTION:NOTES:END -->
