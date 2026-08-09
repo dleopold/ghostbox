@@ -39,3 +39,9 @@ Verification expectations:
 <!-- AC:BEGIN -->
 - [ ] #1 Parent criterion #9: automated coverage for installation, preservation, conflicts, idempotence, upgrade/removal, precedence, and isolation.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Map each delegated regression category to existing focused tests and identify assertions that only claim rather than prove the contract. 2. Strengthen the focused global-profile suite without changing product behavior, prioritizing byte-stable idempotence and complete preservation/removal evidence. 3. Run the focused suite, check, typecheck, full tests under the established Node deprecation suppression, build, and diff validation. 4. Reconcile criterion #1 against objective evidence and finalize the child task.
+<!-- SECTION:PLAN:END -->
