@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-09 21:50'
-updated_date: '2026-08-09 22:54'
+updated_date: '2026-08-09 23:00'
 labels: []
 dependencies:
   - TASK-80.1
@@ -29,3 +29,9 @@ Make the managed global Ghostbox profile the inherited baseline for model and va
 - [ ] #6 Model resolution uses supported global and project configuration locations, distinguishes configured source from proven runtime state, and consistently communicates restart requirements
 - [ ] #7 Automated tests cover clean and existing global profiles, policy ownership conflicts, repository precedence, set and unset behavior, config preservation, idempotence, upgrade, and removal
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Preflight: ready. The work spans global-profile configuration ownership and model-resolution surfaces but is bounded to one focused task; no task split is needed. 1. Export the approved complete-agent model policy and extend global-profile install/upgrade/remove ownership to add only missing Ghostbox model/variant fields, validate recorded values, preserve unmanaged fields and JSONC, and avoid model-only agents. 2. Align model listing with OpenCode's supported global and repository config source order while keeping all writes repository-visible in .opencode/opencode.json; revise user-facing labels/messages to describe configured policy rather than proven runtime state and consistently require restart after changes. 3. Add/update regression coverage for clean/existing profiles, ownership conflicts, idempotence, upgrade/removal, repository precedence, set/unset preservation, and configured-source reporting. Coverage choice: update existing model/global-profile suites and add focused lifecycle/preference cases because this changes persisted configuration contracts. 4. Update README and exact durable guidance established by verified behavior, then run focused tests, check, typecheck, full tests, build, and diff checks.
+<!-- SECTION:PLAN:END -->
