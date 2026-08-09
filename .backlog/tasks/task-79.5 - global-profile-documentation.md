@@ -37,7 +37,7 @@ Verification expectations:
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Parent criterion #10: README and durable workflow context document ownership, precedence, migration, and restart contracts.
-- [ ] #2 Parent criterion #11: finalization includes documentation-drift note and milestone /map-repo recommendation.
+- [x] #2 Parent criterion #11: finalization includes documentation-drift note and milestone /map-repo recommendation.
 <!-- AC:END -->
 
 ## Implementation Plan
