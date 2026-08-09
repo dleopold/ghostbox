@@ -6,6 +6,7 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 
 - Use `pnpm`; the lockfile declares `pnpm@9.15.9` and Node `>=20`.
 - Run the CLI in source with `pnpm dev -- init --help` or `pnpm dev -- init [targets...] [--force] [--backlog-auto-commit]`.
+- Manage reusable user-level workflows with `pnpm dev -- global-profile install|remove [--config-dir <path>]` or `pnpm dev -- global-profile diagnose --project-dir <repo>`; restart OpenCode after any profile configuration change.
 - Use `pnpm dev -- model` for the full-screen repo model TUI; `pnpm dev -- model list` and `set|unset|set-variant|clear-variant|set-default|set-small` are the scriptable persistent forms. Variant names are opaque and exact-model-specific; parseable OpenCode metadata validates them when available, otherwise persistence is explicitly unverified.
 - Focused tests: `pnpm vitest run test/init.test.ts -t "parseInitTargets"`; for Backlog init behavior use `pnpm vitest run test/init.test.ts -t "backlog|initCommand|feature commands|CLI"`.
 - Normal verification: `pnpm check`, `pnpm typecheck`, and `pnpm test`; run `pnpm build` when changing CLI entrypoints, build config, or emitted package shape.
@@ -14,6 +15,7 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 ## Codebase Shape
 
 - CLI wiring is `src/main.ts` -> `src/program.ts` -> `src/commands/init.ts`.
+- Global-profile lifecycle, ownership, and precedence diagnostics live in `src/commands/global-profile.ts`; focused coverage is `test/global-profile.test.ts`.
 - Model management lives in `src/commands/model.ts` and `src/commands/model-tui.ts`; persistent defaults are `.opencode/opencode.json` and require an OpenCode restart.
 - `gb init` defaults to targets in this order: `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `forbin`, `scribe`.
 - Each init target is an `InitFeature` under `src/features/`; when adding or changing init behavior, update `InitTarget`/`InitOptions`, `DEFAULT_TARGETS`, `FEATURES`, Commander help text, README, Backlog docs, and `test/init.test.ts`.
@@ -28,6 +30,7 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 - Do not overwrite unmanaged user files; generated Markdown agent/command/skill files use `writeManagedTemplate` and must contain `ghostbox.managed` frontmatter before Ghostbox may replace them. Legacy HTML managed markers remain accepted for upgrades.
 - `gb init` removes only exact retired Ghostbox-managed operational blocks and unwraps former Ghostbox project guidance into the shared document while preserving its body and unrelated content.
 - `.opencode/opencode.json` is structured JSON patching: preserve unrelated config and refuse conflicting Ghostbox MCP entries instead of overwriting.
+- `gb global-profile` manages only manifest-recorded, hash-verified global artifacts and fields. It is never a substitute for project setup: repository Backlog, CodeGraph, `AGENTS.md`, UI-check, model, and workflow overrides stay local; project config overrides global config.
 
 ## Workflow Files
 
@@ -35,7 +38,7 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 - The `scribe` target installs `/map-repo` as the single context refresh, removes only managed legacy `/init-gb` and retired `/init`/`gb-init` artifacts, and preserves opencode vanilla `/init` plus unmanaged files.
 - `gb model` changes persistent repo defaults and requires restarting OpenCode before changes affect running sessions.
 - This repo uses Backlog.md; use it as read-only context when project/task history, docs, decisions, architecture, or workflow context is relevant. Prefer the `backlog` CLI; if it is unavailable, read `.backlog/docs/` and `.backlog/decisions/` directly and never edit `.backlog` markdown by hand.
-- Durable context: `doc-1` core goal, `doc-3` workflows/conventions, `doc-4` glossary/risks (`doc-2` repo map is retired; repo structure is re-derivable, mapped on explicit request only). Useful searches: `optional CodeGraph`, `retired /init`, `managed-file safety`, `model router`, `init target checklist`.
+- Durable context: `doc-1` core goal, `doc-3` workflows/conventions, `doc-4` glossary/risks (`doc-2` repo map is retired; repo structure is re-derivable, mapped on explicit request only). Useful searches: `global profile`, `optional CodeGraph`, `retired /init`, `managed-file safety`, `model router`, `init target checklist`.
 - Normal plan/build workflows should not create Backlog tasks by default; suggest the primary icculus agent for substantial planning or decomposition, and the primary forbin agent for executing existing Backlog tasks.
 - `/forbin-loop` allows existing uncommitted changes, preserves unrelated changes without claiming ownership or using reset/stash/clean/revert, and stops on concrete overlapping edits or conflicts.
 - Normal Forbin remains one-task. Same-conversation correction-plus-resume needs a Done corrective task and exact ordered original roots/options, then one explicit production-v2 `named-resume` invocation; prompt Forbin never reconstructs queue state or applies a transition. Structural `gb loop validate-resume` proves only envelope shape.
