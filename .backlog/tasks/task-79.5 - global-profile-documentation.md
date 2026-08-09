@@ -1,10 +1,11 @@
 ---
 id: TASK-79.5
 title: global-profile-documentation
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-07-28 16:48'
+updated_date: '2026-08-09 20:41'
 labels: []
 dependencies:
   - TASK-78
