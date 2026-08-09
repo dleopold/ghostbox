@@ -5,6 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-09 19:26'
+updated_date: '2026-08-09 19:27'
 labels: []
 dependencies: []
 type: bug
@@ -25,3 +26,9 @@ Restore reliable /commit and /commit-push execution after the configured DeepSee
 - [ ] #4 Generated artifacts, README guidance, and automated tests match the direct terminal command contract
 - [ ] #5 Focused and full verification pass, and the user is told to restart OpenCode before runtime smoke testing
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Restore gb-committer and gb-commit-pusher repository overrides to the existing source-policy default openai/gpt-5.6-luna low. 2. Keep both agents hidden subagents with Task denied, but set their slash commands to subtask: false so OpenCode executes the named agent directly and returns errors/results in the visible turn. 3. Replace stale synthetic-continuation wording in source and generated guidance, regenerate only the affected checked-in artifacts, and update README/tests. 4. Run focused template/model/global-profile tests, check, typecheck, full tests, build, and diff validation; obtain review if warranted, then finalize with restart and smoke-test guidance.
+<!-- SECTION:PLAN:END -->
