@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 14:50'
-updated_date: '2026-08-09 21:47'
+updated_date: '2026-08-09 21:51'
 labels: []
 dependencies:
   - TASK-78
@@ -33,6 +33,12 @@ Reduce gb init to repository-specific enrollment and feature state after the man
 - [ ] #10 README, affected generated artifacts, and durable workflow context are reconciled with the global-profile and repository-enrollment contract
 - [ ] #11 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Complete TASK-80.1 to reduce gb init to repository-specific enrollment and conservatively retire project-local copies of globally owned workflows. 2. Complete TASK-80.2 to move approved Ghostbox model and variant defaults into managed global-profile ownership while preserving repository set/unset overrides and configuration. 3. Complete TASK-80.3 to reconcile list/TUI source display with native non-persistent session selection only where supported explicit runtime evidence exists, without restoring retired Ghostbox session overrides. 4. Reconcile parent acceptance criteria against child evidence, run integrated check/typecheck/test/build and diff validation, classify documentation impact, and finalize TASK-80.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
