@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-08-09 20:41'
+updated_date: '2026-08-09 20:42'
 labels: []
 dependencies:
   - TASK-78
@@ -52,4 +52,6 @@ Verification expectations:
 Established upstream runtime-identity contract for documentation: the managed gb_loop_runtime OpenCode custom tool returns version 1 with serverBaseUrl from credential-free GB_OPENCODE_SERVER_URL and parentSessionId from the active OpenCode tool context. Prompt Forbin no longer asks users to transcribe either value and must not infer identity from processes, session inventories, prior runs, or model context. Missing, malformed, or mismatched tool evidence remains fail-closed. Document one-time environment configuration and the required OpenCode restart; synchronize doc-3/doc-4 during this task's existing durable workflow-context scope.
 
 Established upstream future-run-only supersession contract for documentation: after read-only predecessor inspection, an owner may authorize one fresh successor by naming exactly `supersede <run-id> at journal digest <digest>` in the current instruction. The v1 fresh request may then carry exactly one matching `runRelationships` entry with relation `supersedes`. Missing, malformed, multiple, self, stale, mismatched, inferred, or non-supersedes evidence blocks before successor creation. The successor never retries or mutates the predecessor, excludes only that exact current predecessor from overlap evaluation, and retains it unless the successor completes terminal Done and reconciled. Synchronize doc-3/doc-4 within this task existing durable workflow-context scope.
+
+Task-size preflight: ready; bounded documentation-only child with established behavior and no new product decisions. Added README global-profile usage and contract guidance covering ownership metadata, precedence, incremental migration, conservative upgrade/removal, repository-specific exclusions, explicit invocation, runtime environment, and restart requirements. Coverage classification: none—existing focused behavioral tests adequately defend the documented contract; no brittle prose assertions added. Initial verification passed: global-profile tests 27/27, pnpm check, pnpm typecheck, and git diff --check.
 <!-- SECTION:NOTES:END -->
