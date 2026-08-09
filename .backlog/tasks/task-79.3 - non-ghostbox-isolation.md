@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-26 01:50'
-updated_date: '2026-08-09 18:47'
+updated_date: '2026-08-09 18:49'
 labels: []
 dependencies:
   - TASK-78
@@ -55,4 +55,6 @@ Implemented the owner-approved bounded isolation policy in src/commands/global-p
 Final implementation verification passed: global-profile tests 21/21, pnpm check, pnpm typecheck, pnpm build, and git diff --check. Unsuppressed pnpm test reached 789/791 with only the two previously established unrelated Node v24 DEP0190 stderr failures in agent-browser-preflight; NODE_OPTIONS=--no-deprecation pnpm test passed 792/792. The final rule-ordering regression also confirms installation refuses an existing gb-* deny when a later Task rule could reactivate a Ghostbox worker.
 
 Independent review requested changes on five bounded findings: Task-eligible scribe was not denied; effective multi-source rule ordering was not validated; reinstall could recreate formerly user-owned policy without updating ownership; created-file removal could discard later user comments; and manifest validation accepted impossible config.json ownership. Task remains In Progress for bounded remediation and fresh re-review.
+
+Remediation pass 1 addressed all five reviewer keys in the owned source/test files. Plan/Build now deny both gb-* and Task-eligible scribe; install validates the final managed-rule suffix after effective config.json→opencode.json→opencode.jsonc merging; reinstall unions newly created fields into ownership; removal preserves user comments in a profile-created config; and manifests reject config.json as impossible managed ownership. Added focused regressions for each case. Focused global-profile tests pass 25/25 with check and typecheck.
 <!-- SECTION:NOTES:END -->
