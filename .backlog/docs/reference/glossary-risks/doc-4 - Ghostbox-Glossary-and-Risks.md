@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-08-09 22:13'
+updated_date: '2026-08-09 22:20'
 tags:
   - ghostbox
   - glossary
@@ -21,7 +21,7 @@ tags:
 - Global profile: reusable user-level OpenCode workflow installation managed by gb global-profile install, diagnose, and remove. It is dormant until a Ghostbox agent or workflow is explicitly invoked; it does not select a default agent.
 - Global-profile manifest: .ghostbox/global-profile.json under the selected global configuration root. Its versioned ownership record binds managed artifact paths and hashes plus only configuration fields Ghostbox added; unmanaged global files and configuration remain user-owned.
 - Global/project precedence: global configuration deep-merges before project configuration, with later project sources winning. Same-name unmanaged repository workflows are intentional overrides. Directory artifact loading is source-derived diagnostic evidence, not an upstream compatibility guarantee.
-- Repository enrollment: after global-profile installation, gb init applies selected project-specific state and retires only matching Ghostbox-managed local copies of globally owned workflows. It preserves unmanaged, foreign-managed, changed, and ambiguous project artifacts.
+- Repository enrollment: after global-profile installation, gb init applies selected project-specific state. A current-path Ghostbox-managed local workflow copy retires only when byte-identical to its current template; a changed matching managed artifact fails before retirement and remains intact. Unmanaged, foreign-managed, and legacy project artifacts use their respective conservative paths.
 - Project model choices: explicit repository model and variant choices in .opencode/opencode.json. TASK-80.1 leaves them local and does not seed or refresh repository model policy; global model-policy migration remains TASK-80.2 work.
 - Runtime identity: the version-1 gb_loop_runtime result containing the credential-free serverBaseUrl from GB_OPENCODE_SERVER_URL and parentSessionId from the active OpenCode tool context. It is the sole identity input for production-v2 invocation; prompts never transcribe or infer it.
 - Future-run supersession: current owner authorization exactly naming supersede <run-id> at journal digest <digest> after read-only predecessor inspection. The fresh v1 request may carry exactly one matching runRelationships entry with relation supersedes. It creates a successor only; it never retries or mutates the predecessor.
@@ -46,7 +46,7 @@ tags:
 
 Ownership conflicts, stale or changed managed artifacts, precedence uncertainty, and unsafe removal could overwrite user state or make an upgrade/removal destructive. Migrating a repository could also remove a user-owned local workflow or partial task policy if ownership recognition broadens.
 
-Mitigation: the manifest records exact owned artifacts and fields; install, upgrade, and remove fail closed on changed, missing, unmanaged, ambiguous, invalid-ownership, or symlink-traversing artifacts. Removal also refuses unsafe policy/configuration-field removal. Diagnose reports global/project overlaps before incremental migration. After global-profile installation, gb init removes only matching Ghostbox-managed local workflow copies and only a complete recognizable local Build/Plan policy signature; unmanaged, foreign-managed, changed, partial, and ambiguous local state is preserved or declined. Never delete the manifest to bypass a conflict. Global profile excludes repository-specific Backlog data, CodeGraph state, AGENTS.md guidance, UI-check decisions, explicit project model choices, and other project state. TASK-80.1 does not establish global model policy.
+Mitigation: the manifest records exact owned artifacts and fields; install, upgrade, and remove fail closed on changed, missing, unmanaged, ambiguous, invalid-ownership, or symlink-traversing artifacts. Removal also refuses unsafe policy/configuration-field removal. Diagnose reports global/project overlaps before incremental migration. After global-profile installation, a current-path Ghostbox-managed local workflow copy must be byte-identical to its current template before gb init removes it; changed matching managed files fail before retirement and remain intact. Only a complete recognizable local Build/Plan policy signature is removed; unmanaged, foreign-managed, partial, and ambiguous local state is preserved or declined. Never delete the manifest to bypass a conflict. Global profile excludes repository-specific Backlog data, CodeGraph state, AGENTS.md guidance, UI-check decisions, explicit project model choices, and other project state. TASK-80.1 does not establish global model policy.
 
 ### Runtime Identity, Restart, and Supersession
 
@@ -80,11 +80,11 @@ Mitigation: bind each classification and proposal to implementation state and ve
 
 ## Suggested Search Terms And Freshness
 
-Search repository enrollment, managed-local migration, global profile, global-profile manifest, global/project precedence, project model choices, Context7, GB_OPENCODE_SERVER_URL, runtime identity, future-run supersedes, production-v2 controller, bounded compatibility, sealed-v1 comparison, documentation-required, relevant-state digest, write-boundary consumption, and reconciled supersedes.
+Search repository enrollment, byte-identical migration, current-path managed artifact, global profile, global-profile manifest, global/project precedence, project model choices, Context7, GB_OPENCODE_SERVER_URL, runtime identity, future-run supersedes, production-v2 controller, bounded compatibility, sealed-v1 comparison, documentation-required, relevant-state digest, write-boundary consumption, and reconciled supersedes.
 
 ## Evidence
 
-- Repository enrollment and migration risk: TASK-80.1; src/commands/init.ts, src/features/tools.ts, src/features/frontend.ts, src/features/icculus.ts, src/features/forbin.ts, src/features/scribe.ts, README.md, and test/init.test.ts. Init passed 205/205; tools runtime plus global-profile passed 39/39; full suite passed 799/799 with NODE_OPTIONS=--no-deprecation; pnpm check, typecheck, build, and diff-check passed.
+- Repository enrollment and migration risk: TASK-80.1; src/lib/managed-template.ts, src/commands/init.ts, src/features/tools.ts, src/features/frontend.ts, src/features/icculus.ts, src/features/forbin.ts, src/features/scribe.ts, README.md, and test/init.test.ts. Init passed 208/208; tools runtime plus global-profile passed 39/39; full suite passed 802/802 with NODE_OPTIONS=--no-deprecation; pnpm check, typecheck, build, and diff-check passed.
 - Global profile: src/commands/global-profile.ts, src/program.ts, README.md, and test/global-profile.test.ts. No upstream directory-loading compatibility claim is made.
-- Production-v2: TASK-88.13; src/commands/forbin-production-controller.ts, src/commands/forbin-run-store.ts, src/commands/forbin-shadow-comparison.ts, src/commands/forbin-shadow-integration.ts, src/commands/opencode-production-compatibility.ts, src/features/forbin.ts, src/features/forbin-policy.ts, .opencode/agent/forbin.md, .opencode/command/loop.md, and .opencode/skills/gb-forbin-loop/SKILL.md. Focused verification, pnpm check, pnpm typecheck, pnpm build, full pnpm test, and git diff --check passed; no live OpenCode/model/server exercise ran.
+- Production-v2: TASK-88.13; controller sources in src/commands/forbin-production-controller.ts, src/commands/forbin-run-store.ts, src/commands/forbin-shadow-comparison.ts, src/commands/forbin-shadow-integration.ts, and src/commands/opencode-production-compatibility.ts; source templates in src/features/forbin.ts and src/features/forbin-policy.ts; global-profile coverage in src/commands/global-profile.ts and test/global-profile.test.ts. Focused verification, pnpm check, pnpm typecheck, pnpm build, full pnpm test, and git diff --check passed; no live OpenCode/model/server exercise ran.
 - Owner-approved boundary: decision-1 remains accepted and unchanged.
