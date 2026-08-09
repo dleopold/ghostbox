@@ -1,7 +1,7 @@
 ---
 id: TASK-92
 title: Fix commit command model failure and retry loop
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-08-09 19:26'
