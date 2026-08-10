@@ -219,7 +219,7 @@ export const BACKLOG_READ_BASH_PERMISSIONS = `    "backlog instructions *": allo
     "backlog milestone view *": allow
     "backlog milestone list*": allow`;
 
-const READ_ONLY_SHELL_COMMANDS = `    "pwd": allow
+const READ_ONLY_NON_BACKLOG_SHELL_COMMANDS = `    "pwd": allow
     "ls": allow
     "ls *": allow
     "cat *": allow
@@ -230,7 +230,9 @@ const READ_ONLY_SHELL_COMMANDS = `    "pwd": allow
     "grep *": allow
     "codegraph status*": allow
     "codegraph explore *": allow
-${SAFE_GIT_BASH_PERMISSIONS}
+${SAFE_GIT_BASH_PERMISSIONS}`;
+
+const READ_ONLY_SHELL_COMMANDS = `${READ_ONLY_NON_BACKLOG_SHELL_COMMANDS}
 ${BACKLOG_READ_BASH_PERMISSIONS}`;
 
 // These terminal denies override preceding read allows under OpenCode's
@@ -316,7 +318,7 @@ ${backlogWritePermissions(writer)}`;
 }
 
 export const ICCULUS_PLANNING_BASH_PERMISSIONS = `    "*": deny
-${READ_ONLY_SHELL_COMMANDS}
+${READ_ONLY_NON_BACKLOG_SHELL_COMMANDS}
     "gb start": allow
     "gb start --json": allow
 ${backlogWritePermissions("task-planning")}

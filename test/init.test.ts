@@ -3532,8 +3532,14 @@ describe("forbin templates", () => {
 	it("uses owner-approved task planning writes only for icculus", () => {
 		const permissions = templateFrontmatter(icculusAgentTemplate());
 		const fallback = permissions.indexOf('"*": deny');
+		const bashRules = permissions
+			.slice(permissions.indexOf("  bash:\n"))
+			.split("\n")
+			.filter((line) => /^ {4}"[^"]+": /.test(line));
 
 		expect(fallback).toBeGreaterThan(-1);
+		expect(permissions).toContain("  edit: deny");
+		expect(new Set(bashRules).size).toBe(bashRules.length);
 		for (const rule of [
 			'"backlog task view *": allow',
 			'"backlog task create *": allow',
@@ -3797,6 +3803,22 @@ describe("forbin templates", () => {
 		expect(template).toContain("Normal/main Forbin never auto-splits");
 		expect(template).toContain(
 			"only `split=off` preserves terminal `needs-split`",
+		);
+		expect(template).toContain("Presume `ready`");
+		expect(template).toContain(
+			"one focused execution would be materially unreliable",
+		);
+		expect(template).toContain(
+			"unclear product intent or acceptance criteria are `blocked`, not splittable",
+		);
+		expect(template).toContain(
+			"Multiple files, modules, subsystems, criteria, tests, generated artifacts, documentation updates, repetitive edits, or cleaner organization do not by themselves justify a split",
+		);
+		expect(template).toContain(
+			"honor an explicit current-user preference to keep one task",
+		);
+		expect(template).toContain(
+			"do not repeat a rejected unchanged proposal without new material evidence",
 		);
 		expect(template).toContain("Do not edit `.backlog/**/*.md` directly");
 		expect(template).toContain("gb-parallel-waves");
@@ -4868,6 +4890,21 @@ describe("forbin templates", () => {
 		expect(controller).toContain("root and immediate parent");
 		expect(controller).toContain("resulting queue");
 		expect(controller).toContain("Ambiguous product intent is `blocked`");
+		for (const template of [controller, runner]) {
+			expect(template).toContain("Presume `ready`");
+			expect(template).toContain(
+				"at least two cohesive, independently verifiable child outcomes",
+			);
+			expect(template).toContain("a durable serial phase boundary");
+			expect(template).toContain("why internal slices are insufficient");
+			expect(template).toContain(
+				"children organized only as implementation, tests, or documentation are not cohesive outcomes",
+			);
+		}
+		expect(readme).toContain("Forbin presumes a task is `ready`");
+		expect(readme).toContain(
+			"Multiple files, modules, subsystems, criteria, tests, generated artifacts, documentation updates, repetitive edits, or cleaner organization do not justify splitting by themselves",
+		);
 		expect(controller).toContain(
 			"Approval binds only the displayed immutable manifest",
 		);
