@@ -3,7 +3,7 @@ id: doc-1
 title: Ghostbox Core Goal
 type: readme
 created_date: '2026-07-01 04:18'
-updated_date: '2026-08-09 22:18'
+updated_date: '2026-08-10 00:37'
 tags:
   - ghostbox
   - core-goal
@@ -14,7 +14,7 @@ tags:
 ---
 ## Purpose
 
-Ghostbox is a personal TypeScript ESM CLI for bootstrapping a standard agent-assisted coding workflow into repositories. The shipped binary is gb. gb global-profile manages reusable user-level OpenCode workflow artifacts; after that profile exists, gb init enrolls repository-specific state and conservatively migrates obsolete project-local managed copies. gb model continues to manage explicit repository-local model choices.
+Ghostbox is a personal TypeScript ESM CLI for bootstrapping a standard agent-assisted coding workflow into repositories. The shipped binary is gb. gb global-profile manages reusable user-level OpenCode workflow artifacts; after that profile exists, gb init enrolls repository-specific state and conservatively migrates obsolete project-local managed copies. gb model manages explicit repository-local model choices and can separately report read-only evidence for an explicitly identified native OpenCode session.
 
 ## Audience
 
@@ -27,9 +27,9 @@ Ghostbox is a personal TypeScript ESM CLI for bootstrapping a standard agent-ass
 - gb global-profile installs, diagnoses, and removes complete reusable workflow artifacts without selecting a Ghostbox default agent, while preserving repository-specific state and user-owned global configuration.
 - The default target order is codegraph, backlog, tools, frontend, icculus, forbin, scribe.
 - CodeGraph is optional: when available, the codegraph target initializes or syncs the repository index; when unavailable, Ghostbox reports how to install it separately and continues without CodeGraph guidance.
-- Target repositories receive Backlog state, the repository Context7 MCP entry, and optional CodeGraph state. The global profile supplies reusable agents, commands, skills, permissions, and the runtime tool; selected migration targets only retire their matching current managed local copies.
+- Target repositories receive Backlog state, the repository Context7 MCP entry, and optional CodeGraph state. The global profile supplies reusable agents, commands, skills, permissions, model/variant defaults for complete managed agents, and the runtime tool; selected migration targets only retire matching current managed local copies.
 - Direct checks run only when the current user request or assigned Backlog task explicitly requires browser/UI validation. Only then do they discover stable approved lifecycle defaults lazily from one exact-title Direct UI Check Configuration Backlog document. Normal Forbin owns any visible setup interview; the loop keeps that interview in its visible controller and resumes with a fresh worker.
-- gb model can change explicit persistent repository choices in .opencode/opencode.json without editing globally managed workflow files. TASK-80.1 deliberately does not seed or refresh repository model policy; model-policy migration remains TASK-80.2 work.
+- gb model changes only explicit persistent repository choices in .opencode/opencode.json. Supported configuration sources determine configured provenance; paired explicit --server-url and --session inputs can report separate read-only native-session evidence without ambient discovery, persistence, or a Ghostbox session override.
 - Globally managed workflow files carry Ghostbox ownership metadata; repository migration is safe because current-path retirement requires byte-identical managed content.
 
 ## Constraints And Non-Goals
@@ -42,21 +42,20 @@ Ghostbox is a personal TypeScript ESM CLI for bootstrapping a standard agent-ass
 - AGENTS.md remains compact operational guidance. Durable non-derivable knowledge belongs in Backlog docs and decisions; repo maps and architecture docs are produced only on explicit request.
 - Browser/UI checks are always explicit opt-in through gb-ui-check: run them only when the current user request or assigned Backlog task explicitly requires browser/UI validation. Direct UI Check Configuration supplies lifecycle defaults only and never authorizes a check. Configuration discovery performs no browser, app, package, or agent-browser setup, and persisted defaults never authorize production, credentials, real accounts, destructive effects, payments, external messages, or shared data.
 - /curate-tests changes only approved tests and directly necessary fixtures by default. It does not silently change production code, dependencies, frameworks, CI, coverage configuration, snapshots, Backlog tasks, or git state.
-- Persistent repository model choices and global-profile configuration changes require an OpenCode restart before they affect running sessions.
+- Persistent repository model choices and global-profile configuration changes require an OpenCode restart before they affect running sessions. Explicit session observation is read-only evidence; it does not prove general runtime state or change the native choice.
 
 ## Suggested Search Terms
 
-core goal, repository enrollment, byte-identical migration, current-path managed artifact, global profile, managed-local migration, global-profile manifest, global/project precedence, optional CodeGraph, Context7, project model choices, managed templates.
+core goal, repository enrollment, byte-identical migration, current-path managed artifact, global profile, managed-local migration, global-profile manifest, global/project precedence, explicit session observation, optional CodeGraph, Context7, project model choices, managed templates.
 
 ## Open Questions And Freshness Notes
 
 - /map-repo superseded the former /init-gb split in TASK-50 and, when verified evidence warrants it, may reconcile durable docs and the complete portable AGENTS.md.
 - TASK-49 added interview-backed direct-check defaults; TASK-51 added explicit whole-suite curation through the existing gb-tester.
-- TASK-80.1 establishes repository enrollment only. Global model defaults and broader model-policy migration remain intentionally unresolved until TASK-80.2.
-- No durable architecture decision is required for these workflow contracts; their source of truth is the generated template code and task acceptance evidence.
+- No durable architecture decision is required for the workflow contracts above; their source of truth is generated template code and completed task acceptance evidence.
 
 ## Evidence
 
-- Repository enrollment migration: TASK-80.1; src/lib/managed-template.ts, src/commands/init.ts, src/features/tools.ts, src/features/frontend.ts, src/features/icculus.ts, src/features/forbin.ts, src/features/scribe.ts, README.md, and test/init.test.ts. Current-path managed artifacts retire only when byte-identical to their current templates; changed matching managed artifacts fail before retirement and remain intact. Init passed 208/208; tools runtime plus global profile passed 39/39; full suite passed 802/802 with NODE_OPTIONS=--no-deprecation; check, typecheck, build, and diff-check passed.
+- Repository enrollment and model-policy migration: TASK-80, TASK-80.1, TASK-80.2, and TASK-80.3; src/lib/managed-template.ts, src/commands/init.ts, src/commands/global-profile.ts, src/commands/model.ts, src/commands/model-session-evidence.ts, src/features/tools.ts, src/features/frontend.ts, src/features/icculus.ts, src/features/forbin.ts, src/features/scribe.ts, README.md, test/init.test.ts, test/global-profile.test.ts, and test/model-session-evidence.test.ts. Current-path managed artifacts retire only when byte-identical to current templates; global model ownership preserves unmanaged values; explicit session evidence is read-only and separate from configured policy. Parent verification passed pnpm check, pnpm typecheck, pnpm test 814/814 with NODE_OPTIONS=--no-deprecation, pnpm build, and git diff --check.
 - Global-profile lifecycle: TASK-79; src/commands/global-profile.ts, src/program.ts, README.md, and test/global-profile.test.ts.
-- Regression coverage: test/init.test.ts, test/tools-runtime-context.test.ts, and test/global-profile.test.ts.
+- Regression coverage: test/init.test.ts, test/tools-runtime-context.test.ts, test/global-profile.test.ts, and test/model-session-evidence.test.ts.
