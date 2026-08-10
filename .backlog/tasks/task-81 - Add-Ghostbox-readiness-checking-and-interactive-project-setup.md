@@ -1,9 +1,11 @@
 ---
 id: TASK-81
 title: Add Ghostbox readiness checking and interactive project setup
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-07-25 14:50'
+updated_date: '2026-08-10 00:39'
 labels: []
 dependencies:
   - TASK-80
