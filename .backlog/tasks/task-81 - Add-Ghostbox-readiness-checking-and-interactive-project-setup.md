@@ -56,3 +56,9 @@ Slice 3 synchronized README and durable workflow context. README now documents g
 
 Final acceptance audit strengthened existing tests without changing implementation or durable facts: the six-test start suite now also proves non-Git-root plus missing-profile action-required behavior within the three-line budget, and setup template assertions explicitly cover missing gb and unsupported result versions. Focused start/init/global-profile verification remains 243/243; pnpm check, pnpm typecheck, and git diff --check pass. This post-handoff generation is classified source-generated-sync/no new durable drift: the previously updated doc-1/doc-3/doc-4/AGENTS.md facts and recorded counts remain exact, so no second Scribe handoff is warranted.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented the version-1 strictly read-only gb start readiness command, including concise/default, JSON, verbose, safe exit, Git/profile/enrollment/Backlog/CodeGraph diagnostics, and no-write regression coverage. Added the globally managed approval-gated /gb-setup workflow, kept gb init as the sole setup mutator, limited automatic probing to primary Tela/icculus/Forbin, and preserved separation from /init, retired /init-gb/gb-init, and /map-repo. Synchronized README, generated artifacts, AGENTS.md, doc-1, doc-3, and doc-4. Verified focused start/init/global-profile tests 243/243, full suite 821/821 with NODE_OPTIONS=--no-deprecation, pnpm check, pnpm typecheck, pnpm build, git diff --check, and a built-CLI JSON smoke result. Documentation drift: none remains after bounded durable synchronization; milestone-level /map-repo is recommended now that TASK-81 is complete. Remaining risk: plain pnpm test can expose existing Node DEP0190 stderr warnings in two unrelated agent-browser subprocess assertions, while the established no-deprecation full-suite run passes.
+<!-- SECTION:FINAL_SUMMARY:END -->
