@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-09 21:50'
-updated_date: '2026-08-10 00:19'
+updated_date: '2026-08-10 00:20'
 labels: []
 dependencies:
   - TASK-80.2
@@ -25,7 +25,7 @@ Reconcile gb model list and the full-screen TUI with inherited global policy, re
 - [x] #2 No Ghostbox session override command, router, plugin, ambient process discovery, or unsupported private OpenCode storage dependency is introduced
 - [x] #3 gb model list and the TUI distinguish inherited global configuration, repository override, effective configured model, and restart requirements without claiming unavailable provenance
 - [x] #4 When an explicit supported server and session identity provide runtime model evidence, output distinguishes that observed session model from configured defaults; otherwise session state and unavailable variant provenance are reported honestly
-- [ ] #5 Repository override editing and clearing in the TUI preserve unrelated project configuration and expose the inherited global default after clearing
+- [x] #5 Repository override editing and clearing in the TUI preserve unrelated project configuration and expose the inherited global default after clearing
 - [ ] #6 Automated tests cover global-only, repository override, clearing, explicit supported session evidence, unavailable or malformed session evidence, source labels, variant uncertainty, and non-persistence
 - [ ] #7 README, affected generated artifacts, and durable workflow context document the final model precedence and supported session-observability contract
 <!-- AC:END -->
