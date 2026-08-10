@@ -28,7 +28,7 @@ Reduce gb init to repository-specific enrollment and feature state after the man
 - [x] #5 gb model unset removes only the repository override and exposes the inherited global Ghostbox default
 - [x] #6 Session-only model selection remains non-persistent and takes precedence for the active session without changing global or repository configuration
 - [x] #7 gb model list and the TUI accurately distinguish effective model, global source, repository override, session override where observable, and restart requirements
-- [ ] #8 Initialization and migration remain Git-root guarded, idempotent, conservative, and compatible with selected optional targets such as Backlog and CodeGraph
+- [x] #8 Initialization and migration remain Git-root guarded, idempotent, conservative, and compatible with selected optional targets such as Backlog and CodeGraph
 - [ ] #9 Automated tests cover fresh repositories, legacy project installations, partial target selections, model precedence, set and unset behavior, config preservation, and repeated initialization
 - [ ] #10 README, affected generated artifacts, and durable workflow context are reconciled with the global-profile and repository-enrollment contract
 - [ ] #11 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
