@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 14:50'
-updated_date: '2026-08-10 00:57'
+updated_date: '2026-08-10 01:02'
 labels: []
 dependencies:
   - TASK-80
@@ -47,4 +47,6 @@ Give globally installed primary Ghostbox agents a sharp, read-only repository re
 Preparation preflight: dependency TASK-80 is Done and the worktree is clean. TASK-81 is classified needs-split before implementation. Current code has no gb start command, no canonical repository-enrollment marker, private-only global-profile manifest validation, and no /gb-setup global artifact. Scope spans a stable read-only CLI/JSON/exit contract, Git/profile/Backlog/CodeGraph state detection, three primary-agent templates, an approval-gated global command artifact, global-profile ownership migration, broad regression coverage, README, and durable docs. Material ambiguities requiring bounded resolution include stale-version meaning, enrollment/partial-state semantics, initialized optional-feature expectations, exit codes, and how a running gb command should represent missing/stale gb. Proposed decomposition pending owner approval: (1) readiness core and gb start with focused tests; (2) global /gb-setup plus primary-agent integration and approval/generated-artifact tests; (3) README/durable documentation and integrated reconciliation. No implementation files changed and no tests were run.
 
 Owner approved retaining TASK-81 as one task with sequential internal slices. After bounded research, the task is reclassified ready under that execution shape; no subtasks will be created. The executable contract avoids introducing a new repository marker and uses existing observable enrollment state, preserving gb init as the sole setup mutator.
+
+Slice 1 implemented: added a version-1 read-only readiness result and gb start command with default, --json, --verbose, and explicit --config-dir output; factored a non-mutating global-profile compatibility inspector that distinguishes ready, missing, stale, changed, malformed, and unsafe state; derived repository readiness from Backlog plus the managed-equivalent Context7 entry; and made CodeGraph actionable only when an existing index creates an expectation. Default output is one ready line or at most three action lines. Coverage choice: add. Added test/start.test.ts with ready, uninitialized, partial, unavailable, stale, changed, malformed, repeated/no-write, output-budget, verbose, and CLI-option coverage. Verification passed: pnpm vitest run test/start.test.ts (6/6) and pnpm typecheck; pnpm check initially reported formatting-only differences in the new test, which were corrected before continuing.
 <!-- SECTION:NOTES:END -->
