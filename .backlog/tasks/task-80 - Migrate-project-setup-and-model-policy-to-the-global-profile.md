@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 14:50'
-updated_date: '2026-08-10 00:24'
+updated_date: '2026-08-10 00:25'
 labels: []
 dependencies:
   - TASK-78
@@ -26,7 +26,7 @@ Reduce gb init to repository-specific enrollment and feature state after the man
 - [x] #3 Global Ghostbox model and variant policy supplies inherited defaults for complete globally installed agents
 - [x] #4 gb model set continues to create only repository-visible model or variant overrides in .opencode/opencode.json while preserving unrelated project configuration
 - [x] #5 gb model unset removes only the repository override and exposes the inherited global Ghostbox default
-- [ ] #6 Session-only model selection remains non-persistent and takes precedence for the active session without changing global or repository configuration
+- [x] #6 Session-only model selection remains non-persistent and takes precedence for the active session without changing global or repository configuration
 - [ ] #7 gb model list and the TUI accurately distinguish effective model, global source, repository override, session override where observable, and restart requirements
 - [ ] #8 Initialization and migration remain Git-root guarded, idempotent, conservative, and compatible with selected optional targets such as Backlog and CodeGraph
 - [ ] #9 Automated tests cover fresh repositories, legacy project installations, partial target selections, model precedence, set and unset behavior, config preservation, and repeated initialization
