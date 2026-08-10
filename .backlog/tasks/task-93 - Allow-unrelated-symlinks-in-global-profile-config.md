@@ -21,10 +21,10 @@ Global profile installation currently traverses the entire OpenCode config direc
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 gb global-profile install succeeds when an unrelated node_modules/.bin symlink exists under the config root
-- [ ] #2 Installation and removal still refuse symlinks at the config root, managed artifact paths, manifest path, managed configuration path, or any managed-path ancestor
-- [ ] #3 Regression tests cover the allowed unrelated symlink and retained managed-path refusals
-- [ ] #4 The approved global-profile install, project migration, and final readiness probe complete successfully in this repository
+- [x] #1 gb global-profile install succeeds when an unrelated node_modules/.bin symlink exists under the config root
+- [x] #2 Installation and removal still refuse symlinks at the config root, managed artifact paths, manifest path, managed configuration path, or any managed-path ancestor
+- [x] #3 Regression tests cover the allowed unrelated symlink and retained managed-path refusals
+- [x] #4 The approved global-profile install, project migration, and final readiness probe complete successfully in this repository
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -40,3 +40,9 @@ Preflight classification: ready. This is a focused safety bug in global-profile 
 
 Implemented bounded global-profile symlink validation: install/remove now inspect only the config root plus the manifest, supported configuration files, current managed artifacts, manifest-recorded artifacts/configuration, and every ancestor of those paths. Unrelated config-tree symlinks are ignored. Added regression coverage for an unrelated node_modules/.bin symlink surviving install/removal and retained refusals at root, manifest, configuration, and managed artifact ancestors. Verification passed: focused global-profile 33/33; full suite 822/822 with NODE_OPTIONS=--no-deprecation; pnpm check; pnpm typecheck; pnpm build; git diff --check. The exact approved operational sequence then succeeded: global profile installed with 27 artifacts, gb init codegraph backlog tools frontend icculus forbin scribe completed, and gb start --json returned version 1 ready=true with ready Git/profile/Backlog/Context7/CodeGraph state. Restart OpenCode remains required to load the updated global profile.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Fixed global-profile installation and removal so symlink checks remain fail-closed on every Ghostbox-managed path and ancestor without recursively rejecting unrelated OpenCode config contents. Regression coverage proves ordinary node_modules/.bin symlinks survive install/removal while root, manifest, configuration, and managed-artifact boundaries still refuse traversal. Verified focused tests 33/33, full suite 822/822, check, typecheck, build, and diff-check. Installed the 27-artifact global profile, completed full repository migration, and confirmed gb start v1 ready=true. Documentation drift: none; existing global-profile safety documentation remains accurate. Restart OpenCode to load the installed profile.
+<!-- SECTION:FINAL_SUMMARY:END -->
