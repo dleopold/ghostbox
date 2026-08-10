@@ -859,6 +859,51 @@ describe("global profile", () => {
 			readFile(join(removeTarget, "forbin.md"), "utf8"),
 		).resolves.toBe("outside");
 	});
+
+	it("ignores unrelated symlinks while refusing every managed path boundary", async () => {
+		const unrelatedDir = await tempProfileDir();
+		const unrelatedTarget = await tempProfileDir();
+		await mkdir(join(unrelatedDir, "node_modules", ".bin"), {
+			recursive: true,
+		});
+		await writeFile(join(unrelatedTarget, "tool"), "outside", "utf8");
+		const unrelatedLink = join(unrelatedDir, "node_modules", ".bin", "tool");
+		await symlink(join(unrelatedTarget, "tool"), unrelatedLink);
+
+		await expect(installGlobalProfile(unrelatedDir)).resolves.toMatchObject({
+			operation: "install",
+		});
+		await expect(removeGlobalProfile(unrelatedDir)).resolves.toMatchObject({
+			operation: "remove",
+		});
+		await expect(readFile(unrelatedLink, "utf8")).resolves.toBe("outside");
+
+		const rootTarget = await tempProfileDir();
+		const rootLink = join(rootTarget, "config-link");
+		await symlink(unrelatedDir, rootLink);
+		await expect(installGlobalProfile(rootLink)).rejects.toThrow(
+			"Refusing to traverse symbolic link",
+		);
+
+		const manifestDir = await tempProfileDir();
+		await mkdir(join(manifestDir, ".ghostbox"));
+		await symlink(
+			join(unrelatedTarget, "tool"),
+			join(manifestDir, ".ghostbox", "global-profile.json"),
+		);
+		await expect(installGlobalProfile(manifestDir)).rejects.toThrow(
+			"Refusing to traverse symbolic link",
+		);
+
+		const configDir = await tempProfileDir();
+		await symlink(
+			join(unrelatedTarget, "tool"),
+			join(configDir, "opencode.json"),
+		);
+		await expect(installGlobalProfile(configDir)).rejects.toThrow(
+			"Refusing to traverse symbolic link",
+		);
+	});
 });
 
 async function tempProfileDir(): Promise<string> {

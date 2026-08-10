@@ -1,12 +1,5 @@
 import { createHash } from "node:crypto";
-import {
-	lstat,
-	mkdir,
-	readFile,
-	readdir,
-	rm,
-	writeFile,
-} from "node:fs/promises";
+import { lstat, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import {
 	type ParseError,
@@ -137,8 +130,20 @@ export async function installGlobalProfile(
 	const root = resolve(configDir);
 	const artifacts = globalProfileArtifacts();
 	assertCompleteAgentModelPolicy(artifacts);
-	await assertNoSymlinks(root);
+	await assertNoManagedPathSymlinks(root, [
+		MANIFEST_PATH,
+		...globalConfigRelativePaths(),
+		...artifacts.map(({ path }) => path),
+	]);
 	const existingManifest = await readManifest(root);
+	if (existingManifest) {
+		await assertNoManagedPathSymlinks(root, [
+			...existingManifest.artifacts.map(({ path }) => path),
+			...(existingManifest.configuration
+				? [existingManifest.configuration.path]
+				: []),
+		]);
+	}
 	await assertInstallable(root, artifacts, existingManifest);
 	const configuration = await prepareGlobalConfiguration(
 		root,
@@ -163,13 +168,21 @@ export async function removeGlobalProfile(
 	configDir: string,
 ): Promise<GlobalProfileResult> {
 	const root = resolve(configDir);
-	await assertNoSymlinks(root);
+	await assertNoManagedPathSymlinks(root, [
+		MANIFEST_PATH,
+		...globalConfigRelativePaths(),
+	]);
 	const manifest = await readManifest(root);
 	if (!manifest) {
 		throw new Error(`No Ghostbox global profile is installed in ${root}.`);
 	}
 	const artifacts = globalProfileArtifacts();
 	assertCompleteAgentModelPolicy(artifacts);
+	await assertNoManagedPathSymlinks(root, [
+		...artifacts.map(({ path }) => path),
+		...manifest.artifacts.map(({ path }) => path),
+		...(manifest.configuration ? [manifest.configuration.path] : []),
+	]);
 	const known = new Map(artifacts.map((artifact) => [artifact.path, artifact]));
 	if (!hasExactArtifactPaths(manifest, new Set(known.keys()))) {
 		throw new Error(
@@ -1186,19 +1199,25 @@ async function readRequiredConfiguration(path: string): Promise<string> {
 	return content;
 }
 
-async function assertNoSymlinks(path: string): Promise<void> {
-	const stat = await lstat(path).catch((error: NodeJS.ErrnoException) => {
-		if (error.code === "ENOENT") return null;
-		throw error;
-	});
-	if (!stat) return;
-	if (stat.isSymbolicLink())
-		throw new Error(
-			`Refusing to traverse symbolic link in global-profile path: ${path}.`,
-		);
-	if (!stat.isDirectory()) return;
-	for (const entry of await readdir(path)) {
-		await assertNoSymlinks(join(path, entry));
+async function assertNoManagedPathSymlinks(
+	root: string,
+	relativePaths: readonly string[],
+): Promise<void> {
+	for (const relativePath of ["", ...relativePaths]) {
+		const segments = relativePath === "" ? [] : relativePath.split(/[\\/]/);
+		for (let length = 0; length <= segments.length; length += 1) {
+			const path = join(root, ...segments.slice(0, length));
+			const state = await lstat(path).catch((error: NodeJS.ErrnoException) => {
+				if (error.code === "ENOENT") return null;
+				throw error;
+			});
+			if (!state) break;
+			if (state.isSymbolicLink()) {
+				throw new Error(
+					`Refusing to traverse symbolic link in global-profile path: ${path}.`,
+				);
+			}
+		}
 	}
 }
 
