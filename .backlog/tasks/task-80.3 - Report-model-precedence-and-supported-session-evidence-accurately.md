@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-09 21:50'
-updated_date: '2026-08-10 00:08'
+updated_date: '2026-08-10 00:14'
 labels: []
 dependencies:
   - TASK-80.2
@@ -35,3 +35,9 @@ Reconcile gb model list and the full-screen TUI with inherited global policy, re
 <!-- SECTION:PLAN:BEGIN -->
 Preflight: ready. The change is bounded to model observation, CLI/TUI presentation, focused tests, and established documentation; no split is needed. 1. Add a read-only session-evidence adapter that accepts only explicit server URL and session ID, performs bounded credential-free health and session GETs without redirects or ambient discovery, requires canonical OpenCode >=1.18.5 <1.19.0 health plus exact response identity, and treats unavailable or malformed evidence as non-fatal unavailable state. 2. Extend gb model and gb model list with paired explicit --server-url/--session options, keep configured rows and repository edits unchanged, and render observed session model/provider plus optional variant separately in CLI and TUI without claiming unavailable provenance. 3. Add focused regressions for global-only and repository precedence, clear behavior, valid/missing-variant session evidence, malformed/unavailable/unsupported evidence, explicit-input pairing, non-persistence, and CLI/TUI labels. Coverage choice: add a dedicated unit suite for HTTP evidence and update existing model/TUI tests because this introduces a new external response boundary and reporting contract. 4. Reconcile README and exact durable model-observability guidance established by verification, then run focused tests, pnpm check, pnpm typecheck, the full suite, pnpm build, and git diff --check.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented the bounded session-evidence slice. gb model and gb model list now accept paired explicit --server-url/--session inputs; the adapter performs credential-free GET-only health and exact-session reads with redirects disabled, a three-second bound, canonical >=1.18.5 <1.19.0 validation, exact identity and narrow model/provider/optional-variant response checks, and no ambient discovery or persistence. CLI/TUI render observed evidence separately from configured provenance; unsupported, malformed, HTTP, JSON, network, or absent evidence remains visibly unavailable. Added a dedicated 11-test response-boundary suite plus CLI-help/TUI rendering coverage, and updated README source guidance. Focused verification passed: pnpm check, pnpm typecheck, model-session evidence 11/11, init 205/205; source CLI probes confirmed paired-input rejection and unavailable-server reporting.
+<!-- SECTION:NOTES:END -->
