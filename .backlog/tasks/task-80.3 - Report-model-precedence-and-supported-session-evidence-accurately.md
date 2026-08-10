@@ -1,7 +1,7 @@
 ---
 id: TASK-80.3
 title: Report model precedence and supported session evidence accurately
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-08-09 21:50'
