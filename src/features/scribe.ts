@@ -1,8 +1,9 @@
 import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import {
+	assertExactManagedTemplate,
+	removeExactManagedTemplate,
 	removeManagedTemplate,
-	writeManagedTemplate,
 } from "../lib/managed-template.js";
 import {
 	BACKLOG_COMMAND_HYGIENE_GUIDANCE,
@@ -53,24 +54,26 @@ const GIT_REQUEST_GUIDANCE = `Git workflow:
 export const scribeFeature: InitFeature = {
 	target: "scribe",
 	command: null,
-	description: "Installing Scribe repo documentation workflow",
+	description: "Migrating Scribe workflow to the global profile",
 	async run(cwd) {
-		await installScribe(cwd);
+		await migrateScribeProject(cwd);
 	},
 };
 
-export async function installScribe(cwd: string): Promise<void> {
-	const files: Array<[string, string]> = [
+export async function migrateScribeProject(cwd: string): Promise<void> {
+	const currentFiles = [
 		[join(cwd, ".opencode", "agent", "scribe.md"), scribeAgentTemplate()],
 		[
 			join(cwd, ".opencode", "command", "map-repo.md"),
 			mapRepoCommandTemplate(),
 		],
-	];
-
-	for (const [path, content] of files) {
+	] as const;
+	for (const [path, content] of currentFiles) {
+		await assertExactManagedTemplate(path, content, MANAGED_MARKER);
+	}
+	for (const [path, content] of currentFiles) {
+		await removeExactManagedTemplate(path, content, MANAGED_MARKER);
 		await removeOldManagedTemplate(path);
-		await writeManagedTemplate(path, content, MANAGED_MARKER);
 	}
 	await removeOldManagedScribeArtifacts(cwd);
 	await removeRetiredManagedScribeArtifacts(cwd);

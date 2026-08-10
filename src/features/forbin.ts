@@ -1,8 +1,9 @@
 import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import {
+	assertExactManagedTemplate,
+	removeExactManagedTemplate,
 	removeManagedTemplate,
-	writeManagedTemplate,
 } from "../lib/managed-template.js";
 import { backlogContextGuidance } from "./backlog-guidance.js";
 import {
@@ -148,14 +149,14 @@ const TACTICAL_WORKER_BACKLOG_BOUNDARY = `Backlog access boundary:
 export const forbinFeature: InitFeature = {
 	target: "forbin",
 	command: null,
-	description: "Installing forbin opencode workflow",
+	description: "Migrating forbin workflow to the global profile",
 	async run(cwd) {
-		await installForbin(cwd);
+		await migrateForbinProject(cwd);
 	},
 };
 
-export async function installForbin(cwd: string): Promise<void> {
-	const files: Array<[string, string]> = [
+export async function migrateForbinProject(cwd: string): Promise<void> {
+	const currentFiles: Array<[string, string]> = [
 		[join(cwd, ".opencode", "agent", "forbin.md"), forbinAgentTemplate()],
 		[
 			join(cwd, ".opencode", "agent", "gb-task-runner.md"),
@@ -165,20 +166,10 @@ export async function installForbin(cwd: string): Promise<void> {
 			join(cwd, ".opencode", "agent", "gb-split-reviser.md"),
 			gbSplitReviserTemplate(),
 		],
-		[join(cwd, ".opencode", "command", "loop.md"), loopCommandTemplate()],
-		[
-			join(cwd, ".opencode", "command", "curate-tests.md"),
-			curateTestsCommandTemplate(),
-		],
 		[join(cwd, ".opencode", "agent", "gb-committer.md"), gbCommitterTemplate()],
 		[
 			join(cwd, ".opencode", "agent", "gb-commit-pusher.md"),
 			gbCommitPusherTemplate(),
-		],
-		[join(cwd, ".opencode", "command", "commit.md"), commitCommandTemplate()],
-		[
-			join(cwd, ".opencode", "command", "commit-push.md"),
-			commitPushCommandTemplate(),
 		],
 		[join(cwd, ".opencode", "agent", "gb-scout.md"), gbScoutTemplate()],
 		[join(cwd, ".opencode", "agent", "gb-librarian.md"), gbLibrarianTemplate()],
@@ -186,6 +177,16 @@ export async function installForbin(cwd: string): Promise<void> {
 		[join(cwd, ".opencode", "agent", "gb-reviewer.md"), gbReviewerTemplate()],
 		[join(cwd, ".opencode", "agent", "gb-builder.md"), gbBuilderTemplate()],
 		[join(cwd, ".opencode", "agent", "gb-tester.md"), gbTesterTemplate()],
+		[join(cwd, ".opencode", "command", "loop.md"), loopCommandTemplate()],
+		[
+			join(cwd, ".opencode", "command", "curate-tests.md"),
+			curateTestsCommandTemplate(),
+		],
+		[join(cwd, ".opencode", "command", "commit.md"), commitCommandTemplate()],
+		[
+			join(cwd, ".opencode", "command", "commit-push.md"),
+			commitPushCommandTemplate(),
+		],
 		[
 			join(cwd, ".opencode", "skills", "gb-ui-check", "SKILL.md"),
 			gbUiCheckSkillTemplate(),
@@ -203,17 +204,20 @@ export async function installForbin(cwd: string): Promise<void> {
 			gbForbinLoopSkillTemplate(),
 		],
 	];
-	const staleManagedFiles = [
+	const legacyFiles = [
 		join(cwd, ".opencode", "command", "forbin.md"),
 		join(cwd, ".opencode", "command", "forbin-loop.md"),
 		join(cwd, ".opencode", "agent", "gb-forbin-loop.md"),
 		join(cwd, ".opencode", "skills", "gb-ui-debug", "SKILL.md"),
 	];
 
-	for (const [path, content] of files) {
-		await writeManagedTemplate(path, content, MANAGED_MARKER);
+	for (const [path, content] of currentFiles) {
+		await assertExactManagedTemplate(path, content, MANAGED_MARKER);
 	}
-	for (const path of staleManagedFiles) {
+	for (const [path, content] of currentFiles) {
+		await removeExactManagedTemplate(path, content, MANAGED_MARKER);
+	}
+	for (const path of legacyFiles) {
 		await removeManagedTemplate(path, MANAGED_MARKER);
 	}
 }

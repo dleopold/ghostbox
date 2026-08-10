@@ -43,6 +43,11 @@ import {
 } from "./commands/global-profile.js";
 import { type InitOptions, initCommand } from "./commands/init.js";
 import { discoverOpencodeModelOptions } from "./commands/model-discovery.js";
+import {
+	formatModelSessionEvidence,
+	modelSessionEvidenceInput,
+	observeModelSessionEvidence,
+} from "./commands/model-session-evidence.js";
 import { runModelTui } from "./commands/model-tui.js";
 import {
 	formatModelRows,
@@ -82,10 +87,6 @@ export function createProgram() {
 			"--backlog-auto-commit",
 			"opt in to Backlog.md autoCommit by running `backlog config set autoCommit true` after init; by default Ghostbox preserves the existing setting",
 		)
-		.option(
-			"--update-model-policy",
-			"refresh selected Ghostbox agent model and variant defaults while preserving other repository config",
-		)
 		.action(async (targets: string[], options: InitOptions) => {
 			intro("ghostbox init");
 			try {
@@ -107,29 +108,62 @@ export function createProgram() {
 
 	const model = program
 		.command("model")
-		.description("inspect and change repository opencode model defaults")
+		.description(
+			"inspect configured OpenCode model policy and change repository overrides",
+		)
+		.option(
+			"--server-url <url>",
+			"explicit credential-free OpenCode server URL for read-only session evidence",
+		)
+		.option(
+			"--session <id>",
+			"explicit OpenCode session ID for read-only model evidence",
+		)
 		.action(async () => {
 			try {
-				await runModelTui(process.cwd());
+				await runModelTui(
+					process.cwd(),
+					model.opts<{ serverUrl?: string; session?: string }>(),
+				);
 			} catch (error) {
 				log.error(error instanceof Error ? error.message : String(error));
 				process.exitCode = 1;
 			}
 		});
 
-	model
+	const modelList = model
 		.command("list")
 		.description(
-			"list effective opencode models, variants, sources, and repository overrides",
+			"list configured OpenCode models and optional explicit session evidence",
 		)
-		.action(async () => {
-			try {
-				console.log(formatModelRows(await listModelTableRows(process.cwd())));
-			} catch (error) {
-				log.error(error instanceof Error ? error.message : String(error));
-				process.exitCode = 1;
-			}
-		});
+		.option(
+			"--server-url <url>",
+			"explicit credential-free OpenCode server URL for read-only session evidence",
+		)
+		.option(
+			"--session <id>",
+			"explicit OpenCode session ID for read-only model evidence",
+		);
+	modelList.action(async () => {
+		try {
+			const options = modelList.optsWithGlobals() as {
+				serverUrl?: string;
+				session?: string;
+			};
+			const [rows, sessionEvidence] = await Promise.all([
+				listModelTableRows(process.cwd()),
+				observeModelSessionEvidence(
+					modelSessionEvidenceInput(options.serverUrl, options.session),
+				),
+			]);
+			console.log(
+				`${formatModelRows(rows)}\n${formatModelSessionEvidence(sessionEvidence)}`,
+			);
+		} catch (error) {
+			log.error(error instanceof Error ? error.message : String(error));
+			process.exitCode = 1;
+		}
+	});
 
 	const globalProfile = program
 		.command("global-profile")

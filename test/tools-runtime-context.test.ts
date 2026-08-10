@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveRuntimeContext } from "../.opencode/tools/gb_loop_runtime.js";
+import { resolveRuntimeContext } from "../src/features/tools.js";
 
 describe("managed production-v2 runtime context tool", () => {
 	it.each(["http://127.0.0.1:8080", "https://opencode.example.test"])(

@@ -44,6 +44,7 @@ import {
 	icculusAgentTemplate,
 	interrogateCommandTemplate,
 } from "../features/icculus.js";
+import { GHOSTBOX_AGENT_MODEL_POLICY } from "../features/model-policy.js";
 import {
 	mapRepoCommandTemplate,
 	scribeAgentTemplate,
@@ -87,6 +88,7 @@ interface GlobalProfileManifest {
 interface ManagedGlobalConfiguration {
 	path: string;
 	addedRules: ManagedTaskRule[];
+	addedModelFields?: ManagedModelField[];
 	createdContainers: string[];
 	createdFile: boolean;
 }
@@ -94,6 +96,12 @@ interface ManagedGlobalConfiguration {
 interface ManagedTaskRule {
 	agent: "build" | "plan";
 	rule: "gb-*" | "scribe";
+}
+
+interface ManagedModelField {
+	agent: string;
+	field: "model" | "variant";
+	value: string;
 }
 
 interface PreparedGlobalConfiguration {
@@ -112,6 +120,7 @@ export async function installGlobalProfile(
 ): Promise<GlobalProfileResult> {
 	const root = resolve(configDir);
 	const artifacts = globalProfileArtifacts();
+	assertCompleteAgentModelPolicy(artifacts);
 	await assertNoSymlinks(root);
 	const existingManifest = await readManifest(root);
 	await assertInstallable(root, artifacts, existingManifest);
@@ -144,6 +153,7 @@ export async function removeGlobalProfile(
 		throw new Error(`No Ghostbox global profile is installed in ${root}.`);
 	}
 	const artifacts = globalProfileArtifacts();
+	assertCompleteAgentModelPolicy(artifacts);
 	const known = new Map(artifacts.map((artifact) => [artifact.path, artifact]));
 	if (!hasExactArtifactPaths(manifest, new Set(known.keys()))) {
 		throw new Error(
@@ -296,6 +306,26 @@ function globalProfileArtifacts(): ProfileArtifact[] {
 			marker: GB_LOOP_RUNTIME_MANAGED_MARKER,
 		},
 	];
+}
+
+function assertCompleteAgentModelPolicy(
+	artifacts: readonly ProfileArtifact[],
+): void {
+	const artifactAgents = artifacts
+		.map(({ path }) => /^agent\/(.+)\.md$/.exec(path)?.[1])
+		.filter((name): name is string => name !== undefined)
+		.sort();
+	const policyAgents = GHOSTBOX_AGENT_MODEL_POLICY.map(
+		({ name }) => name,
+	).sort();
+	if (
+		artifactAgents.length !== policyAgents.length ||
+		artifactAgents.some((name, index) => name !== policyAgents[index])
+	) {
+		throw new Error(
+			"Ghostbox global-profile agent artifacts and model defaults must have an exact one-to-one match.",
+		);
+	}
 }
 
 function agentArtifacts(
@@ -479,6 +509,7 @@ function isManagedGlobalConfiguration(
 ): value is ManagedGlobalConfiguration {
 	if (!isPlainObject(value)) return false;
 	const addedRules = value.addedRules;
+	const addedModelFields = value.addedModelFields;
 	const createdContainers = value.createdContainers;
 	return (
 		typeof value.path === "string" &&
@@ -496,6 +527,20 @@ function isManagedGlobalConfiguration(
 					entry.rule as (typeof GHOSTBOX_TASK_RULES)[number],
 				),
 		) &&
+		(addedModelFields === undefined ||
+			(Array.isArray(addedModelFields) &&
+				new Set(
+					addedModelFields.map((entry) => `${entry?.agent}:${entry?.field}`),
+				).size === addedModelFields.length &&
+				addedModelFields.every(
+					(entry) =>
+						isPlainObject(entry) &&
+						GHOSTBOX_AGENT_MODEL_POLICY.some(
+							(policy) => policy.name === entry.agent,
+						) &&
+						(entry.field === "model" || entry.field === "variant") &&
+						typeof entry.value === "string",
+				))) &&
 		Array.isArray(createdContainers) &&
 		new Set(createdContainers).size === createdContainers.length &&
 		createdContainers.every(
@@ -528,6 +573,17 @@ async function prepareGlobalConfiguration(
 	let content = existing ?? "{}\n";
 	const config = parseConfigurationContent(content, path);
 	assertStandardAgentPolicyShape(config, path);
+	assertGhostboxAgentPolicyShape(config, path);
+	const previousModelFields = previous?.addedModelFields ?? [];
+	for (const entry of previousModelFields) {
+		if (
+			valueAtPath(config, ["agent", entry.agent, entry.field]) !== entry.value
+		) {
+			throw new Error(
+				`Refusing to update changed global-profile ${entry.field} policy for agent "${entry.agent}" in ${path}. Restore the recorded value before upgrading.`,
+			);
+		}
+	}
 	for (const name of STANDARD_AGENT_NAMES) {
 		const rules = taskRules(config, name);
 		if (rules && !hasSafeManagedRuleSuffix(rules)) {
@@ -546,12 +602,70 @@ async function prepareGlobalConfiguration(
 		...(previous?.addedRules ?? []),
 		...newlyAddedRules,
 	]);
+	const effectiveGlobalConfig = await mergedGlobalConfiguration(
+		root,
+		relativePath,
+		content,
+	);
+	assertGhostboxAgentPolicyShape(
+		effectiveGlobalConfig,
+		"merged global OpenCode configuration",
+	);
+	const migratedModelFields = previousModelFields.map((entry) => {
+		const policy = GHOSTBOX_AGENT_MODEL_POLICY.find(
+			(candidate) => candidate.name === entry.agent,
+		);
+		if (!policy) {
+			throw new Error(
+				`Refusing to update global-profile model ownership for unknown agent "${entry.agent}" in ${path}.`,
+			);
+		}
+		return { ...entry, value: policy[entry.field] };
+	});
+	const newlyAddedModelFields = GHOSTBOX_AGENT_MODEL_POLICY.flatMap(
+		(policy) => {
+			const configured = valueAtPath(effectiveGlobalConfig, [
+				"agent",
+				policy.name,
+			]);
+			const configuredAgent = isPlainObject(configured) ? configured : {};
+			const previousForAgent = previousModelFields.filter(
+				(entry) => entry.agent === policy.name,
+			);
+			if (
+				previousForAgent.length === 0 &&
+				(configuredAgent.model !== undefined ||
+					configuredAgent.variant !== undefined)
+			)
+				return [];
+			return (["model", "variant"] as const).flatMap((field) =>
+				previousForAgent.some((entry) => entry.field === field) ||
+				configuredAgent[field] !== undefined
+					? []
+					: [{ agent: policy.name, field, value: policy[field] }],
+			);
+		},
+	);
+	const addedModelFields = uniqueManagedModelFields([
+		...migratedModelFields,
+		...newlyAddedModelFields,
+	]);
+	const modelContainers = newlyAddedModelFields
+		.map(({ agent }) => `agent.${agent}`)
+		.filter(
+			(container) => valueAtPath(config, container.split(".")) === undefined,
+		);
 	const createdContainers = [
 		...new Set([
 			...(previous?.createdContainers ?? []),
 			...missingManagedContainers(config),
+			...modelContainers,
 		]),
 	];
+
+	for (const { agent, field, value } of addedModelFields) {
+		content = editConfiguration(content, ["agent", agent, field], value);
+	}
 
 	for (const name of STANDARD_AGENT_NAMES) {
 		for (const rule of GHOSTBOX_TASK_RULES) {
@@ -575,6 +689,7 @@ async function prepareGlobalConfiguration(
 		ownership: {
 			path: relativePath,
 			addedRules: [...addedRules],
+			addedModelFields: [...addedModelFields],
 			createdContainers: [...createdContainers],
 			createdFile: previous?.createdFile ?? existing === null,
 		},
@@ -589,7 +704,9 @@ async function prepareConfigurationRemoval(
 	let content = await readRequiredConfiguration(path);
 	if (
 		hasJsoncComments(content) &&
-		(ownership.addedRules.length > 0 || ownership.createdContainers.length > 0)
+		(ownership.addedRules.length > 0 ||
+			(ownership.addedModelFields?.length ?? 0) > 0 ||
+			ownership.createdContainers.length > 0)
 	) {
 		throw new Error(
 			`Refusing to remove global-profile configuration with user comments in ${path}: comment-safe field removal cannot be guaranteed. Remove or relocate the comments before retrying.`,
@@ -597,6 +714,7 @@ async function prepareConfigurationRemoval(
 	}
 	const config = parseConfigurationContent(content, path);
 	assertStandardAgentPolicyShape(config, path);
+	assertGhostboxAgentPolicyShape(config, path);
 	for (const name of STANDARD_AGENT_NAMES) {
 		for (const rule of GHOSTBOX_TASK_RULES) {
 			if (taskRule(config, name, rule) !== GHOSTBOX_TASK_ACTION) {
@@ -606,7 +724,19 @@ async function prepareConfigurationRemoval(
 			}
 		}
 	}
+	for (const entry of ownership.addedModelFields ?? []) {
+		if (
+			valueAtPath(config, ["agent", entry.agent, entry.field]) !== entry.value
+		) {
+			throw new Error(
+				`Refusing to remove changed global-profile ${entry.field} policy for agent "${entry.agent}" in ${path}.`,
+			);
+		}
+	}
 
+	for (const { agent, field } of ownership.addedModelFields ?? []) {
+		content = editConfiguration(content, ["agent", agent, field], undefined);
+	}
 	for (const { agent, rule } of ownership.addedRules) {
 		content = editConfiguration(
 			content,
@@ -693,6 +823,34 @@ function assertStandardAgentPolicyShape(
 	}
 }
 
+function assertGhostboxAgentPolicyShape(
+	config: Record<string, unknown>,
+	path: string,
+): void {
+	if (config.agent !== undefined && !isPlainObject(config.agent)) {
+		throw new Error(
+			`Refusing to update ${path}: expected "agent" to be an object when present.`,
+		);
+	}
+	for (const { name } of GHOSTBOX_AGENT_MODEL_POLICY) {
+		const agent = isPlainObject(config.agent) ? config.agent[name] : undefined;
+		if (agent !== undefined && !isPlainObject(agent)) {
+			throw new Error(
+				`Refusing to update ${path}: expected agent "${name}" to be an object when present.`,
+			);
+		}
+		if (isPlainObject(agent)) {
+			for (const field of ["model", "variant"] as const) {
+				if (agent[field] !== undefined && typeof agent[field] !== "string") {
+					throw new Error(
+						`Refusing to update ${path}: expected agent "${name}" ${field} to be a string when present.`,
+					);
+				}
+			}
+		}
+	}
+}
+
 function taskRule(
 	config: Record<string, unknown>,
 	name: (typeof STANDARD_AGENT_NAMES)[number],
@@ -710,12 +868,19 @@ function taskRules(
 }
 
 function missingManagedContainers(config: Record<string, unknown>): string[] {
-	return managedContainerPaths().filter(
+	return standardManagedContainerPaths().filter(
 		(path) => valueAtPath(config, path.split(".")) === undefined,
 	);
 }
 
 function managedContainerPaths(): string[] {
+	return [
+		...standardManagedContainerPaths(),
+		...GHOSTBOX_AGENT_MODEL_POLICY.map(({ name }) => `agent.${name}`),
+	];
+}
+
+function standardManagedContainerPaths(): string[] {
 	return [
 		"agent",
 		...STANDARD_AGENT_NAMES.flatMap((name) => [
@@ -743,6 +908,35 @@ function uniqueManagedRules(
 	return [...unique.values()];
 }
 
+function uniqueManagedModelFields(
+	fields: readonly ManagedModelField[],
+): ManagedModelField[] {
+	const unique = new Map(
+		fields.map((entry) => [`${entry.agent}:${entry.field}`, entry]),
+	);
+	return [...unique.values()];
+}
+
+async function mergedGlobalConfiguration(
+	root: string,
+	targetPath: string,
+	targetContent: string,
+): Promise<Record<string, unknown>> {
+	let merged: Record<string, unknown> = {};
+	for (const relativePath of globalConfigRelativePaths()) {
+		const content =
+			relativePath === targetPath
+				? targetContent
+				: await readOptionalFile(join(root, relativePath));
+		if (content === null) continue;
+		merged = deepMerge(
+			merged,
+			parseConfigurationContent(content, join(root, relativePath)),
+		);
+	}
+	return merged;
+}
+
 function hasSafeManagedRuleSuffix(rules: Record<string, unknown>): boolean {
 	const keys = Object.keys(rules);
 	const firstManaged = keys.findIndex((key) =>
@@ -765,18 +959,11 @@ async function assertEffectiveGlobalTaskPolicy(
 	targetPath: string,
 	targetContent: string,
 ): Promise<void> {
-	let effective: Record<string, unknown> = {};
-	for (const relativePath of globalConfigRelativePaths()) {
-		const content =
-			relativePath === targetPath
-				? targetContent
-				: await readOptionalFile(join(root, relativePath));
-		if (content === null) continue;
-		effective = deepMerge(
-			effective,
-			parseConfigurationContent(content, join(root, relativePath)),
-		);
-	}
+	const effective = await mergedGlobalConfiguration(
+		root,
+		targetPath,
+		targetContent,
+	);
 	for (const name of STANDARD_AGENT_NAMES) {
 		const rules = taskRules(effective, name);
 		const suffix = Object.keys(rules ?? {}).slice(-GHOSTBOX_TASK_RULES.length);

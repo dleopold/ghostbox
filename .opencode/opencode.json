@@ -8,28 +8,6 @@
 		}
 	},
 	"agent": {
-		"build": {
-			"permission": {
-				"task": {
-					"*": "allow",
-					"gb-*": "deny",
-					"scribe": "deny",
-					"forbin": "deny",
-					"icculus": "deny"
-				}
-			}
-		},
-		"plan": {
-			"permission": {
-				"task": {
-					"*": "allow",
-					"gb-*": "deny",
-					"scribe": "deny",
-					"forbin": "deny",
-					"icculus": "deny"
-				}
-			}
-		},
 		"forbin": {
 			"model": "openai/gpt-5.6-sol",
 			"variant": "medium"

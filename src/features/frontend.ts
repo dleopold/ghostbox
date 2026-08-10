@@ -1,8 +1,9 @@
 import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import {
+	assertExactManagedTemplate,
+	removeExactManagedTemplate,
 	removeManagedTemplate,
-	writeManagedTemplate,
 } from "../lib/managed-template.js";
 import {
 	EXECUTION_BASH_GUARDRAIL_GUIDANCE,
@@ -22,26 +23,31 @@ const TELA_TASK_PERMISSIONS = taskPermissions({
 export const frontendFeature: InitFeature = {
 	target: "frontend",
 	command: null,
-	description: "Installing frontend design workflow",
+	description: "Migrating frontend design workflow to the global profile",
 	async run(cwd) {
-		await installFrontend(cwd);
+		await migrateFrontendProject(cwd);
 	},
 };
 
-export async function installFrontend(cwd: string): Promise<void> {
-	const files: Array<[string, string]> = [
+export async function migrateFrontendProject(cwd: string): Promise<void> {
+	const currentFiles: Array<[string, string]> = [
 		[join(cwd, ".opencode", "agent", "tela.md"), telaAgentTemplate()],
 		[
 			join(cwd, ".opencode", "skills", "gb-frontend-design", "SKILL.md"),
 			gbFrontendDesignSkillTemplate(),
 		],
 	];
-	const staleAgent = join(cwd, ".opencode", "agent", "designer.md");
 
-	for (const [path, content] of files) {
-		await writeManagedTemplate(path, content, MANAGED_MARKER);
+	for (const [path, content] of currentFiles) {
+		await assertExactManagedTemplate(path, content, MANAGED_MARKER);
 	}
-	await removeManagedTemplate(staleAgent, MANAGED_MARKER);
+	for (const [path, content] of currentFiles) {
+		await removeExactManagedTemplate(path, content, MANAGED_MARKER);
+	}
+	await removeManagedTemplate(
+		join(cwd, ".opencode", "agent", "designer.md"),
+		MANAGED_MARKER,
+	);
 }
 
 export function telaAgentTemplate(): string {

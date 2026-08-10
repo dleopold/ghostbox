@@ -1,8 +1,12 @@
+import type { Dirent } from "node:fs";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, extname, join, relative } from "node:path";
+import { type ParseError, parse } from "jsonc-parser";
 
 const OPENCODE_SCHEMA = "https://opencode.ai/config.json";
+const RESTART_NOTICE =
+	"Restart OpenCode for persistent configuration changes to affect new work. Configured policy does not prove an active session's selected model.";
 
 export type ModelRowKind = "default" | "small" | "agent";
 
@@ -15,6 +19,7 @@ export interface ModelRow {
 export interface ModelTableRow extends ModelRow {
 	mode: string;
 	source: "config" | "agent-file" | "system";
+	variant?: string | null;
 }
 
 export interface EffectiveModelTableRow extends ModelTableRow {
@@ -51,18 +56,34 @@ export async function listModelRows(cwd: string): Promise<ModelRow[]> {
 export async function listModelTableRows(
 	cwd: string,
 ): Promise<EffectiveModelTableRow[]> {
-	const { config } = await readOpencodeConfig(cwd);
-	const global = await readOpencodeConfigPath(
-		join(
-			process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"),
-			"opencode",
-			"opencode.json",
-		),
+	const globalRoot = join(
+		process.env.XDG_CONFIG_HOME || join(homedir(), ".config"),
+		"opencode",
 	);
+	const globalConfig = await readMergedOpencodeConfigs(
+		[
+			join(globalRoot, "config.json"),
+			join(globalRoot, "opencode.json"),
+			join(globalRoot, "opencode.jsonc"),
+		],
+		"global OpenCode configuration",
+	);
+	const repositoryConfig = await readMergedOpencodeConfigs(
+		[
+			join(cwd, "opencode.json"),
+			join(cwd, "opencode.jsonc"),
+			join(cwd, ".opencode", "opencode.json"),
+			join(cwd, ".opencode", "opencode.jsonc"),
+		],
+		"repository OpenCode configuration",
+	);
+	const agentDefinitions = await readAgentFileDefinitions(cwd);
+	assertNoAmbiguousAgentDefinitions(agentDefinitions);
+	const agentFileRows = agentDefinitions.map(({ row }) => row);
 	return deriveEffectiveModelTableRows(
-		global.config,
-		config,
-		await readAgentFileRows(cwd),
+		globalConfig,
+		repositoryConfig,
+		agentFileRows,
 	);
 }
 
@@ -77,6 +98,7 @@ export async function applyModelChanges(
 			throw new Error("Variants can only be set for agents.");
 		}
 	}
+	await assertRepositoryChangesUnshadowed(cwd, changes);
 	const loaded = await readOpencodeConfig(cwd);
 	const config = cloneConfig(loaded.config);
 	ensureSchema(config);
@@ -122,18 +144,18 @@ export async function applyModelChanges(
 
 	for (const change of changes) {
 		if (change.kind === "default") {
-			if (change.model !== undefined && change.model !== null)
-				config.model = change.model;
+			if (change.model === null) Reflect.deleteProperty(config, "model");
+			else if (change.model !== undefined) config.model = change.model;
 		}
 		if (change.kind === "small") {
-			if (change.model !== undefined && change.model !== null)
-				config.small_model = change.model;
+			if (change.model === null) Reflect.deleteProperty(config, "small_model");
+			else if (change.model !== undefined) config.small_model = change.model;
 		}
 	}
 
 	await writeOpencodeConfig(loaded.path, config);
 	return {
-		message: `Saved ${changes.length} model change${changes.length === 1 ? "" : "s"}. Restart opencode for persistent config changes to affect active sessions.`,
+		message: `Saved ${changes.length} model change${changes.length === 1 ? "" : "s"}. ${RESTART_NOTICE}`,
 		restartRequired: true,
 	};
 }
@@ -165,6 +187,9 @@ export async function unsetAgentVariant(
 	agentName: string,
 ): Promise<ModelCommandResult> {
 	assertNonEmptyName(agentName, "agent");
+	await assertRepositoryChangesUnshadowed(cwd, [
+		{ name: agentName, kind: "agent", variant: null },
+	]);
 	const loaded = await readOpencodeConfig(cwd);
 	if (!isPlainObject(loaded.config.agent)) {
 		return {
@@ -185,7 +210,7 @@ export async function unsetAgentVariant(
 	agents[agentName] = next;
 	await writeOpencodeConfig(loaded.path, config);
 	return {
-		message: `Removed ${agentName} repository variant override. Restart opencode for persistent config changes to affect active sessions.`,
+		message: `Removed ${agentName} repository variant override; the inherited configured variant is visible again. ${RESTART_NOTICE}`,
 		restartRequired: true,
 	};
 }
@@ -197,6 +222,9 @@ export async function setAgentModel(
 ): Promise<ModelCommandResult> {
 	assertNonEmptyName(agentName, "agent");
 	assertModelRef(model);
+	await assertRepositoryChangesUnshadowed(cwd, [
+		{ name: agentName, kind: "agent", model },
+	]);
 	const loaded = await readOpencodeConfig(cwd);
 	const config = cloneConfig(loaded.config);
 	ensureSchema(config);
@@ -224,7 +252,7 @@ export async function setAgentModel(
 
 	await writeOpencodeConfig(loaded.path, config);
 	return {
-		message: `Set ${agentName} model to ${model}. Restart opencode for persistent config changes to affect active sessions.`,
+		message: `Set ${agentName} repository model override to ${model}. ${RESTART_NOTICE}`,
 		restartRequired: true,
 	};
 }
@@ -234,6 +262,9 @@ export async function unsetAgentModel(
 	agentName: string,
 ): Promise<ModelCommandResult> {
 	assertNonEmptyName(agentName, "agent");
+	await assertRepositoryChangesUnshadowed(cwd, [
+		{ name: agentName, kind: "agent", model: null },
+	]);
 	const loaded = await readOpencodeConfig(cwd);
 	const config = cloneConfig(loaded.config);
 	if (config.agent === undefined) {
@@ -265,7 +296,7 @@ export async function unsetAgentModel(
 	config.agent = agents;
 	await writeOpencodeConfig(loaded.path, config);
 	return {
-		message: `Removed ${agentName} repository model and reasoning overrides. Restart opencode for persistent config changes to affect active sessions.`,
+		message: `Removed ${agentName} repository model, variant, and reasoning overrides; inherited configured policy is visible again. ${RESTART_NOTICE}`,
 		restartRequired: true,
 	};
 }
@@ -275,13 +306,16 @@ export async function setDefaultModel(
 	model: string,
 ): Promise<ModelCommandResult> {
 	assertModelRef(model);
+	await assertRepositoryChangesUnshadowed(cwd, [
+		{ name: "default", kind: "default", model },
+	]);
 	const loaded = await readOpencodeConfig(cwd);
 	const config = cloneConfig(loaded.config);
 	ensureSchema(config);
 	config.model = model;
 	await writeOpencodeConfig(loaded.path, config);
 	return {
-		message: `Set default model to ${model}. Restart opencode for persistent config changes to affect active sessions.`,
+		message: `Set repository default model to ${model}. ${RESTART_NOTICE}`,
 		restartRequired: true,
 	};
 }
@@ -291,13 +325,16 @@ export async function setSmallModel(
 	model: string,
 ): Promise<ModelCommandResult> {
 	assertModelRef(model);
+	await assertRepositoryChangesUnshadowed(cwd, [
+		{ name: "small_model", kind: "small", model },
+	]);
 	const loaded = await readOpencodeConfig(cwd);
 	const config = cloneConfig(loaded.config);
 	ensureSchema(config);
 	config.small_model = model;
 	await writeOpencodeConfig(loaded.path, config);
 	return {
-		message: `Set small model to ${model}. Restart opencode for persistent config changes to affect active sessions.`,
+		message: `Set repository small model to ${model}. ${RESTART_NOTICE}`,
 		restartRequired: true,
 	};
 }
@@ -413,20 +450,31 @@ export function deriveEffectiveModelTableRows(
 					: globalDefault
 						? "global"
 						: "unset";
-		const effectiveModel = overrideModel ?? inheritedModel;
-		const effectiveSource = overrideModel ? "repository" : inheritedSource;
-		const inheritedVariant = stringOrNull(global.variant);
+		const effectiveModel =
+			fileModel ??
+			overrideModel ??
+			globalModel ??
+			repositoryDefault ??
+			globalDefault;
+		const effectiveSource = fileModel
+			? "agent-file"
+			: overrideModel
+				? "repository"
+				: inheritedSource;
+		const fileVariant = file?.variant ?? null;
+		const inheritedVariant = fileVariant ?? stringOrNull(global.variant);
 		rows.push({
 			name,
 			kind: "agent",
 			model: effectiveModel,
 			mode: file?.mode ?? configAgentMode(repositoryConfig, name),
-			source: overrideModel ? "config" : file ? "agent-file" : "system",
+			source: fileModel ? "agent-file" : overrideModel ? "config" : "system",
 			overrideModel,
 			effectiveModel,
 			inheritedModel,
 			variant: stringOrNull(repository.variant),
-			effectiveVariant: stringOrNull(repository.variant) ?? inheritedVariant,
+			effectiveVariant:
+				fileVariant ?? stringOrNull(repository.variant) ?? inheritedVariant,
 			inheritedVariant,
 			effectiveSource,
 			inheritedSource,
@@ -449,7 +497,7 @@ export function formatModelRows(
 		? [
 				"Name",
 				"Kind",
-				"Effective model",
+				"Configured model",
 				"Variant",
 				"Source",
 				"Repository override",
@@ -474,11 +522,163 @@ export function formatModelRows(
 	const format = (cells: string[]) =>
 		cells.map((cell, index) => cell.padEnd(widths[index])).join("  ");
 
-	return [
+	const table = [
 		format(headers),
 		format(widths.map((width) => "-".repeat(width))),
 		...data.map(format),
 	].join("\n");
+	return effective
+		? `${table}\n\nConfigured sources are not runtime attestation; restart OpenCode after persistent configuration changes.`
+		: table;
+}
+
+async function readMergedOpencodeConfigs(
+	paths: readonly string[],
+	label: string,
+): Promise<Record<string, unknown>> {
+	let merged: Record<string, unknown> = {};
+	for (const path of paths) {
+		let content: string;
+		try {
+			content = await readFile(path, "utf8");
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
+			throw error;
+		}
+		if (content.trim() === "") continue;
+		const errors: ParseError[] = [];
+		const parsed: unknown = parse(content, errors, {
+			allowTrailingComma: true,
+		});
+		if (errors.length > 0) {
+			throw new Error(
+				`Could not parse ${path} as OpenCode JSON/JSONC configuration.`,
+			);
+		}
+		if (!isPlainObject(parsed)) {
+			throw new Error(`Refusing to read ${path}: expected a JSON object.`);
+		}
+		assertKnownConfigShapes(parsed, path);
+		merged = deepMergeConfig(merged, parsed);
+	}
+	assertKnownConfigShapes(merged, label);
+	return merged;
+}
+
+async function assertRepositoryChangesUnshadowed(
+	cwd: string,
+	changes: readonly ModelChange[],
+): Promise<void> {
+	const jsoncPath = join(cwd, ".opencode", "opencode.jsonc");
+	const jsonc = await readOptionalJsoncConfig(jsoncPath);
+	const definitions = await readAgentFileDefinitions(cwd);
+	for (const change of changes) {
+		const fields = targetedModelFields(change);
+		if (change.kind === "default" && fields.includes("model")) {
+			if (jsonc.model !== undefined)
+				throw shadowedRepositoryFieldError(jsoncPath, "model");
+			continue;
+		}
+		if (change.kind === "small" && fields.includes("model")) {
+			if (jsonc.small_model !== undefined)
+				throw shadowedRepositoryFieldError(jsoncPath, "small_model");
+			continue;
+		}
+		if (change.kind !== "agent") continue;
+		const matchingDefinitions = definitions.filter(
+			({ row }) => row.name === change.name,
+		);
+		assertNoAmbiguousAgentDefinitions(matchingDefinitions);
+		const jsoncAgent = isPlainObject(jsonc.agent)
+			? jsonc.agent[change.name]
+			: undefined;
+		if (jsoncAgent !== undefined && !isPlainObject(jsoncAgent)) {
+			throw new Error(
+				`Refusing to update .opencode/opencode.json: later repository source ${jsoncPath} defines agent "${change.name}" as a non-object. Resolve that source first.`,
+			);
+		}
+		for (const field of fields) {
+			if (isPlainObject(jsoncAgent) && jsoncAgent[field] !== undefined) {
+				throw shadowedRepositoryFieldError(
+					jsoncPath,
+					`agent.${change.name}.${field}`,
+				);
+			}
+			for (const definition of matchingDefinitions) {
+				if (definition.frontmatter[field] !== undefined) {
+					throw new Error(
+						`Refusing to update .opencode/opencode.json: later agent definition ${definition.path} configures ${field} for "${change.name}" and would shadow this repository override. Remove or relocate that frontmatter field first.`,
+					);
+				}
+			}
+		}
+	}
+}
+
+function targetedModelFields(
+	change: ModelChange,
+): Array<"model" | "variant" | "reasoningEffort"> {
+	if (change.kind !== "agent")
+		return change.model === undefined ? [] : ["model"];
+	const fields: Array<"model" | "variant" | "reasoningEffort"> = [];
+	if (change.model !== undefined) fields.push("model");
+	if (change.variant !== undefined || change.model === null)
+		fields.push("variant");
+	if (change.model === null) fields.push("reasoningEffort");
+	return fields;
+}
+
+function shadowedRepositoryFieldError(path: string, field: string): Error {
+	return new Error(
+		`Refusing to update .opencode/opencode.json: later repository source ${path} configures ${field} and would shadow this override. Remove or relocate that field first.`,
+	);
+}
+
+async function readOptionalJsoncConfig(
+	path: string,
+): Promise<Record<string, unknown>> {
+	let content: string;
+	try {
+		content = await readFile(path, "utf8");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
+		throw error;
+	}
+	if (content.trim() === "") return {};
+	const errors: ParseError[] = [];
+	const parsed: unknown = parse(content, errors, { allowTrailingComma: true });
+	if (errors.length > 0) {
+		throw new Error(
+			`Could not parse ${path} as OpenCode JSON/JSONC configuration.`,
+		);
+	}
+	if (!isPlainObject(parsed)) {
+		throw new Error(`Refusing to read ${path}: expected a JSON object.`);
+	}
+	assertKnownConfigShapes(parsed, path);
+	return parsed;
+}
+
+function deepMergeConfig(
+	earlier: Record<string, unknown>,
+	later: Record<string, unknown>,
+): Record<string, unknown> {
+	return Object.fromEntries(
+		[...new Set([...Object.keys(earlier), ...Object.keys(later)])].map(
+			(key) => {
+				const earlierValue = earlier[key];
+				const laterValue = later[key];
+				return [
+					key,
+					isPlainObject(earlierValue) && isPlainObject(laterValue)
+						? deepMergeConfig(earlierValue, laterValue)
+						: laterValue === undefined
+							? earlierValue
+							: laterValue,
+				];
+			},
+		),
+	);
 }
 
 async function readOpencodeConfig(
@@ -592,35 +792,81 @@ function assertVariant(variant: string): void {
 	}
 }
 
-async function readAgentFileRows(cwd: string): Promise<ModelTableRow[]> {
-	const rows: ModelTableRow[] = [];
+interface AgentFileDefinition {
+	path: string;
+	frontmatter: Record<string, string>;
+	row: ModelTableRow;
+}
+
+async function readAgentFileDefinitions(
+	cwd: string,
+): Promise<AgentFileDefinition[]> {
+	const definitions: AgentFileDefinition[] = [];
 	for (const dirName of ["agent", "agents"]) {
 		const dir = join(cwd, ".opencode", dirName);
-		let entries: string[] = [];
-		try {
-			entries = await readdir(dir);
-		} catch (error) {
-			if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-				throw error;
-			}
-			continue;
-		}
-		for (const entry of entries.filter((name) => name.endsWith(".md"))) {
-			const content = await readFile(join(dir, entry), "utf8");
+		for (const path of await markdownFilesRecursively(dir)) {
+			const content = await readFile(path, "utf8");
 			const frontmatter = parseFrontmatter(content);
 			if (!frontmatter) {
 				continue;
 			}
-			rows.push({
-				name: entry.replace(/\.md$/, ""),
-				kind: "agent",
-				mode: frontmatter.mode ?? "primary",
-				model: frontmatter.model ?? null,
-				source: "agent-file",
+			definitions.push({
+				path,
+				frontmatter,
+				row: {
+					name: agentIdentityFromRelativePath(relative(dir, path)),
+					kind: "agent",
+					mode: frontmatter.mode ?? "primary",
+					model: frontmatter.model ?? null,
+					variant: frontmatter.variant ?? null,
+					source: "agent-file",
+				},
 			});
 		}
 	}
-	return rows;
+	return definitions;
+}
+
+export function agentIdentityFromRelativePath(path: string): string {
+	const normalized = path.replaceAll("\\", "/");
+	const extension = extname(normalized);
+	return extension ? normalized.slice(0, -extension.length) : normalized;
+}
+
+function assertNoAmbiguousAgentDefinitions(
+	definitions: readonly AgentFileDefinition[],
+): void {
+	const byName = new Map<string, string[]>();
+	for (const definition of definitions) {
+		const paths = byName.get(definition.row.name) ?? [];
+		paths.push(definition.path);
+		byName.set(definition.row.name, paths);
+	}
+	for (const [name, paths] of byName) {
+		if (paths.length > 1) {
+			throw new Error(
+				`Refusing ambiguous OpenCode agent definitions for "${name}": ${paths.join(", ")}. Keep exactly one singular or plural agent path.`,
+			);
+		}
+	}
+}
+
+async function markdownFilesRecursively(dir: string): Promise<string[]> {
+	let entries: Dirent[];
+	try {
+		entries = await readdir(dir, { withFileTypes: true });
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+		throw error;
+	}
+	const paths: string[] = [];
+	for (const entry of entries) {
+		const path = join(dir, entry.name);
+		if (entry.isDirectory())
+			paths.push(...(await markdownFilesRecursively(path)));
+		else if (entry.isFile() && entry.name.endsWith(".md")) paths.push(path);
+	}
+	return paths;
 }
 
 function parseFrontmatter(content: string): Record<string, string> | null {

@@ -2,7 +2,7 @@
 
 Personal TypeScript CLI for bootstrapping a standard agent-assisted coding workflow into repositories.
 
-The shipped binary is `gb`. Its main command, `gb init`, installs Backlog.md, managed OpenCode tools, Ghostbox's planning, execution, frontend design, and repository-documentation agents, and optional CodeGraph indexing when CodeGraph is available. The `gb model` command manages repo-local OpenCode model defaults.
+The shipped binary is `gb`. Install Ghostbox's reusable agents, commands, skills, permissions, and universal defaults once with `gb global-profile install`. Then use `gb init` to enroll repository-specific Backlog, Context7, and optional CodeGraph state while retiring obsolete project-local copies of globally owned workflows. The `gb model` command manages repo-local OpenCode model overrides.
 
 ## Requirements
 
@@ -10,7 +10,7 @@ The shipped binary is `gb`. Its main command, `gb init`, installs Backlog.md, ma
 - pnpm 9.15.9
 - `backlog` on `PATH` when initializing the `backlog` target
 
-Only selected required targets are preflighted. Local template targets such as `tools`, `frontend`, `icculus`, `forbin`, and `scribe` do not require external commands. CodeGraph is optional: if `codegraph` is on `PATH`, `gb init codegraph` initializes or syncs the repository index; otherwise Ghostbox reports that CodeGraph can be installed separately and continues. If `backlog` is missing for a selected target, `gb init` reports an actionable install-or-skip hint. Repositories with an existing `.backlog/` directory can still be read directly for context, but `.backlog` markdown must not be edited by hand.
+Only selected required targets are preflighted. Migration targets such as `tools`, `frontend`, `icculus`, `forbin`, and `scribe` do not require external commands. CodeGraph is optional: if `codegraph` is on `PATH`, `gb init codegraph` initializes or syncs the repository index; otherwise Ghostbox reports that CodeGraph can be installed separately and continues. If `backlog` is missing for a selected target, `gb init` reports an actionable install-or-skip hint. Repositories with an existing `.backlog/` directory can still be read directly for context, but `.backlog` markdown must not be edited by hand.
 
 ## Usage
 
@@ -38,11 +38,11 @@ Valid targets are:
 
 - `codegraph`: when CodeGraph is installed, runs `codegraph init .` for a new index or `codegraph sync .` for an existing `.codegraph/`; otherwise reports that CodeGraph is optional.
 - `backlog`: runs `backlog init` with Ghostbox defaults.
-- `tools`: installs the managed `gb_loop_runtime` OpenCode tool, patches `.opencode/opencode.json` with the Context7 MCP entry plus standard task-routing permissions, safely removes only the exact legacy Ghostbox browser-MCP entry, and retires only Ghostbox-managed legacy model-router artifacts. Direct UI checks use the opt-in agent-browser CLI skill rather than an MCP server.
-- `frontend`: installs Tela, Ghostbox's product design and frontend craft agent, plus the reusable `gb-frontend-design` skill. Browser checks remain opt-in through `gb-ui-check`.
-- `icculus`: installs the planning agent plus the `/interrogate` command for deeper planning interviews.
-- `forbin`: installs the task-execution orchestrator, worker agents, special command-mediated workflows (`/loop`, `/curate-tests`, `/commit`, and `/commit-push`), and lazy skills for loop mode, opt-in UI checks, parallel execution waves, and review remediation. The commit commands execute their named hidden agent directly as self-contained terminal turns, avoiding a synthetic parent continuation; their report does not resume task work without a new explicit user request.
-- `scribe`: installs Scribe plus `/map-repo`, the single repo-context refresh command; Scribe owns the lazily created canonical Project UI Style Guide lifecycle, and the target preserves `/init` for opencode's vanilla AGENTS.md setup.
+- `tools`: patches `.opencode/opencode.json` with the repository Context7 MCP entry, removes only the complete recognizable project-local Build/Plan task policy now owned globally, safely removes only the exact legacy Ghostbox browser-MCP entry, and retires managed local runtime/model-router artifacts. Direct UI checks use the globally installed opt-in agent-browser CLI skill rather than an MCP server.
+- `frontend`: retires only Ghostbox-managed repository copies of Tela and `gb-frontend-design`; unmanaged project overrides are preserved.
+- `icculus`: retires only Ghostbox-managed repository copies of icculus and `/interrogate`.
+- `forbin`: retires only Ghostbox-managed repository copies of the orchestrator, workers, commands, and lazy skills.
+- `scribe`: retires only Ghostbox-managed repository copies of Scribe, `/map-repo`, and legacy Scribe artifacts while preserving unmanaged `/init` and other project overrides.
 
 The current directory must be the Git repository root unless `--force` is passed.
 
@@ -55,11 +55,11 @@ gb global-profile install
 gb global-profile diagnose --project-dir /path/to/repository
 ```
 
-The profile defaults to `$XDG_CONFIG_HOME/opencode` when `XDG_CONFIG_HOME` is an absolute non-empty path, otherwise `~/.config/opencode`. `--config-dir <path>` selects another supported configuration root. Installation adds the complete managed Ghostbox agents, commands, skills, and `gb_loop_runtime` tool without selecting a default agent. It also appends deny rules for `gb-*` and `scribe` tasks to OpenCode's standard Build and Plan agents, so Ghostbox remains dormant in ordinary repositories until a Ghostbox agent or workflow is explicitly invoked.
+The profile defaults to `$XDG_CONFIG_HOME/opencode` when `XDG_CONFIG_HOME` is an absolute non-empty path, otherwise `~/.config/opencode`. `--config-dir <path>` selects another supported configuration root. Installation adds the complete managed Ghostbox agents, commands, skills, and `gb_loop_runtime` tool without selecting a default agent. It supplies the approved model and variant defaults only for those complete managed agents and appends deny rules for `gb-*` and `scribe` tasks to OpenCode's standard Build and Plan agents, so Ghostbox remains dormant in ordinary repositories until a Ghostbox agent or workflow is explicitly invoked.
 
-Ownership is recorded in `.ghostbox/global-profile.json` under the selected global configuration root. The versioned manifest lists every managed artifact and its content hash, plus only the configuration fields Ghostbox added. Reinstalling an unchanged profile is idempotent; an upgrade may add newly managed artifacts, but refuses changed or missing recorded files, unmanaged same-name or singular/plural aliases, ambiguous permission ordering, invalid ownership metadata, and symbolic-link traversal. Unrelated global configuration and unmanaged files remain user-owned.
+Ownership is recorded in `.ghostbox/global-profile.json` under the selected global configuration root. The versioned manifest lists every managed artifact and its content hash, plus only the permission, model, variant, and container fields Ghostbox added. Pre-existing agent model choices remain unmanaged user overrides. Reinstalling an unchanged profile is idempotent; an upgrade may add newly managed artifacts and model defaults, but refuses changed or missing recorded files, changed owned policy, unmanaged same-name or singular/plural aliases, ambiguous permission ordering, invalid ownership metadata, and symbolic-link traversal. Unrelated global configuration and unmanaged files remain user-owned.
 
-OpenCode deep-merges global configuration before repository configuration, with later project sources winning; same-name repository workflow artifacts are expected overrides, although directory loading order is source-derived rather than an upstream compatibility promise. Use `gb global-profile diagnose` to report overlapping configuration values and artifacts before migrating an existing repository. Migration is intentionally incremental: install the global profile, inspect each repository's overrides, and retain repo-local artifacts or settings for as long as they are intentional. The global profile excludes repository-specific Backlog data, CodeGraph state, `AGENTS.md` guidance, UI-check decisions, project model choices, and other project state.
+OpenCode deep-merges global configuration before repository configuration, with later project sources winning. Explicit model and variant values in repository `.opencode/opencode.json` therefore override the inherited Ghostbox defaults; removing only those local fields reveals the inherited values again. Same-name unmanaged repository workflow artifacts remain intentional project overrides, although directory loading order is source-derived rather than an upstream compatibility promise. Use `gb global-profile diagnose` to report overlapping configuration values and artifacts before migration. After installing the global profile, run `gb init` with the relevant targets in each repository: exact Ghostbox-managed local workflow copies are retired, while unmanaged and foreign-managed files are preserved. The global profile excludes repository-specific Backlog data, CodeGraph state, `AGENTS.md` guidance, UI-check decisions, project model choices, and other project state.
 
 Remove the profile with:
 
@@ -87,17 +87,17 @@ backlog init <project-name> --defaults --integration-mode cli --agent-instructio
 
 By default, Ghostbox preserves Backlog.md's existing `autoCommit` setting and does not run `backlog config set autoCommit true`. This keeps Backlog task, document, and decision edits visible in `.backlog` diffs for normal agent review, finalization, and commit workflows.
 
-Pass `--backlog-auto-commit` to explicitly opt in to Backlog.md auto-commit behavior. Ghostbox then runs `backlog config set autoCommit true` after `backlog init`. Pass `--update-model-policy` to refresh selected Ghostbox agent model and variant defaults; without it, existing repository model settings are preserved. Ghostbox does not add operational Backlog, Forbin, or Scribe guidance to `AGENTS.md`; selected legacy targets remove only their exact retired Ghostbox-managed blocks and unwrap the former project block while preserving its repo-native content.
+Pass `--backlog-auto-commit` to explicitly opt in to Backlog.md auto-commit behavior. Ghostbox then runs `backlog config set autoCommit true` after `backlog init`. Initialization does not seed or refresh repository model policy; use `gb model` for explicit project overrides. Ghostbox does not add operational Backlog, Forbin, or Scribe guidance to `AGENTS.md`; selected legacy targets remove only their exact retired Ghostbox-managed blocks and unwrap the former project block while preserving its repo-native content.
 
 ## Installed Workflow
 
-`gb init` initializes the selected targets with:
+The global profile supplies the reusable Ghostbox workflow. `gb init` initializes only selected repository state:
 
 - Optional CodeGraph repository indexing support when the `codegraph` CLI is installed; CodeGraph's own opencode installation supplies any CodeGraph-specific agent guidance.
-- Backlog.md task, documentation, and decision workflow guidance in the installed workflow templates, including read-only `.backlog/docs/` and `.backlog/decisions/` fallback pointers when the Backlog CLI is unavailable.
-- the managed `gb_loop_runtime` identity tool and Context7 OpenCode MCP tool; direct UI checks use the opt-in agent-browser CLI skill rather than an agent-browser MCP server.
-- `gb model`, a full-screen model table TUI with scriptable `list`, `set`, `unset`, `set-variant`, `clear-variant`, `set-default`, and `set-small` subcommands for persistent `.opencode/opencode.json` defaults. The table shows effective model, variant, source, and repository override; `unset` (or `u` in the TUI) clears an agent's repository model and reasoning overrides. Agent variants are opaque, exact provider/model-specific values: when parseable `opencode models --verbose` metadata is available, the CLI validates them and the TUI offers its keys; otherwise persistence is explicitly marked unverified. The TUI loads picker choices from `opencode models` when available, merges them with repo-local values, and uses provider-first, filterable, scrolling pickers with Tab for custom entry.
-- `tela`, a directly selectable product design and frontend craft agent, plus the `gb-frontend-design` skill. Repository model policy seeds Tela with Sol/high as the quality-first default while generated workflow templates remain provider-neutral; customize it with `gb model set tela <provider/model>`.
+- Backlog.md repository state used by the globally installed workflow, including read-only `.backlog/docs/` and `.backlog/decisions/` fallback behavior when the Backlog CLI is unavailable.
+- the repository Context7 OpenCode MCP entry; the global profile owns `gb_loop_runtime` and reusable direct UI-check guidance.
+- `gb model`, a full-screen model table TUI with scriptable `list`, `set`, `unset`, `set-variant`, `clear-variant`, `set-default`, and `set-small` subcommands for persistent `.opencode/opencode.json` overrides. The table merges supported global, repository-root, `.opencode` JSON/JSONC, and project agent-frontmatter sources in their supported order and shows configured model, variant, provenance, and repository override. Optional paired `--server-url <url> --session <id>` arguments on the TUI and `list` perform bounded credential-free read-only requests to that explicit OpenCode server and report its observed session model separately; no server or session is discovered automatically. Observation requires healthy canonical OpenCode `>=1.18.5 <1.19.0`, exact session identity, and explicit provider/model fields. A session variant is reported only when the response contains it; unavailable, malformed, unsupported, redirected, or failed evidence remains visibly unavailable and never falls back to configured provenance. Native OpenCode session selection remains non-persistent and can differ from configured defaults without changing global or repository configuration. Because the CLI writes only the visible JSON override file, mutations fail clearly when later `.opencode/opencode.jsonc` or same-name agent frontmatter would shadow the targeted field. `unset` (or `u` in the TUI) clears an agent's repository model, variant, and reasoning overrides so inherited configured policy is visible again. Agent variants are opaque, exact provider/model-specific values: when parseable `opencode models --verbose` metadata is available, the CLI validates them and the TUI offers its keys; otherwise persistence is explicitly marked unverified. The TUI loads picker choices from `opencode models` when available, merges them with configured values, and uses provider-first, filterable, scrolling pickers with Tab for custom entry.
+- `tela`, a directly selectable product design and frontend craft agent, plus the `gb-frontend-design` skill. The managed global profile supplies Tela's Sol/high quality-first default while generated workflow templates remain provider-neutral; customize it per repository with `gb model set tela <provider/model>`.
 - `icculus`, a directly selectable planning-only agent that turns substantial work into Backlog.md tasks.
 - `forbin`, a directly selectable execution orchestrator for existing Backlog.md tasks.
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` worker agents for exploration, external documentation research, plan critique, implementation, and tests.
@@ -115,12 +115,12 @@ After approved task inputs are present, the lifecycle derives and reserves an is
 ## Safety
 
 - `gb init` is intended to be idempotent and conservative.
-- Generated Markdown agent, command, and skill files include `ghostbox.managed` frontmatter; Ghostbox refuses to overwrite unmanaged user files. Legacy HTML managed markers remain accepted for upgrades.
-- Frontend upgrades replace only a Ghostbox-managed `designer.md`, preserve unmanaged agent files, and migrate policy-only `agent.designer` model choices to `agent.tela` without overwriting existing Tela choices or unrelated configuration.
+- Globally installed Markdown agent, command, and skill files include `ghostbox.managed` frontmatter. Repository migration removes only matching Ghostbox-managed copies; unmanaged and foreign-managed files remain project overrides. Legacy HTML managed markers remain accepted for migration.
+- Frontend migration retires only exact Ghostbox-managed local Tela and frontend-design copies plus recognized legacy artifacts; changed managed, unmanaged, and foreign-managed files remain intact.
 - `gb init` does not create `AGENTS.md` solely for Ghostbox operational guidance. It removes only exact retired Ghostbox operational blocks from existing files and preserves unrelated human, foreign-managed, and Backlog-provided content.
 - `.opencode/opencode.json` is patched as structured JSON; unrelated config is preserved, and conflicting Ghostbox MCP or task-routing entries are refused instead of overwritten.
 - Production-v2 reads its stable credential-free OpenCode endpoint from `GB_OPENCODE_SERVER_URL` in the OpenCode server process and obtains the active parent session directly from OpenCode's custom-tool context. Configure the environment variable once, then restart OpenCode after installing or updating the managed tool; missing or unsafe runtime identity blocks loop execution without process or session-inventory discovery.
-- `gb model` changes persistent repo defaults in `.opencode/opencode.json`; restart OpenCode before changes affect running sessions.
+- `gb model` changes only persistent repository overrides in `.opencode/opencode.json`; restart OpenCode before relying on changed configuration for new work. Configured provenance is never runtime/session attestation. Optional explicit session observation is read-only, sends no credentials, follows no redirects, and neither mutates nor supplies a Ghostbox session override.
 - Ghostbox does not install a managed `/init` command. The Scribe target removes only retired managed Ghostbox `/init` artifacts and preserves unmanaged `/init` files so opencode's vanilla AGENTS.md setup remains available.
 - Ghostbox does not prepopulate or manage a generic project style-guide file. Scribe creates the user-owned `Project UI Style Guide` Backlog document only when durable design guidance is needed.
 
@@ -138,9 +138,10 @@ Run the CLI from source with:
 
 ```sh
 pnpm dev -- init --help
-pnpm dev -- init [targets...] [--force] [--backlog-auto-commit] [--update-model-policy]
+pnpm dev -- init [targets...] [--force] [--backlog-auto-commit]
 pnpm dev -- model
 pnpm dev -- model list
+pnpm dev -- model list --server-url http://127.0.0.1:4096 --session <session-id>
 pnpm dev -- model unset <agent>
 ```
 

@@ -5,7 +5,6 @@ import { codegraphFeature } from "../features/codegraph.js";
 import { forbinFeature } from "../features/forbin.js";
 import { frontendFeature } from "../features/frontend.js";
 import { icculusFeature } from "../features/icculus.js";
-import { applyModelPolicy } from "../features/model-policy.js";
 import { scribeFeature } from "../features/scribe.js";
 import { toolsFeature } from "../features/tools.js";
 import { assertGitRoot } from "../lib/git.js";
@@ -22,7 +21,6 @@ export type InitTarget =
 export interface InitOptions {
 	force?: boolean;
 	backlogAutoCommit?: boolean;
-	updateModelPolicy?: boolean;
 }
 
 export type CommandRunner = (
@@ -148,12 +146,6 @@ export async function initCommand(deps: InitCommandDeps): Promise<void> {
 		});
 		s.stop(`${feature.target} initialized`);
 	}
-	await applyModelPolicy(
-		deps.cwd,
-		selectedTargets,
-		deps.options.updateModelPolicy ?? false,
-	);
-
 	await ensureAgentGuidance(deps.cwd, selectedTargets);
 	deps.ui.outro(
 		`Initialized ${basename(deps.cwd)} with ${selectedTargets.join(" and ")}`,

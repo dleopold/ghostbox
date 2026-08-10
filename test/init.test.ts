@@ -33,6 +33,7 @@ import {
 	updateModelTuiState,
 } from "../src/commands/model-tui.js";
 import {
+	agentIdentityFromRelativePath,
 	applyModelChanges,
 	deriveEffectiveModelTableRows,
 	deriveModelRows,
@@ -93,28 +94,26 @@ import {
 	gbTaskRunnerTemplate,
 	gbTesterTemplate,
 	gbUiCheckSkillTemplate,
-	installForbin,
 	loopCommandTemplate,
+	migrateForbinProject,
 } from "../src/features/forbin.js";
 import {
 	gbFrontendDesignSkillTemplate,
-	installFrontend,
+	migrateFrontendProject,
 	telaAgentTemplate,
 } from "../src/features/frontend.js";
 import {
 	icculusAgentTemplate,
-	installIcculus,
 	interrogateCommandTemplate,
-	writeManagedTemplate,
+	migrateIcculusProject,
 } from "../src/features/icculus.js";
-import { applyModelPolicy } from "../src/features/model-policy.js";
 import {
 	EXECUTION_BASH_GUARDRAIL_GUIDANCE,
 	EXECUTION_BASH_PERMISSIONS,
 } from "../src/features/permissions.js";
 import {
-	installScribe,
 	mapRepoCommandTemplate,
+	migrateScribeProject,
 	scribeAgentTemplate,
 } from "../src/features/scribe.js";
 import {
@@ -122,9 +121,9 @@ import {
 	ghostboxMcpTools,
 	installTools,
 	removeRetiredModelRouterToolPermissions,
+	removeStandardAgentTaskPolicy,
 	standardAgentTaskPolicy,
 	upsertOpencodeMcpConfig,
-	withStandardAgentTaskPolicy,
 } from "../src/features/tools.js";
 import { assertGitRoot } from "../src/lib/git.js";
 import { upsertManagedBlock } from "../src/lib/managed-block.js";
@@ -135,19 +134,6 @@ import {
 import { createProgram } from "../src/program.js";
 
 const tempDirs: string[] = [];
-
-interface ModelPolicyConfig {
-	$schema?: string;
-	username?: string;
-	agent: Record<
-		string,
-		{
-			model?: string;
-			variant?: string;
-			permission?: { edit: string };
-		}
-	>;
-}
 
 afterEach(async () => {
 	for (const dir of tempDirs.splice(0)) {
@@ -358,6 +344,39 @@ describe("model config commands", () => {
 		);
 	});
 
+	it("gives same-name agent frontmatter precedence over repository config", () => {
+		expect(
+			deriveEffectiveModelTableRows(
+				{ agent: { "gb-scout": { model: "global/scout", variant: "low" } } },
+				{
+					agent: {
+						"gb-scout": { model: "repository/scout", variant: "custom" },
+					},
+				},
+				[
+					{
+						name: "gb-scout",
+						kind: "agent",
+						mode: "subagent",
+						model: "agent-file/scout",
+						variant: "file-variant",
+						source: "agent-file",
+					},
+				],
+			),
+		).toContainEqual(
+			expect.objectContaining({
+				name: "gb-scout",
+				overrideModel: "repository/scout",
+				effectiveModel: "agent-file/scout",
+				effectiveVariant: "file-variant",
+				effectiveSource: "agent-file",
+				inheritedModel: "agent-file/scout",
+				inheritedVariant: "file-variant",
+			}),
+		);
+	});
+
 	it("lists rows from .opencode/opencode.json", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
@@ -373,6 +392,55 @@ describe("model config commands", () => {
 			kind: "default",
 			model: "openai/gpt-5.5",
 		});
+	});
+
+	it("merges supported global and repository configuration sources in precedence order", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		const xdg = await mkdtemp(join(tmpdir(), "ghostbox-xdg-"));
+		tempDirs.push(cwd, xdg);
+		const globalDir = join(xdg, "opencode");
+		await mkdir(globalDir, { recursive: true });
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			join(globalDir, "config.json"),
+			JSON.stringify({ agent: { forbin: { model: "global/legacy" } } }),
+			"utf8",
+		);
+		await writeFile(
+			join(globalDir, "opencode.jsonc"),
+			'{ // managed global policy\n "agent": { "forbin": { "model": "global/default", "variant": "high" } } }',
+			"utf8",
+		);
+		await writeFile(
+			join(cwd, "opencode.json"),
+			JSON.stringify({ agent: { forbin: { model: "repository/root" } } }),
+			"utf8",
+		);
+		await writeFile(
+			join(cwd, ".opencode", "opencode.jsonc"),
+			'{ "agent": { "forbin": { "model": "repository/local", "variant": "custom" } } }',
+			"utf8",
+		);
+		const previous = process.env.XDG_CONFIG_HOME;
+		process.env.XDG_CONFIG_HOME = xdg;
+		try {
+			const rows = await listModelTableRows(cwd);
+			expect(rows).toContainEqual(
+				expect.objectContaining({
+					name: "forbin",
+					effectiveModel: "repository/local",
+					effectiveVariant: "custom",
+					effectiveSource: "repository",
+					inheritedModel: "global/default",
+				}),
+			);
+			expect(formatModelRows(rows)).toContain(
+				"Configured sources are not runtime attestation",
+			);
+		} finally {
+			if (previous === undefined) process.env.XDG_CONFIG_HOME = undefined;
+			else process.env.XDG_CONFIG_HOME = previous;
+		}
 	});
 
 	it("sets an agent model while preserving unrelated config", async () => {
@@ -401,6 +469,186 @@ describe("model config commands", () => {
 			model: "openai/gpt-5.4-mini",
 		});
 		expect(config.$schema).toBe("https://opencode.ai/config.json");
+	});
+
+	it("reveals inherited global policy after removing a repository override", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		const xdg = await mkdtemp(join(tmpdir(), "ghostbox-xdg-"));
+		tempDirs.push(cwd, xdg);
+		await mkdir(join(xdg, "opencode"), { recursive: true });
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			join(xdg, "opencode", "opencode.json"),
+			JSON.stringify({
+				agent: {
+					"gb-scout": { model: "global/scout", variant: "low" },
+				},
+			}),
+			"utf8",
+		);
+		const repositoryPath = join(cwd, ".opencode", "opencode.json");
+		await writeFile(
+			repositoryPath,
+			JSON.stringify({
+				agent: {
+					"gb-scout": {
+						model: "repository/scout",
+						variant: "custom",
+						permission: { edit: "deny" },
+					},
+				},
+			}),
+			"utf8",
+		);
+		const previous = process.env.XDG_CONFIG_HOME;
+		process.env.XDG_CONFIG_HOME = xdg;
+		try {
+			await unsetAgentModel(cwd, "gb-scout");
+			expect(JSON.parse(await readFile(repositoryPath, "utf8"))).toEqual({
+				agent: { "gb-scout": { permission: { edit: "deny" } } },
+			});
+			expect(await listModelTableRows(cwd)).toContainEqual(
+				expect.objectContaining({
+					name: "gb-scout",
+					effectiveModel: "global/scout",
+					effectiveVariant: "low",
+					effectiveSource: "global",
+					overrideModel: null,
+				}),
+			);
+		} finally {
+			if (previous === undefined) process.env.XDG_CONFIG_HOME = undefined;
+			else process.env.XDG_CONFIG_HOME = previous;
+		}
+	});
+
+	it("refuses model mutations shadowed by later repository JSONC", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		const path = join(cwd, ".opencode", "opencode.json");
+		const original = JSON.stringify({
+			model: "repository/default",
+			agent: {
+				"gb-scout": { model: "repository/scout", variant: "custom" },
+			},
+		});
+		await writeFile(path, original, "utf8");
+		await writeFile(
+			join(cwd, ".opencode", "opencode.jsonc"),
+			'{ // later source\n "model": "later/default", "agent": { "gb-scout": { "model": "later/scout", "variant": "later" } } }',
+			"utf8",
+		);
+
+		await expect(setAgentModel(cwd, "gb-scout", "openai/new")).rejects.toThrow(
+			"would shadow this override",
+		);
+		await expect(
+			setAgentModelVariant(cwd, "gb-scout", "openai/new", "high", null),
+		).rejects.toThrow("would shadow this override");
+		await expect(unsetAgentModel(cwd, "gb-scout")).rejects.toThrow(
+			"would shadow this override",
+		);
+		await expect(unsetAgentVariant(cwd, "gb-scout")).rejects.toThrow(
+			"would shadow this override",
+		);
+		await expect(
+			applyModelChanges(cwd, [
+				{ name: "default", kind: "default", model: null },
+			]),
+		).rejects.toThrow("would shadow this override");
+		await expect(readFile(path, "utf8")).resolves.toBe(original);
+	});
+
+	it("reports and rejects same-name agent frontmatter that shadows JSON overrides", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode", "agents", "team"), {
+			recursive: true,
+		});
+		const path = join(cwd, ".opencode", "opencode.json");
+		const original = JSON.stringify({
+			agent: {
+				"gb-scout": { model: "repository/scout", variant: "custom" },
+			},
+		});
+		await writeFile(path, original, "utf8");
+		await writeFile(
+			join(cwd, ".opencode", "agents", "team", "gb-scout.md"),
+			"---\nmode: subagent\nmodel: agent-file/scout\nvariant: file-variant\n---\nAgent prompt.\n",
+			"utf8",
+		);
+
+		expect(await listModelTableRows(cwd)).toContainEqual(
+			expect.objectContaining({
+				name: "team/gb-scout",
+				effectiveModel: "agent-file/scout",
+				effectiveVariant: "file-variant",
+				effectiveSource: "agent-file",
+				overrideModel: null,
+			}),
+		);
+		await expect(
+			setAgentModel(cwd, "gb-scout", "openai/new"),
+		).resolves.toMatchObject({ restartRequired: true });
+		const afterDirectWrite = await readFile(path, "utf8");
+		await expect(
+			setAgentModel(cwd, "team/gb-scout", "openai/new"),
+		).rejects.toThrow("later agent definition");
+		await expect(unsetAgentModel(cwd, "team/gb-scout")).rejects.toThrow(
+			"later agent definition",
+		);
+		await expect(unsetAgentVariant(cwd, "team/gb-scout")).rejects.toThrow(
+			"later agent definition",
+		);
+		await expect(readFile(path, "utf8")).resolves.toBe(afterDirectWrite);
+	});
+
+	it("uses direct agent identities and rejects ambiguous singular/plural definitions", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
+		await mkdir(join(cwd, ".opencode", "agents"), { recursive: true });
+		const direct =
+			"---\nmode: subagent\nmodel: agent-file/direct\n---\nPrompt.\n";
+		await writeFile(
+			join(cwd, ".opencode", "agent", "direct.md"),
+			direct,
+			"utf8",
+		);
+		await expect(setAgentModel(cwd, "direct", "openai/new")).rejects.toThrow(
+			"later agent definition",
+		);
+
+		const duplicate = "---\nmode: subagent\n---\nDuplicate.\n";
+		await writeFile(
+			join(cwd, ".opencode", "agent", "duplicate.md"),
+			duplicate,
+			"utf8",
+		);
+		await writeFile(
+			join(cwd, ".opencode", "agents", "duplicate.md"),
+			duplicate,
+			"utf8",
+		);
+		await expect(listModelTableRows(cwd)).rejects.toThrow(
+			"ambiguous OpenCode agent definitions",
+		);
+		await expect(setAgentModel(cwd, "duplicate", "openai/new")).rejects.toThrow(
+			"ambiguous OpenCode agent definitions",
+		);
+		await expect(
+			setAgentModel(cwd, "unrelated", "openai/new"),
+		).resolves.toMatchObject({ restartRequired: true });
+	});
+
+	it("normalizes nested agent identities without collapsing path segments", () => {
+		expect(agentIdentityFromRelativePath("team/gb-scout.md")).toBe(
+			"team/gb-scout",
+		);
+		expect(agentIdentityFromRelativePath("team\\gb-scout.md")).toBe(
+			"team/gb-scout",
+		);
 	});
 
 	it("sets default and small model values without touching agent models", async () => {
@@ -476,7 +724,8 @@ describe("model config commands", () => {
 			"high",
 			{ "openai/gpt-5.5": ["high", "low"] },
 		);
-		expect(set.message).toContain("Restart opencode");
+		expect(set.message).toContain("Restart OpenCode");
+		expect(set.message).toContain("does not prove an active session");
 		expect(set.restartRequired).toBe(true);
 		expect(JSON.parse(await readFile(path, "utf8")).agent["gb-scout"]).toEqual({
 			mode: "subagent",
@@ -486,7 +735,7 @@ describe("model config commands", () => {
 		});
 
 		const cleared = await unsetAgentVariant(cwd, "gb-scout");
-		expect(cleared.message).toContain("Restart opencode");
+		expect(cleared.message).toContain("Restart OpenCode");
 		expect(cleared.restartRequired).toBe(true);
 		expect(JSON.parse(await readFile(path, "utf8")).agent["gb-scout"]).toEqual({
 			mode: "subagent",
@@ -570,6 +819,11 @@ describe("model config commands", () => {
 		);
 		expect(model?.helpInformation()).toContain("set-variant");
 		expect(model?.helpInformation()).toContain("clear-variant");
+		expect(model?.helpInformation()).toContain("--server-url");
+		expect(model?.helpInformation()).toContain("--session");
+		const list = model?.commands.find((command) => command.name() === "list");
+		expect(list?.helpInformation()).toContain("--server-url");
+		expect(list?.helpInformation()).toContain("--session");
 	});
 
 	it("wires the explicit non-launching preflight command into the CLI", () => {
@@ -584,260 +838,13 @@ describe("model config commands", () => {
 			.commands.find((command) => command.name() === "init")
 			?.helpInformation();
 		expect(help).toContain("--backlog-auto-commit");
-		expect(help).toContain("--update-model-policy");
+		expect(help).not.toContain("--update-model-policy");
 		expect(help).toContain("frontend");
 		expect(help).toContain("preserves the existing setting");
 		expect(help).not.toContain("--no-backlog-auto-commit");
 		expect(help).not.toContain("Playwright");
 		expect(help).not.toContain("agent-browser");
 	});
-});
-
-describe("model policy", () => {
-	it("adds selected Ghostbox defaults to a new repository config", async () => {
-		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
-		tempDirs.push(cwd);
-
-		expect(await applyModelPolicy(cwd, ["forbin", "frontend"])).toBe(true);
-
-		const config = JSON.parse(
-			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
-		) as ModelPolicyConfig;
-		expect(config.$schema).toBe("https://opencode.ai/config.json");
-		expect(config.agent.forbin).toEqual({
-			model: "openai/gpt-5.6-sol",
-			variant: "high",
-		});
-		expect(config.agent["gb-scout"]).toEqual({
-			model: "openai/gpt-5.6-luna",
-			variant: "low",
-		});
-		expect(config.agent.tela).toEqual({
-			model: "openai/gpt-5.6-sol",
-			variant: "high",
-		});
-		expect(config.agent.designer).toBeUndefined();
-		expect(config.agent.icculus).toBeUndefined();
-		expect(await applyModelPolicy(cwd, ["forbin", "frontend"])).toBe(false);
-	});
-
-	it("preserves existing model policy by default and refreshes it explicitly", async () => {
-		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
-		tempDirs.push(cwd);
-		const path = join(cwd, ".opencode", "opencode.json");
-		await mkdir(join(cwd, ".opencode"), { recursive: true });
-		await writeFile(
-			path,
-			JSON.stringify({
-				username: "mockingbird",
-				agent: {
-					"gb-scout": {
-						model: "anthropic/claude-sonnet-4-6",
-						variant: "custom",
-						permission: { edit: "deny" },
-					},
-					forbin: { permission: { edit: "allow" } },
-				},
-			}),
-			"utf8",
-		);
-
-		expect(await applyModelPolicy(cwd, ["forbin"])).toBe(true);
-		let config = JSON.parse(await readFile(path, "utf8")) as ModelPolicyConfig;
-		expect(config.username).toBe("mockingbird");
-		expect(config.agent["gb-scout"]).toEqual({
-			model: "anthropic/claude-sonnet-4-6",
-			variant: "custom",
-			permission: { edit: "deny" },
-		});
-		expect(config.agent.forbin).toEqual({
-			permission: { edit: "allow" },
-			model: "openai/gpt-5.6-sol",
-			variant: "high",
-		});
-
-		expect(await applyModelPolicy(cwd, ["forbin"], true)).toBe(true);
-		config = JSON.parse(await readFile(path, "utf8")) as ModelPolicyConfig;
-		expect(config.agent["gb-scout"]).toEqual({
-			model: "openai/gpt-5.6-luna",
-			variant: "low",
-			permission: { edit: "deny" },
-		});
-	});
-
-	it("migrates legacy designer policy to Tela without losing user choices", async () => {
-		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
-		tempDirs.push(cwd);
-		const path = join(cwd, ".opencode", "opencode.json");
-		await mkdir(join(cwd, ".opencode"), { recursive: true });
-		await writeFile(
-			path,
-			JSON.stringify({
-				theme: "user-theme",
-				agent: {
-					designer: {
-						model: "anthropic/claude-opus-4-1",
-						variant: "custom",
-					},
-				},
-			}),
-			"utf8",
-		);
-
-		expect(await applyModelPolicy(cwd, ["frontend"])).toBe(true);
-		const config = JSON.parse(
-			await readFile(path, "utf8"),
-		) as ModelPolicyConfig & {
-			theme: string;
-		};
-		expect(config.theme).toBe("user-theme");
-		expect(config.agent.tela).toEqual({
-			model: "anthropic/claude-opus-4-1",
-			variant: "custom",
-		});
-		expect(config.agent.designer).toBeUndefined();
-	});
-
-	it("keeps existing Tela choices and removes only a policy-only designer entry", async () => {
-		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
-		tempDirs.push(cwd);
-		const path = join(cwd, ".opencode", "opencode.json");
-		await mkdir(join(cwd, ".opencode"), { recursive: true });
-		await writeFile(
-			path,
-			JSON.stringify({
-				agent: {
-					designer: { model: "legacy/model", variant: "legacy" },
-					tela: {
-						model: "user/tela-model",
-						variant: "user-variant",
-						permission: { edit: "deny" },
-					},
-				},
-			}),
-			"utf8",
-		);
-
-		expect(await applyModelPolicy(cwd, ["frontend"])).toBe(true);
-		const config = JSON.parse(
-			await readFile(path, "utf8"),
-		) as ModelPolicyConfig;
-		expect(config.agent.tela).toEqual({
-			model: "user/tela-model",
-			variant: "user-variant",
-			permission: { edit: "deny" },
-		});
-		expect(config.agent.designer).toBeUndefined();
-	});
-
-	it("preserves a customized designer agent while carrying its model choices to Tela", async () => {
-		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
-		tempDirs.push(cwd);
-		const path = join(cwd, ".opencode", "opencode.json");
-		await mkdir(join(cwd, ".opencode"), { recursive: true });
-		const customizedDesigner = {
-			model: "user/custom-model",
-			variant: "custom",
-			permission: { edit: "allow" },
-		};
-		await writeFile(
-			path,
-			JSON.stringify({ agent: { designer: customizedDesigner } }),
-			"utf8",
-		);
-
-		expect(await applyModelPolicy(cwd, ["frontend"])).toBe(true);
-		const config = JSON.parse(
-			await readFile(path, "utf8"),
-		) as ModelPolicyConfig;
-		expect(config.agent.designer).toEqual(customizedDesigner);
-		expect(config.agent.tela).toEqual({
-			model: "user/custom-model",
-			variant: "custom",
-		});
-	});
-
-	it("migrates policy-only gb-forbin-loop choices into primary forbin", async () => {
-		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
-		tempDirs.push(cwd);
-		const path = join(cwd, ".opencode", "opencode.json");
-		await mkdir(join(cwd, ".opencode"), { recursive: true });
-		await writeFile(
-			path,
-			JSON.stringify({
-				agent: {
-					"gb-forbin-loop": { model: "user/loop", variant: "custom" },
-					forbin: { permission: { edit: "allow" } },
-				},
-			}),
-			"utf8",
-		);
-
-		expect(await applyModelPolicy(cwd, ["forbin"])).toBe(true);
-		const config = JSON.parse(
-			await readFile(path, "utf8"),
-		) as ModelPolicyConfig;
-		expect(config.agent.forbin).toEqual({
-			permission: { edit: "allow" },
-			model: "user/loop",
-			variant: "custom",
-		});
-		expect(config.agent["gb-forbin-loop"]).toBeUndefined();
-	});
-
-	it("preserves existing forbin choices and customized legacy loop config", async () => {
-		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
-		tempDirs.push(cwd);
-		const path = join(cwd, ".opencode", "opencode.json");
-		await mkdir(join(cwd, ".opencode"), { recursive: true });
-		const legacy = {
-			model: "legacy/model",
-			variant: "legacy",
-			permission: { edit: "deny" },
-		};
-		await writeFile(
-			path,
-			JSON.stringify({
-				agent: {
-					"gb-forbin-loop": legacy,
-					forbin: { model: "user/forbin", variant: "user" },
-				},
-			}),
-			"utf8",
-		);
-
-		expect(await applyModelPolicy(cwd, ["forbin"])).toBe(true);
-		const config = JSON.parse(
-			await readFile(path, "utf8"),
-		) as ModelPolicyConfig;
-		expect(config.agent.forbin).toEqual({
-			model: "user/forbin",
-			variant: "user",
-		});
-		expect(config.agent["gb-forbin-loop"]).toEqual(legacy);
-	});
-
-	it.each([null, "custom-forbin", 42, []])(
-		"refuses to overwrite non-object forbin config %j during loop-policy migration",
-		async (forbin) => {
-			const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
-			tempDirs.push(cwd);
-			const path = join(cwd, ".opencode", "opencode.json");
-			await mkdir(join(cwd, ".opencode"), { recursive: true });
-			const original = JSON.stringify({
-				agent: {
-					"gb-forbin-loop": { model: "legacy/model", variant: "legacy" },
-					forbin,
-				},
-			});
-			await writeFile(path, original, "utf8");
-
-			await expect(applyModelPolicy(cwd, ["forbin"])).rejects.toThrow(
-				'expected agent "forbin" to be an object',
-			);
-			await expect(readFile(path, "utf8")).resolves.toBe(original);
-		},
-	);
 });
 
 describe("model TUI", () => {
@@ -1558,8 +1565,39 @@ describe("model TUI", () => {
 		const picker = updateModelTuiState(state, "", { name: "return" });
 		const output = renderModelTui(picker, 40);
 
-		expect(output).toContain("Agent / effective model");
+		expect(output).toContain("Agent / configured model");
+		expect(output).toContain("Session evidence: not requested");
 		expect(output).toContain("No matching providers");
+	});
+
+	it("renders observed session evidence separately from configured rows", () => {
+		const state = createModelTuiState(
+			[
+				{
+					name: "default",
+					kind: "default",
+					mode: "primary",
+					model: "configured/default",
+					source: "system",
+				},
+			],
+			[],
+			undefined,
+			null,
+			{
+				status: "observed",
+				serverVersion: "1.18.7",
+				sessionId: "session-1",
+				providerId: "openai",
+				modelId: "runtime-model",
+				variant: null,
+			},
+		);
+		const output = renderModelTui(state, 100);
+
+		expect(output).toContain("configured/default");
+		expect(output).toContain("Observed session session-1");
+		expect(output).toContain("openai/runtime-model; variant unavailable");
 	});
 
 	it("re-renders current state on resize and cleans terminal listeners", async () => {
@@ -1623,7 +1661,7 @@ describe("model TUI", () => {
 		expect(rendered).toContain("Select provider");
 		expect(rendered).toContain("Filter: open");
 		expect(rendered).toContain("openai/draft");
-		expect(rendered).toContain("Agent / effective model");
+		expect(rendered).toContain("Agent / configured model");
 		expect(rendered).toContain("Compatibility");
 
 		input.emit("keypress", "q", { name: "q" });
@@ -1726,6 +1764,7 @@ describe("model TUI", () => {
 
 		await applyModelChanges(cwd, [
 			{ name: "default", kind: "default", model: "openai/gpt-5.5" },
+			{ name: "small_model", kind: "small", model: "openai/gpt-5.4-mini" },
 			{ name: "gb-scout", kind: "agent", model: "openai/gpt-5.4-mini" },
 		]);
 
@@ -1734,7 +1773,19 @@ describe("model TUI", () => {
 		);
 		expect(config.username).toBe("mockingbird");
 		expect(config.model).toBe("openai/gpt-5.5");
+		expect(config.small_model).toBe("openai/gpt-5.4-mini");
 		expect(config.agent["gb-scout"].model).toBe("openai/gpt-5.4-mini");
+
+		await applyModelChanges(cwd, [
+			{ name: "default", kind: "default", model: null },
+			{ name: "small_model", kind: "small", model: null },
+		]);
+		const cleared = JSON.parse(
+			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
+		);
+		expect(cleared.model).toBeUndefined();
+		expect(cleared.small_model).toBeUndefined();
+		expect(cleared.username).toBe("mockingbird");
 	});
 });
 
@@ -1874,21 +1925,7 @@ describe("managed blocks", () => {
 });
 
 describe("icculus templates", () => {
-	it("installs managed opencode agent and interrogation command files", async () => {
-		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
-		tempDirs.push(cwd);
-
-		await installIcculus(cwd);
-
-		await expect(
-			readFile(join(cwd, ".opencode", "agent", "icculus.md"), "utf8"),
-		).resolves.toBe(icculusAgentTemplate());
-		await expect(
-			readFile(join(cwd, ".opencode", "command", "interrogate.md"), "utf8"),
-		).resolves.toBe(interrogateCommandTemplate());
-		await expect(
-			readFile(join(cwd, ".opencode", "command", "icculus.md"), "utf8"),
-		).rejects.toMatchObject({ code: "ENOENT" });
+	it("keeps global-profile icculus templates managed", () => {
 		expectManagedFrontmatter(icculusAgentTemplate(), "icculus");
 		expectManagedFrontmatter(interrogateCommandTemplate(), "icculus");
 	});
@@ -1905,7 +1942,7 @@ describe("icculus templates", () => {
 			"utf8",
 		);
 
-		await installIcculus(cwd);
+		await migrateIcculusProject(cwd);
 
 		await expect(readFile(managedShim, "utf8")).rejects.toMatchObject({
 			code: "ENOENT",
@@ -1920,7 +1957,7 @@ describe("icculus templates", () => {
 		await mkdir(commandDir, { recursive: true });
 		await writeFile(unmanagedShim, "user command", "utf8");
 
-		await installIcculus(cwd);
+		await migrateIcculusProject(cwd);
 
 		await expect(readFile(unmanagedShim, "utf8")).resolves.toBe("user command");
 	});
@@ -1932,7 +1969,11 @@ describe("icculus templates", () => {
 		await writeFile(path, "user content", "utf8");
 
 		await expect(
-			writeManagedTemplate(path, icculusAgentTemplate()),
+			writeManagedTemplateFile(
+				path,
+				icculusAgentTemplate(),
+				"<!-- ghostbox:managed icculus -->",
+			),
 		).rejects.toThrow("Refusing to overwrite unmanaged file");
 	});
 
@@ -1942,7 +1983,11 @@ describe("icculus templates", () => {
 		const path = join(cwd, "icculus.md");
 		await writeFile(path, "<!-- ghostbox:managed icculus -->\nold", "utf8");
 
-		await writeManagedTemplate(path, interrogateCommandTemplate());
+		await writeManagedTemplateFile(
+			path,
+			interrogateCommandTemplate(),
+			"<!-- ghostbox:managed icculus -->",
+		);
 
 		await expect(readFile(path, "utf8")).resolves.toBe(
 			interrogateCommandTemplate(),
@@ -1959,7 +2004,11 @@ describe("icculus templates", () => {
 			"utf8",
 		);
 
-		await writeManagedTemplate(path, interrogateCommandTemplate());
+		await writeManagedTemplateFile(
+			path,
+			interrogateCommandTemplate(),
+			"<!-- ghostbox:managed icculus -->",
+		);
 
 		await expect(readFile(path, "utf8")).resolves.toBe(
 			interrogateCommandTemplate(),
@@ -2141,7 +2190,7 @@ describe("tools feature", () => {
 		});
 	});
 
-	it("installs Context7 and task policy without model-router artifacts", async () => {
+	it("installs repository Context7 config without globally owned artifacts", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 
@@ -2150,10 +2199,9 @@ describe("tools feature", () => {
 		const config = JSON.parse(
 			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
 		);
-		const runtimeTool = await readFile(
-			join(cwd, ".opencode", "tools", "gb_loop_runtime.ts"),
-			"utf8",
-		);
+		await expect(
+			readFile(join(cwd, ".opencode", "tools", "gb_loop_runtime.ts"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
 		await expect(
 			readFile(join(cwd, ".opencode", "plugin", "gb-model-router.ts"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });
@@ -2163,9 +2211,7 @@ describe("tools feature", () => {
 		expect(config.mcp).toEqual(ghostboxMcpTools());
 		expect(config.mcp).not.toHaveProperty("playwright");
 		expect(config.mcp).not.toHaveProperty("agent-browser");
-		expect(runtimeTool).toBe(gbLoopRuntimeToolTemplate());
-		expect(runtimeTool).toContain("context.sessionID");
-		expect(runtimeTool).toContain("GB_OPENCODE_SERVER_URL");
+		expect(config.agent).toBeUndefined();
 	});
 
 	it("preserves an unmanaged runtime identity tool", async () => {
@@ -2175,10 +2221,39 @@ describe("tools feature", () => {
 		await mkdir(dirname(path), { recursive: true });
 		await writeFile(path, "export default {};\n", "utf8");
 
-		await expect(installTools(cwd)).rejects.toThrow(
-			"Refusing to overwrite unmanaged file",
-		);
+		await installTools(cwd);
 		await expect(readFile(path, "utf8")).resolves.toBe("export default {};\n");
+	});
+
+	it("retires an unchanged managed runtime identity tool", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "tools", "gb_loop_runtime.ts");
+		await mkdir(dirname(path), { recursive: true });
+		await writeFile(path, gbLoopRuntimeToolTemplate(), "utf8");
+
+		await installTools(cwd);
+
+		await expect(readFile(path, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+	});
+
+	it("fails before configuration writes for a changed managed runtime tool", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "tools", "gb_loop_runtime.ts");
+		const content = `${gbLoopRuntimeToolTemplate()}\nuser customization\n`;
+		await mkdir(dirname(path), { recursive: true });
+		await writeFile(path, content, "utf8");
+
+		await expect(installTools(cwd)).rejects.toThrow(
+			"Refusing to remove changed Ghostbox-managed file",
+		);
+		await expect(readFile(path, "utf8")).resolves.toBe(content);
+		await expect(
+			readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
 	});
 
 	it("removes managed retired model-router artifacts idempotently", async () => {
@@ -2245,12 +2320,7 @@ describe("tools feature", () => {
 		expect(config.mcp).toEqual(ghostboxMcpTools());
 		expect(config.mcp).not.toHaveProperty("playwright");
 		expect(config.mcp).not.toHaveProperty("agent-browser");
-		expect(config.agent.build.permission.task).toEqual(
-			standardAgentTaskPolicy(),
-		);
-		expect(config.agent.plan.permission.task).toEqual(
-			standardAgentTaskPolicy(),
-		);
+		expect(config.agent).toBeUndefined();
 		expect(standardAgentTaskPolicy()).toMatchObject({ scribe: "deny" });
 		expect(standardAgentTaskPolicy()).not.toHaveProperty("gb-steward");
 	});
@@ -2362,15 +2432,16 @@ describe("tools feature", () => {
 		await expect(readFile(path, "utf8")).resolves.toBe(once);
 	});
 
-	it("preserves unrelated standard agent permissions and appends Ghostbox task rules", () => {
-		const config = withStandardAgentTaskPolicy({
+	it("removes only a complete recognizable local standard-agent policy", () => {
+		const config = removeStandardAgentTaskPolicy({
 			agent: {
 				build: {
 					permission: {
 						edit: "ask",
-						task: { general: "ask" },
+						task: { general: "ask", ...standardAgentTaskPolicy() },
 					},
 				},
+				plan: { permission: { task: standardAgentTaskPolicy() } },
 				custom: { model: "custom/model" },
 			},
 		});
@@ -2379,37 +2450,23 @@ describe("tools feature", () => {
 			build: {
 				permission: {
 					edit: "ask",
-					task: { general: "ask", ...standardAgentTaskPolicy() },
+					task: { general: "ask" },
 				},
 			},
-			plan: { permission: { task: standardAgentTaskPolicy() } },
 			custom: { model: "custom/model" },
 		});
+		expect(config.agent).not.toHaveProperty("plan");
 	});
 
-	it("migrates the old gb-steward standard agent task permission", () => {
-		const config = withStandardAgentTaskPolicy({
+	it("preserves partial or conflicting standard-agent policy as ambiguous", () => {
+		const input = {
 			agent: {
 				build: {
-					permission: {
-						task: { "gb-steward": "ask" },
-					},
+					permission: { task: { "gb-*": "ask", scribe: "deny" } },
 				},
 			},
-		});
-
-		expect(
-			(config.agent as { build: { permission: { task: unknown } } }).build
-				.permission.task,
-		).toEqual(standardAgentTaskPolicy());
-	});
-
-	it("does not overwrite conflicting standard agent task permissions", () => {
-		expect(() =>
-			withStandardAgentTaskPolicy({
-				agent: { build: { permission: { task: { "gb-*": "ask" } } } },
-			}),
-		).toThrow("Refusing to overwrite existing task permission");
+		};
+		expect(removeStandardAgentTaskPolicy(input)).toEqual(input);
 	});
 
 	it("preserves customized Playwright entries without treating them as conflicts", async () => {
@@ -2516,47 +2573,52 @@ function subagentTemplates(names: readonly string[]): string[] {
 }
 
 describe("frontend templates", () => {
-	it("installs the managed Tela agent and frontend design skill", async () => {
-		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
-		tempDirs.push(cwd);
-
-		await installFrontend(cwd);
-
-		await expect(
-			readFile(join(cwd, ".opencode", "agent", "tela.md"), "utf8"),
-		).resolves.toBe(telaAgentTemplate());
-		await expect(
-			readFile(
-				join(cwd, ".opencode", "skills", "gb-frontend-design", "SKILL.md"),
-				"utf8",
-			),
-		).resolves.toBe(gbFrontendDesignSkillTemplate());
+	it("keeps global-profile frontend templates managed", () => {
 		expectManagedFrontmatter(telaAgentTemplate(), "frontend");
 		expectManagedFrontmatter(gbFrontendDesignSkillTemplate(), "frontend");
-		await expect(
-			readFile(join(cwd, ".opencode", "agent", "designer.md"), "utf8"),
-		).rejects.toMatchObject({ code: "ENOENT" });
 	});
 
-	it("removes a retired managed designer agent", async () => {
+	it("removes current and retired managed frontend artifacts", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
-		const designerPath = join(cwd, ".opencode", "agent", "designer.md");
+		const managedFiles: Array<[string, string]> = [
+			[
+				join(cwd, ".opencode", "agent", "designer.md"),
+				"---\nghostbox:\n  managed: frontend\n---\nlegacy designer\n",
+			],
+			[join(cwd, ".opencode", "agent", "tela.md"), telaAgentTemplate()],
+			[
+				join(cwd, ".opencode", "skills", "gb-frontend-design", "SKILL.md"),
+				gbFrontendDesignSkillTemplate(),
+			],
+		];
 		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
-		await writeFile(
-			designerPath,
-			"---\nghostbox:\n  managed: frontend\n---\nlegacy designer\n",
-			"utf8",
-		);
-
-		await installFrontend(cwd);
-
-		await expect(readFile(designerPath, "utf8")).rejects.toMatchObject({
-			code: "ENOENT",
+		await mkdir(join(cwd, ".opencode", "skills", "gb-frontend-design"), {
+			recursive: true,
 		});
-		await expect(
-			readFile(join(cwd, ".opencode", "agent", "tela.md"), "utf8"),
-		).resolves.toBe(telaAgentTemplate());
+		for (const [path, content] of managedFiles)
+			await writeFile(path, content, "utf8");
+
+		await migrateFrontendProject(cwd);
+
+		for (const [path] of managedFiles)
+			await expect(readFile(path, "utf8")).rejects.toMatchObject({
+				code: "ENOENT",
+			});
+	});
+
+	it("fails safely on a changed Ghostbox-managed current artifact", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const telaPath = join(cwd, ".opencode", "agent", "tela.md");
+		const content = `${telaAgentTemplate()}\nuser customization\n`;
+		await mkdir(dirname(telaPath), { recursive: true });
+		await writeFile(telaPath, content, "utf8");
+
+		await expect(migrateFrontendProject(cwd)).rejects.toThrow(
+			"Refusing to remove changed Ghostbox-managed file",
+		);
+		await expect(readFile(telaPath, "utf8")).resolves.toBe(content);
 	});
 
 	it("preserves an unmanaged designer agent during migration", async () => {
@@ -2566,28 +2628,37 @@ describe("frontend templates", () => {
 		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
 		await writeFile(designerPath, "user designer", "utf8");
 
-		await installFrontend(cwd);
+		await migrateFrontendProject(cwd);
 
 		await expect(readFile(designerPath, "utf8")).resolves.toBe("user designer");
-		await expect(
-			readFile(join(cwd, ".opencode", "agent", "tela.md"), "utf8"),
-		).resolves.toBe(telaAgentTemplate());
 	});
 
-	it("reports an unmanaged Tela conflict without overwriting it", async () => {
+	it("preserves an unmanaged Tela override", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const telaPath = join(cwd, ".opencode", "agent", "tela.md");
 		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
 		await writeFile(telaPath, "user Tela", "utf8");
 
-		await expect(installFrontend(cwd)).rejects.toThrow(
-			`Refusing to overwrite unmanaged file: ${telaPath}`,
-		);
+		await migrateFrontendProject(cwd);
 		await expect(readFile(telaPath, "utf8")).resolves.toBe("user Tela");
 	});
 
-	it("does not overwrite an unmanaged frontend design skill", async () => {
+	it("preserves a foreign-managed Tela override", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const telaPath = join(cwd, ".opencode", "agent", "tela.md");
+		const content =
+			"---\nghostbox:\n  managed: another-tool\n---\nforeign Tela\n";
+		await mkdir(dirname(telaPath), { recursive: true });
+		await writeFile(telaPath, content, "utf8");
+
+		await migrateFrontendProject(cwd);
+
+		await expect(readFile(telaPath, "utf8")).resolves.toBe(content);
+	});
+
+	it("preserves an unmanaged frontend design skill", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		await mkdir(join(cwd, ".opencode", "skills", "gb-frontend-design"), {
@@ -2599,9 +2670,13 @@ describe("frontend templates", () => {
 			"utf8",
 		);
 
-		await expect(installFrontend(cwd)).rejects.toThrow(
-			"Refusing to overwrite unmanaged file",
-		);
+		await migrateFrontendProject(cwd);
+		await expect(
+			readFile(
+				join(cwd, ".opencode", "skills", "gb-frontend-design", "SKILL.md"),
+				"utf8",
+			),
+		).resolves.toBe("user skill");
 	});
 
 	it("defines Tela identity, model neutrality, permissions, and browser boundary", () => {
@@ -2722,12 +2797,12 @@ describe("frontend templates", () => {
 });
 
 describe("forbin templates", () => {
-	it("installs managed orchestrator, workers, and UI-check skill idempotently", async () => {
+	it("retires managed orchestrator, workers, commands, and skills idempotently", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 
-		await installForbin(cwd);
-		await installForbin(cwd);
+		await migrateForbinProject(cwd);
+		await migrateForbinProject(cwd);
 
 		const artifacts = [
 			["agent/forbin.md", forbinAgentTemplate()],
@@ -2754,13 +2829,16 @@ describe("forbin templates", () => {
 			],
 		] as const;
 		for (const [artifact, template] of artifacts) {
+			const path = join(cwd, ".opencode", artifact);
+			await mkdir(dirname(path), { recursive: true });
+			await writeFile(path, template, "utf8");
+		}
+		await migrateForbinProject(cwd);
+		await migrateForbinProject(cwd);
+		for (const [artifact] of artifacts)
 			await expect(
 				readFile(join(cwd, ".opencode", artifact), "utf8"),
-			).resolves.toBe(template);
-			await expect(
-				readFile(join(process.cwd(), ".opencode", artifact), "utf8"),
-			).resolves.toBe(template);
-		}
+			).rejects.toMatchObject({ code: "ENOENT" });
 		await expect(
 			readFile(join(cwd, ".opencode", "command", "forbin.md"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });
@@ -2783,9 +2861,10 @@ describe("forbin templates", () => {
 			"utf8",
 		);
 
-		await expect(installForbin(cwd)).rejects.toThrow(
-			"Refusing to overwrite unmanaged file",
-		);
+		await migrateForbinProject(cwd);
+		await expect(
+			readFile(join(cwd, ".opencode", "agent", "forbin.md"), "utf8"),
+		).resolves.toBe("user content");
 	});
 
 	it("does not overwrite an unmanaged curate-tests command", async () => {
@@ -2795,9 +2874,7 @@ describe("forbin templates", () => {
 		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
 		await writeFile(commandPath, "user curation workflow", "utf8");
 
-		await expect(installForbin(cwd)).rejects.toThrow(
-			"Refusing to overwrite unmanaged file",
-		);
+		await migrateForbinProject(cwd);
 		await expect(readFile(commandPath, "utf8")).resolves.toBe(
 			"user curation workflow",
 		);
@@ -2818,9 +2895,8 @@ describe("forbin templates", () => {
 		});
 		await writeFile(skillPath, "user content", "utf8");
 
-		await expect(installForbin(cwd)).rejects.toThrow(
-			"Refusing to overwrite unmanaged file",
-		);
+		await migrateForbinProject(cwd);
+		await expect(readFile(skillPath, "utf8")).resolves.toBe("user content");
 	});
 
 	it("removes only a managed legacy gb-ui-debug skill", async () => {
@@ -2842,17 +2918,11 @@ describe("forbin templates", () => {
 			"utf8",
 		);
 
-		await installForbin(cwd);
+		await migrateForbinProject(cwd);
 
 		await expect(readFile(legacyPath, "utf8")).rejects.toMatchObject({
 			code: "ENOENT",
 		});
-		await expect(
-			readFile(
-				join(cwd, ".opencode", "skills", "gb-ui-check", "SKILL.md"),
-				"utf8",
-			),
-		).resolves.toBe(gbUiCheckSkillTemplate());
 	});
 
 	it("preserves a customized unmanaged legacy gb-ui-debug skill", async () => {
@@ -2870,7 +2940,7 @@ describe("forbin templates", () => {
 		});
 		await writeFile(legacyPath, "user-customized skill", "utf8");
 
-		await installForbin(cwd);
+		await migrateForbinProject(cwd);
 
 		await expect(readFile(legacyPath, "utf8")).resolves.toBe(
 			"user-customized skill",
@@ -2902,7 +2972,7 @@ describe("forbin templates", () => {
 			"utf8",
 		);
 
-		await installForbin(cwd);
+		await migrateForbinProject(cwd);
 
 		await expect(readFile(managedShim, "utf8")).rejects.toMatchObject({
 			code: "ENOENT",
@@ -2917,7 +2987,7 @@ describe("forbin templates", () => {
 		await mkdir(commandDir, { recursive: true });
 		await writeFile(unmanagedShim, "user command", "utf8");
 
-		await installForbin(cwd);
+		await migrateForbinProject(cwd);
 
 		await expect(readFile(unmanagedShim, "utf8")).resolves.toBe("user command");
 	});
@@ -2937,15 +3007,12 @@ describe("forbin templates", () => {
 			);
 		}
 
-		await installForbin(cwd);
+		await migrateForbinProject(cwd);
 
 		for (const path of [commandPath, agentPath])
 			await expect(readFile(path, "utf8")).rejects.toMatchObject({
 				code: "ENOENT",
 			});
-		await expect(
-			readFile(join(cwd, ".opencode", "command", "loop.md"), "utf8"),
-		).resolves.toBe(loopCommandTemplate());
 	});
 
 	it("preserves unmanaged legacy loop command and controller artifacts", async () => {
@@ -2958,7 +3025,7 @@ describe("forbin templates", () => {
 		await writeFile(commandPath, "user command", "utf8");
 		await writeFile(agentPath, "user agent", "utf8");
 
-		await installForbin(cwd);
+		await migrateForbinProject(cwd);
 
 		await expect(readFile(commandPath, "utf8")).resolves.toBe("user command");
 		await expect(readFile(agentPath, "utf8")).resolves.toBe("user agent");
@@ -5490,20 +5557,26 @@ describe("forbin templates", () => {
 });
 
 describe("scribe templates", () => {
-	it("installs managed repo documentation and map-repo workflow files", async () => {
+	it("retires managed repository copies of Scribe and map-repo", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
+		const agentPath = join(cwd, ".opencode", "agent", "scribe.md");
+		const commandPath = join(cwd, ".opencode", "command", "map-repo.md");
+		await mkdir(dirname(agentPath), { recursive: true });
+		await mkdir(dirname(commandPath), { recursive: true });
+		await writeFile(agentPath, scribeAgentTemplate(), "utf8");
+		await writeFile(commandPath, mapRepoCommandTemplate(), "utf8");
 
-		await installScribe(cwd);
+		await migrateScribeProject(cwd);
 
-		await expect(
-			readFile(join(cwd, ".opencode", "agent", "scribe.md"), "utf8"),
-		).resolves.toBe(scribeAgentTemplate());
-		const installedScribe = await readFile(
-			join(cwd, ".opencode", "agent", "scribe.md"),
-			"utf8",
-		);
-		const installedPermissions = templateFrontmatter(installedScribe);
+		await expect(readFile(agentPath, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		await expect(readFile(commandPath, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		const template = scribeAgentTemplate();
+		const installedPermissions = templateFrontmatter(template);
 		for (const command of [
 			"backlog doc create Guide --type guide",
 			"backlog doc update doc-1 --content update",
@@ -5514,7 +5587,7 @@ describe("scribe templates", () => {
 				"allow",
 			);
 		}
-		expect(installedScribe).toContain("restarting OpenCode");
+		expect(template).toContain("restarting OpenCode");
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "gb-init.md"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });
@@ -5524,9 +5597,6 @@ describe("scribe templates", () => {
 		await expect(
 			readFile(join(cwd, ".opencode", "command", "init.md"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });
-		await expect(
-			readFile(join(cwd, ".opencode", "command", "map-repo.md"), "utf8"),
-		).resolves.toBe(mapRepoCommandTemplate());
 		await expect(
 			readFile(join(cwd, ".opencode", "command", "project-charter.md"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });
@@ -5548,7 +5618,7 @@ describe("scribe templates", () => {
 			"utf8",
 		);
 
-		await installScribe(cwd);
+		await migrateScribeProject(cwd);
 
 		await expect(readFile(initGbPath, "utf8")).rejects.toMatchObject({
 			code: "ENOENT",
@@ -5562,23 +5632,21 @@ describe("scribe templates", () => {
 		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
 		await writeFile(initGbPath, "user init workflow", "utf8");
 
-		await installScribe(cwd);
+		await migrateScribeProject(cwd);
 
 		await expect(readFile(initGbPath, "utf8")).resolves.toBe(
 			"user init workflow",
 		);
 	});
 
-	it("refuses to overwrite an unmanaged scribe agent", async () => {
+	it("preserves an unmanaged repository Scribe override", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const agentPath = join(cwd, ".opencode", "agent", "scribe.md");
 		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
 		await writeFile(agentPath, "user content", "utf8");
 
-		await expect(installScribe(cwd)).rejects.toThrow(
-			"Refusing to overwrite unmanaged file",
-		);
+		await migrateScribeProject(cwd);
 		await expect(readFile(agentPath, "utf8")).resolves.toBe("user content");
 	});
 
@@ -5589,7 +5657,7 @@ describe("scribe templates", () => {
 		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
 		await writeFile(initPath, "<!-- ghostbox:managed scribe -->\nold", "utf8");
 
-		await installScribe(cwd);
+		await migrateScribeProject(cwd);
 
 		await expect(readFile(initPath, "utf8")).rejects.toMatchObject({
 			code: "ENOENT",
@@ -5603,7 +5671,7 @@ describe("scribe templates", () => {
 		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
 		await writeFile(initPath, "user content", "utf8");
 
-		await installScribe(cwd);
+		await migrateScribeProject(cwd);
 
 		await expect(readFile(initPath, "utf8")).resolves.toBe("user content");
 	});
@@ -5624,7 +5692,7 @@ describe("scribe templates", () => {
 			"utf8",
 		);
 
-		await installScribe(cwd);
+		await migrateScribeProject(cwd);
 
 		await expect(readFile(retiredCommandPath, "utf8")).rejects.toMatchObject({
 			code: "ENOENT",
@@ -5643,7 +5711,7 @@ describe("scribe templates", () => {
 		await mkdir(join(cwd, ".opencode", "command"), { recursive: true });
 		await writeFile(retiredCommandPath, "user content", "utf8");
 
-		await installScribe(cwd);
+		await migrateScribeProject(cwd);
 
 		await expect(readFile(retiredCommandPath, "utf8")).resolves.toBe(
 			"user content",
@@ -5664,7 +5732,7 @@ describe("scribe templates", () => {
 			"utf8",
 		);
 
-		await installScribe(cwd);
+		await migrateScribeProject(cwd);
 
 		await expect(readFile(oldPath, "utf8")).rejects.toMatchObject({
 			code: "ENOENT",
@@ -5672,9 +5740,6 @@ describe("scribe templates", () => {
 		await expect(readFile(oldCommandPath, "utf8")).rejects.toMatchObject({
 			code: "ENOENT",
 		});
-		await expect(
-			readFile(join(cwd, ".opencode", "agent", "scribe.md"), "utf8"),
-		).resolves.toBe(scribeAgentTemplate());
 	});
 
 	it("removes the retired managed gb-init agent", async () => {
@@ -5688,7 +5753,7 @@ describe("scribe templates", () => {
 			"utf8",
 		);
 
-		await installScribe(cwd);
+		await migrateScribeProject(cwd);
 
 		await expect(readFile(gbInitPath, "utf8")).rejects.toMatchObject({
 			code: "ENOENT",
@@ -5702,7 +5767,7 @@ describe("scribe templates", () => {
 		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
 		await writeFile(gbInitPath, "user content", "utf8");
 
-		await installScribe(cwd);
+		await migrateScribeProject(cwd);
 
 		await expect(readFile(gbInitPath, "utf8")).resolves.toBe("user content");
 	});
@@ -5717,7 +5782,7 @@ describe("scribe templates", () => {
 		await writeFile(oldPath, "user content", "utf8");
 		await writeFile(oldCommandPath, "user content", "utf8");
 
-		await installScribe(cwd);
+		await migrateScribeProject(cwd);
 
 		await expect(readFile(oldPath, "utf8")).resolves.toBe("user content");
 		await expect(readFile(oldCommandPath, "utf8")).resolves.toBe(
@@ -6025,7 +6090,42 @@ describe("initCommand", () => {
 		expect(runCommand).not.toHaveBeenCalled();
 	});
 
-	it("does not require an external command for icculus", async () => {
+	it("initializes a fresh repository without project-local workflow copies", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+
+		await initCommand({
+			targets: [],
+			options: {},
+			cwd,
+			commandExists: async () => true,
+			runCommand: vi.fn().mockResolvedValue(undefined),
+			getGitRoot: async () => cwd,
+			ui: fakeUi(),
+		});
+
+		for (const artifact of [
+			"agent/tela.md",
+			"agent/icculus.md",
+			"agent/forbin.md",
+			"agent/scribe.md",
+			"command/loop.md",
+			"command/map-repo.md",
+			"skills/gb-ui-check/SKILL.md",
+			"tools/gb_loop_runtime.ts",
+		]) {
+			await expect(
+				readFile(join(cwd, ".opencode", artifact), "utf8"),
+			).rejects.toMatchObject({ code: "ENOENT" });
+		}
+		const config = JSON.parse(
+			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
+		);
+		expect(config.mcp).toEqual(ghostboxMcpTools());
+		expect(config.agent).toBeUndefined();
+	});
+
+	it("does not require an external command or install a local icculus copy", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const runCommand = vi.fn().mockResolvedValue(undefined);
@@ -6045,10 +6145,10 @@ describe("initCommand", () => {
 		expect(runCommand).not.toHaveBeenCalled();
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "icculus.md"), "utf8"),
-		).resolves.toContain("You are icculus");
+		).rejects.toMatchObject({ code: "ENOENT" });
 	});
 
-	it("installs frontend design workflow for selected frontend target", async () => {
+	it("does not install repository copies for the frontend target", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const runCommand = vi.fn().mockResolvedValue(undefined);
@@ -6068,24 +6168,46 @@ describe("initCommand", () => {
 		expect(runCommand).not.toHaveBeenCalled();
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "tela.md"), "utf8"),
-		).resolves.toContain("You are Tela");
+		).rejects.toMatchObject({ code: "ENOENT" });
 		await expect(
 			readFile(
 				join(cwd, ".opencode", "skills", "gb-frontend-design", "SKILL.md"),
 				"utf8",
 			),
-		).resolves.toContain("name: gb-frontend-design");
-		const config = JSON.parse(
-			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
-		) as ModelPolicyConfig;
-		expect(config.agent.tela).toEqual({
-			model: "openai/gpt-5.6-sol",
-			variant: "high",
-		});
-		expect(config.agent.designer).toBeUndefined();
+		).rejects.toMatchObject({ code: "ENOENT" });
+		await expect(
+			readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
 	});
 
-	it("installs forbin without adding AGENTS.md guidance", async () => {
+	it("limits workflow retirement to selected targets", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const telaPath = join(cwd, ".opencode", "agent", "tela.md");
+		const forbinPath = join(cwd, ".opencode", "agent", "forbin.md");
+		await mkdir(dirname(telaPath), { recursive: true });
+		await writeFile(telaPath, telaAgentTemplate(), "utf8");
+		await writeFile(forbinPath, forbinAgentTemplate(), "utf8");
+
+		await initCommand({
+			targets: ["frontend"],
+			options: {},
+			cwd,
+			commandExists: async () => false,
+			runCommand: vi.fn(),
+			getGitRoot: async () => cwd,
+			ui: fakeUi(),
+		});
+
+		await expect(readFile(telaPath, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		await expect(readFile(forbinPath, "utf8")).resolves.toBe(
+			forbinAgentTemplate(),
+		);
+	});
+
+	it("does not install a repository forbin copy or model policy", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const runCommand = vi.fn().mockResolvedValue(undefined);
@@ -6105,24 +6227,10 @@ describe("initCommand", () => {
 		expect(runCommand).not.toHaveBeenCalled();
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "forbin.md"), "utf8"),
-		).resolves.toContain("You are forbin");
-		const config = JSON.parse(
-			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
-		) as ModelPolicyConfig;
-		expect(config.agent.forbin).toMatchObject({
-			model: "openai/gpt-5.6-sol",
-			variant: "high",
-		});
-		expect(config.agent["gb-scout"]).toMatchObject({
-			model: "openai/gpt-5.6-luna",
-			variant: "low",
-		});
-		for (const name of ["gb-committer", "gb-commit-pusher"]) {
-			expect(config.agent[name]).toMatchObject({
-				model: "openai/gpt-5.6-luna",
-				variant: "low",
-			});
-		}
+		).rejects.toMatchObject({ code: "ENOENT" });
+		await expect(
+			readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
 		await expect(
 			readFile(join(cwd, "AGENTS.md"), "utf8"),
 		).rejects.toMatchObject({
@@ -6130,44 +6238,7 @@ describe("initCommand", () => {
 		});
 	});
 
-	it("refreshes existing model policy only when explicitly requested", async () => {
-		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
-		tempDirs.push(cwd);
-		await mkdir(join(cwd, ".opencode"), { recursive: true });
-		const path = join(cwd, ".opencode", "opencode.json");
-		await writeFile(
-			path,
-			JSON.stringify({
-				agent: {
-					"gb-scout": {
-						model: "anthropic/claude-sonnet-4-6",
-						variant: "custom",
-					},
-				},
-			}),
-			"utf8",
-		);
-
-		await initCommand({
-			targets: ["forbin"],
-			options: { updateModelPolicy: true },
-			cwd,
-			commandExists: async () => false,
-			runCommand: vi.fn(),
-			getGitRoot: async () => cwd,
-			ui: fakeUi(),
-		});
-
-		const config = JSON.parse(
-			await readFile(path, "utf8"),
-		) as ModelPolicyConfig;
-		expect(config.agent["gb-scout"]).toMatchObject({
-			model: "openai/gpt-5.6-luna",
-			variant: "low",
-		});
-	});
-
-	it("installs scribe without adding AGENTS.md guidance", async () => {
+	it("does not install a repository Scribe copy or AGENTS.md guidance", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const runCommand = vi.fn().mockResolvedValue(undefined);
@@ -6187,7 +6258,7 @@ describe("initCommand", () => {
 		expect(runCommand).not.toHaveBeenCalled();
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "scribe.md"), "utf8"),
-		).resolves.toContain("You are Scribe");
+		).rejects.toMatchObject({ code: "ENOENT" });
 		await expect(
 			readFile(join(cwd, "AGENTS.md"), "utf8"),
 		).rejects.toMatchObject({

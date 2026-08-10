@@ -2,9 +2,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import {
+	assertExactManagedTemplate,
 	isManagedTemplate,
+	removeExactManagedTemplate,
 	removeManagedTemplate,
-	writeManagedTemplate,
 } from "../lib/managed-template.js";
 
 const OPENCODE_SCHEMA = "https://opencode.ai/config.json";
@@ -20,20 +21,69 @@ const RETIRED_MODEL_ROUTER_TOOLS = [
 export const toolsFeature: InitFeature = {
 	target: "tools",
 	command: null,
-	description: "Installing OpenCode tools",
+	description: "Initializing repository OpenCode tools",
 	async run(cwd) {
 		await installTools(cwd);
 	},
 };
 
 export async function installTools(cwd: string): Promise<void> {
-	await retireUnsupportedModelRouter(cwd);
-	await upsertOpencodeMcpConfig(join(cwd, ".opencode", "opencode.json"));
-	await writeManagedTemplate(
-		join(cwd, ".opencode", "tools", "gb_loop_runtime.ts"),
+	const runtimeToolPath = join(cwd, ".opencode", "tools", "gb_loop_runtime.ts");
+	await assertExactManagedTemplate(
+		runtimeToolPath,
 		gbLoopRuntimeToolTemplate(),
 		GB_LOOP_RUNTIME_MANAGED_MARKER,
 	);
+	await retireUnsupportedModelRouter(cwd);
+	await upsertOpencodeMcpConfig(join(cwd, ".opencode", "opencode.json"));
+	await removeExactManagedTemplate(
+		runtimeToolPath,
+		gbLoopRuntimeToolTemplate(),
+		GB_LOOP_RUNTIME_MANAGED_MARKER,
+	);
+}
+
+export function resolveRuntimeContext(
+	sessionID: string | undefined,
+	serverBaseUrl: string | undefined,
+) {
+	const currentSessionID = sessionID?.trim();
+	if (!currentSessionID) {
+		throw new Error("OpenCode did not provide the active session ID.");
+	}
+
+	const configuredUrl = serverBaseUrl?.trim();
+	if (!configuredUrl) {
+		throw new Error(
+			"GB_OPENCODE_SERVER_URL is required for production-v2 loop execution.",
+		);
+	}
+
+	let url: URL;
+	try {
+		url = new URL(configuredUrl);
+	} catch {
+		throw new Error(
+			"GB_OPENCODE_SERVER_URL must be a valid credential-free HTTP(S) URL.",
+		);
+	}
+	if (
+		!["http:", "https:"].includes(url.protocol) ||
+		url.username !== "" ||
+		url.password !== "" ||
+		url.search !== "" ||
+		url.hash !== ""
+	) {
+		throw new Error(
+			"GB_OPENCODE_SERVER_URL must be a valid credential-free HTTP(S) URL without query parameters or fragments.",
+		);
+	}
+
+	return {
+		version: 1 as const,
+		serverBaseUrl: configuredUrl,
+		parentSessionId: currentSessionID,
+	};
 }
 
 export function gbLoopRuntimeToolTemplate(): string {
@@ -130,9 +180,8 @@ async function retireUnsupportedModelRouter(cwd: string): Promise<void> {
 export async function upsertOpencodeMcpConfig(path: string): Promise<void> {
 	const existing = await readOptionalFile(path);
 	const config = parseConfig(existing, path);
-	const next = withStandardAgentTaskPolicy(
+	const next = removeStandardAgentTaskPolicy(
 		removeRetiredModelRouterToolPermissions(withGhostboxMcpTools(config, path)),
-		path,
 	);
 	const content = `${JSON.stringify(next, null, "\t")}\n`;
 
@@ -247,27 +296,6 @@ function isLegacyGhostboxPlaywrightMcp(value: unknown): boolean {
 	);
 }
 
-export function withStandardAgentTaskPolicy(
-	config: Record<string, unknown>,
-	path = ".opencode/opencode.json",
-): Record<string, unknown> {
-	const next = { ...config };
-	if (next.agent !== undefined && !isPlainObject(next.agent)) {
-		throw new Error(
-			`Refusing to update ${path}: expected "agent" to be an object when present.`,
-		);
-	}
-
-	const agent = {
-		...((next.agent as Record<string, unknown> | undefined) ?? {}),
-	};
-	for (const name of ["build", "plan"]) {
-		agent[name] = withAgentTaskPolicy(agent[name], name, path);
-	}
-	next.agent = agent;
-	return next;
-}
-
 export function standardAgentTaskPolicy(): Record<string, string> {
 	return {
 		"*": "allow",
@@ -276,6 +304,53 @@ export function standardAgentTaskPolicy(): Record<string, string> {
 		forbin: "deny",
 		icculus: "deny",
 	};
+}
+
+export function removeStandardAgentTaskPolicy(
+	config: Record<string, unknown>,
+): Record<string, unknown> {
+	if (!isPlainObject(config.agent)) {
+		return { ...config };
+	}
+
+	const agent = { ...config.agent };
+	for (const name of ["build", "plan"]) {
+		const value = agent[name];
+		if (!isPlainObject(value) || !isPlainObject(value.permission)) continue;
+		const permission = { ...value.permission };
+		if (!isPlainObject(permission.task)) continue;
+		const existingTask = permission.task;
+
+		const policy = standardAgentTaskPolicy();
+		if (
+			!Object.entries(policy).every(
+				([rule, action]) => existingTask[rule] === action,
+			)
+		) {
+			continue;
+		}
+
+		const task = Object.fromEntries(
+			Object.entries(existingTask).filter(([rule]) => !(rule in policy)),
+		);
+		if (Object.keys(task).length === 0)
+			Reflect.deleteProperty(permission, "task");
+		else permission.task = task;
+
+		const nextAgent = { ...value };
+		if (Object.keys(permission).length === 0)
+			Reflect.deleteProperty(nextAgent, "permission");
+		else nextAgent.permission = permission;
+
+		if (Object.keys(nextAgent).length === 0)
+			Reflect.deleteProperty(agent, name);
+		else agent[name] = nextAgent;
+	}
+
+	const next = { ...config };
+	if (Object.keys(agent).length === 0) Reflect.deleteProperty(next, "agent");
+	else next.agent = agent;
+	return next;
 }
 
 async function readOptionalFile(path: string): Promise<string | null> {
@@ -311,55 +386,6 @@ function parseConfig(
 	}
 
 	return parsed;
-}
-
-function withAgentTaskPolicy(
-	value: unknown,
-	name: string,
-	path: string,
-): Record<string, unknown> {
-	if (value !== undefined && !isPlainObject(value)) {
-		throw new Error(
-			`Refusing to update ${path}: expected agent "${name}" to be an object when present.`,
-		);
-	}
-
-	const agent = { ...((value as Record<string, unknown> | undefined) ?? {}) };
-	if (agent.permission !== undefined && !isPlainObject(agent.permission)) {
-		throw new Error(
-			`Refusing to update ${path}: expected agent "${name}" permission to be an object when present.`,
-		);
-	}
-
-	const permission = {
-		...((agent.permission as Record<string, unknown> | undefined) ?? {}),
-	};
-	if (permission.task !== undefined && !isPlainObject(permission.task)) {
-		throw new Error(
-			`Refusing to update ${path}: expected agent "${name}" permission.task to be an object when present.`,
-		);
-	}
-
-	const policy = standardAgentTaskPolicy();
-	const existingTask =
-		(permission.task as Record<string, unknown> | undefined) ?? {};
-	for (const [rule, action] of Object.entries(policy)) {
-		if (existingTask[rule] !== undefined && existingTask[rule] !== action) {
-			throw new Error(
-				`Refusing to overwrite existing task permission "${rule}" for agent "${name}" in ${path}. Remove it if Ghostbox should manage standard-agent task routing.`,
-			);
-		}
-	}
-
-	const unmanagedTaskRules = Object.fromEntries(
-		Object.entries(existingTask).filter(
-			([rule, action]) =>
-				!(rule in policy) && !(rule === "gb-steward" && action === "ask"),
-		),
-	);
-	permission.task = { ...unmanagedTaskRules, ...policy };
-	agent.permission = permission;
-	return agent;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

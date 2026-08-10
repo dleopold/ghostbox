@@ -17,6 +17,7 @@ import {
 	removeGlobalProfile,
 } from "../src/commands/global-profile.js";
 import { forbinAgentTemplate } from "../src/features/forbin.js";
+import { GHOSTBOX_AGENT_MODEL_POLICY } from "../src/features/model-policy.js";
 import { createProgram } from "../src/program.js";
 
 const tempDirs: string[] = [];
@@ -258,6 +259,143 @@ describe("global profile", () => {
 			"gb-*": "deny",
 			scribe: "deny",
 		});
+		for (const policy of GHOSTBOX_AGENT_MODEL_POLICY) {
+			expect(config.agent[policy.name]).toMatchObject({
+				model: policy.model,
+				variant: policy.variant,
+			});
+		}
+		expect(manifest.configuration.addedModelFields).toHaveLength(
+			GHOSTBOX_AGENT_MODEL_POLICY.length * 2,
+		);
+	});
+
+	it("preserves pre-existing agent model choices as unmanaged overrides", async () => {
+		const configDir = await tempProfileDir();
+		const configPath = join(configDir, "opencode.json");
+		await writeFile(
+			configPath,
+			JSON.stringify({
+				theme: "user-theme",
+				agent: {
+					"gb-scout": {
+						model: "anthropic/claude-sonnet-4-6",
+						permission: { edit: "deny" },
+					},
+				},
+			}),
+			"utf8",
+		);
+
+		await installGlobalProfile(configDir);
+		let config = JSON.parse(await readFile(configPath, "utf8"));
+		expect(config.agent["gb-scout"]).toEqual({
+			model: "anthropic/claude-sonnet-4-6",
+			permission: { edit: "deny" },
+		});
+		const manifest = JSON.parse(
+			await readFile(
+				join(configDir, ".ghostbox", "global-profile.json"),
+				"utf8",
+			),
+		);
+		expect(
+			manifest.configuration.addedModelFields.some(
+				(entry: { agent: string }) => entry.agent === "gb-scout",
+			),
+		).toBe(false);
+
+		await removeGlobalProfile(configDir);
+		config = JSON.parse(await readFile(configPath, "utf8"));
+		expect(config).toEqual({
+			theme: "user-theme",
+			agent: {
+				"gb-scout": {
+					model: "anthropic/claude-sonnet-4-6",
+					permission: { edit: "deny" },
+				},
+			},
+		});
+	});
+
+	it("adds model ownership when upgrading a legacy profile manifest", async () => {
+		const configDir = await tempProfileDir();
+		const configPath = join(configDir, "opencode.json");
+		const manifestPath = join(configDir, ".ghostbox", "global-profile.json");
+		await installGlobalProfile(configDir);
+		const config = JSON.parse(await readFile(configPath, "utf8"));
+		for (const { name } of GHOSTBOX_AGENT_MODEL_POLICY) {
+			config.agent[name].model = undefined;
+			config.agent[name].variant = undefined;
+		}
+		await writeFile(configPath, JSON.stringify(config), "utf8");
+		const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+		manifest.configuration.addedModelFields = undefined;
+		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
+
+		await installGlobalProfile(configDir);
+
+		const upgraded = JSON.parse(await readFile(configPath, "utf8"));
+		for (const policy of GHOSTBOX_AGENT_MODEL_POLICY) {
+			expect(upgraded.agent[policy.name]).toMatchObject({
+				model: policy.model,
+				variant: policy.variant,
+			});
+		}
+	});
+
+	it("migrates verified prior owned policy values and removes them without requiring upgrade", async () => {
+		const upgradeDir = await tempProfileDir();
+		await installGlobalProfile(upgradeDir);
+		await rewriteOwnedPolicy(upgradeDir, "forbin", {
+			model: "openai/prior-sol",
+			variant: "prior-high",
+		});
+
+		await installGlobalProfile(upgradeDir);
+
+		const upgraded = JSON.parse(
+			await readFile(join(upgradeDir, "opencode.json"), "utf8"),
+		);
+		expect(upgraded.agent.forbin).toMatchObject({
+			model: "openai/gpt-5.6-sol",
+			variant: "high",
+		});
+
+		const removalDir = await tempProfileDir();
+		await installGlobalProfile(removalDir);
+		await rewriteOwnedPolicy(removalDir, "forbin", {
+			model: "openai/prior-sol",
+			variant: "prior-high",
+		});
+
+		await removeGlobalProfile(removalDir);
+
+		await expect(
+			readFile(join(removalDir, "opencode.json"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
+	});
+
+	it("refuses changed owned model policy before upgrade or removal writes", async () => {
+		const configDir = await tempProfileDir();
+		const configPath = join(configDir, "opencode.json");
+		const artifactPath = join(configDir, "agent", "forbin.md");
+		await installGlobalProfile(configDir);
+		const artifact = await readFile(artifactPath, "utf8");
+		const config = JSON.parse(await readFile(configPath, "utf8"));
+		config.agent.forbin.model = "user/changed";
+		await writeFile(configPath, JSON.stringify(config), "utf8");
+
+		await expect(installGlobalProfile(configDir)).rejects.toThrow(
+			"changed global-profile model policy",
+		);
+		await expect(removeGlobalProfile(configDir)).rejects.toThrow(
+			"changed global-profile model policy",
+		);
+		await expect(readFile(artifactPath, "utf8")).resolves.toBe(artifact);
+		await expect(readFile(configPath, "utf8")).resolves.toContain(
+			'"user/changed"',
+		);
 	});
 
 	it("isolates Ghostbox subagents from ordinary Plan and Build without changing unrelated JSONC configuration", async () => {
@@ -690,4 +828,23 @@ async function tempProfileDir(): Promise<string> {
 	const root = await mkdtemp(join(tmpdir(), "ghostbox-global-profile-"));
 	tempDirs.push(root);
 	return root;
+}
+
+async function rewriteOwnedPolicy(
+	configDir: string,
+	agent: string,
+	values: { model: string; variant: string },
+): Promise<void> {
+	const configPath = join(configDir, "opencode.json");
+	const manifestPath = join(configDir, ".ghostbox", "global-profile.json");
+	const config = JSON.parse(await readFile(configPath, "utf8"));
+	config.agent[agent].model = values.model;
+	config.agent[agent].variant = values.variant;
+	await writeFile(configPath, JSON.stringify(config), "utf8");
+	const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+	for (const entry of manifest.configuration.addedModelFields) {
+		if (entry.agent === agent)
+			entry.value = values[entry.field as "model" | "variant"];
+	}
+	await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
 }

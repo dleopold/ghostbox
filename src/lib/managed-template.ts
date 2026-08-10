@@ -51,6 +51,53 @@ export async function removeManagedTemplate(
 	return true;
 }
 
+export async function removeExactManagedTemplate(
+	path: string,
+	expectedContent: string,
+	managedMarker: string,
+): Promise<boolean> {
+	let existing: string;
+	try {
+		existing = await readFile(path, "utf8");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+		throw error;
+	}
+
+	if (!isManagedTemplate(existing, managedMarker)) return false;
+	if (existing !== expectedContent) {
+		throw new Error(
+			`Refusing to remove changed Ghostbox-managed file: ${path}. Restore the managed version or remove the local override manually before retrying migration.`,
+		);
+	}
+
+	await rm(path);
+	return true;
+}
+
+export async function assertExactManagedTemplate(
+	path: string,
+	expectedContent: string,
+	managedMarker: string,
+): Promise<void> {
+	let existing: string;
+	try {
+		existing = await readFile(path, "utf8");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+		throw error;
+	}
+
+	if (
+		isManagedTemplate(existing, managedMarker) &&
+		existing !== expectedContent
+	) {
+		throw new Error(
+			`Refusing to remove changed Ghostbox-managed file: ${path}. Restore the managed version or remove the local override manually before retrying migration.`,
+		);
+	}
+}
+
 export function isManagedTemplate(
 	content: string,
 	managedMarker: string,

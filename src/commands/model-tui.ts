@@ -1,5 +1,11 @@
 import { emitKeypressEvents } from "node:readline";
 import { discoverOpencodeModelOptions } from "./model-discovery.js";
+import {
+	type ModelSessionEvidence,
+	formatModelSessionEvidence,
+	modelSessionEvidenceInput,
+	observeModelSessionEvidence,
+} from "./model-session-evidence.js";
 import type {
 	EffectiveModelTableRow,
 	ModelChange,
@@ -38,6 +44,7 @@ export interface ModelTuiState {
 	variantsByModel: Record<string, string[]> | null;
 	options: string[];
 	saved: boolean;
+	sessionEvidence: ModelSessionEvidence;
 }
 
 interface Keypress {
@@ -75,9 +82,17 @@ export interface ModelTuiRuntime {
 	): Promise<ModelCommandResult>;
 }
 
-export async function runModelTui(cwd: string): Promise<void> {
+export async function runModelTui(
+	cwd: string,
+	options: { serverUrl?: string; session?: string } = {},
+): Promise<void> {
 	const rows = await listModelTableRows(cwd);
-	const discovered = await discoverOpencodeModelOptions();
+	const [discovered, sessionEvidence] = await Promise.all([
+		discoverOpencodeModelOptions(),
+		observeModelSessionEvidence(
+			modelSessionEvidenceInput(options.serverUrl, options.session),
+		),
+	]);
 	return runModelTuiSession(
 		cwd,
 		createModelTuiState(
@@ -85,6 +100,7 @@ export async function runModelTui(cwd: string): Promise<void> {
 			discovered.models,
 			discovered.message,
 			discovered.variantsByModel,
+			sessionEvidence,
 		),
 	);
 }
@@ -173,6 +189,7 @@ export function createModelTuiState(
 	discoveredOptions: string[] = [],
 	discoveryMessage?: string,
 	variantsByModel: Record<string, string[]> | null = null,
+	sessionEvidence: ModelSessionEvidence = { status: "not-requested" },
 ): ModelTuiState {
 	const initialModels = Object.fromEntries(
 		rows.map((row) => [
@@ -180,8 +197,8 @@ export function createModelTuiState(
 			"overrideModel" in row ? row.overrideModel : row.model,
 		]),
 	);
-	const initialVariants = Object.fromEntries(
-		rows.map((row) => [rowKey(row), "variant" in row ? row.variant : null]),
+	const initialVariants: Record<string, string | null> = Object.fromEntries(
+		rows.map((row) => [rowKey(row), row.variant ?? null]),
 	);
 	return {
 		mode: "table",
@@ -203,6 +220,7 @@ export function createModelTuiState(
 		variantsByModel,
 		options: mergeModelOptions(modelOptionsForRows(rows), discoveredOptions),
 		saved: false,
+		sessionEvidence,
 	};
 }
 
@@ -270,7 +288,7 @@ export function renderModelTui(state: ModelTuiState, width: number): string {
 	const lines = [
 		"Ghostbox model configuration",
 		"",
-		compact ? "Agent / effective model" : tableHeader(),
+		compact ? "Agent / configured model" : tableHeader(),
 		compact ? "─".repeat(Math.max(20, Math.min(width, 72))) : tableRule(),
 	];
 	state.rows.forEach((row, index) => {
@@ -291,7 +309,11 @@ export function renderModelTui(state: ModelTuiState, width: number): string {
 				: `${marker} ${pad(row.name, 18)} ${pad(row.mode, 10)} ${pad(source, 10)} ${pad(draftModel ?? "(unset)", 28)} ${pad(draftVariant ?? "(unset)", 10)} ${compatibility}`,
 		);
 	});
-	lines.push("", state.message);
+	lines.push(
+		"",
+		formatModelSessionEvidence(state.sessionEvidence),
+		state.message,
+	);
 	if (state.mode === "provider-picker") {
 		const providers = filteredProviders(state);
 		const window = optionWindow(providers, state.selectedOption, 12);

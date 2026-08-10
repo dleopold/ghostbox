@@ -7,7 +7,7 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 - Use `pnpm`; the lockfile declares `pnpm@9.15.9` and Node `>=20`.
 - Run the CLI in source with `pnpm dev -- init --help` or `pnpm dev -- init [targets...] [--force] [--backlog-auto-commit]`.
 - Manage reusable user-level workflows with `pnpm dev -- global-profile install|remove [--config-dir <path>]` or `pnpm dev -- global-profile diagnose --project-dir <repo>`; restart OpenCode after any profile configuration change.
-- Use `pnpm dev -- model` for the full-screen repo model TUI; `pnpm dev -- model list` and `set|unset|set-variant|clear-variant|set-default|set-small` are the scriptable persistent forms. Variant names are opaque and exact-model-specific; parseable OpenCode metadata validates them when available, otherwise persistence is explicitly unverified.
+- Use `pnpm dev -- model` for the full-screen repo model TUI; `pnpm dev -- model list` and `set|unset|set-variant|clear-variant|set-default|set-small` manage explicit persistent repository overrides. The managed global profile supplies complete-agent model/variant defaults; supported project config sources override them, while CLI writes stay visible in `.opencode/opencode.json` and fail when later JSONC or same-name agent frontmatter would shadow the targeted field. Listings report configured provenance, not proven runtime/session selection. With paired explicit `--server-url` and `--session`, list and TUI separately show read-only observed session evidence; it neither persists nor overrides a native non-persistent session choice, does not use ambient discovery or private storage, and reports an unavailable variant honestly. Variant names are opaque and exact-model-specific; parseable OpenCode metadata validates them when available, otherwise persistence is explicitly unverified. Restart OpenCode after persistent changes.
 - Focused tests: `pnpm vitest run test/init.test.ts -t "parseInitTargets"`; for Backlog init behavior use `pnpm vitest run test/init.test.ts -t "backlog|initCommand|feature commands|CLI"`.
 - Normal verification: `pnpm check`, `pnpm typecheck`, and `pnpm test`; run `pnpm build` when changing CLI entrypoints, build config, or emitted package shape.
 - Biome owns lint/format with tab indentation; `pnpm check` is read-only-ish diagnostics, `pnpm format` writes changes.
@@ -16,10 +16,10 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 
 - CLI wiring is `src/main.ts` -> `src/program.ts` -> `src/commands/init.ts`.
 - Global-profile lifecycle, ownership, and precedence diagnostics live in `src/commands/global-profile.ts`; focused coverage is `test/global-profile.test.ts`.
-- Model management lives in `src/commands/model.ts` and `src/commands/model-tui.ts`; persistent defaults are `.opencode/opencode.json` and require an OpenCode restart.
+- Model management lives in `src/commands/model.ts` and `src/commands/model-tui.ts`; global defaults are owned through `src/commands/global-profile.ts`, repository overrides are written to `.opencode/opencode.json`, and persistent changes require an OpenCode restart.
 - `gb init` defaults to targets in this order: `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `forbin`, `scribe`.
-- Each init target is an `InitFeature` under `src/features/`; when adding or changing init behavior, update `InitTarget`/`InitOptions`, `DEFAULT_TARGETS`, `FEATURES`, Commander help text, README, Backlog docs, and `test/init.test.ts`.
-- The `frontend` target installs Tela and `gb-frontend-design`. Tela follows the Project UI Style Guide and uses user-approved style tiles when top-level direction is unresolved. Browser checks stay opt-in through `gb-ui-check`; templates remain provider-neutral, repository policy defaults Tela to Sol/high, and users can run `gb model set tela <provider/model>`.
+- Each init target is an `InitFeature` under `src/features/`; when changing init behavior, update `InitTarget`/`InitOptions`, `DEFAULT_TARGETS`, `FEATURES`, Commander help, README, Backlog docs, `test/init.test.ts`, and only exact stale AGENTS.md guidance.
+- The `frontend` target retires only byte-identical current Ghostbox-managed local copies of Tela and `gb-frontend-design`; changed matching files fail before retirement and remain intact. The global profile supplies reusable workflow artifacts; browser checks stay opt-in through `gb-ui-check`, templates remain provider-neutral, and project model choices remain configurable with `gb model set tela <provider/model>`.
 - External preflight commands are only required for selected features whose `command` is non-null: currently `backlog`. CodeGraph is optional and checked inside `src/features/codegraph.ts` at runtime.
 
 ## Init Safety
@@ -27,16 +27,16 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 - Keep `gb init` idempotent and conservative because it writes into target repositories.
 - `gb init` must run from the Git root unless `--force` is passed.
 - The `backlog` target preserves Backlog.md `autoCommit` by default after `backlog init`; pass `--backlog-auto-commit` to opt in to automatic Backlog commits. Visible `.backlog` diffs are expected in normal agent workflows until the normal commit step.
-- Do not overwrite unmanaged user files; generated Markdown agent/command/skill files use `writeManagedTemplate` and must contain `ghostbox.managed` frontmatter before Ghostbox may replace them. Legacy HTML managed markers remain accepted for upgrades.
+- Do not overwrite unmanaged user files; repository migration removes current-path managed local agent, command, skill, and runtime files only when byte-identical to their current templates. Changed matching files fail before retirement and remain intact; legacy HTML managed markers remain accepted for migration.
 - `gb init` removes only exact retired Ghostbox-managed operational blocks and unwraps former Ghostbox project guidance into the shared document while preserving its body and unrelated content.
-- `.opencode/opencode.json` is structured JSON patching: preserve unrelated config and refuse conflicting Ghostbox MCP entries instead of overwriting.
-- `gb global-profile` manages only manifest-recorded, hash-verified global artifacts and fields. It is never a substitute for project setup: repository Backlog, CodeGraph, `AGENTS.md`, UI-check, model, and workflow overrides stay local; project config overrides global config.
+- `.opencode/opencode.json` is structured JSON patching: preserve unrelated config, retain the repository Context7 MCP entry, retire only the complete recognizable local Build/Plan task policy, and refuse conflicting Ghostbox MCP entries instead of overwriting.
+- `gb global-profile` manages only manifest-recorded, hash-verified global artifacts and fields. Repository Backlog, CodeGraph, `AGENTS.md`, UI-check, explicit model choices, and unmanaged workflow overrides remain local; project config overrides global config.
 
 ## Workflow Files
 
-- `.opencode/**` files in this repo are installed workflow artifacts; the source of truth for changing generated content is the template functions in `src/features/*.ts` plus assertions in `test/init.test.ts`.
-- The `scribe` target installs `/map-repo` as the single context refresh, removes only managed legacy `/init-gb` and retired `/init`/`gb-init` artifacts, and preserves opencode vanilla `/init` plus unmanaged files.
-- `gb model` changes persistent repo defaults and requires restarting OpenCode before changes affect running sessions.
+- Reusable workflow templates are sourced in `src/features/*.ts`; `gb init` migrates only byte-identical current local copies rather than installing them. `test/init.test.ts` covers the target behavior.
+- The `scribe` target retires only byte-identical current Ghostbox-managed local Scribe and `/map-repo` copies plus matching legacy artifacts; it preserves opencode vanilla `/init`, unmanaged files, and changed matching current copies.
+- `gb model` changes explicit persistent repository choices and requires restarting OpenCode before changes affect running sessions.
 - This repo uses Backlog.md; use it as read-only context when project/task history, docs, decisions, architecture, or workflow context is relevant. Prefer the `backlog` CLI; if it is unavailable, read `.backlog/docs/` and `.backlog/decisions/` directly and never edit `.backlog` markdown by hand.
 - Durable context: `doc-1` core goal, `doc-3` workflows/conventions, `doc-4` glossary/risks (`doc-2` repo map is retired; repo structure is re-derivable, mapped on explicit request only). Useful searches: `global profile`, `optional CodeGraph`, `retired /init`, `managed-file safety`, `model router`, `init target checklist`.
 - Normal plan/build workflows should not create Backlog tasks by default; suggest the primary icculus agent for substantial planning or decomposition, and the primary forbin agent for executing existing Backlog tasks.

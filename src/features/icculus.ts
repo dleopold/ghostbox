@@ -1,8 +1,9 @@
 import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import {
+	assertExactManagedTemplate,
+	removeExactManagedTemplate,
 	removeManagedTemplate,
-	writeManagedTemplate as writeManagedTemplateFile,
 } from "../lib/managed-template.js";
 import { backlogContextGuidance } from "./backlog-guidance.js";
 import {
@@ -37,35 +38,30 @@ const GIT_REQUEST_GUIDANCE = `Git workflow:
 export const icculusFeature: InitFeature = {
 	target: "icculus",
 	command: null,
-	description: "Installing icculus opencode workflow",
+	description: "Migrating icculus workflow to the global profile",
 	async run(cwd) {
-		await installIcculus(cwd);
+		await migrateIcculusProject(cwd);
 	},
 };
 
-export async function installIcculus(cwd: string): Promise<void> {
-	const files: Array<[string, string]> = [
+export async function migrateIcculusProject(cwd: string): Promise<void> {
+	const currentFiles = [
 		[join(cwd, ".opencode", "agent", "icculus.md"), icculusAgentTemplate()],
 		[
 			join(cwd, ".opencode", "command", "interrogate.md"),
 			interrogateCommandTemplate(),
 		],
-	];
-	const staleCommandFiles = [join(cwd, ".opencode", "command", "icculus.md")];
-
-	for (const [path, content] of files) {
-		await writeManagedTemplate(path, content);
+	] as const;
+	for (const [path, content] of currentFiles) {
+		await assertExactManagedTemplate(path, content, MANAGED_MARKER);
 	}
-	for (const path of staleCommandFiles) {
-		await removeManagedTemplate(path, MANAGED_MARKER);
+	for (const [path, content] of currentFiles) {
+		await removeExactManagedTemplate(path, content, MANAGED_MARKER);
 	}
-}
-
-export async function writeManagedTemplate(
-	path: string,
-	content: string,
-): Promise<void> {
-	await writeManagedTemplateFile(path, content, MANAGED_MARKER);
+	await removeManagedTemplate(
+		join(cwd, ".opencode", "command", "icculus.md"),
+		MANAGED_MARKER,
+	);
 }
 
 export function icculusAgentTemplate(): string {
