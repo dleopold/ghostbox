@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 14:50'
-updated_date: '2026-08-10 00:43'
+updated_date: '2026-08-10 00:57'
 labels: []
 dependencies:
   - TASK-80
@@ -35,8 +35,16 @@ Give globally installed primary Ghostbox agents a sharp, read-only repository re
 - [ ] #13 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Implement a version-1, strictly read-only readiness model and gb start command. Derive repository enrollment from existing project state rather than adding a new marker: Backlog plus the managed-equivalent Context7 repository entry are the normal ready baseline; neither is uninitialized; only one is partial. Treat CodeGraph as optional unless an index exists, and classify the global profile by current manifest schema, expected artifact inventory, and managed hashes. Provide bounded default, --verbose, and --json renderers with exit 0 only for ready and exit 1 for actionable or malformed states. Add focused tests proving no filesystem/config/index/Backlog mutation and covering ready, uninitialized, partial, unavailable, stale, malformed, output budgets, and repeated probes. Coverage disposition: add, because this introduces a public command and stable automation contract. 2. Add a globally managed /gb-setup command template that consumes gb start --json, handles missing/incompatible gb safely, proposes explicit gb init target selection, requires current user approval before the one mutating invocation, suggests but never invokes /map-repo, and stays distinct from retired /init-gb, gb-init, OpenCode /init, and mapping semantics. Add startup guidance only to the three mode: primary templates (Tela, icculus, forbin), update global-profile inventory/migration expectations, and test approval, repetition, and generated-artifact boundaries. Coverage disposition: update and add, because generated ownership and interaction safety need regression defense. 3. Synchronize README and source/generated documentation, verify all acceptance criteria with focused suites plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check, then classify and hand off exact durable doc drift to Scribe before finalization. Documentation source/generated sync remains implementation-owned; durable Backlog docs remain Scribe-owned.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Preparation preflight: dependency TASK-80 is Done and the worktree is clean. TASK-81 is classified needs-split before implementation. Current code has no gb start command, no canonical repository-enrollment marker, private-only global-profile manifest validation, and no /gb-setup global artifact. Scope spans a stable read-only CLI/JSON/exit contract, Git/profile/Backlog/CodeGraph state detection, three primary-agent templates, an approval-gated global command artifact, global-profile ownership migration, broad regression coverage, README, and durable docs. Material ambiguities requiring bounded resolution include stale-version meaning, enrollment/partial-state semantics, initialized optional-feature expectations, exit codes, and how a running gb command should represent missing/stale gb. Proposed decomposition pending owner approval: (1) readiness core and gb start with focused tests; (2) global /gb-setup plus primary-agent integration and approval/generated-artifact tests; (3) README/durable documentation and integrated reconciliation. No implementation files changed and no tests were run.
+
+Owner approved retaining TASK-81 as one task with sequential internal slices. After bounded research, the task is reclassified ready under that execution shape; no subtasks will be created. The executable contract avoids introducing a new repository marker and uses existing observable enrollment state, preserving gb init as the sole setup mutator.
 <!-- SECTION:NOTES:END -->
