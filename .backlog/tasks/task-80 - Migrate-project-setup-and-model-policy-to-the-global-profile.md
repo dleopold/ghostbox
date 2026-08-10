@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 14:50'
-updated_date: '2026-08-10 00:23'
+updated_date: '2026-08-10 00:24'
 labels: []
 dependencies:
   - TASK-78
@@ -21,7 +21,7 @@ Reduce gb init to repository-specific enrollment and feature state after the man
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 gb init installs or updates only repository-specific Ghostbox state and does not copy agents, commands, skills, permissions, or universal defaults owned by the global profile
+- [x] #1 gb init installs or updates only repository-specific Ghostbox state and does not copy agents, commands, skills, permissions, or universal defaults owned by the global profile
 - [ ] #2 Existing project-local managed workflow artifacts are migrated or retired conservatively while unmanaged and foreign-managed files are preserved exactly
 - [ ] #3 Global Ghostbox model and variant policy supplies inherited defaults for complete globally installed agents
 - [ ] #4 gb model set continues to create only repository-visible model or variant overrides in .opencode/opencode.json while preserving unrelated project configuration
