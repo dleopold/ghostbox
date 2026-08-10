@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-09 21:50'
-updated_date: '2026-08-10 00:14'
+updated_date: '2026-08-10 00:19'
 labels: []
 dependencies:
   - TASK-80.2
@@ -21,7 +21,7 @@ Reconcile gb model list and the full-screen TUI with inherited global policy, re
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Native OpenCode session model selection remains non-persistent, takes precedence for the active session, and does not modify global or repository configuration
+- [x] #1 Native OpenCode session model selection remains non-persistent, takes precedence for the active session, and does not modify global or repository configuration
 - [ ] #2 No Ghostbox session override command, router, plugin, ambient process discovery, or unsupported private OpenCode storage dependency is introduced
 - [ ] #3 gb model list and the TUI distinguish inherited global configuration, repository override, effective configured model, and restart requirements without claiming unavailable provenance
 - [ ] #4 When an explicit supported server and session identity provide runtime model evidence, output distinguishes that observed session model from configured defaults; otherwise session state and unavailable variant provenance are reported honestly
