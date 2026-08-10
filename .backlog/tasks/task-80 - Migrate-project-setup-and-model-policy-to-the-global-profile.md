@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 14:50'
-updated_date: '2026-08-09 21:51'
+updated_date: '2026-08-10 00:23'
 labels: []
 dependencies:
   - TASK-78
@@ -44,4 +44,6 @@ Reduce gb init to repository-specific enrollment and feature state after the man
 
 <!-- SECTION:NOTES:BEGIN -->
 Preparation preflight: dependencies TASK-78 and TASK-79 are Done; worktree is clean; TASK-80 is classified needs-split before implementation. Current behavior still duplicates globally owned workflows through gb init, applies repository-local model policy, lacks a unified conservative migration inventory, and has incomplete global-config/source resolution. The task spans init/migration, global-profile ownership, model CLI/TUI, tests, README, and durable docs across more than a dozen primary files. Material ambiguity: criterion #6 requires session-only precedence while TASK-77 retired Ghostbox session overrides as unsupported; current official OpenCode APIs expose active message model only with an explicit server/session and do not expose reliable global/project/session provenance or variant provenance. Proposed bounded decomposition pending owner approval: (1) repository enrollment and conservative local-artifact retirement; (2) global model-policy ownership plus repository set/unset/config preservation; (3) supported session observability and list/TUI source presentation after resolving criterion #6; then parent integration, documentation, and full verification. No implementation files changed and no tests were run during preparation.
+
+Parent reconciliation preflight: ready. TASK-78, TASK-79, and child tasks TASK-80.1 through TASK-80.3 are Done with checked criteria and final summaries. The existing worktree changes are the expected uncommitted combined TASK-80 implementation; no additional source edit or scope expansion is planned. Parent evidence mapping: criteria #1/#2/#8 to TASK-80.1; #3/#4/#5 to TASK-80.2; #6/#7 to TASK-80.3; #9 to integrated child regression coverage; #10/#11 to the synchronized README, removed generated local artifacts, AGENTS.md, doc-1/doc-3/doc-4, and child documentation notes. Reconciliation coverage choice: none—existing focused and integrated suites cover the completed implementation, so fresh parent-level check/typecheck/full-test/build/diff validation is sufficient.
 <!-- SECTION:NOTES:END -->
