@@ -20,19 +20,19 @@ Give globally installed primary Ghostbox agents a sharp, read-only repository re
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 gb start is strictly read-only and reports global profile compatibility, Git-root state, repository enrollment, and actionable Backlog or CodeGraph readiness without changing files, configuration, indexes, or Backlog state
-- [ ] #2 Default gb start output is one concise line when ready and no more than three short lines when action is required, reporting only facts that affect the next action
-- [ ] #3 gb start --json exposes a stable structured result for automation, while --verbose provides bounded diagnostics without turning the default output into an instruction dump
-- [ ] #4 Optional unavailable features are omitted from normal output unless they violate an initialized repository expectation
-- [ ] #5 Only global primary Ghostbox agents run the readiness check automatically; subagents, commands, and skills do not redundantly run it unless their explicit workflow requires fresh state
-- [ ] #6 /gb-setup reuses gb start state, presents the proposed repository setup and target selection, and obtains explicit user approval before invoking gb init
-- [ ] #7 /gb-setup suggests /map-repo after successful setup but never invokes it automatically
-- [ ] #8 gb init remains the underlying mutating CLI, and no redundant gb setup CLI alias is introduced
-- [ ] #9 The new /gb-setup meaning is environment setup and cannot be confused with or silently revive retired /init-gb, gb-init, or documentation-mapping semantics
-- [ ] #10 Missing or incompatible gb, Backlog, CodeGraph, global profile, non-Git-root, partial initialization, and stale-version states produce concise actionable results and safe exit behavior
-- [ ] #11 Automated tests cover ready, uninitialized, partial, unavailable, stale, malformed, and repeated setup states plus output budgets and approval boundaries
-- [ ] #12 README, generated global artifacts, and durable workflow context document gb start, /gb-setup, and the separation from /map-repo
-- [ ] #13 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
+- [x] #1 gb start is strictly read-only and reports global profile compatibility, Git-root state, repository enrollment, and actionable Backlog or CodeGraph readiness without changing files, configuration, indexes, or Backlog state
+- [x] #2 Default gb start output is one concise line when ready and no more than three short lines when action is required, reporting only facts that affect the next action
+- [x] #3 gb start --json exposes a stable structured result for automation, while --verbose provides bounded diagnostics without turning the default output into an instruction dump
+- [x] #4 Optional unavailable features are omitted from normal output unless they violate an initialized repository expectation
+- [x] #5 Only global primary Ghostbox agents run the readiness check automatically; subagents, commands, and skills do not redundantly run it unless their explicit workflow requires fresh state
+- [x] #6 /gb-setup reuses gb start state, presents the proposed repository setup and target selection, and obtains explicit user approval before invoking gb init
+- [x] #7 /gb-setup suggests /map-repo after successful setup but never invokes it automatically
+- [x] #8 gb init remains the underlying mutating CLI, and no redundant gb setup CLI alias is introduced
+- [x] #9 The new /gb-setup meaning is environment setup and cannot be confused with or silently revive retired /init-gb, gb-init, or documentation-mapping semantics
+- [x] #10 Missing or incompatible gb, Backlog, CodeGraph, global profile, non-Git-root, partial initialization, and stale-version states produce concise actionable results and safe exit behavior
+- [x] #11 Automated tests cover ready, uninitialized, partial, unavailable, stale, malformed, and repeated setup states plus output budgets and approval boundaries
+- [x] #12 README, generated global artifacts, and durable workflow context document gb start, /gb-setup, and the separation from /map-repo
+- [x] #13 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
 <!-- AC:END -->
 
 ## Implementation Plan
