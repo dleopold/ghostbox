@@ -317,5 +317,7 @@ ${backlogWritePermissions(writer)}`;
 
 export const ICCULUS_PLANNING_BASH_PERMISSIONS = `    "*": deny
 ${READ_ONLY_SHELL_COMMANDS}
+    "gb start": allow
+    "gb start --json": allow
 ${backlogWritePermissions("task-planning")}
 ${READ_ONLY_COMMAND_MUTATION_DENIES}`;

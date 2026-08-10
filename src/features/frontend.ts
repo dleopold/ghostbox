@@ -70,6 +70,7 @@ Your job is to turn product intent and repository context into distinctive, cohe
 
 Core workflow:
 
+- At the start of each primary Tela interaction, run \`gb start --json\` once before other workflow actions. Treat a non-zero exit with one parseable version-1 result as an expected action-required state; report its bounded next action before continuing. If \`gb\` is missing or the result is incompatible, suggest \`/gb-setup\`. Do not repeat this automatic probe in delegated agents, commands, or skills unless their explicit workflow requires fresh state.
 - Inspect the product goal, existing UI, components, styling system, tokens, content, states, tests, and relevant Backlog context before editing.
 - Load the \`gb-frontend-design\` skill for design-intensive work. Use it as craft doctrine and adaptable vocabulary, not as a fixed theme or component kit.
 - Discover the canonical \`Project UI Style Guide\` with \`backlog search "Project UI Style Guide" --type document --plain\` when Backlog is available. Follow approved guidance without repeatedly reopening settled choices.

@@ -59,6 +59,7 @@ import {
 	unsetAgentModel,
 	unsetAgentVariant,
 } from "./commands/model.js";
+import { formatStartResult, inspectStartReadiness } from "./commands/start.js";
 import { captureCommand, commandExists, runCommand } from "./lib/exec.js";
 import { getGitRoot } from "./lib/git.js";
 
@@ -71,6 +72,40 @@ export function createProgram() {
 		.version("0.1.0")
 		.showHelpAfterError()
 		.showSuggestionAfterError();
+
+	const start = program
+		.command("start")
+		.description("check Ghostbox readiness without changing repository state")
+		.option("--json", "print the versioned readiness result as JSON")
+		.option("--verbose", "print bounded readiness diagnostics")
+		.option(
+			"--config-dir <path>",
+			"OpenCode global configuration directory used for profile inspection",
+		);
+	start.action(async () => {
+		try {
+			const options = start.opts<{
+				json?: boolean;
+				verbose?: boolean;
+				configDir?: string;
+			}>();
+			const result = await inspectStartReadiness({
+				cwd: process.cwd(),
+				getGitRoot,
+				commandExists,
+				configDir: options.configDir,
+			});
+			console.log(
+				options.json
+					? JSON.stringify(result)
+					: formatStartResult(result, { verbose: options.verbose }),
+			);
+			if (!result.ready) process.exitCode = 1;
+		} catch (error) {
+			console.error(error instanceof Error ? error.message : String(error));
+			process.exitCode = 1;
+		}
+	});
 
 	program
 		.command("init")

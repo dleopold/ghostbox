@@ -2,7 +2,7 @@
 
 Personal TypeScript CLI for bootstrapping a standard agent-assisted coding workflow into repositories.
 
-The shipped binary is `gb`. Install Ghostbox's reusable agents, commands, skills, permissions, and universal defaults once with `gb global-profile install`. Then use `gb init` to enroll repository-specific Backlog, Context7, and optional CodeGraph state while retiring obsolete project-local copies of globally owned workflows. The `gb model` command manages repo-local OpenCode model overrides.
+The shipped binary is `gb`. Install Ghostbox's reusable agents, commands, skills, permissions, and universal defaults once with `gb global-profile install`. Then use the approval-gated `/gb-setup` workflow to inspect and enroll a repository through `gb init`, which remains the only setup mutator. The `gb model` command manages repo-local OpenCode model overrides.
 
 ## Requirements
 
@@ -13,6 +13,20 @@ The shipped binary is `gb`. Install Ghostbox's reusable agents, commands, skills
 Only selected required targets are preflighted. Migration targets such as `tools`, `frontend`, `icculus`, `forbin`, and `scribe` do not require external commands. CodeGraph is optional: if `codegraph` is on `PATH`, `gb init codegraph` initializes or syncs the repository index; otherwise Ghostbox reports that CodeGraph can be installed separately and continues. If `backlog` is missing for a selected target, `gb init` reports an actionable install-or-skip hint. Repositories with an existing `.backlog/` directory can still be read directly for context, but `.backlog` markdown must not be edited by hand.
 
 ## Usage
+
+Check the current repository without changing files, configuration, indexes, or Backlog state:
+
+```sh
+gb start
+gb start --json
+gb start --verbose
+```
+
+`gb start` checks the running CLI, Git-root state, managed global-profile compatibility, and repository enrollment. Normal enrollment requires initialized Backlog state plus Ghostbox's managed-equivalent Context7 repository entry. CodeGraph is optional and omitted from normal output unless an existing `.codegraph/` index creates an initialized expectation. The default output is one line when ready and at most three short action lines otherwise; `--json` emits the stable version-1 automation result, while `--verbose` prints bounded diagnostics. The probe exits zero only when ready and never installs, initializes, repairs, indexes, or writes state.
+
+The globally installed primary Tela, icculus, and Forbin agents run this probe once at the start of a primary interaction. Scribe, worker subagents, commands, and skills do not repeat it unless an explicit workflow requires fresh state.
+
+Invoke `/gb-setup` for interactive project enrollment. It reuses `gb start --json`, presents the exact proposed `gb init` target list, and requires explicit current-user approval of that command before invoking it once. A ready repository produces no initialization call. After successful setup it suggests `/map-repo` as an optional documentation refresh but never invokes it. `/gb-setup` means environment setup: it is not OpenCode `/init`, the retired `/init-gb` or `gb-init` workflow, or documentation mapping, and no redundant `gb setup` CLI alias exists.
 
 Run from the Git repository root of the project you want to initialize:
 
@@ -55,7 +69,7 @@ gb global-profile install
 gb global-profile diagnose --project-dir /path/to/repository
 ```
 
-The profile defaults to `$XDG_CONFIG_HOME/opencode` when `XDG_CONFIG_HOME` is an absolute non-empty path, otherwise `~/.config/opencode`. `--config-dir <path>` selects another supported configuration root. Installation adds the complete managed Ghostbox agents, commands, skills, and `gb_loop_runtime` tool without selecting a default agent. It supplies the approved model and variant defaults only for those complete managed agents and appends deny rules for `gb-*` and `scribe` tasks to OpenCode's standard Build and Plan agents, so Ghostbox remains dormant in ordinary repositories until a Ghostbox agent or workflow is explicitly invoked.
+The profile defaults to `$XDG_CONFIG_HOME/opencode` when `XDG_CONFIG_HOME` is an absolute non-empty path, otherwise `~/.config/opencode`. `--config-dir <path>` selects another supported configuration root. Installation adds the complete managed Ghostbox agents, commands (including `/gb-setup`), skills, and `gb_loop_runtime` tool without selecting a default agent. It supplies the approved model and variant defaults only for those complete managed agents and appends deny rules for `gb-*` and `scribe` tasks to OpenCode's standard Build and Plan agents, so Ghostbox remains dormant in ordinary repositories until a Ghostbox agent or workflow is explicitly invoked.
 
 Ownership is recorded in `.ghostbox/global-profile.json` under the selected global configuration root. The versioned manifest lists every managed artifact and its content hash, plus only the permission, model, variant, and container fields Ghostbox added. Pre-existing agent model choices remain unmanaged user overrides. Reinstalling an unchanged profile is idempotent; an upgrade may add newly managed artifacts and model defaults, but refuses changed or missing recorded files, changed owned policy, unmanaged same-name or singular/plural aliases, ambiguous permission ordering, invalid ownership metadata, and symbolic-link traversal. Unrelated global configuration and unmanaged files remain user-owned.
 
@@ -100,6 +114,7 @@ The global profile supplies the reusable Ghostbox workflow. `gb init` initialize
 - `tela`, a directly selectable product design and frontend craft agent, plus the `gb-frontend-design` skill. The managed global profile supplies Tela's Sol/high quality-first default while generated workflow templates remain provider-neutral; customize it per repository with `gb model set tela <provider/model>`.
 - `icculus`, a directly selectable planning-only agent that turns substantial work into Backlog.md tasks.
 - `forbin`, a directly selectable execution orchestrator for existing Backlog.md tasks.
+- `/gb-setup`, the approval-gated environment and repository-enrollment workflow backed only by read-only `gb start` inspection and the existing mutating `gb init` command.
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, and `gb-tester` worker agents for exploration, external documentation research, plan critique, implementation, and tests.
 - `gb-ui-check`, the opt-in direct UI-check and debugging skill for agent-browser.
 - `gb-parallel-waves`, a lazy skill holding the parallel implementation wave rules forbin loads only when a plan defines a parallel-safe execution wave.
@@ -139,6 +154,7 @@ Run the CLI from source with:
 ```sh
 pnpm dev -- init --help
 pnpm dev -- init [targets...] [--force] [--backlog-auto-commit]
+pnpm dev -- start [--json|--verbose]
 pnpm dev -- model
 pnpm dev -- model list
 pnpm dev -- model list --server-url http://127.0.0.1:4096 --session <session-id>

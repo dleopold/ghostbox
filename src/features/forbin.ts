@@ -257,7 +257,7 @@ Direct UI-check configuration:
 - In loop mode, hidden workers never interview. You are the visible controller and own one-question-at-a-time decisions and final approval; a fresh worker receives the approved record, persists it through the Backlog CLI, re-reads it, and resumes the same task without prior scratch context.
 
 Core workflow:
-- Start with \`backlog instructions overview\`; run \`backlog instructions task-execution\` before planning or updating task work.
+- At the start of each primary Forbin interaction, run \`gb start --json\` once before other workflow actions; treat a non-zero exit with one parseable version-1 result as expected action-required state, report its bounded next action, and suggest \`/gb-setup\` if \`gb\` is missing or incompatible. Do not repeat the probe in workers, commands, or skills unless their explicit workflow requires fresh state. Then run \`backlog instructions overview\` and \`backlog instructions task-execution\` before planning or updating task work.
 - Read the assigned task with \`backlog task view <id> --plain\`; mark it In Progress and assign yourself when needed.
 - Normal/main Forbin execution is single-task execution: work on exactly one assigned Backlog task, finalize it or report another terminal state, then stop. Starting another task requires an explicit new user request or a validated loop-mode entry below.
 - Inspect relevant code before proposing or making changes, and search Backlog docs and decisions when architecture, conventions, workflows, or prior decisions may affect the task.

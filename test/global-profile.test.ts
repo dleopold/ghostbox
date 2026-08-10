@@ -16,8 +16,15 @@ import {
 	installGlobalProfile,
 	removeGlobalProfile,
 } from "../src/commands/global-profile.js";
-import { forbinAgentTemplate } from "../src/features/forbin.js";
+import {
+	forbinAgentTemplate,
+	gbTaskRunnerTemplate,
+} from "../src/features/forbin.js";
+import { telaAgentTemplate } from "../src/features/frontend.js";
+import { icculusAgentTemplate } from "../src/features/icculus.js";
 import { GHOSTBOX_AGENT_MODEL_POLICY } from "../src/features/model-policy.js";
+import { scribeAgentTemplate } from "../src/features/scribe.js";
+import { gbSetupCommandTemplate } from "../src/features/setup.js";
 import { createProgram } from "../src/program.js";
 
 const tempDirs: string[] = [];
@@ -217,7 +224,7 @@ describe("global profile", () => {
 
 		expect(first).toMatchObject({
 			operation: "install",
-			artifacts: 26,
+			artifacts: 27,
 			restartRequired: true,
 		});
 		expect(second.message).toContain("Restart OpenCode");
@@ -225,11 +232,11 @@ describe("global profile", () => {
 			version: 1,
 			managed: "global-profile",
 		});
-		expect(manifest.artifacts).toHaveLength(26);
+		expect(manifest.artifacts).toHaveLength(27);
 		expect(
 			new Set(manifest.artifacts.map((entry: { path: string }) => entry.path))
 				.size,
-		).toBe(26);
+		).toBe(27);
 		expect(
 			manifest.artifacts.every((entry: { hash: string }) =>
 				/^[a-f0-9]{64}$/.test(entry.hash),
@@ -244,6 +251,9 @@ describe("global profile", () => {
 		await expect(
 			readFile(join(configDir, "agent", "tela.md"), "utf8"),
 		).resolves.toContain("mode: primary");
+		await expect(
+			readFile(join(configDir, "command", "gb-setup.md"), "utf8"),
+		).resolves.toBe(gbSetupCommandTemplate());
 		await expect(
 			readFile(join(configDir, "skills", "gb-forbin-loop", "SKILL.md"), "utf8"),
 		).resolves.toContain("name: gb-forbin-loop");
@@ -268,6 +278,33 @@ describe("global profile", () => {
 		expect(manifest.configuration.addedModelFields).toHaveLength(
 			GHOSTBOX_AGENT_MODEL_POLICY.length * 2,
 		);
+	});
+
+	it("limits automatic readiness checks to primary agents and keeps setup approval-gated", () => {
+		for (const template of [
+			telaAgentTemplate(),
+			icculusAgentTemplate(),
+			forbinAgentTemplate(),
+		]) {
+			expect(template).toContain("At the start of each primary");
+			expect(template).toContain("gb start --json");
+		}
+		expect(scribeAgentTemplate()).not.toContain("gb start --json");
+		expect(gbTaskRunnerTemplate()).not.toContain("gb start --json");
+
+		const setup = gbSetupCommandTemplate();
+		expect(setup).toContain('It is not OpenCode "/init"');
+		expect(setup).toContain('retired "/init-gb" or "gb-init"');
+		expect(setup).toContain("If `gb` is missing");
+		expect(setup).toContain("unsupported version");
+		expect(setup).toContain("If the result is ready");
+		expect(setup).toContain("Ask for explicit current-user approval");
+		expect(setup).toContain("Only after approval");
+		expect(setup).toContain("sole setup mutator");
+		expect(setup).toContain("Never invoke `/map-repo` automatically");
+		expect(
+			setup.indexOf("Ask for explicit current-user approval"),
+		).toBeLessThan(setup.indexOf("Only after approval"));
 	});
 
 	it("preserves pre-existing agent model choices as unmanaged overrides", async () => {
@@ -735,7 +772,7 @@ describe("global profile", () => {
 		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
 
 		await expect(installGlobalProfile(configDir)).resolves.toMatchObject({
-			artifacts: 26,
+			artifacts: 27,
 		});
 		await expect(
 			readFile(join(configDir, "tools", "gb_loop_runtime.ts"), "utf8"),
@@ -780,7 +817,7 @@ describe("global profile", () => {
 		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
 		await expect(removeGlobalProfile(configDir)).resolves.toMatchObject({
 			operation: "remove",
-			artifacts: 26,
+			artifacts: 27,
 		});
 		for (const entry of manifest.artifacts) {
 			await expect(

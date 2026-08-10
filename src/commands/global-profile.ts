@@ -49,6 +49,7 @@ import {
 	mapRepoCommandTemplate,
 	scribeAgentTemplate,
 } from "../features/scribe.js";
+import { gbSetupCommandTemplate } from "../features/setup.js";
 import {
 	GB_LOOP_RUNTIME_MANAGED_MARKER,
 	gbLoopRuntimeToolTemplate,
@@ -76,6 +77,21 @@ export interface GlobalProfilePrecedenceResult {
 	configurationOverrides: readonly string[];
 	artifactOverrides: readonly string[];
 	message: string;
+}
+
+export type GlobalProfileCompatibilityStatus =
+	| "ready"
+	| "missing"
+	| "stale"
+	| "changed"
+	| "malformed"
+	| "unsafe";
+
+export interface GlobalProfileCompatibilityResult {
+	status: GlobalProfileCompatibilityStatus;
+	configDir: string;
+	manifestPath: string;
+	detail: string;
 }
 
 interface GlobalProfileManifest {
@@ -247,6 +263,140 @@ export function defaultGlobalProfileDir(
 	return join(home, ".config", "opencode");
 }
 
+/** Inspects the managed profile without writing files or configuration. */
+export async function inspectGlobalProfileCompatibility(
+	configDir: string,
+): Promise<GlobalProfileCompatibilityResult> {
+	const root = resolve(configDir);
+	const manifestPath = join(root, MANIFEST_PATH);
+	if (await isSymbolicLink(manifestPath)) {
+		return profileCompatibility(
+			"unsafe",
+			root,
+			manifestPath,
+			"the ownership manifest is a symbolic link",
+		);
+	}
+	const content = await readOptionalFile(manifestPath);
+	if (content === null) {
+		return profileCompatibility(
+			"missing",
+			root,
+			manifestPath,
+			"the managed global profile is not installed",
+		);
+	}
+
+	let value: unknown;
+	try {
+		value = JSON.parse(content);
+	} catch {
+		return profileCompatibility(
+			"malformed",
+			root,
+			manifestPath,
+			"the ownership manifest is not valid JSON",
+		);
+	}
+	if (
+		isPlainObject(value) &&
+		typeof value.version === "number" &&
+		value.version !== GLOBAL_PROFILE_VERSION
+	) {
+		return profileCompatibility(
+			"stale",
+			root,
+			manifestPath,
+			`profile schema ${value.version} does not match ${GLOBAL_PROFILE_VERSION}`,
+		);
+	}
+	if (!isManifest(value)) {
+		return profileCompatibility(
+			"malformed",
+			root,
+			manifestPath,
+			"the ownership manifest has an invalid shape",
+		);
+	}
+
+	const expected = new Map(
+		globalProfileArtifacts().map((artifact) => [
+			artifact.path,
+			{ hash: hash(artifact.content) },
+		]),
+	);
+	if (!hasExactArtifactPaths(value, new Set(expected.keys()))) {
+		return profileCompatibility(
+			"stale",
+			root,
+			manifestPath,
+			"the managed artifact inventory differs from this Ghostbox version",
+		);
+	}
+
+	for (const entry of value.artifacts) {
+		const path = join(root, entry.path);
+		if (await isSymbolicLink(path)) {
+			return profileCompatibility(
+				"unsafe",
+				root,
+				manifestPath,
+				`managed artifact ${entry.path} is a symbolic link`,
+			);
+		}
+		const artifactContent = await readOptionalFile(path);
+		if (artifactContent === null) {
+			return profileCompatibility(
+				"stale",
+				root,
+				manifestPath,
+				`managed artifact ${entry.path} is missing`,
+			);
+		}
+		if (hash(artifactContent) !== entry.hash) {
+			return profileCompatibility(
+				"changed",
+				root,
+				manifestPath,
+				`managed artifact ${entry.path} differs from its ownership record`,
+			);
+		}
+		if (entry.hash !== expected.get(entry.path)?.hash) {
+			return profileCompatibility(
+				"stale",
+				root,
+				manifestPath,
+				`managed artifact ${entry.path} is from another Ghostbox version`,
+			);
+		}
+	}
+
+	return profileCompatibility(
+		"ready",
+		root,
+		manifestPath,
+		"the managed global profile matches this Ghostbox version",
+	);
+}
+
+function profileCompatibility(
+	status: GlobalProfileCompatibilityStatus,
+	configDir: string,
+	manifestPath: string,
+	detail: string,
+): GlobalProfileCompatibilityResult {
+	return Object.freeze({ status, configDir, manifestPath, detail });
+}
+
+async function isSymbolicLink(path: string): Promise<boolean> {
+	try {
+		return (await lstat(path)).isSymbolicLink();
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+		throw error;
+	}
+}
+
 interface ProfileArtifact {
 	path: string;
 	content: string;
@@ -284,6 +434,7 @@ function globalProfileArtifacts(): ProfileArtifact[] {
 			["map-repo.md", mapRepoCommandTemplate],
 		]),
 		...commandArtifacts("<!-- ghostbox:managed forbin -->", [
+			["gb-setup.md", gbSetupCommandTemplate],
 			["loop.md", loopCommandTemplate],
 			["curate-tests.md", curateTestsCommandTemplate],
 			["commit.md", commitCommandTemplate],

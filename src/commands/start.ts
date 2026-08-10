@@ -1,0 +1,224 @@
+import { readFile, stat } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { type ParseError, parse } from "jsonc-parser";
+import {
+	defaultGlobalProfileDir,
+	inspectGlobalProfileCompatibility,
+} from "./global-profile.js";
+
+export const START_RESULT_VERSION = 1;
+export const GHOSTBOX_CLI_VERSION = "0.1.0";
+
+export type ReadinessStatus = "ready" | "action-required";
+
+export interface StartResult {
+	version: typeof START_RESULT_VERSION;
+	status: ReadinessStatus;
+	ready: boolean;
+	cli: { status: "ready"; version: string };
+	git: {
+		status: "root" | "not-root" | "not-repository";
+		root: string | null;
+	};
+	globalProfile: Awaited<ReturnType<typeof inspectGlobalProfileCompatibility>>;
+	repository: {
+		status: "ready" | "uninitialized" | "partial" | "malformed";
+		backlog: {
+			initialized: boolean;
+			command: "available" | "unavailable";
+		};
+		context7: "ready" | "missing" | "malformed";
+	};
+	codegraph: {
+		expected: boolean;
+		status: "ready" | "uninitialized" | "unavailable";
+	};
+	actions: readonly string[];
+}
+
+export interface StartCommandDeps {
+	cwd: string;
+	getGitRoot(cwd: string): Promise<string | null>;
+	commandExists(command: string): Promise<boolean>;
+	configDir?: string;
+}
+
+export async function inspectStartReadiness(
+	deps: StartCommandDeps,
+): Promise<StartResult> {
+	const cwd = resolve(deps.cwd);
+	const gitRoot = await deps.getGitRoot(cwd);
+	const gitStatus =
+		gitRoot === null
+			? "not-repository"
+			: resolve(gitRoot) === cwd
+				? "root"
+				: "not-root";
+	const profile = await inspectGlobalProfileCompatibility(
+		deps.configDir ?? defaultGlobalProfileDir(),
+	);
+	const [backlogInitialized, backlogAvailable, codegraphExpected] =
+		await Promise.all([
+			isDirectory(join(cwd, ".backlog")),
+			deps.commandExists("backlog"),
+			isDirectory(join(cwd, ".codegraph")),
+		]);
+	const context7 = await inspectContext7(cwd);
+	const repositoryStatus = enrollmentStatus(backlogInitialized, context7);
+	const codegraphAvailable = codegraphExpected
+		? await deps.commandExists("codegraph")
+		: false;
+	const codegraphStatus = codegraphExpected
+		? codegraphAvailable
+			? "ready"
+			: "unavailable"
+		: "uninitialized";
+	const actions = readinessActions({
+		gitStatus,
+		profileStatus: profile.status,
+		repositoryStatus,
+		backlogInitialized,
+		backlogAvailable,
+		context7,
+		codegraphStatus,
+	});
+	const ready = actions.length === 0;
+
+	return Object.freeze({
+		version: START_RESULT_VERSION,
+		status: ready ? "ready" : "action-required",
+		ready,
+		cli: Object.freeze({ status: "ready", version: GHOSTBOX_CLI_VERSION }),
+		git: Object.freeze({ status: gitStatus, root: gitRoot }),
+		globalProfile: profile,
+		repository: Object.freeze({
+			status: repositoryStatus,
+			backlog: Object.freeze({
+				initialized: backlogInitialized,
+				command: backlogAvailable ? "available" : "unavailable",
+			}),
+			context7,
+		}),
+		codegraph: Object.freeze({
+			expected: codegraphExpected,
+			status: codegraphStatus,
+		}),
+		actions: Object.freeze(actions),
+	});
+}
+
+export function formatStartResult(
+	result: StartResult,
+	options: { verbose?: boolean } = {},
+): string {
+	if (!options.verbose) {
+		return result.ready
+			? "Ghostbox ready."
+			: result.actions.slice(0, 3).join("\n");
+	}
+	return [
+		`Ghostbox ${result.cli.version}: ${result.status}.`,
+		`Git: ${result.git.status}${result.git.root ? ` (${result.git.root})` : ""}.`,
+		`Global profile: ${result.globalProfile.status} (${result.globalProfile.detail}).`,
+		`Repository: ${result.repository.status}; Backlog ${result.repository.backlog.initialized ? "initialized" : "not initialized"}/${result.repository.backlog.command}; Context7 ${result.repository.context7}.`,
+		`CodeGraph: ${result.codegraph.status}${result.codegraph.expected ? " (initialized expectation)" : " (optional)"}.`,
+		...(result.actions.length > 0 ? [`Next: ${result.actions.join(" ")}`] : []),
+	].join("\n");
+}
+
+function enrollmentStatus(
+	backlogInitialized: boolean,
+	context7: StartResult["repository"]["context7"],
+): StartResult["repository"]["status"] {
+	if (context7 === "malformed") return "malformed";
+	if (backlogInitialized && context7 === "ready") return "ready";
+	if (!backlogInitialized && context7 === "missing") return "uninitialized";
+	return "partial";
+}
+
+function readinessActions(input: {
+	gitStatus: StartResult["git"]["status"];
+	profileStatus: StartResult["globalProfile"]["status"];
+	repositoryStatus: StartResult["repository"]["status"];
+	backlogInitialized: boolean;
+	backlogAvailable: boolean;
+	context7: StartResult["repository"]["context7"];
+	codegraphStatus: StartResult["codegraph"]["status"];
+}): string[] {
+	const actions: string[] = [];
+	if (input.gitStatus === "not-repository") {
+		actions.push("Not a Git repository; run Ghostbox from a repository root.");
+	} else if (input.gitStatus === "not-root") {
+		actions.push("Not at the Git root; change to the repository root.");
+	}
+	if (input.profileStatus !== "ready") {
+		actions.push(
+			input.profileStatus === "missing"
+				? "Global profile missing; run `gb global-profile install` and restart OpenCode."
+				: `Global profile ${input.profileStatus}; repair it with \`gb global-profile install\` before setup.`,
+		);
+	}
+	if (input.repositoryStatus !== "ready") {
+		actions.push(
+			input.repositoryStatus === "uninitialized"
+				? "Repository not enrolled; run `/gb-setup`."
+				: input.context7 === "malformed"
+					? "Repository OpenCode configuration is malformed; fix it before setup."
+					: "Repository enrollment is partial; run `/gb-setup` to review missing targets.",
+		);
+	}
+	if (input.backlogInitialized && !input.backlogAvailable) {
+		actions.push(
+			"Backlog is initialized but its CLI is unavailable; install Backlog.md CLI.",
+		);
+	}
+	if (input.codegraphStatus === "unavailable") {
+		actions.push(
+			"CodeGraph index exists but its CLI is unavailable; install CodeGraph or remove the stale expectation.",
+		);
+	}
+	return actions;
+}
+
+async function inspectContext7(
+	cwd: string,
+): Promise<StartResult["repository"]["context7"]> {
+	const path = join(cwd, ".opencode", "opencode.json");
+	let content: string;
+	try {
+		content = await readFile(path, "utf8");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return "missing";
+		throw error;
+	}
+	const errors: ParseError[] = [];
+	const value: unknown = parse(content, errors, {
+		allowTrailingComma: true,
+		disallowComments: false,
+	});
+	if (errors.length > 0 || !isRecord(value)) return "malformed";
+	const mcp = value.mcp;
+	if (mcp === undefined) return "missing";
+	if (!isRecord(mcp)) return "malformed";
+	const context7 = mcp.context7;
+	if (context7 === undefined) return "missing";
+	if (!isRecord(context7)) return "malformed";
+	return context7.type === "remote" &&
+		context7.url === "https://mcp.context7.com/mcp" &&
+		context7.enabled === true
+		? "ready"
+		: "malformed";
+}
+
+async function isDirectory(path: string): Promise<boolean> {
+	try {
+		return (await stat(path)).isDirectory();
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+		throw error;
+	}
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
