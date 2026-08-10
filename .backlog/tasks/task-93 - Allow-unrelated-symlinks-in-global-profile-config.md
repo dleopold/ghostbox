@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-10 15:32'
-updated_date: '2026-08-10 15:32'
+updated_date: '2026-08-10 15:35'
 labels: []
 dependencies: []
 priority: high
@@ -37,4 +37,6 @@ Global profile installation currently traverses the entire OpenCode config direc
 
 <!-- SECTION:NOTES:BEGIN -->
 Preflight classification: ready. This is a focused safety bug in global-profile path validation plus one test suite. The worktree is clean apart from Backlog's task-creation commit behavior; no implementation files are currently modified. Current failure is reproducible at /home/mockingbird/.config/opencode/node_modules/.bin/download-msgpackr-prebuilds before any install write.
+
+Implemented bounded global-profile symlink validation: install/remove now inspect only the config root plus the manifest, supported configuration files, current managed artifacts, manifest-recorded artifacts/configuration, and every ancestor of those paths. Unrelated config-tree symlinks are ignored. Added regression coverage for an unrelated node_modules/.bin symlink surviving install/removal and retained refusals at root, manifest, configuration, and managed artifact ancestors. Verification passed: focused global-profile 33/33; full suite 822/822 with NODE_OPTIONS=--no-deprecation; pnpm check; pnpm typecheck; pnpm build; git diff --check. The exact approved operational sequence then succeeded: global profile installed with 27 artifacts, gb init codegraph backlog tools frontend icculus forbin scribe completed, and gb start --json returned version 1 ready=true with ready Git/profile/Backlog/Context7/CodeGraph state. Restart OpenCode remains required to load the updated global profile.
 <!-- SECTION:NOTES:END -->
