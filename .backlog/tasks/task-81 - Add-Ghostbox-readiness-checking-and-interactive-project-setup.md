@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 14:50'
-updated_date: '2026-08-10 01:02'
+updated_date: '2026-08-10 01:05'
 labels: []
 dependencies:
   - TASK-80
@@ -49,4 +49,6 @@ Preparation preflight: dependency TASK-80 is Done and the worktree is clean. TAS
 Owner approved retaining TASK-81 as one task with sequential internal slices. After bounded research, the task is reclassified ready under that execution shape; no subtasks will be created. The executable contract avoids introducing a new repository marker and uses existing observable enrollment state, preserving gb init as the sole setup mutator.
 
 Slice 1 implemented: added a version-1 read-only readiness result and gb start command with default, --json, --verbose, and explicit --config-dir output; factored a non-mutating global-profile compatibility inspector that distinguishes ready, missing, stale, changed, malformed, and unsafe state; derived repository readiness from Backlog plus the managed-equivalent Context7 entry; and made CodeGraph actionable only when an existing index creates an expectation. Default output is one ready line or at most three action lines. Coverage choice: add. Added test/start.test.ts with ready, uninitialized, partial, unavailable, stale, changed, malformed, repeated/no-write, output-budget, verbose, and CLI-option coverage. Verification passed: pnpm vitest run test/start.test.ts (6/6) and pnpm typecheck; pnpm check initially reported formatting-only differences in the new test, which were corrected before continuing.
+
+Slice 2 implemented: added the globally managed /gb-setup command template under Forbin ownership, registered it in the global-profile manifest inventory, and specified exact read-only gb start --json reuse, unsupported/missing gb stops, explicit target proposal, current-user approval of the exact gb init command, one mutating invocation through gb init only, repeated readiness probing, optional /map-repo suggestion, and no automatic mapping/retry. Added one automatic readiness probe to only the primary Tela, icculus, and Forbin templates; Icculus received exact read-only gb start permission, while Scribe and worker templates remain probe-free. Coverage choice: update and add. Updated global-profile lifecycle assertions to 27 artifacts and added generated-template tests for primary-only probing, setup/repeated-state behavior, approval ordering, retired-name separation, sole-mutator wording, and no automatic /map-repo. First focused run exposed the new command template's ownership marker mismatch and a one-line Forbin body budget overrun; both were corrected by using Forbin ownership metadata and folding startup guidance into the existing first workflow bullet. Verification then passed: focused start/init/global-profile tests 243/243, pnpm check, and pnpm typecheck.
 <!-- SECTION:NOTES:END -->
