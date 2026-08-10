@@ -49,3 +49,9 @@ Parent reconciliation preflight: ready. TASK-78, TASK-79, and child tasks TASK-8
 
 Parent integrated validation passed with all dependencies and three child tasks Done: pnpm check; pnpm typecheck; env NODE_OPTIONS=--no-deprecation pnpm test (814/814); pnpm build; git diff --check. No parent-level implementation change was needed. All eleven acceptance criteria reconcile to checked child evidence and the fresh integrated suite. Documentation drift: no remaining durable drift after child synchronization of README, generated-artifact retirement, AGENTS.md, doc-1, doc-3, and doc-4; recommend milestone-level /map-repo now that TASK-80 is complete.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Completed the migration from project-local reusable workflows and model defaults to conservative repository enrollment plus an ownership-safe managed global profile. gb init now retires only verified managed local artifacts while preserving unmanaged state; complete globally installed agents inherit approved model/variant defaults; repository overrides remain isolated in .opencode/opencode.json; and paired explicit server/session inputs can report read-only native session evidence without restoring Ghostbox overrides or ambient discovery. All three child tasks and parent dependencies are Done. Verified with pnpm check, pnpm typecheck, full tests 814/814, pnpm build, and git diff --check. Documentation drift: none remains after README, generated-artifact, AGENTS.md, doc-1, doc-3, and doc-4 reconciliation; milestone-level /map-repo is recommended.
+<!-- SECTION:FINAL_SUMMARY:END -->
