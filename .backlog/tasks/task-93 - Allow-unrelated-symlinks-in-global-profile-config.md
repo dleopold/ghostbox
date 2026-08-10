@@ -1,7 +1,7 @@
 ---
 id: TASK-93
 title: Allow unrelated symlinks in global profile config
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-08-10 15:32'
