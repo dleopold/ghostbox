@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-07-25 14:50'
-updated_date: '2026-08-10 00:39'
+updated_date: '2026-08-10 00:43'
 labels: []
 dependencies:
   - TASK-80
@@ -34,3 +34,9 @@ Give globally installed primary Ghostbox agents a sharp, read-only repository re
 - [ ] #12 README, generated global artifacts, and durable workflow context document gb start, /gb-setup, and the separation from /map-repo
 - [ ] #13 Finalization includes a one-line documentation-drift note and recommends milestone-level /map-repo when appropriate
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preparation preflight: dependency TASK-80 is Done and the worktree is clean. TASK-81 is classified needs-split before implementation. Current code has no gb start command, no canonical repository-enrollment marker, private-only global-profile manifest validation, and no /gb-setup global artifact. Scope spans a stable read-only CLI/JSON/exit contract, Git/profile/Backlog/CodeGraph state detection, three primary-agent templates, an approval-gated global command artifact, global-profile ownership migration, broad regression coverage, README, and durable docs. Material ambiguities requiring bounded resolution include stale-version meaning, enrollment/partial-state semantics, initialized optional-feature expectations, exit codes, and how a running gb command should represent missing/stale gb. Proposed decomposition pending owner approval: (1) readiness core and gb start with focused tests; (2) global /gb-setup plus primary-agent integration and approval/generated-artifact tests; (3) README/durable documentation and integrated reconciliation. No implementation files changed and no tests were run.
+<!-- SECTION:NOTES:END -->
