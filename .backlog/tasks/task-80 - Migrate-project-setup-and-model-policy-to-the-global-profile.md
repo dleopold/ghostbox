@@ -25,7 +25,7 @@ Reduce gb init to repository-specific enrollment and feature state after the man
 - [x] #2 Existing project-local managed workflow artifacts are migrated or retired conservatively while unmanaged and foreign-managed files are preserved exactly
 - [x] #3 Global Ghostbox model and variant policy supplies inherited defaults for complete globally installed agents
 - [x] #4 gb model set continues to create only repository-visible model or variant overrides in .opencode/opencode.json while preserving unrelated project configuration
-- [ ] #5 gb model unset removes only the repository override and exposes the inherited global Ghostbox default
+- [x] #5 gb model unset removes only the repository override and exposes the inherited global Ghostbox default
 - [ ] #6 Session-only model selection remains non-persistent and takes precedence for the active session without changing global or repository configuration
 - [ ] #7 gb model list and the TUI accurately distinguish effective model, global source, repository override, session override where observable, and restart requirements
 - [ ] #8 Initialization and migration remain Git-root guarded, idempotent, conservative, and compatible with selected optional targets such as Backlog and CodeGraph
