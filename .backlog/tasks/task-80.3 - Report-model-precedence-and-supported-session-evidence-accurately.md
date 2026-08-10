@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-09 21:50'
-updated_date: '2026-08-10 00:05'
+updated_date: '2026-08-10 00:08'
 labels: []
 dependencies:
   - TASK-80.2
@@ -29,3 +29,9 @@ Reconcile gb model list and the full-screen TUI with inherited global policy, re
 - [ ] #6 Automated tests cover global-only, repository override, clearing, explicit supported session evidence, unavailable or malformed session evidence, source labels, variant uncertainty, and non-persistence
 - [ ] #7 README, affected generated artifacts, and durable workflow context document the final model precedence and supported session-observability contract
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Preflight: ready. The change is bounded to model observation, CLI/TUI presentation, focused tests, and established documentation; no split is needed. 1. Add a read-only session-evidence adapter that accepts only explicit server URL and session ID, performs bounded credential-free health and session GETs without redirects or ambient discovery, requires canonical OpenCode >=1.18.5 <1.19.0 health plus exact response identity, and treats unavailable or malformed evidence as non-fatal unavailable state. 2. Extend gb model and gb model list with paired explicit --server-url/--session options, keep configured rows and repository edits unchanged, and render observed session model/provider plus optional variant separately in CLI and TUI without claiming unavailable provenance. 3. Add focused regressions for global-only and repository precedence, clear behavior, valid/missing-variant session evidence, malformed/unavailable/unsupported evidence, explicit-input pairing, non-persistence, and CLI/TUI labels. Coverage choice: add a dedicated unit suite for HTTP evidence and update existing model/TUI tests because this introduces a new external response boundary and reporting contract. 4. Reconcile README and exact durable model-observability guidance established by verification, then run focused tests, pnpm check, pnpm typecheck, the full suite, pnpm build, and git diff --check.
+<!-- SECTION:PLAN:END -->
