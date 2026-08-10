@@ -43,3 +43,9 @@ Implemented the bounded session-evidence slice. gb model and gb model list now a
 
 Final validation passed after documentation reconciliation: pnpm check; pnpm typecheck; focused model/session and model/TUI 63/63; full suite 814/814 with NODE_OPTIONS=--no-deprecation; pnpm build; git diff --check. Source CLI probes verified paired-input rejection and credential-free unavailable-server behavior. Scribe generation task-80.3-final-g1 updated and primary reread doc-3, doc-4, and only the stale compact AGENTS model guidance. Documentation impact: README/tests are source-generated-sync; durable-doc-drift and managed-agents-drift are synchronized; no durable decision drift. No live OpenCode server exercise was run, so runtime evidence remains covered by the validated HTTP boundary fixtures rather than a live compatibility claim.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added optional paired explicit OpenCode server/session observation to gb model list and the TUI without restoring session overrides or ambient discovery. Read-only bounded health/session evidence is validated against canonical >=1.18.5 <1.19.0, exact identity, provider/model, and optional variant fields, then displayed separately from configured global/repository provenance; malformed or unavailable evidence stays honest and non-fatal. Updated focused tests, README, AGENTS, doc-3, and doc-4. Verified with check, typecheck, focused 63/63, full suite 814/814, build, source CLI probes, and diff-check.
+<!-- SECTION:FINAL_SUMMARY:END -->
