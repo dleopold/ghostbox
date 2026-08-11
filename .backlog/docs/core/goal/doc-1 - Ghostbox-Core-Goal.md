@@ -3,7 +3,7 @@ id: doc-1
 title: Ghostbox Core Goal
 type: readme
 created_date: '2026-07-01 04:18'
-updated_date: '2026-08-10 01:10'
+updated_date: '2026-08-11 20:59'
 tags:
   - ghostbox
   - core-goal
@@ -23,26 +23,26 @@ Ghostbox is a personal TypeScript ESM CLI for bootstrapping a standard agent-ass
 
 ## Success Criteria
 
-- gb init applies only selected repository-specific state, remains idempotent and conservative, and retires a current-path local workflow artifact only when its managed content is byte-identical to the current template. A changed matching managed artifact fails before retirement and remains intact.
+- gb init applies only selected repository-specific state and remains idempotent. Normal migration retires a current-path local workflow artifact only when its managed content is byte-identical to the current template; a changed matching managed artifact fails before retirement and remains intact. --force explicitly authorizes selected targets to retire matching Ghostbox-managed local artifacts despite content drift while preserving unmanaged and foreign-managed files.
 - gb global-profile installs, diagnoses, and removes complete reusable workflow artifacts without selecting a Ghostbox default agent, while preserving repository-specific state and user-owned global configuration.
 - gb start remains strictly read-only. Ready requires a Git root, a compatible managed global profile, initialized and available Backlog, and the managed-equivalent repository Context7 entry; CodeGraph is optional unless an existing index establishes an expectation. Its v1 default result is one ready line or at most three actionable lines; --json is the stable automation surface, --verbose remains bounded, and actionable states exit 1.
-- /gb-setup reads gb start --json, proposes exact init targets, requires current-user approval, and invokes gb init at most once. It may suggest /map-repo after success but never invokes it; it remains separate from OpenCode /init, retired /init-gb or gb-init artifacts, and documentation mapping.
+- /gb-setup reads gb start --json, proposes exact init targets, requires current-user approval, and invokes gb init at most once. It never adds --force without explicit current-user authorization of both the Git-root bypass and changed managed-artifact retirement. It may suggest /map-repo after success but never invokes it; it remains separate from OpenCode /init, retired /init-gb or gb-init artifacts, and documentation mapping.
 - The default target order is codegraph, backlog, tools, frontend, icculus, forbin, scribe.
 - CodeGraph is optional: when available, the codegraph target initializes or syncs the repository index; when unavailable, Ghostbox reports how to install it separately and continues without CodeGraph guidance.
 - Target repositories receive Backlog state, the repository Context7 MCP entry, and optional CodeGraph state. The global profile supplies reusable agents, commands, skills, permissions, model/variant defaults for complete managed agents, and the runtime tool; selected migration targets only retire matching current managed local copies.
 - Direct checks run only when the current user request or assigned Backlog task explicitly requires browser/UI validation. Only then do they discover stable approved lifecycle defaults lazily from one exact-title Direct UI Check Configuration Backlog document. Normal Forbin owns any visible setup interview; the loop keeps that interview in its visible controller and resumes with a fresh worker.
 - gb model changes only explicit persistent repository choices in .opencode/opencode.json. Supported configuration sources determine configured provenance; paired explicit --server-url and --session inputs can report separate read-only native-session evidence without ambient discovery, persistence, or a Ghostbox session override.
-- Globally managed workflow files carry Ghostbox ownership metadata; repository migration is safe because current-path retirement requires byte-identical managed content.
+- Globally managed workflow files carry Ghostbox ownership metadata. Normal current-path retirement requires byte-identical managed content; forced retirement still requires matching Ghostbox ownership metadata and never authorizes removal of unmanaged or foreign-managed files.
 
 ## Constraints And Non-Goals
 
-- gb init must run from the Git repository root unless --force is passed.
+- gb init must run from the Git repository root unless --force is passed. Force also authorizes selected targets to retire matching Ghostbox-managed local artifacts regardless of content.
 - gb start never changes files, configuration, indexes, or Backlog state. Automatic readiness probing occurs once only for the primary Tela, icculus, and Forbin workflows; Scribe, workers, commands, and skills do not probe unless their explicit workflow requires fresh state.
 - /gb-setup owns interaction, not state detection or mutation: gb init remains the sole setup mutator, and /gb-setup never retries setup or runs /map-repo.
 - Global profile ownership is manifest- and hash-bound. It is conservative on unmanaged or changed artifacts, aliases, symlinks, invalid ownership, unsafe policy removal, and configuration uncertainty; users resolve reported conflicts rather than bypassing the manifest.
 - Global configuration deep-merges before project configuration, with later project sources winning. Same-name unmanaged project artifacts remain intentional overrides, but artifact-directory loading is diagnostic-only source evidence, not an upstream compatibility promise.
 - Only selected features whose InitFeature.command is non-null are required-command preflighted; currently the required external command is backlog. CodeGraph is checked at feature runtime.
-- Do not overwrite unmanaged user files. Globally managed Markdown agent, command, and skill files carry ghostbox.managed ownership; current-path repository migration removes only byte-identical managed local copies and leaves changed matching copies intact after failure. Legacy HTML markers remain accepted for migration.
+- Do not overwrite unmanaged user files. Globally managed Markdown agent, command, and skill files carry ghostbox.managed ownership. Normal current-path repository migration removes only byte-identical managed local copies and leaves changed matching copies intact after failure; --force may remove changed copies only when matching Ghostbox ownership remains recognizable. Unmanaged and foreign-managed files remain intact, and legacy HTML markers remain accepted for migration.
 - AGENTS.md remains compact operational guidance. Durable non-derivable knowledge belongs in Backlog docs and decisions; repo maps and architecture docs are produced only on explicit request.
 - Browser/UI checks are always explicit opt-in through gb-ui-check: run them only when the current user request or assigned Backlog task explicitly requires browser/UI validation. Direct UI Check Configuration supplies lifecycle defaults only and never authorizes a check. Configuration discovery performs no browser, app, package, or agent-browser setup, and persisted defaults never authorize production, credentials, real accounts, destructive effects, payments, external messages, or shared data.
 - /curate-tests changes only approved tests and directly necessary fixtures by default. It does not silently change production code, dependencies, frameworks, CI, coverage configuration, snapshots, Backlog tasks, or git state.
