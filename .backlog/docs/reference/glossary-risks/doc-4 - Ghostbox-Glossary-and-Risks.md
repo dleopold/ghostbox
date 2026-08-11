@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-08-10 01:12'
+updated_date: '2026-08-11 21:00'
 tags:
   - ghostbox
   - glossary
@@ -19,9 +19,9 @@ tags:
 
 - gb: shipped CLI built from src/main.ts into dist/main.js.
 - Global profile: reusable user-level OpenCode workflow installation managed by gb global-profile install, diagnose, and remove. Its manifest (.ghostbox/global-profile.json) binds exact managed artifacts and hashes plus only configuration fields Ghostbox added; unmanaged global files and configuration remain user-owned.
-- Repository enrollment: after global-profile installation, gb init applies selected project-specific state. A current-path Ghostbox-managed local workflow copy retires only when byte-identical to its current template; a changed matching managed artifact fails before retirement and remains intact.
+- Repository enrollment: after global-profile installation, gb init applies selected project-specific state. Normal migration retires a current-path Ghostbox-managed local workflow copy only when byte-identical to its current template; a changed matching managed artifact fails before retirement and remains intact. --force additionally authorizes selected targets to retire matching Ghostbox-managed copies despite content drift, but never unmanaged or foreign-managed files.
 - Readiness result: the v1, strictly read-only gb start result. Ready means Git-root execution, a compatible managed global profile, initialized and available Backlog, and the managed-equivalent repository Context7 entry; CodeGraph is optional unless an existing index creates an expectation. Default output is one ready line or at most three action lines; --json is stable automation output, --verbose is bounded, and non-ready states exit 1.
-- Approval-gated setup: the globally managed /gb-setup workflow. It reads gb start --json, proposes exact gb init targets, and waits for explicit current-user approval before one gb init invocation. It is not gb start, a gb setup alias, OpenCode /init, retired /init-gb or gb-init semantics, or documentation mapping; it may suggest but never invoke /map-repo.
+- Approval-gated setup: the globally managed /gb-setup workflow. It reads gb start --json, proposes exact gb init targets, and waits for explicit current-user approval before one gb init invocation. It never adds --force without explicit approval of both the Git-root bypass and changed managed-artifact retirement. It is not gb start, a gb setup alias, OpenCode /init, retired /init-gb or gb-init semantics, or documentation mapping; it may suggest but never invoke /map-repo.
 - Primary-only readiness probe: one automatic gb start probe in each complete global Tela, icculus, and Forbin template. Scribe, workers, commands, and skills do not probe unless their explicit workflow requires fresh state.
 - Configured model provenance: the global or repository configuration source whose merged policy is displayed by CLI/TUI. It reports configured policy only, not proven runtime or active-session model selection.
 - Observed session model evidence: read-only, non-persistent evidence from paired explicit --server-url and --session inputs to gb model list or the model TUI. It is reported separately from configured provenance and is not a Ghostbox override; native OpenCode session choices remain non-persistent.
@@ -43,7 +43,7 @@ Mitigation: gb start has a bounded v1 read-only contract: it detects only Git ro
 
 Ownership conflicts, stale or changed managed artifacts, model-policy ownership ambiguity, precedence uncertainty, or unsafe removal could overwrite user state or make an upgrade/removal destructive. A configured source can also be mistaken for proof of active runtime selection. A model write shadowed by later repository JSONC or agent frontmatter can leave an ostensibly successful edit ineffective; basename-only nested-agent identity can misattribute precedence. Migrating a repository could remove a user-owned local workflow or partial task policy if ownership recognition broadens.
 
-Mitigation: the manifest records exact owned artifacts and only model/variant fields Ghostbox added; install, upgrade, diagnose, and remove preserve unmanaged choices and fail closed on changed, missing, unmanaged, ambiguous, invalid-ownership, or symlink-traversing artifacts. Historical manifest-owned values validate independently of current approved policy. Supported global/project JSON/JSONC merging gives explicit project overrides precedence, while gb model writes only .opencode/opencode.json and blocks a later shadow before any write. Nested identities are root-relative and slash-normalized; relevant singular/plural duplicates fail closed. CLI/TUI report configured provenance rather than runtime/session attestation. Never delete the manifest to bypass a conflict.
+Mitigation: the manifest records exact owned artifacts and only model/variant fields Ghostbox added; global-profile install, upgrade, diagnose, and remove preserve unmanaged choices and fail closed on changed, missing, unmanaged, ambiguous, invalid-ownership, or symlink-traversing artifacts. Repository init normally requires byte-identical current managed artifacts; its explicit --force path may ignore content drift only after matching Ghostbox ownership is recognized and never broadens structured configuration removal. Historical manifest-owned values validate independently of current approved policy. Supported global/project JSON/JSONC merging gives explicit project overrides precedence, while gb model writes only .opencode/opencode.json and blocks a later shadow before any write. Nested identities are root-relative and slash-normalized; relevant singular/plural duplicates fail closed. CLI/TUI report configured provenance rather than runtime/session attestation. Never delete the manifest to bypass a conflict.
 
 ### Production-v2, Inspection, and Retention
 
@@ -59,7 +59,7 @@ Mitigation: bind each classification and proposal to implementation state and ve
 
 ## Suggested Search Terms And Freshness
 
-Search gb start, readiness result, approval-gated setup, primary-only readiness probe, repository enrollment, byte-identical migration, global profile, global-profile manifest, configured model provenance, explicit session observation, runtime identity, future-run supersedes, production-v2 controller, bounded compatibility, documentation-required, and reconciled supersedes.
+Search gb start, readiness result, approval-gated setup, primary-only readiness probe, repository enrollment, byte-identical migration, force-managed migration, global profile, global-profile manifest, configured model provenance, explicit session observation, runtime identity, future-run supersedes, production-v2 controller, bounded compatibility, documentation-required, and reconciled supersedes.
 
 ## Evidence
 
