@@ -17,6 +17,7 @@ import { join, resolve, sep } from "node:path";
 import {
 	type ForbinProductionRunEvent,
 	type ForbinProductionRunRelationship,
+	type ForbinProductionRunState,
 	canonicalForbinProductionRunJson,
 	forbinProductionEventDigest,
 	forbinProductionRunDigest,
@@ -940,6 +941,7 @@ export interface ForbinProductionRunSummary {
 		sessionId: string | null;
 		messageId: string | null;
 		status: string;
+		lifecycle?: ForbinProductionRunState["worker"]["lifecycle"];
 	} | null;
 	parentSessionId: string | null;
 	recoveryEvidence: Array<{

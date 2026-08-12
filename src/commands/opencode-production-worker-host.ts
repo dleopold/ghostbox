@@ -2,6 +2,8 @@ import {
 	FORBIN_PRODUCTION_RUN_PROTOCOL_VERSION,
 	type ForbinProductionEffect,
 	type ForbinProductionObservation,
+	type ForbinProductionWorkerLifecycleEvidence,
+	type ForbinProductionWorkerReadEvidence,
 	type ForbinProductionWorkerResult,
 	canonicalForbinProductionRunJson,
 	decodeForbinProductionWorkerResult,
@@ -32,6 +34,7 @@ export interface OpencodeProductionRequest {
 	path: string;
 	directory: string;
 	body?: unknown;
+	timeoutClass?: "dispatch" | "evidence";
 }
 
 export interface OpencodeProductionResponse {
@@ -396,6 +399,8 @@ export class OpencodeProductionWorkerHost {
 			effect,
 			canonicalHandoffJson,
 		);
+		const policy = effect.payload.workerMonitorPolicy;
+		const observedAtMs = Date.now();
 		try {
 			const response = await this.#transport.request({
 				method: "POST",
@@ -406,6 +411,7 @@ export class OpencodeProductionWorkerHost {
 					agent: this.#role,
 					parts: [{ type: "text", text: dispatchEnvelope }],
 				},
+				timeoutClass: "dispatch",
 			});
 			if (response.status === 204 && response.body === "") {
 				return success(
@@ -417,6 +423,15 @@ export class OpencodeProductionWorkerHost {
 						"crossed",
 						true,
 						{ accepted: true },
+						undefined,
+						policy
+							? dispatchLifecycle(
+									effect,
+									observedAtMs,
+									"dispatch-acknowledged",
+									null,
+								)
+							: undefined,
 					),
 				);
 			}
@@ -435,6 +450,17 @@ export class OpencodeProductionWorkerHost {
 								cause: "unexpected-status",
 								httpStatus: boundedHttpStatus(response.status),
 							},
+					undefined,
+					policy
+						? dispatchLifecycle(
+								effect,
+								observedAtMs,
+								"acknowledgement-lost",
+								response.status === 204
+									? "unexpected-body"
+									: "unexpected-status",
+							)
+						: undefined,
 				),
 			);
 		} catch (error) {
@@ -451,6 +477,15 @@ export class OpencodeProductionWorkerHost {
 						acknowledgement: "lost",
 						cause: dispatchFailureCause(error),
 					},
+					undefined,
+					policy
+						? dispatchLifecycle(
+								effect,
+								observedAtMs,
+								"acknowledgement-lost",
+								lifecycleFailureCause(error),
+							)
+						: undefined,
 				),
 			);
 		}
@@ -549,11 +584,43 @@ export class OpencodeProductionWorkerHost {
 		}
 		try {
 			const sessionPath = `/session/${encodeURIComponent(effect.sessionId as string)}`;
-			const [session, statuses, messages] = await Promise.all([
-				this.#json("GET", sessionPath),
-				this.#json("GET", "/session/status"),
-				this.#json("GET", `${sessionPath}/message`),
-			]);
+			const monitored =
+				effect.payload.workerMonitorPolicy !== undefined &&
+				effect.payload.workerMonitorSample !== undefined;
+			const [sessionRead, statusRead, messagesRead, exactUserRead] =
+				await Promise.all([
+					this.#readJson(sessionPath),
+					this.#readJson("/session/status"),
+					this.#readJson(`${sessionPath}/message`),
+					monitored
+						? this.#readJson(
+								`${sessionPath}/message/${encodeURIComponent(effect.messageId as string)}`,
+							)
+						: Promise.resolve({
+								value: null,
+								evidence: null as ForbinProductionWorkerReadEvidence | null,
+							}),
+				]);
+			const reads = lifecycleReads(
+				sessionRead.evidence,
+				statusRead.evidence,
+				messagesRead.evidence,
+				exactUserRead.evidence,
+				null,
+			);
+			if (
+				[sessionRead, statusRead, messagesRead].some(
+					(read) => read.value === null,
+				) ||
+				(monitored &&
+					exactUserRead.value === null &&
+					exactUserRead.evidence?.status !== "not-found")
+			) {
+				return success(this.#pending(effect, "read-transient", reads, null));
+			}
+			const session = sessionRead.value;
+			const statuses = statusRead.value;
+			const messages = messagesRead.value;
 			if (
 				!this.#isExactSession(
 					session,
@@ -578,14 +645,33 @@ export class OpencodeProductionWorkerHost {
 			const users = entries.filter(
 				(entry) => record(entry.info) && entry.info.id === effect.messageId,
 			);
-			if (users.length === 0) return success(this.#indeterminate(effect));
-			if (users.length !== 1) {
+			if (users.length === 0) {
+				return success(
+					this.#pending(
+						effect,
+						monitored && exactUserRead.evidence?.status !== "not-found"
+							? "read-transient"
+							: "admission-pending",
+						reads,
+						null,
+					),
+				);
+			}
+			if (users.length > 1) {
 				return invalid(
 					"reconcile.message-duplicate",
 					"The durable user message identity resolved more than once.",
 				);
 			}
 			const user = users[0];
+			if (
+				monitored &&
+				(exactUserRead.value === null ||
+					canonicalForbinProductionRunJson(exactUserRead.value) !==
+						canonicalForbinProductionRunJson(user))
+			) {
+				return success(this.#pending(effect, "read-transient", reads, null));
+			}
 			const userInfo = user?.info;
 			const userEnvelope = exactTextJson(user?.parts);
 			if (
@@ -613,8 +699,20 @@ export class OpencodeProductionWorkerHost {
 					"One prompt cannot reconcile to multiple assistant results.",
 				);
 			}
+			const sessionStatus = parseSessionStatus(
+				statuses[effect.sessionId as string],
+			);
 			const assistantEntry = assistants[0];
-			if (!assistantEntry) return success(this.#indeterminate(effect));
+			if (!assistantEntry)
+				return success(
+					this.#pending(
+						effect,
+						sessionStatus === "busy" ? "running" : "admitted",
+						reads,
+						null,
+						sessionStatus,
+					),
+				);
 			const assistant = assistantEntry.info;
 			if (
 				!record(assistant) ||
@@ -625,6 +723,21 @@ export class OpencodeProductionWorkerHost {
 					"reconcile.assistant-identity-mismatch",
 					"Assistant evidence must bind the exact session and one identity.",
 				);
+			}
+			if (monitored) {
+				const exactAssistantRead = await this.#readJson(
+					`${sessionPath}/message/${encodeURIComponent(assistant.id)}`,
+				);
+				reads.exactAssistant = exactAssistantRead.evidence;
+				if (
+					exactAssistantRead.value === null ||
+					canonicalForbinProductionRunJson(exactAssistantRead.value) !==
+						canonicalForbinProductionRunJson(assistantEntry)
+				) {
+					return success(
+						this.#pending(effect, "read-transient", reads, assistant.id),
+					);
+				}
 			}
 			const hasError = Object.hasOwn(assistant, "error");
 			const time = decodeAssistantTime(assistant.time);
@@ -657,15 +770,15 @@ export class OpencodeProductionWorkerHost {
 						"Assistant error evidence cannot contain an unsupported finish reason.",
 					);
 				}
-				if (!hasCompleted) {
-					return success(this.#indeterminate(effect, assistant.id));
-				}
+				if (!hasCompleted)
+					return success(this.#pending(effect, "running", reads, assistant.id));
 				return success(
 					this.#terminal(
 						effect,
 						assistant.id,
 						decodedError === "aborted" ? "worker-aborted" : "worker-error",
 						null,
+						reads,
 					),
 				);
 			}
@@ -676,7 +789,7 @@ export class OpencodeProductionWorkerHost {
 				);
 			}
 			if (!hasCompleted)
-				return success(this.#indeterminate(effect, assistant.id));
+				return success(this.#pending(effect, "running", reads, assistant.id));
 			const rawResult = exactTextJson(assistantEntry.parts);
 			if (rawResult === null) {
 				return invalid(
@@ -687,10 +800,72 @@ export class OpencodeProductionWorkerHost {
 			const decoded = decodeOpencodeProductionWorkerResult(rawResult, effect);
 			if (!decoded.valid) return decoded;
 			return success(
-				this.#terminal(effect, assistant.id, "worker-completed", decoded.value),
+				this.#terminal(
+					effect,
+					assistant.id,
+					"worker-completed",
+					decoded.value,
+					reads,
+				),
 			);
 		} catch {
-			return success(this.#indeterminate(effect));
+			return success(
+				this.#pending(
+					effect,
+					"read-transient",
+					lifecycleReads(null, null, null, null, null),
+					null,
+				),
+			);
+		}
+	}
+
+	async #readJson(path: string): Promise<{
+		value: unknown | null;
+		evidence: ForbinProductionWorkerReadEvidence;
+	}> {
+		try {
+			const response = await this.#transport.request({
+				method: "GET",
+				path,
+				directory: this.#directory,
+				timeoutClass: "evidence",
+			});
+			const base = {
+				httpStatus: boundedHttpStatus(response.status),
+				bytes: Buffer.byteLength(response.body),
+				bodyDigest: forbinProductionRunDigest(response.body),
+			};
+			if (response.status === 404)
+				return { value: null, evidence: { status: "not-found", ...base } };
+			if (response.status < 200 || response.status >= 300)
+				return {
+					value: null,
+					evidence: { status: "unexpected-status", ...base },
+				};
+			if (!response.contentType.toLowerCase().includes("application/json"))
+				return {
+					value: null,
+					evidence: { status: "unexpected-content-type", ...base },
+				};
+			try {
+				return {
+					value: JSON.parse(response.body) as unknown,
+					evidence: { status: "ok", ...base },
+				};
+			} catch {
+				return { value: null, evidence: { status: "malformed", ...base } };
+			}
+		} catch (error) {
+			return {
+				value: null,
+				evidence: {
+					status: readFailureStatus(error),
+					httpStatus: null,
+					bytes: null,
+					bodyDigest: null,
+				},
+			};
 		}
 	}
 
@@ -758,19 +933,47 @@ export class OpencodeProductionWorkerHost {
 		return children;
 	}
 
-	#indeterminate(
+	#pending(
 		effect: ForbinProductionEffect,
+		classification:
+			| "admission-pending"
+			| "admitted"
+			| "running"
+			| "read-transient",
+		reads: ForbinProductionWorkerLifecycleEvidence["reads"],
 		assistantMessageId: string | null = null,
+		sessionStatus: ForbinProductionWorkerLifecycleEvidence["sessionStatus"] = "unknown",
 	): OpencodeProductionReconciliation {
+		if (
+			!effect.payload.workerMonitorPolicy ||
+			!effect.payload.workerMonitorSample
+		) {
+			return this.#legacyIndeterminate(effect, assistantMessageId);
+		}
+		const lifecycle = reconcileLifecycle(
+			effect,
+			classification,
+			reads,
+			assistantMessageId,
+			sessionStatus,
+		);
+		const stopped = [
+			"admission-deadline",
+			"execution-deadline",
+			"sample-budget",
+			"ambiguous",
+		].includes(lifecycle.classification);
 		return {
 			observation: observation(
 				effect,
-				"indeterminate",
+				stopped ? "indeterminate" : "worker-pending",
 				effect.sessionId,
 				effect.messageId,
 				"not-reached",
 				false,
-				{ assistantMessageId },
+				{ assistantMessageId, classification },
+				undefined,
+				lifecycle,
 			),
 			outcome: "indeterminate",
 			assistantMessageId,
@@ -783,7 +986,21 @@ export class OpencodeProductionWorkerHost {
 		assistantMessageId: string,
 		outcome: "worker-completed" | "worker-aborted" | "worker-error",
 		workerResult: ForbinProductionWorkerResult | null,
+		reads: ForbinProductionWorkerLifecycleEvidence["reads"],
 	): OpencodeProductionReconciliation {
+		const lifecycle =
+			effect.payload.workerMonitorPolicy && effect.payload.workerMonitorSample
+				? reconcileLifecycle(
+						effect,
+						outcome === "worker-completed"
+							? "terminal-completed"
+							: outcome === "worker-aborted"
+								? "terminal-aborted"
+								: "terminal-error",
+						reads,
+						assistantMessageId,
+					)
+				: undefined;
 		return {
 			observation: observation(
 				effect,
@@ -802,10 +1019,31 @@ export class OpencodeProductionWorkerHost {
 				workerResult === null
 					? undefined
 					: forbinProductionRunDigest(workerResult),
+				lifecycle,
 			),
 			outcome,
 			assistantMessageId,
 			workerResult,
+		};
+	}
+
+	#legacyIndeterminate(
+		effect: ForbinProductionEffect,
+		assistantMessageId: string | null,
+	): OpencodeProductionReconciliation {
+		return {
+			observation: observation(
+				effect,
+				"indeterminate",
+				effect.sessionId,
+				effect.messageId,
+				"not-reached",
+				false,
+				{ assistantMessageId },
+			),
+			outcome: "indeterminate",
+			assistantMessageId,
+			workerResult: null,
 		};
 	}
 
@@ -864,6 +1102,8 @@ export function createOpencodeProductionFetchTransport(
 	baseUrl: string,
 	options: {
 		timeoutMs?: number;
+		dispatchTimeoutMs?: number;
+		evidenceTimeoutMs?: number;
 		headers?: Readonly<Record<string, string>>;
 		fetchImplementation?: typeof fetch;
 	} = {},
@@ -879,7 +1119,13 @@ export function createOpencodeProductionFetchTransport(
 		throw new Error("OpenCode base URL must be credential-free HTTP(S)");
 	}
 	const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-	if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) {
+	const dispatchTimeoutMs = options.dispatchTimeoutMs ?? timeoutMs;
+	const evidenceTimeoutMs = options.evidenceTimeoutMs ?? 5_000;
+	if (
+		[timeoutMs, dispatchTimeoutMs, evidenceTimeoutMs].some(
+			(value) => !Number.isInteger(value) || value <= 0,
+		)
+	) {
 		throw new Error("OpenCode request timeout must be a positive integer");
 	}
 	const fetchImplementation = options.fetchImplementation ?? fetch;
@@ -899,7 +1145,13 @@ export function createOpencodeProductionFetchTransport(
 				body:
 					request.body === undefined ? undefined : JSON.stringify(request.body),
 				redirect: "error",
-				signal: AbortSignal.timeout(timeoutMs),
+				signal: AbortSignal.timeout(
+					request.timeoutClass === "dispatch"
+						? dispatchTimeoutMs
+						: request.timeoutClass === "evidence"
+							? evidenceTimeoutMs
+							: timeoutMs,
+				),
 			});
 			const body = await readBoundedBody(response, MAX_RESPONSE_BYTES);
 			return {
@@ -957,10 +1209,34 @@ function dispatchFailureCause(
 	return "unknown-error";
 }
 
+function lifecycleFailureCause(
+	error: unknown,
+): Exclude<ForbinProductionWorkerLifecycleEvidence["cause"], null> {
+	const cause = dispatchFailureCause(error);
+	return cause === "unknown-error" ? "read-unavailable" : cause;
+}
+
+function readFailureStatus(
+	error: unknown,
+): ForbinProductionWorkerReadEvidence["status"] {
+	const cause = dispatchFailureCause(error);
+	return cause === "unknown-error" ? "malformed" : cause;
+}
+
 function boundedHttpStatus(status: number): number | null {
 	return Number.isInteger(status) && status >= 100 && status <= 599
 		? status
 		: null;
+}
+
+function parseSessionStatus(
+	value: unknown,
+): "busy" | "retry" | "idle" | "unknown" {
+	return record(value) && ["busy", "retry", "idle"].includes(String(value.type))
+		? (value.type as "busy" | "retry" | "idle")
+		: value === undefined
+			? "idle"
+			: "unknown";
 }
 
 export function decodeOpencodeProductionWorkerResult(
@@ -1002,6 +1278,7 @@ function observation(
 	writesObserved: boolean,
 	evidence: unknown,
 	resultDigest?: string,
+	workerLifecycle?: ForbinProductionWorkerLifecycleEvidence,
 ): ForbinProductionObservation {
 	const evidenceDigest = forbinProductionRunDigest(evidence);
 	return {
@@ -1025,7 +1302,98 @@ function observation(
 		receiptDigest: effect.payload.receiptDigest,
 		writeBoundary,
 		writesObserved,
+		...(workerLifecycle ? { workerLifecycle } : {}),
 	};
+}
+
+function dispatchLifecycle(
+	effect: ForbinProductionEffect,
+	observedAtMs: number,
+	classification: "dispatch-acknowledged" | "acknowledgement-lost",
+	cause: ForbinProductionWorkerLifecycleEvidence["cause"],
+): ForbinProductionWorkerLifecycleEvidence {
+	return {
+		version: 1,
+		dispatchEffectId: effect.effectId,
+		source: "dispatch",
+		sample: 1,
+		observedAtMs,
+		classification,
+		cause,
+		admissionObserved: classification === "dispatch-acknowledged",
+		sessionStatus: "unknown",
+		assistantMessageId: null,
+		terminal: null,
+		reads: lifecycleReads(null, null, null, null, null),
+	};
+}
+
+function reconcileLifecycle(
+	effect: ForbinProductionEffect,
+	classification: ForbinProductionWorkerLifecycleEvidence["classification"],
+	reads: ForbinProductionWorkerLifecycleEvidence["reads"],
+	assistantMessageId: string | null,
+	sessionStatus: ForbinProductionWorkerLifecycleEvidence["sessionStatus"] = "unknown",
+): ForbinProductionWorkerLifecycleEvidence {
+	const policy = effect.payload.workerMonitorPolicy;
+	const sample = effect.payload.workerMonitorSample;
+	if (!policy || !sample)
+		throw new Error("Monitored reconciliation policy missing.");
+	const observedAtMs = Date.now();
+	const terminal = [
+		"terminal-completed",
+		"terminal-aborted",
+		"terminal-error",
+	].includes(classification);
+	const admitted =
+		effect.payload.workerAdmissionObserved === true ||
+		[
+			"admitted",
+			"running",
+			"terminal-completed",
+			"terminal-aborted",
+			"terminal-error",
+		].includes(classification);
+	const deadlineClassification = terminal
+		? classification
+		: sample >= policy.maxSamples
+			? "sample-budget"
+			: !admitted && observedAtMs >= policy.admissionDeadlineMs
+				? "admission-deadline"
+				: admitted && observedAtMs >= policy.executionDeadlineMs
+					? "execution-deadline"
+					: classification;
+	return {
+		version: 1,
+		dispatchEffectId: policy.dispatchEffectId,
+		source: "reconcile",
+		sample,
+		observedAtMs,
+		classification: deadlineClassification,
+		cause: classification === "read-transient" ? "read-unavailable" : null,
+		admissionObserved: admitted,
+		sessionStatus,
+		assistantMessageId,
+		terminal:
+			classification === "terminal-completed"
+				? "completed"
+				: classification === "terminal-aborted"
+					? "aborted"
+					: classification === "terminal-error"
+						? "error"
+						: null,
+		reads,
+	};
+}
+
+function lifecycleReads(
+	session: ForbinProductionWorkerReadEvidence | null,
+	status: ForbinProductionWorkerReadEvidence | null,
+	messageList: ForbinProductionWorkerReadEvidence | null,
+	exactUser: ForbinProductionWorkerReadEvidence | null,
+	exactAssistant: ForbinProductionWorkerReadEvidence | null,
+): ForbinProductionWorkerLifecycleEvidence["reads"] {
+	return { session, status, messageList, exactUser, exactAssistant };
 }
 
 function matches(

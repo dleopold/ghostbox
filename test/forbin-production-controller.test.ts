@@ -300,6 +300,7 @@ function observation(
 		writesObserved?: boolean;
 		receiptDigest?: string | null;
 		documentationVerification?: ForbinProductionObservation["documentationVerification"];
+		workerLifecycle?: ForbinProductionObservation["workerLifecycle"];
 	} = {},
 ): ForbinProductionObservation {
 	const result = options.result ?? { outcome, effectId: effect.effectId };
@@ -333,7 +334,77 @@ function observation(
 		writeBoundary: options.writeBoundary ?? "not-reached",
 		writesObserved: options.writesObserved ?? false,
 		documentationVerification: options.documentationVerification ?? null,
+		...(options.workerLifecycle
+			? { workerLifecycle: options.workerLifecycle }
+			: {}),
 	};
+}
+
+function pendingWorkerObservation(
+	effect: ForbinProductionEffect,
+	classification:
+		| "admission-pending"
+		| "admitted"
+		| "running"
+		| "read-transient",
+): ForbinProductionObservation {
+	const policy = effect.payload.workerMonitorPolicy;
+	const sample = effect.payload.workerMonitorSample;
+	if (!policy || !sample) throw new Error("monitoring evidence required");
+	return observation(effect, "worker-pending", {
+		workerLifecycle: {
+			version: 1,
+			dispatchEffectId: policy.dispatchEffectId,
+			source: "reconcile",
+			sample,
+			observedAtMs: policy.startedAtMs + sample,
+			classification,
+			cause: classification === "read-transient" ? "read-unavailable" : null,
+			admissionObserved: ["admitted", "running"].includes(classification),
+			sessionStatus: classification === "running" ? "busy" : "idle",
+			assistantMessageId:
+				classification === "running" ? "assistant-running" : null,
+			terminal: null,
+			reads: {
+				session: null,
+				status: null,
+				messageList: null,
+				exactUser: null,
+				exactAssistant: null,
+			},
+		},
+	});
+}
+
+function stoppedWorkerObservation(
+	effect: ForbinProductionEffect,
+	classification: "admission-deadline" | "execution-deadline" | "sample-budget",
+): ForbinProductionObservation {
+	const policy = effect.payload.workerMonitorPolicy;
+	const sample = effect.payload.workerMonitorSample;
+	if (!policy || !sample) throw new Error("monitoring evidence required");
+	return observation(effect, "indeterminate", {
+		workerLifecycle: {
+			version: 1,
+			dispatchEffectId: policy.dispatchEffectId,
+			source: "reconcile",
+			sample,
+			observedAtMs: policy.executionDeadlineMs,
+			classification,
+			cause: null,
+			admissionObserved: effect.payload.workerAdmissionObserved === true,
+			sessionStatus: "idle",
+			assistantMessageId: null,
+			terminal: null,
+			reads: {
+				session: null,
+				status: null,
+				messageList: null,
+				exactUser: null,
+				exactAssistant: null,
+			},
+		},
+	});
 }
 
 function workerResult(
@@ -2537,6 +2608,152 @@ describe("Forbin production foreground controller", () => {
 			),
 		).toBe(true);
 	});
+
+	it("monitors a lost dispatch acknowledgement through admission and running evidence without redispatch", async () => {
+		const root = await repository();
+		let dispatches = 0;
+		let reconciliations = 0;
+		const adapters = phaseAdapters();
+		adapters["worker.dispatch"] = async (effect) => {
+			dispatches += 1;
+			return {
+				observation: observation(effect, "indeterminate", {
+					writeBoundary: "unknown",
+					writesObserved: true,
+				}),
+			};
+		};
+		const complete = adapters["worker.reconcile"];
+		adapters["worker.reconcile"] = async (effect, context) => {
+			reconciliations += 1;
+			if (reconciliations === 1)
+				return { observation: pendingWorkerObservation(effect, "admitted") };
+			if (reconciliations === 2)
+				return { observation: pendingWorkerObservation(effect, "running") };
+			if (!complete) throw new Error("complete reconciliation required");
+			return complete(effect, context);
+		};
+		const controller = new ForbinProductionController({
+			repositoryRoot: root,
+			createHost: fakeHost,
+			buildCanonicalHandoff: (effect) => ({ taskId: effect.taskId }),
+			readCommand: readCommand("To Do"),
+			phaseAdapters: adapters,
+			sleep: async () => undefined,
+		});
+
+		const result = await controller.run(fresh("run-monitored-lost-ack"));
+		expect(result.status).toBe("blocked");
+		expect(dispatches).toBe(1);
+		expect(reconciliations).toBe(3);
+		if (!result.state) throw new Error(JSON.stringify(result));
+		expect(result.state.worker.lifecycle).toMatchObject({
+			samples: 3,
+			latestClassification: "terminal-completed",
+			admissionObserved: true,
+		});
+		expect(
+			result.state.effects.filter(
+				(entry) => entry.effect.kind === "worker.dispatch",
+			),
+		).toHaveLength(1);
+	});
+
+	it("stops a monitored lifecycle at its read-only sample budget without redispatch", async () => {
+		const root = await repository();
+		let dispatches = 0;
+		const adapters = phaseAdapters();
+		adapters["worker.dispatch"] = async (effect) => {
+			dispatches += 1;
+			return {
+				observation: observation(effect, "dispatch-accepted", {
+					writeBoundary: "crossed",
+					writesObserved: true,
+				}),
+			};
+		};
+		adapters["worker.reconcile"] = async (effect) => ({
+			observation: stoppedWorkerObservation(effect, "sample-budget"),
+		});
+		const controller = new ForbinProductionController({
+			repositoryRoot: root,
+			createHost: fakeHost,
+			buildCanonicalHandoff: (effect) => ({ taskId: effect.taskId }),
+			readCommand: readCommand("To Do"),
+			phaseAdapters: adapters,
+			workerMonitor: { maxSamples: 1, pollIntervalMs: 1 },
+			sleep: async () => undefined,
+		});
+
+		const result = await controller.run(fresh("run-monitor-budget"));
+		expect(result.status).toBe("unresolved");
+		expect(dispatches).toBe(1);
+		if (!result.state) throw new Error(JSON.stringify(result));
+		expect(result.state.worker.lifecycle).toMatchObject({
+			samples: 1,
+			stopReason: "sample-budget",
+		});
+		expect(
+			result.state.effects.filter(
+				(entry) => entry.effect.kind === "worker.dispatch",
+			),
+		).toHaveLength(1);
+	});
+
+	it.each([
+		["admission-deadline", false],
+		["execution-deadline", true],
+	] as const)(
+		"stops at the %s while preserving one original dispatch",
+		async (classification, admitted) => {
+			const root = await repository();
+			let dispatches = 0;
+			let reconciliations = 0;
+			const adapters = phaseAdapters();
+			adapters["worker.dispatch"] = async (effect) => {
+				dispatches += 1;
+				return {
+					observation: observation(effect, "dispatch-accepted", {
+						writeBoundary: "crossed",
+						writesObserved: true,
+					}),
+				};
+			};
+			adapters["worker.reconcile"] = async (effect) => {
+				reconciliations += 1;
+				if (admitted && reconciliations === 1) {
+					return { observation: pendingWorkerObservation(effect, "admitted") };
+				}
+				return {
+					observation: stoppedWorkerObservation(effect, classification),
+				};
+			};
+			const controller = new ForbinProductionController({
+				repositoryRoot: root,
+				createHost: fakeHost,
+				buildCanonicalHandoff: (effect) => ({ taskId: effect.taskId }),
+				readCommand: readCommand("To Do"),
+				phaseAdapters: adapters,
+				sleep: async () => undefined,
+			});
+
+			const result = await controller.run(
+				fresh(`run-monitor-${classification}`),
+			);
+			expect(result.status).toBe("unresolved");
+			expect(dispatches).toBe(1);
+			if (!result.state) throw new Error(JSON.stringify(result));
+			expect(result.state.worker.lifecycle).toMatchObject({
+				admissionObserved: admitted,
+				stopReason: classification,
+			});
+			expect(
+				result.state.effects.filter(
+					(entry) => entry.effect.kind === "worker.dispatch",
+				),
+			).toHaveLength(1);
+		},
+	);
 
 	it("reconciles an interrupted dispatched effect after its host acknowledgement without redispatch", async () => {
 		const root = await repository();

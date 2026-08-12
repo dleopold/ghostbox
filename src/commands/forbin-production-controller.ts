@@ -46,6 +46,7 @@ import {
 	bindForbinProductionFinalizationEvidence,
 	bindForbinProductionRemediationGeneration,
 	bindForbinProductionSplitLifecycle,
+	bindForbinProductionWorkerMonitorPolicy,
 	canonicalForbinProductionRunJson,
 	forbinProductionEventDigest,
 	forbinProductionFileBytesDigest,
@@ -157,6 +158,15 @@ export interface ForbinProductionControllerOptions {
 		state: ForbinProductionRunState,
 	) => Promise<ForbinProductionOwnerDecision | null>;
 	signal?: AbortSignal;
+	/** Internal/test clock and monitor overrides; public execution uses defaults. */
+	now?: () => number;
+	sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
+	workerMonitor?: Partial<{
+		admissionTimeoutMs: number;
+		executionTimeoutMs: number;
+		pollIntervalMs: number;
+		maxSamples: number;
+	}>;
 }
 
 export type ForbinProductionControllerResult =
@@ -334,6 +344,12 @@ function shadowFailure(
 const TASK_ID = /^TASK-[1-9]\d*(?:\.[1-9]\d*)*$/;
 const RUN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const DIGEST = /^[a-f0-9]{64}$/;
+const DEFAULT_WORKER_MONITOR = {
+	admissionTimeoutMs: 30_000,
+	executionTimeoutMs: 30 * 60_000,
+	pollIntervalMs: 5_000,
+	maxSamples: 384,
+} as const;
 const REPOSITORY_MUTATION_KINDS = new Set<ForbinProductionEffect["kind"]>([
 	"worker.dispatch",
 	"bundle.prepare-materialization",
@@ -814,6 +830,18 @@ export class ForbinProductionController {
 						this.#context(state),
 					));
 				effect = bindForbinProductionCanonicalHandoff(effect, handoff);
+				const monitor = {
+					...DEFAULT_WORKER_MONITOR,
+					...this.#options.workerMonitor,
+				};
+				const startedAtMs = this.#now();
+				effect = bindForbinProductionWorkerMonitorPolicy(effect, {
+					startedAtMs,
+					admissionDeadlineMs: startedAtMs + monitor.admissionTimeoutMs,
+					executionDeadlineMs: startedAtMs + monitor.executionTimeoutMs,
+					pollIntervalMs: monitor.pollIntervalMs,
+					maxSamples: monitor.maxSamples,
+				});
 				this.#handoffs.set(effect.effectId, handoff);
 			}
 			const intent = effectIntent(state, effect);
@@ -873,7 +901,39 @@ export class ForbinProductionController {
 			}
 			if (!(await this.#completeControllerOwnedTransition(execution)))
 				return this.#appendFailure(state.runId);
+			const nextState = this.#validState();
+			if (
+				effect.kind === "worker.reconcile" &&
+				execution.observation.outcome === "worker-pending" &&
+				nextState.gate === "running"
+			) {
+				await this.#sleep(
+					effect.payload.workerMonitorPolicy?.pollIntervalMs ?? 0,
+				);
+			}
 		}
+	}
+
+	#now(): number {
+		return this.#options.now?.() ?? Date.now();
+	}
+
+	async #sleep(ms: number): Promise<void> {
+		if (ms <= 0) return;
+		if (this.#options.sleep) {
+			await this.#options.sleep(ms, this.#options.signal);
+			return;
+		}
+		await new Promise<void>((resolve) => {
+			const signal = this.#options.signal;
+			const finish = () => {
+				clearTimeout(timer);
+				signal?.removeEventListener("abort", finish);
+				resolve();
+			};
+			const timer = setTimeout(finish, ms);
+			signal?.addEventListener("abort", finish, { once: true });
+		});
 	}
 
 	async #buildSplitLifecycleInput(

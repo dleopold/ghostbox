@@ -243,6 +243,38 @@ function userMessage(effect: ForbinProductionEffect) {
 	};
 }
 
+function monitoredEffect(
+	effect: ForbinProductionEffect,
+	startedAtMs = Date.now(),
+	overrides: Partial<
+		NonNullable<ForbinProductionEffectPayload["workerMonitorPolicy"]>
+	> = {},
+): ForbinProductionEffect {
+	const dispatchEffectId = effect.payload.workerDispatchBinding?.effectId;
+	if (!dispatchEffectId) throw new Error("dispatch binding required");
+	const payload: ForbinProductionEffectPayload = {
+		...effect.payload,
+		workerMonitorPolicy: {
+			version: 1,
+			dispatchEffectId,
+			startedAtMs,
+			admissionDeadlineMs: startedAtMs + 30_000,
+			executionDeadlineMs: startedAtMs + 60_000,
+			pollIntervalMs: 1,
+			maxSamples: 4,
+			resubmissionAllowed: false,
+			...overrides,
+		},
+		workerMonitorSample: 1,
+		workerAdmissionObserved: false,
+	};
+	return {
+		...effect,
+		payload,
+		payloadDigest: forbinProductionPayloadDigest(payload),
+	};
+}
+
 function resultFor(
 	reconcile: ForbinProductionEffect,
 	overrides: Partial<ForbinProductionWorkerResult> = {},
@@ -783,7 +815,8 @@ describe("production-v2 OpenCode worker host", () => {
 			json({ "child-1": { type: "idle" } }),
 			json([userMessage(reconcile)]),
 		);
-		await expect(worker.reconcile(reconcile)).resolves.toMatchObject({
+		const first = await worker.reconcile(reconcile);
+		expect(first).toMatchObject({
 			valid: true,
 			value: {
 				outcome: "indeterminate",
@@ -797,6 +830,150 @@ describe("production-v2 OpenCode worker host", () => {
 			"/session/status",
 			"/session/child-1/message",
 		]);
+	});
+
+	it("uses exact message reads for monitored evidence and keeps bounded body metadata only", async () => {
+		const { worker, transport } = context(compatibleSteps());
+		const attestation = await preflight(worker);
+		const reconcile = monitoredEffect(
+			workerEffect("worker.reconcile", attestation),
+		);
+		const user = userMessage(reconcile);
+		transport.steps.push(
+			json(session("child-1", "parent-1")),
+			json({ "child-1": { type: "busy" } }),
+			json([user]),
+			json(user),
+		);
+
+		const first = await worker.reconcile(reconcile);
+		expect(first).toMatchObject({
+			valid: true,
+			value: {
+				observation: {
+					outcome: "worker-pending",
+					workerLifecycle: {
+						classification: "running",
+						admissionObserved: true,
+						reads: {
+							exactUser: { status: "ok", bytes: expect.any(Number) },
+						},
+					},
+				},
+			},
+		});
+		expect(transport.requests.slice(2).map(({ path }) => path)).toContain(
+			"/session/child-1/message/message-1",
+		);
+		expect(JSON.stringify(first)).not.toContain(user.parts[0]?.text);
+	});
+
+	it("retains durable admission across transient reads and preserves terminal precedence at the sample boundary", async () => {
+		const admittedAt = Date.now() - 40_000;
+		const transientContext = context(compatibleSteps());
+		const attestation = await preflight(transientContext.worker);
+		const transientBase = monitoredEffect(
+			workerEffect("worker.reconcile", attestation),
+			admittedAt,
+			{
+				admissionDeadlineMs: admittedAt + 30_000,
+				executionDeadlineMs: admittedAt + 60_000,
+			},
+		);
+		const transientPayload = {
+			...transientBase.payload,
+			workerAdmissionObserved: true,
+		};
+		const transient = {
+			...transientBase,
+			payload: transientPayload,
+			payloadDigest: forbinProductionPayloadDigest(transientPayload),
+		};
+		transientContext.transport.steps.push(
+			new TypeError("temporary session read failure"),
+			new TypeError("temporary status read failure"),
+			new TypeError("temporary list read failure"),
+			new TypeError("temporary exact read failure"),
+		);
+		await expect(
+			transientContext.worker.reconcile(transient),
+		).resolves.toMatchObject({
+			valid: true,
+			value: {
+				observation: {
+					outcome: "worker-pending",
+					workerLifecycle: {
+						classification: "read-transient",
+						admissionObserved: true,
+					},
+				},
+			},
+		});
+
+		const terminalContext = context(compatibleSteps());
+		const terminalAttestation = await preflight(terminalContext.worker);
+		const terminal = monitoredEffect(
+			workerEffect("worker.reconcile", terminalAttestation),
+			Date.now() - 70_000,
+			{
+				admissionDeadlineMs: Date.now() - 60_000,
+				executionDeadlineMs: Date.now() - 1,
+				maxSamples: 1,
+			},
+		);
+		const user = userMessage(terminal);
+		const result = resultFor(terminal);
+		const assistant = assistantMessage(result);
+		terminalContext.transport.steps.push(
+			json(session("child-1", "parent-1")),
+			json({}),
+			json([user, assistant]),
+			json(user),
+			json(assistant),
+		);
+		await expect(
+			terminalContext.worker.reconcile(terminal),
+		).resolves.toMatchObject({
+			valid: true,
+			value: {
+				outcome: "worker-completed",
+				observation: {
+					workerLifecycle: {
+						classification: "terminal-completed",
+						terminal: "completed",
+					},
+				},
+			},
+		});
+		expect(
+			terminalContext.transport.requests.slice(2).map(({ path }) => path),
+		).toContain("/session/child-1/message/assistant-1");
+	});
+
+	it("treats an exact-assistant mismatch as transient evidence rather than terminal", async () => {
+		const ctx = context(compatibleSteps());
+		const attestation = await preflight(ctx.worker);
+		const reconcile = monitoredEffect(
+			workerEffect("worker.reconcile", attestation),
+		);
+		const user = userMessage(reconcile);
+		const assistant = assistantMessage(resultFor(reconcile));
+		ctx.transport.steps.push(
+			json(session("child-1", "parent-1")),
+			json({}),
+			json([user, assistant]),
+			json(user),
+			json({ ...assistant, parts: [] }),
+		);
+		await expect(ctx.worker.reconcile(reconcile)).resolves.toMatchObject({
+			valid: true,
+			value: {
+				observation: {
+					outcome: "worker-pending",
+					workerLifecycle: { classification: "read-transient" },
+				},
+			},
+		});
 	});
 
 	it("extracts exactly one authoritative complete role-specific worker result", async () => {

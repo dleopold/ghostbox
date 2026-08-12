@@ -123,6 +123,7 @@ export type ForbinProductionObservationOutcome =
 	| "compatible"
 	| "session-created"
 	| "dispatch-accepted"
+	| "worker-pending"
 	| "worker-completed"
 	| "worker-aborted"
 	| "worker-error"
@@ -200,6 +201,12 @@ export interface ForbinProductionEffectPayload {
 		generation: number;
 		payloadDigest: string;
 	} | null;
+	/** Absolute, intent-bound monitoring policy; absent only in legacy journals. */
+	workerMonitorPolicy?: ForbinProductionWorkerMonitorPolicy | null;
+	/** One-based read-only reconciliation sample; absent outside monitored reads. */
+	workerMonitorSample?: number | null;
+	/** Durable admission history carried into each read-only sample. */
+	workerAdmissionObserved?: boolean | null;
 	/** Additive v2 field; absent only in journals created before split custody. */
 	splitLifecycleInput?: unknown;
 	/** Additive v2 field; absent only in journals created before split custody. */
@@ -216,6 +223,78 @@ export interface ForbinProductionEffectPayload {
 	finalizationEvidence?: ForbinProductionFinalizationEvidence | null;
 	finalizationEvidenceDigest?: string | null;
 	finalizationPhase?: "pre-dispatch" | "post-result" | null;
+}
+
+export interface ForbinProductionWorkerMonitorPolicy {
+	version: 1;
+	dispatchEffectId: string;
+	startedAtMs: number;
+	admissionDeadlineMs: number;
+	executionDeadlineMs: number;
+	pollIntervalMs: number;
+	maxSamples: number;
+	resubmissionAllowed: false;
+}
+
+export type ForbinProductionWorkerLifecycleClassification =
+	| "dispatch-acknowledged"
+	| "acknowledgement-lost"
+	| "admission-pending"
+	| "admitted"
+	| "running"
+	| "read-transient"
+	| "terminal-completed"
+	| "terminal-aborted"
+	| "terminal-error"
+	| "ambiguous"
+	| "admission-deadline"
+	| "execution-deadline"
+	| "sample-budget";
+
+export interface ForbinProductionWorkerReadEvidence {
+	status:
+		| "ok"
+		| "not-found"
+		| "timeout"
+		| "network-error"
+		| "response-too-large"
+		| "unexpected-status"
+		| "unexpected-content-type"
+		| "malformed";
+	httpStatus: number | null;
+	bytes: number | null;
+	bodyDigest: string | null;
+}
+
+export interface ForbinProductionWorkerLifecycleEvidence {
+	version: 1;
+	dispatchEffectId: string;
+	source: "dispatch" | "reconcile";
+	sample: number;
+	observedAtMs: number;
+	classification: ForbinProductionWorkerLifecycleClassification;
+	cause:
+		| "timeout"
+		| "network-error"
+		| "response-too-large"
+		| "unexpected-status"
+		| "unexpected-body"
+		| "read-unavailable"
+		| "identity-mismatch"
+		| "duplicate-identity"
+		| "malformed-evidence"
+		| null;
+	admissionObserved: boolean;
+	sessionStatus: "busy" | "retry" | "idle" | "unknown";
+	assistantMessageId: string | null;
+	terminal: "completed" | "aborted" | "error" | null;
+	reads: {
+		session: ForbinProductionWorkerReadEvidence | null;
+		status: ForbinProductionWorkerReadEvidence | null;
+		messageList: ForbinProductionWorkerReadEvidence | null;
+		exactUser: ForbinProductionWorkerReadEvidence | null;
+		exactAssistant: ForbinProductionWorkerReadEvidence | null;
+	};
 }
 
 export type ForbinProductionDurableDocumentationClassification =
@@ -496,6 +575,8 @@ export interface ForbinProductionObservation {
 	remediationEvaluation?: ForbinRemediationBundleEvaluationResult | null;
 	documentationVerification?: ForbinProductionDocumentationVerification | null;
 	finalizationVerification?: ForbinProductionFinalizationVerification | null;
+	/** Bounded readable dispatch/reconciliation evidence; no response bodies. */
+	workerLifecycle?: ForbinProductionWorkerLifecycleEvidence | null;
 }
 
 export interface ForbinProductionSplitRevisionResult {
@@ -867,10 +948,25 @@ export interface ForbinProductionRunState {
 			| "created"
 			| "dispatch-planned"
 			| "running"
+			| "admitted"
 			| "indeterminate"
 			| "completed"
 			| "aborted"
 			| "error";
+		lifecycle: {
+			policy: ForbinProductionWorkerMonitorPolicy;
+			samples: number;
+			latestClassification: ForbinProductionWorkerLifecycleClassification;
+			latestCause: ForbinProductionWorkerLifecycleEvidence["cause"];
+			admissionObserved: boolean;
+			assistantMessageId: string | null;
+			stopReason:
+				| "admission-deadline"
+				| "execution-deadline"
+				| "sample-budget"
+				| "ambiguous"
+				| null;
+		} | null;
 	};
 	externalDigests: {
 		materialGeneration: string;
@@ -1057,6 +1153,45 @@ export function bindForbinProductionCanonicalHandoff(
 	const payload: ForbinProductionEffectPayload = {
 		...effect.payload,
 		canonicalHandoffDigest: forbinProductionRunDigest(canonicalHandoff),
+	};
+	return {
+		...effect,
+		payload,
+		payloadDigest: forbinProductionPayloadDigest(payload),
+	};
+}
+
+/** Binds the one non-repeatable dispatch to absolute monitoring limits. */
+export function bindForbinProductionWorkerMonitorPolicy(
+	effect: ForbinProductionEffect,
+	input: {
+		startedAtMs: number;
+		admissionDeadlineMs: number;
+		executionDeadlineMs: number;
+		pollIntervalMs: number;
+		maxSamples: number;
+	},
+): ForbinProductionEffect {
+	if (
+		effect.kind !== "worker.dispatch" ||
+		effect.payload.workerMonitorPolicy != null ||
+		!validWorkerMonitorTimes(input)
+	) {
+		throw new Error(
+			"Worker monitoring requires one unbound dispatch and bounded absolute deadlines.",
+		);
+	}
+	const policy: ForbinProductionWorkerMonitorPolicy = {
+		version: 1,
+		dispatchEffectId: effect.effectId,
+		...input,
+		resubmissionAllowed: false,
+	};
+	const payload: ForbinProductionEffectPayload = {
+		...effect.payload,
+		workerMonitorPolicy: policy,
+		workerMonitorSample: null,
+		workerAdmissionObserved: null,
 	};
 	return {
 		...effect,
@@ -1507,6 +1642,15 @@ function buildEffect(
 		parentSessionId,
 		canonicalHandoffDigest,
 		workerDispatchBinding,
+		...(descriptor.kind === "worker.reconcile" &&
+		dispatchTarget?.payload.workerMonitorPolicy &&
+		state.worker.lifecycle
+			? {
+					workerMonitorPolicy: dispatchTarget.payload.workerMonitorPolicy,
+					workerMonitorSample: state.worker.lifecycle.samples + 1,
+					workerAdmissionObserved: state.worker.lifecycle.admissionObserved,
+				}
+			: {}),
 		splitLifecycleInput: null,
 		splitLifecycleInputDigest: null,
 		reviewRequest: null,
@@ -1637,6 +1781,7 @@ function initialState(
 			parentSessionId: null,
 			canonicalHandoffDigest: null,
 			status: "not-created",
+			lifecycle: null,
 		},
 		externalDigests: {
 			materialGeneration: event.payload.materialGenerationDigest,
@@ -1708,6 +1853,7 @@ function startFinalizationWorker(state: ForbinProductionRunState): void {
 		parentSessionId: null,
 		canonicalHandoffDigest: null,
 		status: "not-created",
+		lifecycle: null,
 	};
 	state.finalization = emptyFinalizationState();
 	state.cursor = "check-host-compatibility";
@@ -2020,6 +2166,7 @@ function applyResume(
 				parentSessionId: null,
 				canonicalHandoffDigest: null,
 				status: "not-created",
+				lifecycle: null,
 			};
 			state.cursor = "check-host-compatibility";
 		} else if (
@@ -2146,6 +2293,18 @@ function applyIntent(
 		state.worker.canonicalHandoffDigest =
 			event.effect.payload.canonicalHandoffDigest;
 		state.worker.status = "dispatch-planned";
+		const policy = event.effect.payload.workerMonitorPolicy;
+		if (policy) {
+			state.worker.lifecycle = {
+				policy: structuredClone(policy),
+				samples: 0,
+				latestClassification: "admission-pending",
+				latestCause: null,
+				admissionObserved: false,
+				assistantMessageId: null,
+				stopReason: null,
+			};
+		}
 	}
 	if (event.effect.kind === "bundle.cleanup") {
 		const pending = state.pendingCleanup.find(
@@ -2215,6 +2374,44 @@ function applyObservation(
 		resolveReceiptBoundEffects(state, entry.effect);
 	}
 	if (
+		entry.effect.kind === "worker.dispatch" &&
+		event.observation.outcome === "indeterminate" &&
+		entry.effect.payload.workerMonitorPolicy
+	) {
+		state.authorization.writeBoundary = "unknown";
+		state.authorization.status = "uncertain";
+		recordTerminalAuthorization(state);
+		state.worker.status = "indeterminate";
+		updateWorkerLifecycle(state, event.observation);
+		state.stage = "task-work";
+		state.cursor = "reconcile-worker";
+		return null;
+	}
+	if (
+		entry.effect.kind === "worker.reconcile" &&
+		event.observation.outcome === "worker-pending"
+	) {
+		updateWorkerLifecycle(state, event.observation);
+		if (state.worker.lifecycle?.stopReason !== null) {
+			entry.status = "unresolved";
+			state.unresolvedEffectIds.push(entry.effect.effectId);
+			state.rootUnresolvedEffectId ??=
+				entry.effect.payload.targetEffectId ?? entry.effect.effectId;
+			state.resumeTargetEffectId = state.rootUnresolvedEffectId;
+			state.gate = "unresolved";
+			state.cursor = "wait";
+			state.worker.status = "indeterminate";
+			return null;
+		}
+		state.worker.status = event.observation.workerLifecycle?.admissionObserved
+			? event.observation.workerLifecycle.classification === "running"
+				? "running"
+				: "admitted"
+			: "indeterminate";
+		state.cursor = "reconcile-worker";
+		return null;
+	}
+	if (
 		entry.effect.kind === "worker.abort" &&
 		failureOutcomes.includes(event.observation.outcome)
 	) {
@@ -2234,6 +2431,7 @@ function applyObservation(
 		entry.effect.kind === "worker.reconcile" &&
 		failureOutcomes.includes(event.observation.outcome)
 	) {
+		updateWorkerLifecycle(state, event.observation);
 		entry.status = "unresolved";
 		state.unresolvedEffectIds.push(entry.effect.effectId);
 		state.rootUnresolvedEffectId ??=
@@ -2421,6 +2619,7 @@ function applySuccessfulObservation(
 				parentSessionId: null,
 				canonicalHandoffDigest: null,
 				status: "not-created",
+				lifecycle: null,
 			};
 			state.cursor = "observe-worktree";
 			break;
@@ -2495,6 +2694,7 @@ function applySuccessfulObservation(
 			break;
 		case "worker.dispatch":
 			state.worker.status = "running";
+			updateWorkerLifecycle(state, observation);
 			if (effect.purpose === "finalize-task") {
 				state.finalization.dispatchEffectId = effect.effectId;
 				state.finalization.status = "dispatched";
@@ -2503,6 +2703,7 @@ function applySuccessfulObservation(
 			state.cursor = "reconcile-worker";
 			break;
 		case "worker.reconcile":
+			updateWorkerLifecycle(state, observation);
 			state.worker.status =
 				observation.outcome === "worker-completed"
 					? "completed"
@@ -2943,6 +3144,54 @@ function applySuccessfulObservation(
 			break;
 	}
 	return null;
+}
+
+function updateWorkerLifecycle(
+	state: ForbinProductionRunState,
+	observation: ForbinProductionObservation,
+): void {
+	const evidence = observation.workerLifecycle;
+	if (!state.worker.lifecycle) return;
+	if (!evidence) {
+		if (
+			["worker-completed", "worker-aborted", "worker-error"].includes(
+				observation.outcome,
+			)
+		) {
+			state.worker.lifecycle.samples = Math.max(
+				state.worker.lifecycle.samples,
+				observation.kind === "worker.reconcile"
+					? (effectEntry(state, observation.effectId)?.effect.payload
+							.workerMonitorSample ?? state.worker.lifecycle.samples)
+					: state.worker.lifecycle.samples,
+			);
+			state.worker.lifecycle.latestClassification =
+				observation.outcome === "worker-completed"
+					? "terminal-completed"
+					: observation.outcome === "worker-aborted"
+						? "terminal-aborted"
+						: "terminal-error";
+		}
+		return;
+	}
+	if (evidence.source === "reconcile") {
+		state.worker.lifecycle.samples = Math.max(
+			state.worker.lifecycle.samples,
+			evidence.sample,
+		);
+	}
+	state.worker.lifecycle.latestClassification = evidence.classification;
+	state.worker.lifecycle.latestCause = evidence.cause;
+	state.worker.lifecycle.admissionObserved ||= evidence.admissionObserved;
+	state.worker.lifecycle.assistantMessageId = evidence.assistantMessageId;
+	state.worker.lifecycle.stopReason =
+		evidence.classification === "admission-deadline" ||
+		evidence.classification === "execution-deadline" ||
+		evidence.classification === "sample-budget"
+			? evidence.classification
+			: evidence.classification === "ambiguous"
+				? "ambiguous"
+				: null;
 }
 
 function applyWorkerResult(
@@ -3920,6 +4169,7 @@ function startSplitWorker(
 		parentSessionId: null,
 		canonicalHandoffDigest: null,
 		status: "not-created",
+		lifecycle: null,
 	};
 	state.cursor = "check-host-compatibility";
 }
@@ -3934,6 +4184,7 @@ function startRemediationWorker(state: ForbinProductionRunState): void {
 		parentSessionId: null,
 		canonicalHandoffDigest: null,
 		status: "not-created",
+		lifecycle: null,
 	};
 	state.cursor = "check-host-compatibility";
 }
@@ -4282,6 +4533,36 @@ function validateObservationContract(
 			"observation.worker-identity-mismatch",
 			"event.observation",
 			"Worker lifecycle evidence must bind the exact session and message.",
+		];
+	}
+	if (
+		observation.workerLifecycle != null &&
+		(!["worker.dispatch", "worker.reconcile"].includes(effect.kind) ||
+			observation.workerLifecycle.dispatchEffectId !==
+				(effect.kind === "worker.dispatch"
+					? effect.effectId
+					: effect.payload.targetEffectId) ||
+			(effect.kind === "worker.dispatch" &&
+				observation.workerLifecycle.source !== "dispatch") ||
+			(effect.kind === "worker.reconcile" &&
+				(observation.workerLifecycle.source !== "reconcile" ||
+					observation.workerLifecycle.sample !==
+						effect.payload.workerMonitorSample)))
+	) {
+		return [
+			"observation.worker-lifecycle-mismatch",
+			"event.observation.workerLifecycle",
+			"Worker lifecycle evidence must bind the original dispatch and exact sample.",
+		];
+	}
+	if (
+		observation.outcome === "worker-pending" &&
+		observation.workerLifecycle == null
+	) {
+		return [
+			"observation.worker-lifecycle-missing",
+			"event.observation.workerLifecycle",
+			"A pending worker observation requires bounded lifecycle evidence.",
 		];
 	}
 	return null;
@@ -4643,13 +4924,27 @@ function effectMatchesDerivedIntent(
 	}
 	if (
 		expected.payload.canonicalHandoffDigest !== null ||
-		!digest(actual.payload.canonicalHandoffDigest)
+		!digest(actual.payload.canonicalHandoffDigest) ||
+		actual.payload.workerMonitorSample != null ||
+		(actual.payload.workerMonitorPolicy !== undefined &&
+			(!parseWorkerMonitorPolicy(actual.payload.workerMonitorPolicy) ||
+				actual.payload.workerMonitorPolicy.dispatchEffectId !==
+					actual.effectId))
 	) {
 		return false;
 	}
 	const reboundPayload: ForbinProductionEffectPayload = {
 		...expected.payload,
 		canonicalHandoffDigest: actual.payload.canonicalHandoffDigest,
+		...(actual.payload.workerMonitorPolicy
+			? { workerMonitorPolicy: actual.payload.workerMonitorPolicy }
+			: {}),
+		...(actual.payload.workerMonitorSample === null
+			? { workerMonitorSample: null }
+			: {}),
+		...(actual.payload.workerAdmissionObserved === null
+			? { workerAdmissionObserved: null }
+			: {}),
 	};
 	const rebound: ForbinProductionEffect = {
 		...expected,
@@ -5175,6 +5470,7 @@ const allowedObservationOutcomes: Record<
 		"indeterminate",
 	],
 	"worker.reconcile": [
+		"worker-pending",
 		"worker-completed",
 		"worker-aborted",
 		"worker-error",
@@ -5553,6 +5849,9 @@ function parseEffectPayload(
 				"finalizationEvidence",
 				"finalizationEvidenceDigest",
 				"finalizationPhase",
+				"workerMonitorPolicy",
+				"workerMonitorSample",
+				"workerAdmissionObserved",
 			],
 		) &&
 		digest(value.materialGenerationDigest) &&
@@ -5566,6 +5865,15 @@ function parseEffectPayload(
 		(value.canonicalHandoffDigest === null ||
 			digest(value.canonicalHandoffDigest)) &&
 		parseWorkerDispatchBinding(value.workerDispatchBinding) &&
+		(!("workerMonitorPolicy" in value) ||
+			value.workerMonitorPolicy === null ||
+			parseWorkerMonitorPolicy(value.workerMonitorPolicy)) &&
+		(!("workerMonitorSample" in value) ||
+			value.workerMonitorSample === null ||
+			positiveInteger(value.workerMonitorSample)) &&
+		(!("workerAdmissionObserved" in value) ||
+			value.workerAdmissionObserved === null ||
+			typeof value.workerAdmissionObserved === "boolean") &&
 		(!("splitLifecycleInputDigest" in value) ||
 			value.splitLifecycleInputDigest === null ||
 			digest(value.splitLifecycleInputDigest)) &&
@@ -5627,6 +5935,46 @@ function parseWorkerDispatchBinding(value: unknown): boolean {
 		nonEmpty(value.effectId) &&
 		positiveInteger(value.generation) &&
 		digest(value.payloadDigest)
+	);
+}
+
+function parseWorkerMonitorPolicy(
+	value: unknown,
+): value is ForbinProductionWorkerMonitorPolicy {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, [
+			"version",
+			"dispatchEffectId",
+			"startedAtMs",
+			"admissionDeadlineMs",
+			"executionDeadlineMs",
+			"pollIntervalMs",
+			"maxSamples",
+			"resubmissionAllowed",
+		]) &&
+		value.version === 1 &&
+		nonEmpty(value.dispatchEffectId) &&
+		validWorkerMonitorTimes(value) &&
+		value.resubmissionAllowed === false
+	);
+}
+
+function validWorkerMonitorTimes(value: {
+	[key: string]: unknown;
+}): boolean {
+	return (
+		nonNegativeInteger(value.startedAtMs) &&
+		nonNegativeInteger(value.admissionDeadlineMs) &&
+		nonNegativeInteger(value.executionDeadlineMs) &&
+		positiveInteger(value.pollIntervalMs) &&
+		value.pollIntervalMs <= 60_000 &&
+		positiveInteger(value.maxSamples) &&
+		value.maxSamples <= 10_000 &&
+		value.startedAtMs < value.admissionDeadlineMs &&
+		value.admissionDeadlineMs < value.executionDeadlineMs &&
+		value.admissionDeadlineMs - value.startedAtMs <= 10 * 60_000 &&
+		value.executionDeadlineMs - value.startedAtMs <= 24 * 60 * 60_000
 	);
 }
 
@@ -5740,7 +6088,10 @@ function effectPayloadBindingValid(
 			payload.compatibilityAttestationDigest === null &&
 			payload.parentSessionId === null &&
 			payload.canonicalHandoffDigest === null &&
-			payload.workerDispatchBinding === null
+			payload.workerDispatchBinding === null &&
+			payload.workerMonitorPolicy == null &&
+			payload.workerMonitorSample == null &&
+			payload.workerAdmissionObserved == null
 		);
 	}
 	if (kind === "worker.create-session") {
@@ -5748,7 +6099,10 @@ function effectPayloadBindingValid(
 			digest(payload.compatibilityAttestationDigest) &&
 			nonEmpty(payload.parentSessionId) &&
 			payload.canonicalHandoffDigest === null &&
-			payload.workerDispatchBinding === null
+			payload.workerDispatchBinding === null &&
+			payload.workerMonitorPolicy == null &&
+			payload.workerMonitorSample == null &&
+			payload.workerAdmissionObserved == null
 		);
 	}
 	if (kind === "worker.dispatch") {
@@ -5756,7 +6110,11 @@ function effectPayloadBindingValid(
 			digest(payload.compatibilityAttestationDigest) &&
 			nonEmpty(payload.parentSessionId) &&
 			digest(payload.canonicalHandoffDigest) &&
-			payload.workerDispatchBinding === null
+			payload.workerDispatchBinding === null &&
+			(payload.workerMonitorPolicy === undefined ||
+				parseWorkerMonitorPolicy(payload.workerMonitorPolicy)) &&
+			payload.workerMonitorSample == null &&
+			payload.workerAdmissionObserved == null
 		);
 	}
 	if (["worker.reconcile", "worker.abort"].includes(kind)) {
@@ -5765,14 +6123,30 @@ function effectPayloadBindingValid(
 			nonEmpty(payload.parentSessionId) &&
 			digest(payload.canonicalHandoffDigest) &&
 			payload.workerDispatchBinding !== null &&
-			payload.workerDispatchBinding.effectId === payload.targetEffectId
+			payload.workerDispatchBinding.effectId === payload.targetEffectId &&
+			(kind === "worker.abort"
+				? payload.workerMonitorPolicy == null &&
+					payload.workerMonitorSample == null &&
+					payload.workerAdmissionObserved == null
+				: payload.workerMonitorPolicy === undefined &&
+						payload.workerMonitorSample === undefined &&
+						payload.workerAdmissionObserved === undefined
+					? true
+					: parseWorkerMonitorPolicy(payload.workerMonitorPolicy) &&
+						payload.workerMonitorPolicy.dispatchEffectId ===
+							payload.targetEffectId &&
+						positiveInteger(payload.workerMonitorSample) &&
+						typeof payload.workerAdmissionObserved === "boolean")
 		);
 	}
 	return (
 		payload.compatibilityAttestationDigest === null &&
 		payload.parentSessionId === null &&
 		payload.canonicalHandoffDigest === null &&
-		payload.workerDispatchBinding === null
+		payload.workerDispatchBinding === null &&
+		payload.workerMonitorPolicy == null &&
+		payload.workerMonitorSample == null &&
+		payload.workerAdmissionObserved == null
 	);
 }
 
@@ -5813,6 +6187,7 @@ function parseObservation(
 				"remediationEvaluation",
 				"documentationVerification",
 				"finalizationVerification",
+				"workerLifecycle",
 			],
 		)
 	)
@@ -5866,7 +6241,76 @@ function parseObservation(
 			parseDocumentationVerification(value.documentationVerification)) &&
 		(!("finalizationVerification" in value) ||
 			value.finalizationVerification === null ||
-			parseFinalizationVerification(value.finalizationVerification))
+			parseFinalizationVerification(value.finalizationVerification)) &&
+		(!("workerLifecycle" in value) ||
+			value.workerLifecycle === null ||
+			parseWorkerLifecycleEvidence(value.workerLifecycle))
+	);
+}
+
+function parseWorkerLifecycleEvidence(
+	value: unknown,
+): value is ForbinProductionWorkerLifecycleEvidence {
+	if (
+		!isRecord(value) ||
+		!hasExactKeys(value, [
+			"version",
+			"dispatchEffectId",
+			"source",
+			"sample",
+			"observedAtMs",
+			"classification",
+			"cause",
+			"admissionObserved",
+			"sessionStatus",
+			"assistantMessageId",
+			"terminal",
+			"reads",
+		]) ||
+		!isRecord(value.reads)
+	)
+		return false;
+	return (
+		value.version === 1 &&
+		nonEmpty(value.dispatchEffectId) &&
+		["dispatch", "reconcile"].includes(String(value.source)) &&
+		positiveInteger(value.sample) &&
+		nonNegativeInteger(value.observedAtMs) &&
+		WORKER_LIFECYCLE_CLASSIFICATIONS.includes(
+			value.classification as ForbinProductionWorkerLifecycleClassification,
+		) &&
+		(value.cause === null ||
+			WORKER_LIFECYCLE_CAUSES.includes(String(value.cause))) &&
+		typeof value.admissionObserved === "boolean" &&
+		["busy", "retry", "idle", "unknown"].includes(
+			String(value.sessionStatus),
+		) &&
+		(value.assistantMessageId === null || nonEmpty(value.assistantMessageId)) &&
+		(value.terminal === null ||
+			["completed", "aborted", "error"].includes(String(value.terminal))) &&
+		hasExactKeys(value.reads, [
+			"session",
+			"status",
+			"messageList",
+			"exactUser",
+			"exactAssistant",
+		]) &&
+		Object.values(value.reads).every(
+			(read) => read === null || parseWorkerReadEvidence(read),
+		)
+	);
+}
+
+function parseWorkerReadEvidence(
+	value: unknown,
+): value is ForbinProductionWorkerReadEvidence {
+	return (
+		isRecord(value) &&
+		hasExactKeys(value, ["status", "httpStatus", "bytes", "bodyDigest"]) &&
+		WORKER_READ_STATUSES.includes(String(value.status)) &&
+		(value.httpStatus === null || boundedHttpStatus(value.httpStatus)) &&
+		(value.bytes === null || nonNegativeInteger(value.bytes)) &&
+		(value.bodyDigest === null || digest(value.bodyDigest))
 	);
 }
 
@@ -6930,6 +7374,7 @@ const OBSERVATION_OUTCOMES: ForbinProductionObservationOutcome[] = [
 	"compatible",
 	"session-created",
 	"dispatch-accepted",
+	"worker-pending",
 	"worker-completed",
 	"worker-aborted",
 	"worker-error",
@@ -6961,6 +7406,46 @@ const OBSERVATION_RESULT_CODES: ForbinProductionObservationResultCode[] = [
 	"finalization-verified",
 	"finalization-stale",
 	"cleanup-removed",
+];
+
+const WORKER_LIFECYCLE_CLASSIFICATIONS: ForbinProductionWorkerLifecycleClassification[] =
+	[
+		"dispatch-acknowledged",
+		"acknowledgement-lost",
+		"admission-pending",
+		"admitted",
+		"running",
+		"read-transient",
+		"terminal-completed",
+		"terminal-aborted",
+		"terminal-error",
+		"ambiguous",
+		"admission-deadline",
+		"execution-deadline",
+		"sample-budget",
+	];
+
+const WORKER_LIFECYCLE_CAUSES = [
+	"timeout",
+	"network-error",
+	"response-too-large",
+	"unexpected-status",
+	"unexpected-body",
+	"read-unavailable",
+	"identity-mismatch",
+	"duplicate-identity",
+	"malformed-evidence",
+];
+
+const WORKER_READ_STATUSES = [
+	"ok",
+	"not-found",
+	"timeout",
+	"network-error",
+	"response-too-large",
+	"unexpected-status",
+	"unexpected-content-type",
+	"malformed",
 ];
 
 const WORKER_RESULTS: ForbinProductionWorkerResultStatus[] = [
@@ -7049,6 +7534,19 @@ function uniqueNonEmptyStrings(value: unknown): value is string[] {
 
 function positiveInteger(value: unknown): value is number {
 	return typeof value === "number" && Number.isInteger(value) && value > 0;
+}
+
+function nonNegativeInteger(value: unknown): value is number {
+	return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function boundedHttpStatus(value: unknown): value is number {
+	return (
+		typeof value === "number" &&
+		Number.isInteger(value) &&
+		value >= 100 &&
+		value <= 599
+	);
 }
 
 function nonEmpty(value: unknown): value is string {
