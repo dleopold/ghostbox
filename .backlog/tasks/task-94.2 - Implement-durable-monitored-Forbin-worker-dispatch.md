@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 18:03'
-updated_date: '2026-08-12 20:15'
+updated_date: '2026-08-12 20:38'
 labels:
   - forbin
   - loop
@@ -54,3 +54,9 @@ Task-size preflight: ready. The change spans the production host, protocol, cont
 5. Add focused host, protocol, controller, execution, ledger/inspection, controls, and compatibility regressions for timing races, delayed admission, running/terminal/malformed results, restart replay, budget/deadline exhaustion, bounded evidence, and exactly one dispatch.
 6. Run focused suites after each slice, then pnpm check, pnpm typecheck, full tests, pnpm build, and git diff --check. Obtain independent review before finalization and synchronize only directly affected managed guidance and durable documentation.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Slice 1 implementation and independent review: added optional intent-bound worker monitor policy, bounded lifecycle/read evidence, split dispatch/evidence transport timeout classes, exact user and exact assistant reads, same-foreground read-only polling, derived inspection state, and zero-redispatch continuity. Focused host/protocol/controller/execution/ledger/controls suites passed 172/172 before review. Independent review returned four must-fix findings: retain prior admission across transient reads; terminal evidence must outrank budget/deadline stops; dispatch evidence must not consume a reconcile sample; and add deadline/budget/restart/exact-assistant boundary coverage. Bounded remediation is in progress; no scope expansion or redispatch is authorized.
+<!-- SECTION:NOTES:END -->
