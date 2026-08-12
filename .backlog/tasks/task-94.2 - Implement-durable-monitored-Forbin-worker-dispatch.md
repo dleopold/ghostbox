@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 18:03'
-updated_date: '2026-08-12 20:38'
+updated_date: '2026-08-12 20:55'
 labels:
   - forbin
   - loop
@@ -59,4 +59,6 @@ Task-size preflight: ready. The change spans the production host, protocol, cont
 
 <!-- SECTION:NOTES:BEGIN -->
 Slice 1 implementation and independent review: added optional intent-bound worker monitor policy, bounded lifecycle/read evidence, split dispatch/evidence transport timeout classes, exact user and exact assistant reads, same-foreground read-only polling, derived inspection state, and zero-redispatch continuity. Focused host/protocol/controller/execution/ledger/controls suites passed 172/172 before review. Independent review returned four must-fix findings: retain prior admission across transient reads; terminal evidence must outrank budget/deadline stops; dispatch evidence must not consume a reconcile sample; and add deadline/budget/restart/exact-assistant boundary coverage. Bounded remediation is in progress; no scope expansion or redispatch is authorized.
+
+Bounded remediation closed all review findings: durable prior-admission state now selects the execution deadline after transient reads; terminal evidence outranks deadline and sample limits; dispatch acknowledgement does not consume read-only sample budget; admission-, execution-, budget-, exact-user, exact-assistant, assistant-mismatch, restart, and one-dispatch tests were added. Fresh independent re-review passed with no findings. Final verification passed: focused host/protocol/controller/execution/ledger/controls suites 177/177, pnpm check, pnpm typecheck, full suite 848/848 with NODE_OPTIONS=--no-deprecation, pnpm build, and git diff --check. Coverage classification: add, because deadline races, exact-message topology, restart identity, and zero-redispatch invariants require deterministic regression defense. Managed source workflow guidance remains semantically current and unchanged.
 <!-- SECTION:NOTES:END -->
