@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 18:03'
-updated_date: '2026-08-12 18:18'
+updated_date: '2026-08-12 19:10'
 labels:
   - forbin
   - loop
@@ -48,4 +48,6 @@ Characterize the real OpenCode worker-admission boundary before changing product
 5. Analyze evidence conservatively. Empty reads, idle or absent status, elapsed time, worktree state, disconnect, and client cancellation are never negative-admission proof. A same-ID retry is supportable only if source shows atomic uniqueness and enqueue ordering and every qualified cohort proves no overwrite, no second provider invocation, no second assistant root, and no second mutation under concurrent, lost-acknowledgement, and abrupt-restart cases. Any duplicate is decisive disproof.
 6. Compare endpoints without changing production: recommend synchronous replacement only if it materially narrows admission ambiguity across all qualified cohorts without converting ordinary model latency or disconnect into a worse transport ambiguity and without weakening restart reconciliation. Otherwise retain prompt_async and no redispatch. Record explicit supported guarantees, unsupported inferences, release limits, raw-evidence location, and the verdict as task notes/final summary.
 7. Add only evidence-harness and deterministic analysis tests needed by this spike; do not modify production routing, compatibility policy, retry authority, Jonah state, or user repositories. Run focused verification plus pnpm check, pnpm typecheck, pnpm test, pnpm build when package/CLI shape is touched, and git diff --check. Obtain independent review of the evidence and conclusion before finalization, then record the required one-line documentation-drift assessment.
+
+8. Harness reliability correction after two non-evidentiary timeouts: bound every HTTP, child-process, shutdown, and overall probe await; isolate Git from ambient configuration; drain bounded OpenCode logs; release provider holds and settle cleanup in finally; correlate provider calls and message payload digests per scenario; preserve settlement failures; and add setup, lifecycle, and single-scenario smoke modes. Run the staged smoke sequence before any full matrix or release expansion.
 <!-- SECTION:PLAN:END -->
