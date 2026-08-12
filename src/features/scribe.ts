@@ -1,8 +1,7 @@
 import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import {
-	assertExactManagedTemplate,
-	removeExactManagedTemplate,
+	removeCurrentManagedTemplates,
 	removeManagedTemplate,
 } from "../lib/managed-template.js";
 import {
@@ -36,7 +35,7 @@ const BACKLOG_DOC_DECISION_GUIDANCE = `Backlog docs and decisions API:
 - ${BACKLOG_DIRECT_COMMAND_GUIDANCE}
 - ${BACKLOG_RAW_FALLBACK_GUIDANCE}
 - Create docs with \`backlog doc create "Title" --type guide\`; use \`--path <docs-relative-path>\` when a stable location is clear.
-- Replace doc body content with \`backlog doc update <doc-id> --content $'...'\`.
+- Replace doc body content with \`backlog doc update <doc-id> --content $'...'\`, encoding Markdown backticks as \`\\x60\` as described by the command hygiene rule below.
 - Set doc tags with \`backlog doc update <doc-id> --tags tag1,tag2\`.
 - Record approved durable decisions with \`backlog decision create "Title" --status proposed\` or another explicit status from \`backlog decision create --help\`.
 - Use \`backlog <command> --help\` before unfamiliar doc or decision writes, but do not edit raw \`.backlog\` markdown files.`;
@@ -55,12 +54,15 @@ export const scribeFeature: InitFeature = {
 	target: "scribe",
 	command: null,
 	description: "Migrating Scribe workflow to the global profile",
-	async run(cwd) {
-		await migrateScribeProject(cwd);
+	async run(cwd, _runCommand, options) {
+		await migrateScribeProject(cwd, options.force);
 	},
 };
 
-export async function migrateScribeProject(cwd: string): Promise<void> {
+export async function migrateScribeProject(
+	cwd: string,
+	force = false,
+): Promise<void> {
 	const currentFiles = [
 		[join(cwd, ".opencode", "agent", "scribe.md"), scribeAgentTemplate()],
 		[
@@ -68,11 +70,8 @@ export async function migrateScribeProject(cwd: string): Promise<void> {
 			mapRepoCommandTemplate(),
 		],
 	] as const;
-	for (const [path, content] of currentFiles) {
-		await assertExactManagedTemplate(path, content, MANAGED_MARKER);
-	}
-	for (const [path, content] of currentFiles) {
-		await removeExactManagedTemplate(path, content, MANAGED_MARKER);
+	await removeCurrentManagedTemplates(currentFiles, MANAGED_MARKER, force);
+	for (const [path] of currentFiles) {
 		await removeOldManagedTemplate(path);
 	}
 	await removeOldManagedScribeArtifacts(cwd);

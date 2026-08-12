@@ -838,6 +838,10 @@ describe("model config commands", () => {
 			.commands.find((command) => command.name() === "init")
 			?.helpInformation();
 		expect(help).toContain("--backlog-auto-commit");
+		expect(help).toContain("--force");
+		expect(help).toMatch(
+			/retire matching\s+Ghostbox-managed local artifacts even when their\s+contents changed/,
+		);
 		expect(help).not.toContain("--update-model-policy");
 		expect(help).toContain("frontend");
 		expect(help).toContain("preserves the existing setting");
@@ -1949,6 +1953,24 @@ describe("icculus templates", () => {
 		});
 	});
 
+	it("force retires changed managed current artifacts", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const agentPath = join(cwd, ".opencode", "agent", "icculus.md");
+		await mkdir(dirname(agentPath), { recursive: true });
+		await writeFile(
+			agentPath,
+			`${icculusAgentTemplate()}\nuser customization\n`,
+			"utf8",
+		);
+
+		await migrateIcculusProject(cwd, true);
+
+		await expect(readFile(agentPath, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+	});
+
 	it("preserves unmanaged stale icculus command shims", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
@@ -2222,6 +2244,7 @@ describe("tools feature", () => {
 		await writeFile(path, "export default {};\n", "utf8");
 
 		await installTools(cwd);
+		await installTools(cwd, true);
 		await expect(readFile(path, "utf8")).resolves.toBe("export default {};\n");
 	});
 
@@ -2254,6 +2277,27 @@ describe("tools feature", () => {
 		await expect(
 			readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });
+	});
+
+	it("force retires a changed managed runtime tool", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const path = join(cwd, ".opencode", "tools", "gb_loop_runtime.ts");
+		await mkdir(dirname(path), { recursive: true });
+		await writeFile(
+			path,
+			`${gbLoopRuntimeToolTemplate()}\nuser customization\n`,
+			"utf8",
+		);
+
+		await installTools(cwd, true);
+
+		await expect(readFile(path, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		await expect(
+			readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
+		).resolves.toContain('"context7"');
 	});
 
 	it("removes managed retired model-router artifacts idempotently", async () => {
@@ -2621,6 +2665,63 @@ describe("frontend templates", () => {
 		await expect(readFile(telaPath, "utf8")).resolves.toBe(content);
 	});
 
+	it("preflights every current artifact before normal migration removes any", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const telaPath = join(cwd, ".opencode", "agent", "tela.md");
+		const skillPath = join(
+			cwd,
+			".opencode",
+			"skills",
+			"gb-frontend-design",
+			"SKILL.md",
+		);
+		await mkdir(dirname(telaPath), { recursive: true });
+		await mkdir(dirname(skillPath), { recursive: true });
+		await writeFile(telaPath, telaAgentTemplate(), "utf8");
+		await writeFile(
+			skillPath,
+			`${gbFrontendDesignSkillTemplate()}\nuser customization\n`,
+			"utf8",
+		);
+
+		await expect(migrateFrontendProject(cwd)).rejects.toThrow(
+			"Refusing to remove changed Ghostbox-managed file",
+		);
+		await expect(readFile(telaPath, "utf8")).resolves.toBe(telaAgentTemplate());
+		await expect(readFile(skillPath, "utf8")).resolves.toContain(
+			"user customization",
+		);
+	});
+
+	it("force preserves unmanaged and foreign-managed current artifacts", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const telaPath = join(cwd, ".opencode", "agent", "tela.md");
+		const skillPath = join(
+			cwd,
+			".opencode",
+			"skills",
+			"gb-frontend-design",
+			"SKILL.md",
+		);
+		await mkdir(dirname(telaPath), { recursive: true });
+		await mkdir(dirname(skillPath), { recursive: true });
+		await writeFile(telaPath, "user Tela", "utf8");
+		await writeFile(
+			skillPath,
+			"---\nghostbox:\n  managed: another-tool\n---\nforeign skill\n",
+			"utf8",
+		);
+
+		await migrateFrontendProject(cwd, true);
+
+		await expect(readFile(telaPath, "utf8")).resolves.toBe("user Tela");
+		await expect(readFile(skillPath, "utf8")).resolves.toContain(
+			"managed: another-tool",
+		);
+	});
+
 	it("preserves an unmanaged designer agent during migration", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
@@ -2865,6 +2966,24 @@ describe("forbin templates", () => {
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "forbin.md"), "utf8"),
 		).resolves.toBe("user content");
+	});
+
+	it("force retires changed managed current artifacts", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const agentPath = join(cwd, ".opencode", "agent", "forbin.md");
+		await mkdir(dirname(agentPath), { recursive: true });
+		await writeFile(
+			agentPath,
+			`${forbinAgentTemplate()}\nuser customization\n`,
+			"utf8",
+		);
+
+		await migrateForbinProject(cwd, true);
+
+		await expect(readFile(agentPath, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
 	});
 
 	it("does not overwrite an unmanaged curate-tests command", async () => {
@@ -3587,6 +3706,7 @@ describe("forbin templates", () => {
 				[
 					"backlog doc create Guide --type guide",
 					"backlog doc update doc-1 --content update",
+					"backlog doc update doc-1 --content $'Use \\x60runtime.R\\x60.'",
 					"backlog decision create Choice --status proposed",
 					"backlog decision update dec-1 --status accepted",
 				],
@@ -3631,6 +3751,8 @@ describe("forbin templates", () => {
 				"backlog tasks edit TASK-1 --status Done",
 				"backlog task edit TASK-1 --status Done && git status",
 				"backlog task edit TASK-1 --status Done | tee audit",
+				"backlog doc update doc-1 --content 'Use `runtime.R`.'",
+				"backlog doc update doc-1 --content $(pwd)",
 			]) {
 				expect(resolveOpenCodeBashPermission(permissions, command)).toBe(
 					"deny",
@@ -5617,6 +5739,7 @@ describe("scribe templates", () => {
 		for (const command of [
 			"backlog doc create Guide --type guide",
 			"backlog doc update doc-1 --content update",
+			"backlog doc update doc-1 --content $'Use \\x60runtime.R\\x60.'",
 			"backlog decision create Choice --status proposed",
 			"backlog decision update dec-1 --status accepted",
 		]) {
@@ -5625,6 +5748,7 @@ describe("scribe templates", () => {
 			);
 		}
 		expect(template).toContain("restarting OpenCode");
+		expect(template).toContain("encode each backtick as `\\x60`");
 		await expect(
 			readFile(join(cwd, ".opencode", "agent", "gb-init.md"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });
@@ -5640,6 +5764,24 @@ describe("scribe templates", () => {
 		expectManagedFrontmatter(scribeAgentTemplate(), "scribe");
 		expectManagedFrontmatter(mapRepoCommandTemplate(), "scribe");
 		await expect(stat(join(cwd, ".backlog"))).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+	});
+
+	it("force retires changed managed current artifacts", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const agentPath = join(cwd, ".opencode", "agent", "scribe.md");
+		await mkdir(dirname(agentPath), { recursive: true });
+		await writeFile(
+			agentPath,
+			`${scribeAgentTemplate()}\nuser customization\n`,
+			"utf8",
+		);
+
+		await migrateScribeProject(cwd, true);
+
+		await expect(readFile(agentPath, "utf8")).rejects.toMatchObject({
 			code: "ENOENT",
 		});
 	});
@@ -6160,6 +6302,72 @@ describe("initCommand", () => {
 		);
 		expect(config.mcp).toEqual(ghostboxMcpTools());
 		expect(config.agent).toBeUndefined();
+	});
+
+	it("passes force only to selected managed-artifact migrations", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const telaPath = join(cwd, ".opencode", "agent", "tela.md");
+		const icculusPath = join(cwd, ".opencode", "agent", "icculus.md");
+		await mkdir(dirname(telaPath), { recursive: true });
+		await writeFile(
+			telaPath,
+			`${telaAgentTemplate()}\nuser customization\n`,
+			"utf8",
+		);
+		await writeFile(
+			icculusPath,
+			`${icculusAgentTemplate()}\nuser customization\n`,
+			"utf8",
+		);
+
+		await initCommand({
+			targets: ["frontend"],
+			options: { force: true },
+			cwd,
+			commandExists: async () => true,
+			runCommand: vi.fn(),
+			getGitRoot: async () => null,
+			ui: fakeUi(),
+		});
+
+		await expect(readFile(telaPath, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		await expect(readFile(icculusPath, "utf8")).resolves.toContain(
+			"user customization",
+		);
+	});
+
+	it("stops the active feature spinner before propagating migration errors", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const telaPath = join(cwd, ".opencode", "agent", "tela.md");
+		await mkdir(dirname(telaPath), { recursive: true });
+		await writeFile(
+			telaPath,
+			`${telaAgentTemplate()}\nuser customization\n`,
+			"utf8",
+		);
+		const start = vi.fn();
+		const stop = vi.fn();
+		const ui = { ...fakeUi(), spinner: () => ({ start, stop }) };
+
+		await expect(
+			initCommand({
+				targets: ["frontend"],
+				options: {},
+				cwd,
+				commandExists: async () => true,
+				runCommand: vi.fn(),
+				getGitRoot: async () => cwd,
+				ui,
+			}),
+		).rejects.toThrow("Refusing to remove changed Ghostbox-managed file");
+		expect(start).toHaveBeenCalledWith(
+			"Migrating frontend design workflow to the global profile",
+		);
+		expect(stop).toHaveBeenCalledWith("frontend failed");
 	});
 
 	it("does not require an external command or install a local icculus copy", async () => {

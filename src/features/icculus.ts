@@ -1,8 +1,7 @@
 import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import {
-	assertExactManagedTemplate,
-	removeExactManagedTemplate,
+	removeCurrentManagedTemplates,
 	removeManagedTemplate,
 } from "../lib/managed-template.js";
 import { backlogContextGuidance } from "./backlog-guidance.js";
@@ -39,12 +38,15 @@ export const icculusFeature: InitFeature = {
 	target: "icculus",
 	command: null,
 	description: "Migrating icculus workflow to the global profile",
-	async run(cwd) {
-		await migrateIcculusProject(cwd);
+	async run(cwd, _runCommand, options) {
+		await migrateIcculusProject(cwd, options.force);
 	},
 };
 
-export async function migrateIcculusProject(cwd: string): Promise<void> {
+export async function migrateIcculusProject(
+	cwd: string,
+	force = false,
+): Promise<void> {
 	const currentFiles = [
 		[join(cwd, ".opencode", "agent", "icculus.md"), icculusAgentTemplate()],
 		[
@@ -52,12 +54,7 @@ export async function migrateIcculusProject(cwd: string): Promise<void> {
 			interrogateCommandTemplate(),
 		],
 	] as const;
-	for (const [path, content] of currentFiles) {
-		await assertExactManagedTemplate(path, content, MANAGED_MARKER);
-	}
-	for (const [path, content] of currentFiles) {
-		await removeExactManagedTemplate(path, content, MANAGED_MARKER);
-	}
+	await removeCurrentManagedTemplates(currentFiles, MANAGED_MARKER, force);
 	await removeManagedTemplate(
 		join(cwd, ".opencode", "command", "icculus.md"),
 		MANAGED_MARKER,

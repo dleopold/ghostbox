@@ -75,6 +75,23 @@ export async function removeExactManagedTemplate(
 	return true;
 }
 
+export async function removeCurrentManagedTemplates(
+	files: ReadonlyArray<readonly [path: string, expectedContent: string]>,
+	managedMarker: string,
+	force = false,
+): Promise<void> {
+	if (!force) {
+		for (const [path, content] of files) {
+			await assertExactManagedTemplate(path, content, managedMarker);
+		}
+	}
+
+	for (const [path, content] of files) {
+		if (force) await removeManagedTemplate(path, managedMarker);
+		else await removeExactManagedTemplate(path, content, managedMarker);
+	}
+}
+
 export async function assertExactManagedTemplate(
 	path: string,
 	expectedContent: string,

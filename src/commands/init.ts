@@ -140,11 +140,16 @@ export async function initCommand(deps: InitCommandDeps): Promise<void> {
 	for (const feature of features) {
 		const s = deps.ui.spinner();
 		s.start(feature.description);
-		await feature.run(deps.cwd, deps.runCommand, deps.options, {
-			commandExists: deps.commandExists,
-			ui: deps.ui,
-		});
-		s.stop(`${feature.target} initialized`);
+		try {
+			await feature.run(deps.cwd, deps.runCommand, deps.options, {
+				commandExists: deps.commandExists,
+				ui: deps.ui,
+			});
+			s.stop(`${feature.target} initialized`);
+		} catch (error) {
+			s.stop(`${feature.target} failed`);
+			throw error;
+		}
 	}
 	await ensureAgentGuidance(deps.cwd, selectedTargets);
 	deps.ui.outro(

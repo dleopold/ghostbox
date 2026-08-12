@@ -22,25 +22,34 @@ export const toolsFeature: InitFeature = {
 	target: "tools",
 	command: null,
 	description: "Initializing repository OpenCode tools",
-	async run(cwd) {
-		await installTools(cwd);
+	async run(cwd, _runCommand, options) {
+		await installTools(cwd, options.force);
 	},
 };
 
-export async function installTools(cwd: string): Promise<void> {
+export async function installTools(cwd: string, force = false): Promise<void> {
 	const runtimeToolPath = join(cwd, ".opencode", "tools", "gb_loop_runtime.ts");
-	await assertExactManagedTemplate(
-		runtimeToolPath,
-		gbLoopRuntimeToolTemplate(),
-		GB_LOOP_RUNTIME_MANAGED_MARKER,
-	);
+	if (!force) {
+		await assertExactManagedTemplate(
+			runtimeToolPath,
+			gbLoopRuntimeToolTemplate(),
+			GB_LOOP_RUNTIME_MANAGED_MARKER,
+		);
+	}
 	await retireUnsupportedModelRouter(cwd);
 	await upsertOpencodeMcpConfig(join(cwd, ".opencode", "opencode.json"));
-	await removeExactManagedTemplate(
-		runtimeToolPath,
-		gbLoopRuntimeToolTemplate(),
-		GB_LOOP_RUNTIME_MANAGED_MARKER,
-	);
+	if (force) {
+		await removeManagedTemplate(
+			runtimeToolPath,
+			GB_LOOP_RUNTIME_MANAGED_MARKER,
+		);
+	} else {
+		await removeExactManagedTemplate(
+			runtimeToolPath,
+			gbLoopRuntimeToolTemplate(),
+			GB_LOOP_RUNTIME_MANAGED_MARKER,
+		);
+	}
 }
 
 export function resolveRuntimeContext(

@@ -1,8 +1,7 @@
 import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import {
-	assertExactManagedTemplate,
-	removeExactManagedTemplate,
+	removeCurrentManagedTemplates,
 	removeManagedTemplate,
 } from "../lib/managed-template.js";
 import {
@@ -24,12 +23,15 @@ export const frontendFeature: InitFeature = {
 	target: "frontend",
 	command: null,
 	description: "Migrating frontend design workflow to the global profile",
-	async run(cwd) {
-		await migrateFrontendProject(cwd);
+	async run(cwd, _runCommand, options) {
+		await migrateFrontendProject(cwd, options.force);
 	},
 };
 
-export async function migrateFrontendProject(cwd: string): Promise<void> {
+export async function migrateFrontendProject(
+	cwd: string,
+	force = false,
+): Promise<void> {
 	const currentFiles: Array<[string, string]> = [
 		[join(cwd, ".opencode", "agent", "tela.md"), telaAgentTemplate()],
 		[
@@ -38,12 +40,7 @@ export async function migrateFrontendProject(cwd: string): Promise<void> {
 		],
 	];
 
-	for (const [path, content] of currentFiles) {
-		await assertExactManagedTemplate(path, content, MANAGED_MARKER);
-	}
-	for (const [path, content] of currentFiles) {
-		await removeExactManagedTemplate(path, content, MANAGED_MARKER);
-	}
+	await removeCurrentManagedTemplates(currentFiles, MANAGED_MARKER, force);
 	await removeManagedTemplate(
 		join(cwd, ".opencode", "agent", "designer.md"),
 		MANAGED_MARKER,

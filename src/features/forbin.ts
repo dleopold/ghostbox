@@ -1,8 +1,7 @@
 import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import {
-	assertExactManagedTemplate,
-	removeExactManagedTemplate,
+	removeCurrentManagedTemplates,
 	removeManagedTemplate,
 } from "../lib/managed-template.js";
 import { backlogContextGuidance } from "./backlog-guidance.js";
@@ -153,12 +152,15 @@ export const forbinFeature: InitFeature = {
 	target: "forbin",
 	command: null,
 	description: "Migrating forbin workflow to the global profile",
-	async run(cwd) {
-		await migrateForbinProject(cwd);
+	async run(cwd, _runCommand, options) {
+		await migrateForbinProject(cwd, options.force);
 	},
 };
 
-export async function migrateForbinProject(cwd: string): Promise<void> {
+export async function migrateForbinProject(
+	cwd: string,
+	force = false,
+): Promise<void> {
 	const currentFiles: Array<[string, string]> = [
 		[join(cwd, ".opencode", "agent", "forbin.md"), forbinAgentTemplate()],
 		[
@@ -214,12 +216,7 @@ export async function migrateForbinProject(cwd: string): Promise<void> {
 		join(cwd, ".opencode", "skills", "gb-ui-debug", "SKILL.md"),
 	];
 
-	for (const [path, content] of currentFiles) {
-		await assertExactManagedTemplate(path, content, MANAGED_MARKER);
-	}
-	for (const [path, content] of currentFiles) {
-		await removeExactManagedTemplate(path, content, MANAGED_MARKER);
-	}
+	await removeCurrentManagedTemplates(currentFiles, MANAGED_MARKER, force);
 	for (const path of legacyFiles) {
 		await removeManagedTemplate(path, MANAGED_MARKER);
 	}

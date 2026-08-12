@@ -301,6 +301,12 @@ describe("global profile", () => {
 		expect(setup).toContain("Ask for explicit current-user approval");
 		expect(setup).toContain("Only after approval");
 		expect(setup).toContain("sole setup mutator");
+		expect(setup).toContain(
+			"retiring matching Ghostbox-managed local artifacts even when their contents changed",
+		);
+		expect(setup).toContain(
+			"Force never authorizes removal of unmanaged or foreign-managed files",
+		);
 		expect(setup).toContain("Never invoke `/map-repo` automatically");
 		expect(
 			setup.indexOf("Ask for explicit current-user approval"),

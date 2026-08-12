@@ -45,7 +45,7 @@ Targets can be selected positionally and are deduplicated in the order provided:
 ```sh
 gb init codegraph backlog tools frontend icculus forbin scribe
 gb init tools forbin scribe
-gb init backlog --force
+gb init frontend --force
 ```
 
 Valid targets are:
@@ -58,7 +58,7 @@ Valid targets are:
 - `forbin`: retires only Ghostbox-managed repository copies of the orchestrator, workers, commands, and lazy skills.
 - `scribe`: retires only Ghostbox-managed repository copies of Scribe, `/map-repo`, and legacy Scribe artifacts while preserving unmanaged `/init` and other project overrides.
 
-The current directory must be the Git repository root unless `--force` is passed.
+The current directory must be the Git repository root unless `--force` is passed. Force also authorizes selected migration targets to retire matching Ghostbox-managed local files even when their contents changed. It never authorizes removal of unmanaged or foreign-managed files, and structured `.opencode/opencode.json` migration keeps its normal signature and conflict checks.
 
 ## Global Ghostbox Profile
 
@@ -73,7 +73,7 @@ The profile defaults to `$XDG_CONFIG_HOME/opencode` when `XDG_CONFIG_HOME` is an
 
 Ownership is recorded in `.ghostbox/global-profile.json` under the selected global configuration root. The versioned manifest lists every managed artifact and its content hash, plus only the permission, model, variant, and container fields Ghostbox added. Pre-existing agent model choices remain unmanaged user overrides. Reinstalling an unchanged profile is idempotent; an upgrade may add newly managed artifacts and model defaults, but refuses changed or missing recorded files, changed owned policy, unmanaged same-name or singular/plural aliases, ambiguous permission ordering, invalid ownership metadata, and symbolic-link traversal. Unrelated global configuration and unmanaged files remain user-owned.
 
-OpenCode deep-merges global configuration before repository configuration, with later project sources winning. Explicit model and variant values in repository `.opencode/opencode.json` therefore override the inherited Ghostbox defaults; removing only those local fields reveals the inherited values again. Same-name unmanaged repository workflow artifacts remain intentional project overrides, although directory loading order is source-derived rather than an upstream compatibility promise. Use `gb global-profile diagnose` to report overlapping configuration values and artifacts before migration. After installing the global profile, run `gb init` with the relevant targets in each repository: exact Ghostbox-managed local workflow copies are retired, while unmanaged and foreign-managed files are preserved. The global profile excludes repository-specific Backlog data, CodeGraph state, `AGENTS.md` guidance, UI-check decisions, project model choices, and other project state.
+OpenCode deep-merges global configuration before repository configuration, with later project sources winning. Explicit model and variant values in repository `.opencode/opencode.json` therefore override the inherited Ghostbox defaults; removing only those local fields reveals the inherited values again. Same-name unmanaged repository workflow artifacts remain intentional project overrides, although directory loading order is source-derived rather than an upstream compatibility promise. Use `gb global-profile diagnose` to report overlapping configuration values and artifacts before migration. After installing the global profile, run `gb init` with the relevant targets in each repository: byte-identical Ghostbox-managed local workflow copies are retired normally, or pass `--force` to retire matching managed copies despite content drift. Unmanaged and foreign-managed files are preserved in either mode. The global profile excludes repository-specific Backlog data, CodeGraph state, `AGENTS.md` guidance, UI-check decisions, project model choices, and other project state.
 
 Remove the profile with:
 
@@ -129,9 +129,9 @@ After approved task inputs are present, the lifecycle derives and reserves an is
 
 ## Safety
 
-- `gb init` is intended to be idempotent and conservative.
+- `gb init` is intended to be idempotent and conservative. `--force` is an explicit destructive opt-in for matching Ghostbox-managed local artifacts as well as a Git-root bypass.
 - Globally installed Markdown agent, command, and skill files include `ghostbox.managed` frontmatter. Repository migration removes only matching Ghostbox-managed copies; unmanaged and foreign-managed files remain project overrides. Legacy HTML managed markers remain accepted for migration.
-- Frontend migration retires only exact Ghostbox-managed local Tela and frontend-design copies plus recognized legacy artifacts; changed managed, unmanaged, and foreign-managed files remain intact.
+- Current managed workflow copies must be byte-identical in normal migration; changed managed files fail before any current file in that target is retired. With `--force`, selected targets retire matching Ghostbox-managed files regardless of content while preserving unmanaged and foreign-managed files.
 - `gb init` does not create `AGENTS.md` solely for Ghostbox operational guidance. It removes only exact retired Ghostbox operational blocks from existing files and preserves unrelated human, foreign-managed, and Backlog-provided content.
 - `.opencode/opencode.json` is patched as structured JSON; unrelated config is preserved, and conflicting Ghostbox MCP or task-routing entries are refused instead of overwritten.
 - Production-v2 reads its stable credential-free OpenCode endpoint from `GB_OPENCODE_SERVER_URL` in the OpenCode server process and obtains the active parent session directly from OpenCode's custom-tool context. Configure the environment variable once, then restart OpenCode after installing or updating the managed tool; missing or unsafe runtime identity blocks loop execution without process or session-inventory discovery.

@@ -21,23 +21,23 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 - Model management lives in `src/commands/model.ts` and `src/commands/model-tui.ts`; global defaults are owned through `src/commands/global-profile.ts`, repository overrides are written to `.opencode/opencode.json`, and persistent changes require an OpenCode restart.
 - `gb init` defaults to targets in this order: `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `forbin`, `scribe`.
 - Each init target is an `InitFeature` under `src/features/`; when changing init behavior, update `InitTarget`/`InitOptions`, `DEFAULT_TARGETS`, `FEATURES`, Commander help, README, Backlog docs, `test/init.test.ts`, and only exact stale AGENTS.md guidance.
-- The `frontend` target retires only byte-identical current Ghostbox-managed local copies of Tela and `gb-frontend-design`; changed matching files fail before retirement and remain intact. The global profile supplies reusable workflow artifacts; browser checks stay opt-in through `gb-ui-check`, templates remain provider-neutral, and project model choices remain configurable with `gb model set tela <provider/model>`.
+- The `frontend` target normally retires only byte-identical current Ghostbox-managed local copies of Tela and `gb-frontend-design`; `--force` may retire matching managed copies despite content drift. The global profile supplies reusable workflow artifacts; browser checks stay opt-in through `gb-ui-check`, templates remain provider-neutral, and project model choices remain configurable with `gb model set tela <provider/model>`.
 - External preflight commands are only required for selected features whose `command` is non-null: currently `backlog`. CodeGraph is optional and checked inside `src/features/codegraph.ts` at runtime.
 
 ## Init Safety
 
 - Keep `gb init` idempotent and conservative because it writes into target repositories.
-- `gb init` must run from the Git root unless `--force` is passed.
+- `gb init` must run from the Git root unless `--force` is passed. Force also authorizes selected targets to remove matching Ghostbox-managed local artifacts regardless of content.
 - The `backlog` target preserves Backlog.md `autoCommit` by default after `backlog init`; pass `--backlog-auto-commit` to opt in to automatic Backlog commits. Visible `.backlog` diffs are expected in normal agent workflows until the normal commit step.
-- Do not overwrite unmanaged user files; repository migration removes current-path managed local agent, command, skill, and runtime files only when byte-identical to their current templates. Changed matching files fail before retirement and remain intact; legacy HTML managed markers remain accepted for migration.
+- Do not overwrite unmanaged user files. Normal repository migration removes current-path managed local agent, command, skill, and runtime files only when byte-identical to current templates; changed matching files fail before retirement and remain intact. With `--force`, matching Ghostbox-managed files may be removed despite content drift, but unmanaged and foreign-managed files remain intact. Legacy HTML managed markers remain accepted for migration.
 - `gb init` removes only exact retired Ghostbox-managed operational blocks and unwraps former Ghostbox project guidance into the shared document while preserving its body and unrelated content.
 - `.opencode/opencode.json` is structured JSON patching: preserve unrelated config, retain the repository Context7 MCP entry, retire only the complete recognizable local Build/Plan task policy, and refuse conflicting Ghostbox MCP entries instead of overwriting.
 - `gb global-profile` manages only manifest-recorded, hash-verified global artifacts and fields. Repository Backlog, CodeGraph, `AGENTS.md`, UI-check, explicit model choices, and unmanaged workflow overrides remain local; project config overrides global config.
 
 ## Workflow Files
 
-- Reusable workflow templates are sourced in `src/features/*.ts`; `gb init` migrates only byte-identical current local copies rather than installing them. `test/init.test.ts` covers the target behavior.
-- The `scribe` target retires only byte-identical current Ghostbox-managed local Scribe and `/map-repo` copies plus matching legacy artifacts; it preserves opencode vanilla `/init`, unmanaged files, and changed matching current copies.
+- Reusable workflow templates are sourced in `src/features/*.ts`; `gb init` normally migrates only byte-identical current local copies rather than installing them, while `--force` retires matching managed copies despite content drift. `test/init.test.ts` covers both modes.
+- The `scribe` target normally retires only byte-identical current Ghostbox-managed local Scribe and `/map-repo` copies plus matching legacy artifacts; force may retire changed matching current copies, but opencode vanilla `/init`, unmanaged files, and foreign-managed files remain preserved.
 - `gb model` changes explicit persistent repository choices and requires restarting OpenCode before changes affect running sessions.
 - Only the primary Tela, icculus, and Forbin templates automatically run one `gb start` probe. `/gb-setup` reads `gb start --json`, proposes exact `gb init` targets, requires current-user approval before one `gb init` invocation, and may suggest—but never invoke—`/map-repo`; it is distinct from `/init` and retired `/init-gb`/`gb-init` names.
 - This repo uses Backlog.md; use it as read-only context when project/task history, docs, decisions, architecture, or workflow context is relevant. Prefer the `backlog` CLI; if it is unavailable, read `.backlog/docs/` and `.backlog/decisions/` directly and never edit `.backlog` markdown by hand.

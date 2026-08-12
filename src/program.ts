@@ -116,7 +116,7 @@ export function createProgram() {
 		)
 		.option(
 			"--force",
-			"initialize the current directory even when it is not the Git repository root",
+			"bypass the Git-root guard and retire matching Ghostbox-managed local artifacts even when their contents changed",
 		)
 		.option(
 			"--backlog-auto-commit",
