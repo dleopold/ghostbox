@@ -1,7 +1,7 @@
 ---
 id: TASK-94.1
 title: Prove OpenCode worker admission and idempotency semantics
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-08-12 18:03'
