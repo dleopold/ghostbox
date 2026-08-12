@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-08-11 21:00'
+updated_date: '2026-08-12 19:52'
 tags:
   - ghostbox
   - glossary
@@ -47,9 +47,9 @@ Mitigation: the manifest records exact owned artifacts and only model/variant fi
 
 ### Production-v2, Inspection, and Retention
 
-Lost acknowledgement, stale observation, range-only compatibility, session-as-isolation, treating prompt or inspection surfaces as a second authority, or unsafe cleanup can duplicate work or erase safety history.
+Lost acknowledgement, stale observation, range-only compatibility, session-as-isolation, treating prompt or inspection surfaces as a second authority, or unsafe cleanup can duplicate work or erase safety history. Current-release OpenCode 1.18.16 evidence also shows that a caller-supplied same ID is correlation rather than idempotency: sequential, concurrent, and divergent duplicates can persist multiple parts under one user identity. A synchronous /message timeout does not remove admission ambiguity because execution may continue to terminal completion; prompt_async response loss has the same reconciliation need. Exact-message reads can prove positive admission or terminal state, but absence, idle status, timeout, disconnect, and restart are not authoritative negative-admission evidence.
 
-Mitigation: production-v2 accepts only foreground gb loop execute --input <exact-v1-json>; bounded range membership is never sufficient. Dispatch requires all current compatibility evidence and fails closed. Prompt Forbin has no controller authority. Shadow and compare are read-only; compare success is not readiness or authorization. Cleanup consumes only fresh exact-run preview evidence and refuses corrupt, stale, referenced, mismatched, active, unsuperseded blocked, uncertain, unreconciled, or ownership-conflicted journals. No automatic takeover, resume, pruning, prompt fallback, journal import/merge, cross-machine recovery, or runtime-journal-to-chat conversion is available.
+Mitigation: production-v2 accepts only foreground gb loop execute --input <exact-v1-json>; bounded range membership is never sufficient. Dispatch requires all current compatibility evidence and fails closed. Prompt Forbin has no controller authority. Retain no automatic redispatch after uncertain admission. Use exact reads only to reconcile positive admission or terminal state; never convert their absence into resubmission authority. Shadow and compare are read-only; compare success is not readiness or authorization. Cleanup consumes only fresh exact-run preview evidence and refuses corrupt, stale, referenced, mismatched, active, unsuperseded blocked, uncertain, unreconciled, or ownership-conflicted journals. No automatic takeover, resume, pruning, prompt fallback, journal import/merge, cross-machine recovery, or runtime-journal-to-chat conversion is available.
 
 ### Generation-Bound Documentation Authority
 
@@ -59,11 +59,12 @@ Mitigation: bind each classification and proposal to implementation state and ve
 
 ## Suggested Search Terms And Freshness
 
-Search gb start, readiness result, approval-gated setup, primary-only readiness probe, repository enrollment, byte-identical migration, force-managed migration, global profile, global-profile manifest, configured model provenance, explicit session observation, runtime identity, future-run supersedes, production-v2 controller, bounded compatibility, documentation-required, and reconciled supersedes.
+Search gb start, readiness result, approval-gated setup, primary-only readiness probe, repository enrollment, byte-identical migration, force-managed migration, global profile, global-profile manifest, configured model provenance, explicit session observation, runtime identity, future-run supersedes, production-v2 controller, OpenCode admission semantics, same-ID correlation, exact-message reconciliation, no-negative-admission fence, bounded compatibility, documentation-required, and reconciled supersedes.
 
 ## Evidence
 
 - Readiness and approval-gated setup: TASK-81; src/commands/start.ts, src/commands/global-profile.ts, src/program.ts, src/features/setup.ts, primary templates/permissions, test/start.test.ts, and test/global-profile.test.ts. Focused tests passed 243/243; pnpm check, pnpm typecheck, pnpm build, and git diff --check passed; full suite passed 821/821 with NODE_OPTIONS=--no-deprecation.
 - Repository enrollment and migration risk: TASK-80.1; src/lib/managed-template.ts, src/commands/init.ts, src/features/tools.ts, src/features/frontend.ts, src/features/icculus.ts, src/features/forbin.ts, src/features/scribe.ts, README.md, and test/init.test.ts. Init passed 208/208; tools runtime plus global profile passed 39/39; full suite passed 802/802 with NODE_OPTIONS=--no-deprecation; pnpm check, typecheck, build, and diff-check passed.
 - Model-policy ownership and provenance: TASK-80.2; src/commands/global-profile.ts and src/commands/model.ts preserve unmanaged choices, block effective shadowed writes, and fail closed on relevant singular/plural ambiguity. CLI/TUI report configured provenance, not runtime/session attestation, and require restart after persistent changes.
+- Current-release OpenCode admission risk: TASK-94.1; installed OpenCode 1.18.16 binary SHA-256 8e4ac80fe535537e6ee03cee1a8e23af3d0da56db1ae0ce3fffad3ea188a1768. Same-ID sequential, concurrent, and divergent submissions persisted duplicate parts under one user identity; synchronous timeout, prompt_async reset/drop, and abrupt restart were reconciled only through exact evidence as described above. Focused tests 9/9, pnpm check, pnpm typecheck, pnpm build, and git diff --check passed; full suite 838/838 with NODE_OPTIONS=--no-deprecation; independent re-review passed.
 - Owner-approved boundary: decision-1 remains accepted and unchanged.
