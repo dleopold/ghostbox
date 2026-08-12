@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:22'
-updated_date: '2026-08-12 21:38'
+updated_date: '2026-08-12 22:30'
 labels:
   - forbin
   - loop
@@ -60,4 +60,6 @@ Task-size preflight: ready. This is one cohesive measuring-system outcome with a
 
 <!-- SECTION:NOTES:BEGIN -->
 Slice 1 complete: added a version-1 deterministic campaign contract, fixed retention quotas and 99 percent denominator, semantic trial identities, private explicit-root write-once event segments with digest chaining and fsync, durable reservation/completion crash boundaries, fail-closed replay, and a read-only evaluator. It counts scheduled/reserved/completed/eligible/definitive/unresolved/invalid and rejects duplicate execution, cleanup gaps, stale receipts, corruption, gaps, unexpected entries, and post-admission non-autonomous outcomes. A deterministic 13-release inventory generates exactly 3,250 unique coordinates; smoke manifests remain explicitly non-retention. Focused tests pass 8/8; pnpm typecheck, pnpm check, and git diff --check pass. Coverage classification: add, because no prior campaign contract, evidence store, quota denominator, or duplicate gate existed.
+
+Slice 2 implemented but is blocked before acceptance: added an explicit smoke-only live runner around the shipped dist/main.js gb loop execute route, isolated Git/Backlog/HOME/XDG/provider/OpenCode resources, binary/command/health/role/gb identity checks, external proxy fault actuators, exact journal/host/repository/cleanup evidence, and a CLI script. During bounded smoke, the runner exposed and corrected a real compatibility defect: production-v2 generated message IDs rejected by OpenCode 1.18.16; protocol now derives deterministic msg_-prefixed 40-hex IDs, and focused protocol/host/controller suites pass 144/144. After correction, prompt_async returns 204 and exact user plus one assistant root are persisted, but OpenCode never contacts the isolated provider; the assistant stays incomplete and controller returns unresolved. Two attempts failed at the same post-admission boundary. Per workflow, Oracle critique required one observation-only diagnostic before further acceptance attempts. That diagnostic confirmed the same condition with DEBUG server launch output but no provider request. No failed attempt counts as smoke evidence; runtime roots were removed and append-only evidence roots retain only explicit failed reservations or infrastructure-invalid evidence. Task remains blocked from final smoke until the isolated OpenCode provider startup stall is understood; do not extend timeouts, weaken evidence, or bypass the shipped route.
 <!-- SECTION:NOTES:END -->
