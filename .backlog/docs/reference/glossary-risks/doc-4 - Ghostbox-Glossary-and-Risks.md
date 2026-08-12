@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-08-12 20:57'
+updated_date: '2026-08-12 20:58'
 tags:
   - ghostbox
   - glossary
@@ -61,7 +61,7 @@ Mitigation: bind each classification and proposal to implementation state and ve
 
 ## Suggested Search Terms And Freshness
 
-Search gb start, readiness result, approval-gated setup, primary-only readiness probe, repository enrollment, byte-identical migration, force-managed migration, global profile, global-profile manifest, configured model provenance, explicit session observation, runtime identity, future-run supersedes, production-v2 controller, OpenCode admission semantics, same-ID correlation, exact-message reconciliation, no-negative-admission fence, bounded monitoring, persisted admission deadline, execution deadline, sample policy, bounded lifecycle inspection, documentation-required, and reconciled supersedes.
+Search gb start, readiness result, approval-gated setup, primary-only readiness probe, repository enrollment, byte-identical migration, force-managed migration, global profile, global-profile manifest, configured model provenance, explicit session observation, runtime identity, future-run supersedes, production-v2 controller, OpenCode admission semantics, same-ID correlation, exact-message reconciliation, no-negative-admission fence, bounded compatibility, documentation-required, and reconciled supersedes.
 
 ## Evidence
 
@@ -69,5 +69,4 @@ Search gb start, readiness result, approval-gated setup, primary-only readiness 
 - Repository enrollment and migration risk: TASK-80.1; src/lib/managed-template.ts, src/commands/init.ts, src/features/tools.ts, src/features/frontend.ts, src/features/icculus.ts, src/features/forbin.ts, src/features/scribe.ts, README.md, and test/init.test.ts. Init passed 208/208; tools runtime plus global profile passed 39/39; full suite passed 802/802 with NODE_OPTIONS=--no-deprecation; pnpm check, typecheck, build, and diff-check passed.
 - Model-policy ownership and provenance: TASK-80.2; src/commands/global-profile.ts and src/commands/model.ts preserve unmanaged choices, block effective shadowed writes, and fail closed on relevant singular/plural ambiguity. CLI/TUI report configured provenance, not runtime/session attestation, and require restart after persistent changes.
 - Current-release OpenCode admission risk: TASK-94.1; installed OpenCode 1.18.16 binary SHA-256 8e4ac80fe535537e6ee03cee1a8e23af3d0da56db1ae0ce3fffad3ea188a1768. Same-ID sequential, concurrent, and divergent submissions persisted duplicate parts under one user identity; synchronous timeout, prompt_async reset/drop, and abrupt restart were reconciled only through exact evidence as described above. Focused tests 9/9, pnpm check, pnpm typecheck, pnpm build, and git diff --check passed; full suite 838/838 with NODE_OPTIONS=--no-deprecation; independent re-review passed.
-- Durable monitored dispatch risk: TASK-94.2; persisted absolute admission/execution deadlines and bounded sample policy precede one prompt_async dispatch; accepted/lost acknowledgement monitoring uses exact session/user/assistant read-only evidence, preserves identity across restart/named resume, and never redispatches the same ID. Inspection does not retain bodies. Fresh review passed; focused tests 177/177, pnpm check, pnpm typecheck, full suite 848/848, pnpm build, and git diff --check passed.
 - Owner-approved boundary: decision-1 remains accepted and unchanged.
