@@ -1,7 +1,7 @@
 ---
 id: TASK-94.2
 title: Implement durable monitored Forbin worker dispatch
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-08-12 18:03'
