@@ -1,9 +1,11 @@
 ---
 id: TASK-94.3.1
 title: Build an auditable Forbin dispatch fault-campaign system
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-08-12 21:22'
+updated_date: '2026-08-12 21:24'
 labels:
   - forbin
   - loop
