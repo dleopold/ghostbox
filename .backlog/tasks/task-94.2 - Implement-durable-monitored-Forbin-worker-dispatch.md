@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 18:03'
-updated_date: '2026-08-12 21:01'
+updated_date: '2026-08-12 21:02'
 labels:
   - forbin
   - loop
@@ -62,3 +62,9 @@ Slice 1 implementation and independent review: added optional intent-bound worke
 
 Bounded remediation closed all review findings: durable prior-admission state now selects the execution deadline after transient reads; terminal evidence outranks deadline and sample limits; dispatch acknowledgement does not consume read-only sample budget; admission-, execution-, budget-, exact-user, exact-assistant, assistant-mismatch, restart, and one-dispatch tests were added. Fresh independent re-review passed with no findings. Final verification passed: focused host/protocol/controller/execution/ledger/controls suites 177/177, pnpm check, pnpm typecheck, full suite 848/848 with NODE_OPTIONS=--no-deprecation, pnpm build, and git diff --check. Coverage classification: add, because deadline races, exact-message topology, restart identity, and zero-redispatch invariants require deterministic regression defense. Managed source workflow guidance remains semantically current and unchanged.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented durable monitored production-v2 worker dispatch derived from TASK-94.1. The original dispatch intent now persists absolute admission and execution deadlines plus a bounded read-only sample policy before one prompt_async POST. Accepted or lost acknowledgements proceed in the same foreground run through exact session, exact user, status, message-list, and exact assistant reconciliation; named resume preserves the original dispatch identity and cannot redispatch. Journal replay and run inspection expose bounded lifecycle classifications, causes, deadlines, samples, terminal evidence, and stop reasons without response bodies or credentials. Independent review findings were remediated and fresh re-review passed. Verified focused suites 177/177, pnpm check, pnpm typecheck, full suite 848/848 with NODE_OPTIONS=--no-deprecation, pnpm build, and git diff --check. Documentation drift: durable-doc-drift resolved in doc-3/doc-4; managed source guidance remains current and unchanged.
+<!-- SECTION:FINAL_SUMMARY:END -->
