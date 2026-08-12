@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 18:03'
-updated_date: '2026-08-12 19:53'
+updated_date: '2026-08-12 19:54'
 labels:
   - forbin
   - loop
@@ -30,12 +30,12 @@ Characterize the real OpenCode worker-admission boundary for the currently insta
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The probe records the exact installed OpenCode version and binary identity where available, endpoints, payload and response shapes, persistence order, status semantics, and authoritative versus non-authoritative evidence
-- [ ] #2 Disposable live scenarios on the installed release cover normal admission, disconnect before observed admission, disconnect after admission before response, delayed response, response reset, server interruption, exact-message reread, and duplicate same-message-ID submission
-- [ ] #3 Results distinguish positive admission, running, terminal success, terminal error or abort, and genuinely ambiguous absence without treating idle status, empty messages, worktree state, or elapsed time as a negative admission proof
-- [ ] #4 Duplicate-submission behavior is measured for canonical user messages, parts, assistant roots, worker executions, and repository mutations; any duplicate is a failed idempotency result
-- [ ] #5 The final evidence states whether synchronous message dispatch should replace prompt_async and whether one same-ID resubmission can ever be safe; unproven behavior is reported as unsupported
-- [ ] #6 No production authority or compatibility policy changes occur, backward compatibility remains out of scope, and finalization includes a one-line documentation-drift assessment
+- [x] #1 The probe records the exact installed OpenCode version and binary identity where available, endpoints, payload and response shapes, persistence order, status semantics, and authoritative versus non-authoritative evidence
+- [x] #2 Disposable live scenarios on the installed release cover normal admission, disconnect before observed admission, disconnect after admission before response, delayed response, response reset, server interruption, exact-message reread, and duplicate same-message-ID submission
+- [x] #3 Results distinguish positive admission, running, terminal success, terminal error or abort, and genuinely ambiguous absence without treating idle status, empty messages, worktree state, or elapsed time as a negative admission proof
+- [x] #4 Duplicate-submission behavior is measured for canonical user messages, parts, assistant roots, worker executions, and repository mutations; any duplicate is a failed idempotency result
+- [x] #5 The final evidence states whether synchronous message dispatch should replace prompt_async and whether one same-ID resubmission can ever be safe; unproven behavior is reported as unsupported
+- [x] #6 No production authority or compatibility policy changes occur, backward compatibility remains out of scope, and finalization includes a one-line documentation-drift assessment
 <!-- AC:END -->
 
 ## Implementation Plan
