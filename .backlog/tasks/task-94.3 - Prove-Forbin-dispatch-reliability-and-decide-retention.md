@@ -1,9 +1,11 @@
 ---
 id: TASK-94.3
 title: Prove Forbin dispatch reliability and decide retention
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-08-12 18:04'
+updated_date: '2026-08-12 21:15'
 labels:
   - forbin
   - loop
