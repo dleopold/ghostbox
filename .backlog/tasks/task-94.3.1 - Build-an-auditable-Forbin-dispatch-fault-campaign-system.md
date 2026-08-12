@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:22'
-updated_date: '2026-08-12 21:31'
+updated_date: '2026-08-12 21:38'
 labels:
   - forbin
   - loop
@@ -55,3 +55,9 @@ Task-size preflight: ready. This is one cohesive measuring-system outcome with a
 6. Add a script for explicit manifest initialization, trial execution, replay/evaluation, and a separately identified bounded smoke manifest. Focused tests cover deterministic 3,250-row manifest generation for the currently known 13-release inventory, threshold boundaries, corruption/gaps/forks, crash windows, release mismatch, all fault triggers, controller process restart, duplicate accounting, repository safety, and cleanup. The smoke uses only the explicitly supplied installed compatible binary and proves plumbing, not retention, cross-release behavior, or statistical reliability.
 7. Run focused suites after each slice, then pnpm check, pnpm typecheck, full tests, pnpm build because a package script/entrypoint changes, and git diff --check. Coverage classification: add, because the new evidence schema, replay, fault boundaries, process restart, duplicate gate, threshold denominator, and cleanup contract have no existing regression defense. Request independent review before finalization because the task requires a trustworthy measuring system; resolve must-fix findings before Done.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Slice 1 complete: added a version-1 deterministic campaign contract, fixed retention quotas and 99 percent denominator, semantic trial identities, private explicit-root write-once event segments with digest chaining and fsync, durable reservation/completion crash boundaries, fail-closed replay, and a read-only evaluator. It counts scheduled/reserved/completed/eligible/definitive/unresolved/invalid and rejects duplicate execution, cleanup gaps, stale receipts, corruption, gaps, unexpected entries, and post-admission non-autonomous outcomes. A deterministic 13-release inventory generates exactly 3,250 unique coordinates; smoke manifests remain explicitly non-retention. Focused tests pass 8/8; pnpm typecheck, pnpm check, and git diff --check pass. Coverage classification: add, because no prior campaign contract, evidence store, quota denominator, or duplicate gate existed.
+<!-- SECTION:NOTES:END -->
