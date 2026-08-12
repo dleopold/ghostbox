@@ -28,6 +28,7 @@ Ghostbox is a pnpm-managed TypeScript ESM CLI. The shipped binary is `gb`, built
 
 - Keep `gb init` idempotent and conservative because it writes into target repositories.
 - `gb init` must run from the Git root unless `--force` is passed. Force also authorizes selected targets to remove matching Ghostbox-managed local artifacts regardless of content.
+- The `forbin` target idempotently adds only `.gb/forbin/` to `.gitignore`; preserve existing ignore content and do not claim unrelated `.gb` paths.
 - The `backlog` target preserves Backlog.md `autoCommit` by default after `backlog init`; pass `--backlog-auto-commit` to opt in to automatic Backlog commits. Visible `.backlog` diffs are expected in normal agent workflows until the normal commit step.
 - Do not overwrite unmanaged user files. Normal repository migration removes current-path managed local agent, command, skill, and runtime files only when byte-identical to current templates; changed matching files fail before retirement and remain intact. With `--force`, matching Ghostbox-managed files may be removed despite content drift, but unmanaged and foreign-managed files remain intact. Legacy HTML managed markers remain accepted for migration.
 - `gb init` removes only exact retired Ghostbox-managed operational blocks and unwraps former Ghostbox project guidance into the shared document while preserving its body and unrelated content.

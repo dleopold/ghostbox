@@ -1,3 +1,4 @@
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import {
@@ -39,6 +40,7 @@ import {
 const MANAGED_MARKER = "<!-- ghostbox:managed forbin -->";
 const MANAGED_FRONTMATTER = `ghostbox:
   managed: forbin`;
+const FORBIN_GITIGNORE_RULE = ".gb/forbin/";
 
 const FORBIN_SHADOW_CONTROLLER_GUIDANCE = `Non-cutover shadow controller boundary: the visible prompt Forbin remains the only loop transition authority; the internal production-v2 controller is a non-authoritative shadow until a separate owner-approved cutover, with no hidden activation path or prompt fallback. Read-only operator commands are ${FORBIN_SHADOW_RUN_COMMANDS.join(", ")}; each emits one versioned JSON result. Shadow derives replay evidence without ownership, worker dispatch, authorization consumption, Backlog/Git/journal writes, or prompt-controller parity comparison. Compare consumes one exact sealed v1 input, rereads authoritative evidence twice, derives only an authority-free 12-domain semantic proposal, and never emits a consumable effect or synthetic authorization, session, start, or resume event. Exit 0 means list inventory was readable, show found the exact summary, validation found only valid journals and no unexpected entries, cleanup preview was eligible, cleanup proved deletion, shadow produced one proposal, or compare proved exact parity or one exactly bound owner-approved intentional difference respectively; malformed, unavailable, invalid, ineligible, stale, blocked, ambiguous, divergent, unsupported, or otherwise refused operations exit 1, and aliases use identical behavior. Cleanup is explicit, single-run, preview-bound, and ownership-protected; it requires byte-identical current repository/inventory/reference/journal evidence and a terminal reconciled journal with no active typed depends-on relationship. A blocked predecessor remains retained unless an exact digest-bound supersedes relationship belongs to a terminal reconciled successful successor. Corrupt, active, uncertain, stale, mismatched, referenced, unexpected-entry, or ownership-conflicted evidence refuses cleanup; journals are never auto-pruned. TASK-88.1 remains prototype evidence. Unsupported recovery includes inferred task/path references, cross-machine journal recovery, automatic takeover/resume, journal import/merge, and deriving prompt authority from runtime journals.`;
 
@@ -220,6 +222,28 @@ export async function migrateForbinProject(
 	for (const path of legacyFiles) {
 		await removeManagedTemplate(path, MANAGED_MARKER);
 	}
+	await ensureForbinGitignore(cwd);
+}
+
+async function ensureForbinGitignore(cwd: string): Promise<void> {
+	const path = join(cwd, ".gitignore");
+	let existing: string;
+	try {
+		existing = await readFile(path, "utf8");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+		existing = "";
+	}
+
+	if (existing.split(/\r?\n/).includes(FORBIN_GITIGNORE_RULE)) return;
+
+	const newline = existing.includes("\r\n") ? "\r\n" : "\n";
+	const separator = existing === "" || existing.endsWith("\n") ? "" : newline;
+	await writeFile(
+		path,
+		`${existing}${separator}${FORBIN_GITIGNORE_RULE}${newline}`,
+		"utf8",
+	);
 }
 
 export function forbinAgentTemplate(): string {

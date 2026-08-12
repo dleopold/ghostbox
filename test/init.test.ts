@@ -2950,6 +2950,34 @@ describe("forbin templates", () => {
 		expectManagedFrontmatter(gbUiCheckSkillTemplate(), "forbin");
 		expectManagedFrontmatter(gbParallelWavesSkillTemplate(), "forbin");
 		expectManagedFrontmatter(gbForbinRemediationSkillTemplate(), "forbin");
+		await expect(readFile(join(cwd, ".gitignore"), "utf8")).resolves.toBe(
+			".gb/forbin/\n",
+		);
+	});
+
+	it("preserves existing gitignore content when adding the runtime rule", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await writeFile(join(cwd, ".gitignore"), "node_modules/", "utf8");
+
+		await migrateForbinProject(cwd);
+		await migrateForbinProject(cwd);
+
+		await expect(readFile(join(cwd, ".gitignore"), "utf8")).resolves.toBe(
+			"node_modules/\n.gb/forbin/\n",
+		);
+	});
+
+	it("preserves CRLF gitignore line endings", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		await writeFile(join(cwd, ".gitignore"), "node_modules/\r\n", "utf8");
+
+		await migrateForbinProject(cwd);
+
+		await expect(readFile(join(cwd, ".gitignore"), "utf8")).resolves.toBe(
+			"node_modules/\r\n.gb/forbin/\r\n",
+		);
 	});
 
 	it("does not overwrite unmanaged forbin files", async () => {
