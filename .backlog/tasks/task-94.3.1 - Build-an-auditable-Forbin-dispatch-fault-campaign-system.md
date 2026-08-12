@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:22'
-updated_date: '2026-08-12 21:24'
+updated_date: '2026-08-12 21:31'
 labels:
   - forbin
   - loop
@@ -41,3 +41,17 @@ Build and verify the measuring system needed by TASK-94.3 before collecting rete
 - [ ] #6 Focused tests prove evidence replay, interruption and restart behavior, duplicate detection, threshold boundaries, release identity rejection, append-only integrity, and safe cleanup; a bounded smoke campaign validates the harness without counting as TASK-94.3 retention evidence
 - [ ] #7 Normal repository verification passes and source/generated workflow guidance remains synchronized where directly affected
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Task-size preflight: ready. This is one cohesive measuring-system outcome with a single evidence trust boundary. Implement it as serial internal slices; splitting again would separate the runner from the evaluator it must prove and create contract drift.
+
+1. Freeze a version-1 campaign contract: normal plus five named fault classes; deterministic semantic trial IDs; fixed quotas of 100 normal and 30 per fault per release; scheduled, eligible, definitive, unresolved, invalid, and duplicate counters; and definitive-rate = definitive eligible injected fault trials / all eligible injected fault trials. Missing or invalid trials never satisfy quotas, post-admission nonterminal evidence is unresolved, and any duplicate is an immediate retire gate.
+2. Add a private explicit-root append-only campaign store using write-once canonical event segments, previous-digest chaining, exclusive sequence creation, file and directory synchronization, immutable raw evidence digests, deterministic replay, and fail-closed corruption, gap, fork, stale-manifest, and unexpected-entry detection. Keep campaign evidence separate from production journals and preserve evidence after disposable runtime cleanup.
+3. Add an isolated live adapter around the shipped production-v2 CLI route. Require absolute explicit OpenCode binary and evidence-root inputs; bind binary realpath/digest, --version, health version, gb binary digest, server/process identity, repository baseline, and manifest. Use a disposable Git/Backlog repository, HOME/XDG roots, local provider, denied ambient credentials/plugins, one owned OpenCode server, and an external causal proxy.
+4. Implement the fixed external fault contracts: do not forward before admission; destroy downstream only after exact user admission is observed but before response delivery; delay the admitted response beyond the dispatch acknowledgement timeout; reset after the complete upstream response; and kill the controller process after durable reconciliation begins, then launch documented named resume from the same journal/session with no hidden memory or replacement dispatch. Every fault requires a positive actuator witness or the trial is infrastructure-invalid.
+5. Capture independent pre/post exact OpenCode message topology, provider invocation count, production journal/replay, Backlog task fingerprint, Git HEAD/status, repository bytes/mutations, process exits, fault witnesses, and bounded cleanup inventory. Evaluate those observations rather than trusting runner labels; reject evidence identity mismatch, missing cleanup proof, contradictory host data, duplicate dispatch coordinates, more than one canonical user/part/assistant/provider execution/task write/repository mutation, or any second dispatch attempt.
+6. Add a script for explicit manifest initialization, trial execution, replay/evaluation, and a separately identified bounded smoke manifest. Focused tests cover deterministic 3,250-row manifest generation for the currently known 13-release inventory, threshold boundaries, corruption/gaps/forks, crash windows, release mismatch, all fault triggers, controller process restart, duplicate accounting, repository safety, and cleanup. The smoke uses only the explicitly supplied installed compatible binary and proves plumbing, not retention, cross-release behavior, or statistical reliability.
+7. Run focused suites after each slice, then pnpm check, pnpm typecheck, full tests, pnpm build because a package script/entrypoint changes, and git diff --check. Coverage classification: add, because the new evidence schema, replay, fault boundaries, process restart, duplicate gate, threshold denominator, and cleanup contract have no existing regression defense. Request independent review before finalization because the task requires a trustworthy measuring system; resolve must-fix findings before Done.
+<!-- SECTION:PLAN:END -->
