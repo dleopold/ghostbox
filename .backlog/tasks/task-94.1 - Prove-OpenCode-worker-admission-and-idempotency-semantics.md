@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 18:03'
-updated_date: '2026-08-12 18:17'
+updated_date: '2026-08-12 18:18'
 labels:
   - forbin
   - loop
@@ -37,3 +37,15 @@ Characterize the real OpenCode worker-admission boundary before changing product
 - [ ] #5 The final evidence states whether synchronous message dispatch should replace prompt_async and whether one same-ID resubmission can ever be safe; unproven behavior is reported as unsupported
 - [ ] #6 No production authority or compatibility policy changes occur, and finalization includes a one-line documentation-drift assessment
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Freeze the qualification target to the exact published OpenCode releases currently inside ">=1.18.5 <1.19.0"; record each binary version and hash, and audit the tagged endpoint, storage, status, queue, disconnect, collision, and restart paths. Classify source-equivalent cohorts, but run baseline and collision probes on every exact release and the full fault matrix on every distinct cohort unless equivalence is proven. Do not pre-qualify future patches.
+2. Build or reuse an opt-in, disposable admission probe below the production host one-attempt guard. Use a dedicated server and data root, isolated empty temporary repository, denied tools and ambient credentials, and a controlled provider/model double that records invocation IDs and can gate or delay completion. Keep the harness outside normal tests and ensure it cannot target Jonah, an active session, or a user repository. Stop for owner approval if this isolation requires new external infrastructure or credentials.
+3. Exercise both "/prompt_async" and synchronous "/message" with caller-supplied message IDs. Capture exact request bytes, response status/body/timing, exact-message and message-list snapshots, status transitions, assistant-parent evidence, provider invocation ledger, and any repository mutation ledger. Separate atomic admission, single provider invocation, terminal response, and external-effect uniqueness; one durable row never proves one execution.
+4. Run the minimum causal matrix: normal admission; sequential exact duplicate; concurrent exact duplicate; same-ID divergent-body collision; provider delay beyond 10 seconds; full request delivered with response delayed, dropped, or reset; abrupt server loss after durable admission but before client acknowledgement followed by same-data-root restart; exact reread after restart; terminal success; terminal error or abort; and a pre-admission control where the proxy proves the request was never forwarded. Use proxy/barrier fault gates rather than sleep-only timing.
+5. Analyze evidence conservatively. Empty reads, idle or absent status, elapsed time, worktree state, disconnect, and client cancellation are never negative-admission proof. A same-ID retry is supportable only if source shows atomic uniqueness and enqueue ordering and every qualified cohort proves no overwrite, no second provider invocation, no second assistant root, and no second mutation under concurrent, lost-acknowledgement, and abrupt-restart cases. Any duplicate is decisive disproof.
+6. Compare endpoints without changing production: recommend synchronous replacement only if it materially narrows admission ambiguity across all qualified cohorts without converting ordinary model latency or disconnect into a worse transport ambiguity and without weakening restart reconciliation. Otherwise retain prompt_async and no redispatch. Record explicit supported guarantees, unsupported inferences, release limits, raw-evidence location, and the verdict as task notes/final summary.
+7. Add only evidence-harness and deterministic analysis tests needed by this spike; do not modify production routing, compatibility policy, retry authority, Jonah state, or user repositories. Run focused verification plus pnpm check, pnpm typecheck, pnpm test, pnpm build when package/CLI shape is touched, and git diff --check. Obtain independent review of the evidence and conclusion before finalization, then record the required one-line documentation-drift assessment.
+<!-- SECTION:PLAN:END -->
