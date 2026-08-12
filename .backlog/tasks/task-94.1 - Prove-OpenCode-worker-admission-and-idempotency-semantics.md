@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 18:03'
-updated_date: '2026-08-12 19:10'
+updated_date: '2026-08-12 19:17'
 labels:
   - forbin
   - loop
@@ -51,3 +51,9 @@ Characterize the real OpenCode worker-admission boundary before changing product
 
 8. Harness reliability correction after two non-evidentiary timeouts: bound every HTTP, child-process, shutdown, and overall probe await; isolate Git from ambient configuration; drain bounded OpenCode logs; release provider holds and settle cleanup in finally; correlate provider calls and message payload digests per scenario; preserve settlement failures; and add setup, lifecycle, and single-scenario smoke modes. Run the staged smoke sequence before any full matrix or release expansion.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Slice 1 source audit and installed-release probe: tagged source and current docs show both /prompt_async and synchronous /message accept caller messageID, create/update the user message and parts before reply processing, expose process-local status, and provide no documented atomic duplicate-ID guard, negative-admission fence, disconnect guarantee, or restart continuation. Published in-range releases are 1.18.5 through 1.18.16; relevant source cohorts split at 1.18.15 due message-loop ordering/parent-link changes. Added an opt-in isolated probe with temporary Git repository and HOME/XDG roots, pure OpenCode server, denied tools/plugins/ambient credentials, local OpenAI-compatible provider ledger, causal proxy faults, exact message/part/assistant/provider/mutation evidence, deterministic conservative classifier tests, bounded I/O/process/cleanup, and staged smoke modes. Coverage classification: add, because evidence classification and duplicate counting need deterministic regression defense; live scenarios remain opt-in. Two initial full-probe timeouts were rejected as evidence; after Oracle critique, lifecycle bounds, isolated Git, stream draining, hold cleanup, scenario correlation, exact stability, and smoke modes were added. Setup, lifecycle, and prompt_async-normal smoke tests now terminate cleanly. Installed OpenCode 1.18.16 evidence: both endpoints return success for sequential, concurrent, and divergent same-ID submissions while persisting one user row with two parts; divergent text digests coexist under one identity, so same-ID resubmission is unsafe even where one provider invocation/assistant root is observed. Synchronous /message timed out under provider delay while execution continued to terminal completion, so replacement is not recommended. prompt_async response reset/drop after upstream 204 reconciled to exact terminal evidence; pre-forward reset proved only proxy non-forwarding and remains ambiguous from ordinary client evidence. Abrupt restart preserved admitted user/assistant identities but did not resume the in-flight provider call. No repository mutations occurred. Current verification: focused probe tests 5/5, pnpm typecheck, pnpm check, and git diff --check pass. Remaining work: obtain explicit approval to acquire disposable exact 1.18.5-1.18.15 binaries for per-release baseline/collision probes, narrow exact-session status/error evidence, run full verification/review, and finalize the conservative verdict.
+<!-- SECTION:NOTES:END -->
