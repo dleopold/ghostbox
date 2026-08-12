@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 18:03'
-updated_date: '2026-08-12 20:04'
+updated_date: '2026-08-12 20:15'
 labels:
   - forbin
   - loop
@@ -41,3 +41,16 @@ Replace production-v2's immediate indeterminate stop with an evidence-backed mon
 - [ ] #6 Focused host, protocol, controller, execution, store, inspection, and compatibility tests cover fault timing races, delayed first requests, running workers, malformed terminal results, restart replay, exhausted budgets, and zero duplicate dispatch
 - [ ] #7 Normal verification passes, build output and managed workflow guidance remain synchronized where affected, and finalization includes a one-line documentation-drift assessment
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Task-size preflight: ready. The change spans the production host, protocol, controller, store inspection, execution wiring, and focused tests, but it is one cohesive durable worker-lifecycle outcome with one serial write boundary and can be implemented reliably as sequential internal slices; splitting would create unsafe partially defined replay semantics.
+
+1. Extend the production-v2 protocol with optional exact dispatch-monitor policy and bounded lifecycle evidence carried by existing effect/observation events, plus derived worker lifecycle state. Preserve replay of legacy journals and make zero redispatch a reducer invariant.
+2. Split OpenCode transport bounds by dispatch acknowledgement and read-only evidence requests. Enrich dispatch failures with bounded causes and reconcile through exact session, exact user message, status, message list, and exact assistant evidence without storing bodies, credentials, or unbounded errors.
+3. Change the controller to persist absolute admission/execution deadlines before dispatch, monitor accepted or lost-ack dispatches in the same foreground run through repeated read-only reconcile effects, and resume the original dispatch identity after restart. Exhausted deadlines/budgets stop unresolved and never authorize another POST.
+4. Expose original dispatch identity, deadlines, sample counts, latest classification/cause, terminal evidence, and unresolved stop reason in run inspection. Keep the current OpenCode compatibility range and attestation digest stable.
+5. Add focused host, protocol, controller, execution, ledger/inspection, controls, and compatibility regressions for timing races, delayed admission, running/terminal/malformed results, restart replay, budget/deadline exhaustion, bounded evidence, and exactly one dispatch.
+6. Run focused suites after each slice, then pnpm check, pnpm typecheck, full tests, pnpm build, and git diff --check. Obtain independent review before finalization and synchronize only directly affected managed guidance and durable documentation.
+<!-- SECTION:PLAN:END -->
