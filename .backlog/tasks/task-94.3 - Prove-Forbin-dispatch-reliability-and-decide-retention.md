@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 18:04'
-updated_date: '2026-08-12 21:15'
+updated_date: '2026-08-12 21:18'
 labels:
   - forbin
   - loop
@@ -40,3 +40,9 @@ Validate the revised production-v2 dispatch path under live disposable fault inj
 - [ ] #6 A passing result updates the compatibility and workflow evidence needed to retain loop mode; a failing result proposes a bounded removal task set but does not remove functionality without owner approval
 - [ ] #7 Normal repository verification passes and finalization includes a one-line documentation-drift assessment followed by a recommendation to run /map-repo after TASK-94 completes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Preflight classification: needs-split after repository and release-contract inspection. The supported range currently contains 13 published releases (1.18.5 through 1.18.17), making the required campaign 3,250 disposable live dispatches. Existing code provides only the TASK-94.1 admission probe; no campaign schema, append-only trial ledger, quota/duplicate evaluator, release inventory, or retain/retire evaluator exists. A durable serial boundary is required: first implement and verify the reusable campaign/evidence system, then acquire exact release binaries under separate approval and execute/reconcile the full campaign. Internal slices are materially unreliable because any defect found after campaign launch invalidates expensive cross-release evidence and mixes harness correctness with the retention decision. Proposed split: (1) build and verify the fault-campaign harness, append-only evidence, release/identity checks, duplicate and threshold evaluator; (2) run the approved 13-release campaign, reconcile all host/repository evidence, verify normally, synchronize bounded documentation, and issue the binary recommendation. No implementation, downloads, package-runner commands, or live campaign were started.
+<!-- SECTION:NOTES:END -->
