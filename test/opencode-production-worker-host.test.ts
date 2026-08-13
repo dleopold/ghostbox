@@ -490,7 +490,11 @@ function assistantMessage(result: unknown, info: Record<string, unknown> = {}) {
 			finish: "stop",
 			...info,
 		},
-		parts: [{ type: "text", text: canonicalForbinProductionRunJson(result) }],
+		parts: [
+			{ type: "step-start" },
+			{ type: "text", text: canonicalForbinProductionRunJson(result) },
+			{ type: "step-finish", reason: "stop" },
+		],
 	};
 }
 
@@ -950,6 +954,56 @@ describe("production-v2 OpenCode worker host", () => {
 		).toContain("/session/child-1/message/assistant-1");
 	});
 
+	it("treats matching monitored empty user parts as staged admission before terminal reconciliation", async () => {
+		const staged = context(compatibleSteps());
+		const attestation = await preflight(staged.worker);
+		const reconcile = monitoredEffect(
+			workerEffect("worker.reconcile", attestation),
+		);
+		const user = userMessage(reconcile);
+		const stagedUser = { ...user, parts: [] };
+		staged.transport.steps.push(
+			json(session("child-1", "parent-1")),
+			json({}),
+			json([stagedUser]),
+			json(stagedUser),
+		);
+		await expect(staged.worker.reconcile(reconcile)).resolves.toMatchObject({
+			valid: true,
+			value: {
+				observation: {
+					outcome: "worker-pending",
+					workerLifecycle: {
+						classification: "admitted",
+						admissionObserved: true,
+					},
+				},
+			},
+		});
+
+		const completed = context(compatibleSteps());
+		const completedAttestation = await preflight(completed.worker);
+		const completedEffect = monitoredEffect(
+			workerEffect("worker.reconcile", completedAttestation),
+		);
+		const completedUser = userMessage(completedEffect);
+		const result = resultFor(completedEffect);
+		const assistant = assistantMessage(result);
+		completed.transport.steps.push(
+			json(session("child-1", "parent-1")),
+			json({}),
+			json([completedUser, assistant]),
+			json(completedUser),
+			json(assistant),
+		);
+		await expect(
+			completed.worker.reconcile(completedEffect),
+		).resolves.toMatchObject({
+			valid: true,
+			value: { outcome: "worker-completed", workerResult: result },
+		});
+	});
+
 	it("treats an exact-assistant mismatch as transient evidence rather than terminal", async () => {
 		const ctx = context(compatibleSteps());
 		const attestation = await preflight(ctx.worker);
@@ -974,6 +1028,42 @@ describe("production-v2 OpenCode worker host", () => {
 				},
 			},
 		});
+	});
+
+	it("rejects malformed or repeated structural assistant parts while keeping user envelopes exact", async () => {
+		async function reconcileWithParts(parts: unknown[]) {
+			const ctx = context(compatibleSteps());
+			const attestation = await preflight(ctx.worker);
+			const reconcile = workerEffect("worker.reconcile", attestation);
+			const user = userMessage(reconcile);
+			const assistant = { ...assistantMessage(resultFor(reconcile)), parts };
+			ctx.transport.steps.push(
+				json(session("child-1", "parent-1")),
+				json({}),
+				json([user, assistant]),
+			);
+			return ctx.worker.reconcile(reconcile);
+		}
+
+		for (const parts of [
+			[
+				{ type: "step-start" },
+				{ type: "step-start" },
+				{ type: "text", text: "{}" },
+				{ type: "step-finish", reason: "stop" },
+			],
+			[
+				{ type: "step-finish", reason: "stop" },
+				{ type: "text", text: "{}" },
+				{ type: "step-start" },
+			],
+			[{ type: "step-start" }, { type: "text", text: "{}" }],
+		]) {
+			await expect(reconcileWithParts(parts)).resolves.toMatchObject({
+				valid: false,
+				issues: [{ code: "worker-result.message-invalid" }],
+			});
+		}
 	});
 
 	it("extracts exactly one authoritative complete role-specific worker result", async () => {

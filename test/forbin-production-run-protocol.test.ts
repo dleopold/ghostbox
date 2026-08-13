@@ -1520,6 +1520,30 @@ describe("Forbin production run protocol v2", () => {
 		});
 	});
 
+	it("derives canonical msg-prefixed dispatch IDs accepted by supported OpenCode releases", () => {
+		let events: ForbinProductionRunEvent[] = [started()];
+		({ events } = applyEffect(events, {
+			outcome: "read-complete",
+			nextTaskId: "TASK-88.3",
+		}));
+		({ events } = applyEffect(events, { outcome: "read-complete" }));
+		({ events } = applyEffect(events, {
+			outcome: "read-complete",
+			resultCode: "history-clear",
+		}));
+		({ events } = applyEffect(events, { outcome: "compatible" }));
+		({ events } = applyEffect(events, {
+			outcome: "session-created",
+			sessionId: "worker-session-1",
+		}));
+		const dispatch = next(events);
+		expect(dispatch.kind).toBe("worker.dispatch");
+		expect(dispatch.messageId).toMatch(/^msg_[a-f0-9]{40}$/);
+		expect(next(JSON.parse(JSON.stringify(events))).messageId).toBe(
+			dispatch.messageId,
+		);
+	});
+
 	it("runs the serial execution, review, documentation, finalization, and terminal path", () => {
 		const completed = throughWorkerCompleted();
 		let result = appendWorkerResult(

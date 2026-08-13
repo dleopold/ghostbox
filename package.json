@@ -13,6 +13,7 @@
 	"files": ["dist"],
 	"scripts": {
 		"dev": "tsx src/main.ts",
+		"campaign:forbin-dispatch": "tsx scripts/forbin-dispatch-campaign.ts",
 		"probe:opencode-admission": "tsx scripts/opencode-admission-probe.ts",
 		"local:install": "sh scripts/install-local-dev.sh",
 		"local:link": "sh scripts/link-local-bin.sh",

@@ -673,7 +673,18 @@ export class OpencodeProductionWorkerHost {
 				return success(this.#pending(effect, "read-transient", reads, null));
 			}
 			const userInfo = user?.info;
-			const userEnvelope = exactTextJson(user?.parts);
+			if (
+				monitored &&
+				record(userInfo) &&
+				userInfo.role === "user" &&
+				userInfo.sessionID === effect.sessionId &&
+				userInfo.agent === this.#role &&
+				Array.isArray(user?.parts) &&
+				user.parts.length === 0
+			) {
+				return success(this.#pending(effect, "admitted", reads, null));
+			}
+			const userEnvelope = exactUserTextJson(user?.parts);
 			if (
 				!record(userInfo) ||
 				userInfo.role !== "user" ||
@@ -790,7 +801,7 @@ export class OpencodeProductionWorkerHost {
 			}
 			if (!hasCompleted)
 				return success(this.#pending(effect, "running", reads, assistant.id));
-			const rawResult = exactTextJson(assistantEntry.parts);
+			const rawResult = exactAssistantTextJson(assistantEntry.parts);
 			if (rawResult === null) {
 				return invalid(
 					"worker-result.message-invalid",
@@ -1624,11 +1635,28 @@ function workerResultEvidenceMatches(
 		: result.writeBoundary === "crossed" && result.writesObserved;
 }
 
-function exactTextJson(value: unknown): unknown | null {
+function exactUserTextJson(value: unknown): unknown | null {
 	if (!Array.isArray(value) || value.length !== 1 || !record(value[0])) {
 		return null;
 	}
 	const part = value[0];
+	if (part.type !== "text" || typeof part.text !== "string") return null;
+	return decodeCanonicalJson(part.text);
+}
+
+function exactAssistantTextJson(value: unknown): unknown | null {
+	if (!Array.isArray(value) || value.some((part) => !record(part))) return null;
+	const parts = value as Array<Record<string, unknown>>;
+	const supported =
+		parts.length === 1
+			? parts[0]?.type === "text"
+			: parts.length === 3 &&
+				parts[0]?.type === "step-start" &&
+				parts[1]?.type === "text" &&
+				parts[2]?.type === "step-finish";
+	if (!supported) return null;
+	const part = parts.length === 1 ? parts[0] : parts[1];
+	if (!record(part)) return null;
 	if (part.type !== "text" || typeof part.text !== "string") return null;
 	return decodeCanonicalJson(part.text);
 }

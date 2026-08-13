@@ -1715,7 +1715,12 @@ function buildEffect(
 		: null;
 	const messageId =
 		descriptor.kind === "worker.dispatch"
-			? `${state.runId}:g${state.generation}:message:${sequence}`
+			? `msg_${forbinProductionRunDigest({
+					runId: state.runId,
+					generation: state.generation,
+					sequence,
+					kind: descriptor.kind,
+				}).slice(0, 40)}`
 			: workerEffectKinds.includes(descriptor.kind)
 				? state.worker.messageId
 				: null;
