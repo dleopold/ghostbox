@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:22'
-updated_date: '2026-08-13 02:16'
+updated_date: '2026-08-13 02:19'
 labels:
   - forbin
   - loop
@@ -82,4 +82,6 @@ Review hardening verified. The evaluator now fails closed on every gate issue an
 Fresh required review remains changes-requested. Remaining blockers: evaluator must derive outcome/eligibility/autonomy rather than trust claims; command/write witnesses must account for repeated or reverted writes and support returned write-boundary claims; campaign-side exact message parsing must reject malformed non-object parts and bind exact/list identities and canonical envelopes; cleanup observations must persist exact PID/port/path targets. Task remains In Progress and unfinalized; retention remains out of scope.
 
 Second review blockers resolved: evaluator derives outcome, eligibility, and autonomy from raw witnesses and rejects claim mismatches; exact user/list envelope identity and strict unfiltered assistant topology are validated; local provider performs one witnessed repository-file write with immutable before/after digests, so repeated/reverted execution is countable; cleanup observations bind exact path, PID, and listener targets. Negative regressions cover claimed outcomes, malformed assistant parts, repeated write witnesses, and cleanup-target mismatches. Fresh smoke /tmp/opencode/ghostbox-smoke-review-v3 passed 6/6 and 5/5 at rate 1.0 with no issues. Full suite passes 868/868; typecheck, check, build, and git diff --check pass.
+
+Latest required re-review remains changes-requested. Remaining bounded blockers: exact/list assistant and complete provider-dispatch topology binding; write digest chains bound to before/after file snapshots; definitive TCP cleanup probes plus explicit OpenCode listener ownership. Task remains In Progress and retention remains out of scope.
 <!-- SECTION:NOTES:END -->
