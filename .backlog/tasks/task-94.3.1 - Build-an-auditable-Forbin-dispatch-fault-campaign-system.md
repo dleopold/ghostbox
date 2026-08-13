@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:22'
-updated_date: '2026-08-13 02:59'
+updated_date: '2026-08-13 03:06'
 labels:
   - forbin
   - loop
@@ -94,4 +94,6 @@ Latest review found two evaluator-only gaps: admitted terminal derivation must r
 Pass/fail review identified three final evidence bindings: require the exact canonical production user envelope rather than a dispatch-only object; bind Git/status/task claims to raw evidence and unchanged-HEAD invariants; require cleanup process observations for OpenCode and every controller PID. Applying these bounded fixes.
 
 Acceptance review found one remaining exact-user blocker: bind canonicalHandoff bytes/digest to the durable dispatch effect payload, including canonical serialization. No other blocker remains. Applying one focused fix/regression.
+
+Final independent review verdict: passed, with no blockers or nits. Exact canonical user bytes and handoff digest now bind to the durable dispatch effect. Final validation passes: focused campaign/runner/host 47/47, full suite 870/870 with NODE_OPTIONS=--no-deprecation, pnpm typecheck, pnpm check, pnpm build, git diff --check, and retained conclusive smoke reevaluation smoke-complete 6/6 with 5/5 injected faults definitive and zero issues. Documentation-impact classification: no-durable-drift; source and regression tests are synchronized, with no Backlog document, decision, managed-agent, README, or generated-template drift.
 <!-- SECTION:NOTES:END -->
