@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:23'
-updated_date: '2026-08-13 16:18'
+updated_date: '2026-08-13 16:24'
 labels:
   - forbin
   - loop
@@ -59,6 +59,8 @@ Task-size preflight: ready. Owner explicitly removed backward-compatibility scop
 9. Oracle pre-acquisition critique identified four mandatory hardening slices before approval: move retention reservation before any binary/server I/O; require all normal trials to finish definitive terminally; make metadata, archive, safe extraction, binary, inventory, and manifest one verified chain; and explicitly reject the superseded range policy through host/shadow/cutover boundaries before synchronizing current durable guidance. Acquisition approval remains blocked until these pass.
 
 10. Required review returned changes-requested before acquisition. Add durable campaign bindings for acquisition plan, verified inventory, and explicit live authorization; enforce exact official GitHub API and asset identities plus pinned API-version semantics; make archive verification and extraction race/containment safe; add instrumented reserve-before-I/O and post-reservation failure tests; rerun verification and obtain a fresh independent review before requesting either approval.
+
+11. Final review found one criterion-5 blocker despite the successful clean campaign: pinned executable snapshot ownership is created before the cleanup boundary and is absent from per-trial cleanup evidence. Move snapshot and runtime setup under one failure-safe cleanup boundary, record the snapshot root as an owned path with replay-visible absence, add observer/setup failure regressions, rerun fresh checks, and obtain a passing final review. Preserve the completed campaign evidence and do not rerun or reinterpret its results.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
