@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:23'
-updated_date: '2026-08-13 05:51'
+updated_date: '2026-08-13 06:08'
 labels:
   - forbin
   - loop
@@ -55,6 +55,8 @@ Task-size preflight: ready. Owner explicitly removed backward-compatibility scop
 6. Freeze and present the single official immutable v1.18.18 Linux x64 asset acquisition proposal. Obtain explicit acquisition-only approval before download, then verify archive/extracted binary without execution.
 7. Obtain a second explicit approval before binary execution, manifest initialization, server start, or 250 live trials. Execute serially, independently reconcile evidence, and issue retain-or-retire for exact 1.18.18 only.
 8. Request required independent review before finalization because this controls the production compatibility and retention decision.
+
+9. Oracle pre-acquisition critique identified four mandatory hardening slices before approval: move retention reservation before any binary/server I/O; require all normal trials to finish definitive terminally; make metadata, archive, safe extraction, binary, inventory, and manifest one verified chain; and explicitly reject the superseded range policy through host/shadow/cutover boundaries before synchronizing current durable guidance. Acquisition approval remains blocked until these pass.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -65,4 +67,6 @@ Started after TASK-94.3.1 was freshly reread Done and its conclusive reviewed sm
 Retention launcher verification completed without downloading or executing release assets. Focused campaign/runner/retention tests passed 25 with 1 scale-only skip; typecheck, Biome check, build, and diff-check passed. The opt-in 3,500-trial qualification passed with 7,001 event files, 36,874,768 bytes, append 3,989 ms, replay 1,162 ms, and a valid synthetic retain evaluation. Full pnpm test reached 874 passed, 1 skipped, 2 failed: both unrelated agent-browser-preflight assertions observed the process-wide Node DEP0190 shell warning on stderr. Official GitHub release-by-tag metadata was read only; no archive was acquired. At cutoff 2026-08-13T05:10:34Z, latest is v1.18.18 and the supported canonical inventory is the 14 immutable, non-draft, non-prerelease releases v1.18.5 through v1.18.18. Every selected opencode-linux-x64.tar.gz asset has a present sha256 digest. Official API research confirms asset digest may otherwise be null and immutable=true protects release assets and the tag; acquisition must pin the GitHub API version and fail closed on metadata drift. Next state is the separate acquisition-only owner gate; live execution remains separately unauthorized.
 
 Owner decision on 2026-08-13: backward compatibility is not required; revise production compatibility and TASK-94.3.2 to exact OpenCode 1.18.18, the latest release at the frozen cutoff. The prior 14-release acquisition proposal was not approved, and no archives were downloaded or binaries executed. Completed TASK-88.12.5 remains historical evidence; current policy, source/generated guidance, public README, current durable docs, and managed AGENTS guidance must become exact-version-only.
+
+Pre-acquisition Oracle review blocked the approval request. Must-fix findings: retention currently executes version/server/session work before durable reservation; evaluator can retain with unresolved normal completions; verified inventory does not yet prove metadata bytes or extracted binary provenance and lacks complete cross-record linkage; active durable guidance and explicit old-range rejection evidence are stale/incomplete. No acquisition or live execution occurred.
 <!-- SECTION:NOTES:END -->
