@@ -39,7 +39,7 @@ Build and verify the measuring system needed by TASK-94.3 before collecting rete
 - [x] #4 Fault injection covers connection loss before observed admission, loss after admission before response, delayed response, response reset, and controller restart during reconciliation through the production-v2 dispatch path
 - [x] #5 The evaluator fails immediately on duplicate execution, rejects missing, malformed, stale, conflicting, overwritten, or cleanup-uncertain evidence, and reports quota, autonomous-reconciliation, definitive-outcome, and unresolved-fault totals per release
 - [x] #6 Focused tests prove evidence replay, interruption and restart behavior, duplicate detection, threshold boundaries, release identity rejection, append-only integrity, and safe cleanup; a bounded smoke campaign validates the harness without counting as TASK-94.3 retention evidence
-- [ ] #7 Normal repository verification passes and source/generated workflow guidance remains synchronized where directly affected
+- [x] #7 Normal repository verification passes and source/generated workflow guidance remains synchronized where directly affected
 <!-- AC:END -->
 
 ## Implementation Plan
