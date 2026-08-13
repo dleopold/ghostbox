@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:23'
-updated_date: '2026-08-13 04:48'
+updated_date: '2026-08-13 04:49'
 labels:
   - forbin
   - loop
@@ -57,3 +57,9 @@ Task-size preflight: ready. This is one cohesive retention-decision outcome with
 8. Independently replay and reconcile campaign journals, OpenCode topology, provider/write witnesses, Backlog/Git/repository evidence, cleanup, and exact identities. Apply thresholds exactly and issue one retain-or-retire recommendation without broader compatibility claims or removal/publication.
 9. Run focused tests during launcher work, then pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check. Coverage classification: add/update because retention authorization, inventory provenance, serial launch, quarantine, drift, and scale gates need regression defense. Request required independent review before finalization because the campaign controls a high-risk retention decision.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Started after TASK-94.3.1 was freshly reread Done and its conclusive reviewed smoke evidence confirmed. Preflight classification: ready with durable serial owner gates, not a further split. Current repository is clean; host is x86_64 glibc with 31 GiB free under /tmp. Point-in-time upstream research indicates 14 currently published canonical releases, 1.18.5 through 1.18.18, so fixed quotas schedule 3,500 live trials. The normal Linux x64 release archive exposes GitHub release asset SHA-256 metadata, but inventory must be re-enumerated and frozen before approval. No assets were downloaded and no acquired binary or live retention trial ran. Oracle critique identified two must-fix pre-approval controls: the current runner can strand a coordinate after durable reservation, and the append-only replay path may scale quadratically across 7,001 event files. The recorded plan therefore qualifies a distinct retention launcher, terminal fail-closed quarantine/retire semantics, isolated evidence reads, and a full-shape 3,500-coordinate no-live scale benchmark before asking for acquisition approval. Coverage classification: add/update for these new retention gates; smoke contracts remain retained and separate.
+<!-- SECTION:NOTES:END -->
