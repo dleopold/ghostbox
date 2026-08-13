@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:22'
-updated_date: '2026-08-13 03:06'
+updated_date: '2026-08-13 03:07'
 labels:
   - forbin
   - loop
@@ -34,7 +34,7 @@ Build and verify the measuring system needed by TASK-94.3 before collecting rete
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A deterministic campaign contract defines normal dispatch and the five required fault classes, unique dispatch and trial identities, eligibility and terminal outcomes, fixed per-release quotas, and the 99 percent threshold without weakening TASK-94.3
-- [ ] #2 The runner accepts only explicit OpenCode binary and evidence-root inputs, verifies binary digest plus reported and health versions against the existing compatibility policy, and uses isolated disposable repositories, configuration, credentials, sessions, and local provider effects
+- [x] #2 The runner accepts only explicit OpenCode binary and evidence-root inputs, verifies binary digest plus reported and health versions against the existing compatibility policy, and uses isolated disposable repositories, configuration, credentials, sessions, and local provider effects
 - [ ] #3 Each trial records append-only journal and exact host evidence sufficient to account for canonical user messages, message parts, assistant roots, worker executions, task-state writes, Git state, and repository mutations
 - [ ] #4 Fault injection covers connection loss before observed admission, loss after admission before response, delayed response, response reset, and controller restart during reconciliation through the production-v2 dispatch path
 - [ ] #5 The evaluator fails immediately on duplicate execution, rejects missing, malformed, stale, conflicting, overwritten, or cleanup-uncertain evidence, and reports quota, autonomous-reconciliation, definitive-outcome, and unresolved-fault totals per release
