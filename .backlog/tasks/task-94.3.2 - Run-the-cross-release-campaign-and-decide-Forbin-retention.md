@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:23'
-updated_date: '2026-08-13 06:08'
+updated_date: '2026-08-13 06:17'
 labels:
   - forbin
   - loop
@@ -69,4 +69,6 @@ Retention launcher verification completed without downloading or executing relea
 Owner decision on 2026-08-13: backward compatibility is not required; revise production compatibility and TASK-94.3.2 to exact OpenCode 1.18.18, the latest release at the frozen cutoff. The prior 14-release acquisition proposal was not approved, and no archives were downloaded or binaries executed. Completed TASK-88.12.5 remains historical evidence; current policy, source/generated guidance, public README, current durable docs, and managed AGENTS guidance must become exact-version-only.
 
 Pre-acquisition Oracle review blocked the approval request. Must-fix findings: retention currently executes version/server/session work before durable reservation; evaluator can retain with unresolved normal completions; verified inventory does not yet prove metadata bytes or extracted binary provenance and lacks complete cross-record linkage; active durable guidance and explicit old-range rejection evidence are stale/incomplete. No acquisition or live execution occurred.
+
+Exact-1.18.18 hardening slice completed. The retention manifest now refuses any release set other than exactly 1.18.18 and schedules 250 fixed-quota coordinates. Retention reservation occurs after non-executing path/digest/authorization checks but before --version, server, or session I/O, so every binary execution is preceded by a durable attempt identity and subsequent failure retires rather than retries. The evaluator now retires any normal trial lacking autonomous definitive-terminal evidence. Inventory verification now hashes retained GitHub metadata, matches its exact immutable release/asset fields, rejects duplicate coordinates, verifies archive SHA-256, safely extracts only one regular top-level opencode entry, hashes that extracted binary, and requires exact plan-inventory-manifest linkage. Added explicit superseded bounded-policy digest rejection coverage. Focused compatibility/host/controller/init/campaign suites, typecheck, and check pass; one-release synthetic scale qualification passed at 250 trials, 501 event files, 2,634,644 bytes, append 105 ms, replay 81 ms. Full suite remains affected only by the two pre-existing Node DEP0190 agent-browser stderr failures after the compatibility assertion was corrected.
 <!-- SECTION:NOTES:END -->
