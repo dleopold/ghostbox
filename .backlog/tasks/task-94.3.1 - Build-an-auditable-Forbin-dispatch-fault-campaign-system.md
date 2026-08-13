@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:22'
-updated_date: '2026-08-13 02:49'
+updated_date: '2026-08-13 02:53'
 labels:
   - forbin
   - loop
@@ -90,4 +90,6 @@ Final re-review found two remaining bounded blockers: provider evidence must ret
 Conclusive review found two final exact-binding gaps: provider occurrence extraction must retain malformed dispatch-key occurrences instead of filtering them, and evaluator must bind serverBaseUrl, listener-ownership host/port, and the unique OpenCode cleanup-listener target. Task remains In Progress.
 
 Latest review found two evaluator-only gaps: admitted terminal derivation must require exact-user/provider topology even when exactUserObserved is false, and malformed serverBaseUrl must be rejected before URL parsing. Applying these bounded fixes before the next review.
+
+Pass/fail review identified three final evidence bindings: require the exact canonical production user envelope rather than a dispatch-only object; bind Git/status/task claims to raw evidence and unchanged-HEAD invariants; require cleanup process observations for OpenCode and every controller PID. Applying these bounded fixes.
 <!-- SECTION:NOTES:END -->
