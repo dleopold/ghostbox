@@ -176,7 +176,7 @@ export class OpencodeProductionWorkerHost {
 			) {
 				return blocked(
 					"host.compatibility-unsupported",
-					"OpenCode health or the owner-selected >=1.18.5 <1.19.0 release contract is unsupported.",
+					"OpenCode health or the owner-selected exact 1.18.18 release contract is unsupported.",
 				);
 			}
 			const roles = agents.filter(

@@ -635,7 +635,7 @@ export const FORBIN_CUTOVER_RESIDUAL_RISKS = [
 	"Mocked integration and disposable subprocess-host evidence does not prove live model, production server, reboot, cross-machine, or unsupported-platform behavior.",
 	"An approved-difference classification does not authenticate owner approval; the visible owner workflow must verify it independently.",
 	"Owner review, cutover-task creation, authority handoff, compatibility, rollback, and production routing remain unapproved.",
-	"OpenCode publishes no relied-upon SemVer or server-API compatibility guarantee; bounded release membership is necessary but insufficient and real 1.18.7 semantics remain unproven without separately authorized live evidence.",
+	"OpenCode production support is limited to exact 1.18.18 without a backward, forward, SemVer, or server-API compatibility guarantee; version identity is necessary but insufficient and live semantics remain unproven without separately authorized evidence.",
 ] as const;
 
 export interface ForbinCutoverObservation {

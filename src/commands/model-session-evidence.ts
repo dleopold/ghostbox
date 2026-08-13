@@ -66,7 +66,7 @@ export async function observeModelSessionEvidence(
 			!isSupportedOpencodeProductionVersion(health.version)
 		) {
 			return unavailable(
-				"OpenCode health did not prove a supported canonical >=1.18.5 <1.19.0 server.",
+				"OpenCode health did not prove the supported exact canonical 1.18.18 server.",
 			);
 		}
 		const session = await fetchJson(

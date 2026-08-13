@@ -27,7 +27,7 @@ describe("model session evidence", () => {
 		const fetcher = vi
 			.fn()
 			.mockResolvedValueOnce(
-				jsonResponse({ healthy: true, version: "1.18.15" }),
+				jsonResponse({ healthy: true, version: "1.18.18" }),
 			)
 			.mockResolvedValueOnce(
 				jsonResponse({
@@ -50,7 +50,7 @@ describe("model session evidence", () => {
 
 		expect(evidence).toEqual({
 			status: "observed",
-			serverVersion: "1.18.15",
+			serverVersion: "1.18.18",
 			sessionId: "session/a",
 			providerId: "openai",
 			modelId: "gpt-5.6-sol",
@@ -74,7 +74,9 @@ describe("model session evidence", () => {
 	it("reports absent variant honestly without deriving configured metadata", async () => {
 		const fetcher = vi
 			.fn()
-			.mockResolvedValueOnce(jsonResponse({ healthy: true, version: "1.18.5" }))
+			.mockResolvedValueOnce(
+				jsonResponse({ healthy: true, version: "1.18.18" }),
+			)
 			.mockResolvedValueOnce(
 				jsonResponse({
 					id: "session-1",
@@ -93,8 +95,8 @@ describe("model session evidence", () => {
 	});
 
 	it.each([
-		["unsupported health", { healthy: true, version: "1.19.0" }],
-		["malformed health", { healthy: "yes", version: "1.18.5" }],
+		["unsupported health", { healthy: true, version: "1.18.17" }],
+		["malformed health", { healthy: "yes", version: "1.18.18" }],
 	])("fails closed for %s", async (_label, health) => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse(health));
 		const evidence = await observeModelSessionEvidence(
@@ -120,7 +122,9 @@ describe("model session evidence", () => {
 	])("treats %s session evidence as unavailable", async (_label, session) => {
 		const fetcher = vi
 			.fn()
-			.mockResolvedValueOnce(jsonResponse({ healthy: true, version: "1.18.7" }))
+			.mockResolvedValueOnce(
+				jsonResponse({ healthy: true, version: "1.18.18" }),
+			)
 			.mockResolvedValueOnce(jsonResponse(session));
 		const evidence = await observeModelSessionEvidence(
 			{ serverUrl: "http://localhost:4096", sessionId: "session-1" },

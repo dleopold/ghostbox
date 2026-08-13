@@ -321,7 +321,7 @@ export class OpencodeWorkerHost {
 		) {
 			return failure(
 				"host.version-unsupported",
-				"OpenCode must use one canonical release in the owner-selected >=1.18.5 <1.19.0 range; range membership remains insufficient without all compatibility checks.",
+				"OpenCode must use the owner-selected exact canonical 1.18.18 release; version identity remains insufficient without all compatibility checks.",
 				"blocked",
 			);
 		}

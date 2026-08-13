@@ -1,4 +1,12 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+	mkdir,
+	mkdtemp,
+	readFile,
+	readdir,
+	rm,
+	stat,
+	writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -8,10 +16,12 @@ import {
 	type ForbinDispatchCampaignManifest,
 	type ForbinDispatchCampaignTrial,
 	type ForbinDispatchCampaignTrialEvidence,
+	attestForbinDispatchCampaignCleanup,
 	buildForbinDispatchCampaignManifest,
 	completeForbinDispatchCampaignTrial,
 	evaluateForbinDispatchCampaign,
 	initializeForbinDispatchCampaignStore,
+	openForbinDispatchCampaignWriter,
 	replayForbinDispatchCampaignStore,
 	reserveForbinDispatchCampaignTrial,
 } from "../src/commands/forbin-dispatch-campaign.js";
@@ -19,9 +29,95 @@ import {
 	canonicalForbinProductionRunJson,
 	forbinProductionRunDigest,
 } from "../src/commands/forbin-production-run-protocol.js";
+import {
+	OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
+	OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,
+} from "../src/commands/opencode-production-compatibility.js";
 
 const roots: string[] = [];
 const sha = (value: string) => forbinProductionRunDigest(value);
+const retentionBinarySha256 = sha("opencode-1.18.18");
+const retentionArchiveSha256 = sha("opencode-archive-1.18.18");
+const retentionRelease = {
+	version: "1.18.18",
+	tag: "v1.18.18",
+	releaseId: 369579453,
+	immutable: true as const,
+	draft: false as const,
+	prerelease: false as const,
+	publishedAt: "2026-08-12T00:00:00.000Z",
+	targetCommitish: "dev",
+	releaseApiUrl:
+		"https://api.github.com/repos/anomalyco/opencode/releases/369579453",
+	asset: {
+		id: 1,
+		name: "opencode-linux-x64.tar.gz" as const,
+		size: 100,
+		browserDownloadUrl:
+			"https://github.com/anomalyco/opencode/releases/download/v1.18.18/opencode-linux-x64.tar.gz",
+		upstreamSha256: retentionArchiveSha256,
+	},
+};
+const retentionPlanBody = {
+	kind: "forbin-dispatch-retention-acquisition-plan",
+	version: 1,
+	inventoryCutoff: "2026-08-12T00:00:00.000Z",
+	source: {
+		repository: "anomalyco/opencode",
+		releasesApiUrl: "https://api.github.com/repos/anomalyco/opencode/releases",
+		githubApiVersion: "2022-11-28",
+		metadataPath: "/synthetic/retention/release.json",
+		metadataSha256: sha("metadata"),
+	},
+	platform: { os: "linux", architecture: "x64", libc: "glibc" },
+	compatibilityPolicy: OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
+	compatibilityPolicyDigest: OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,
+	releases: [retentionRelease],
+};
+const retentionPlanDigest = forbinProductionRunDigest(retentionPlanBody);
+const retentionInventoryBody = {
+	kind: "forbin-dispatch-retention-verified-inventory",
+	version: 1,
+	planDigest: retentionPlanDigest,
+	verifiedAt: "2026-08-12T01:00:00.000Z",
+	releases: [
+		{
+			...retentionRelease,
+			archivePath: "/synthetic/retention/opencode.tar.gz",
+			binarySha256: retentionBinarySha256,
+			localArchiveSha256: retentionArchiveSha256,
+			binaryPath: "/synthetic/retention/opencode",
+		},
+	],
+};
+const retentionProvenance = {
+	planDigest: retentionPlanDigest,
+	inventoryDigest: forbinProductionRunDigest(retentionInventoryBody),
+};
+
+function retentionEvidence(
+	manifest: ForbinDispatchCampaignManifest,
+	root: string,
+) {
+	return {
+		plan: { ...retentionPlanBody, planDigest: retentionProvenance.planDigest },
+		inventory: {
+			...retentionInventoryBody,
+			inventoryDigest: retentionProvenance.inventoryDigest,
+		},
+		authorization: {
+			version: 1 as const,
+			kind: "forbin-dispatch-retention-live-authorization" as const,
+			currentUserInstruction: "Approve synthetic retention test",
+			approvedAt: "2026-08-12T00:00:00.000Z",
+			planDigest: retentionProvenance.planDigest,
+			inventoryDigest: retentionProvenance.inventoryDigest,
+			manifestDigest: manifest.manifestDigest,
+			ghostboxEntrySha256: sha("ghostbox-entry"),
+			evidenceRoot: root,
+		},
+	};
+}
 
 afterEach(async () => {
 	await Promise.all(
@@ -39,7 +135,7 @@ function smokeManifest(quotas = 1) {
 	return buildForbinDispatchCampaignManifest({
 		campaignId: "smoke-1",
 		evidenceClass: "smoke",
-		releases: [{ version: "1.18.16", binarySha256: sha("opencode") }],
+		releases: [{ version: "1.18.18", binarySha256: sha("opencode") }],
 		quotas: Object.fromEntries(
 			FORBIN_DISPATCH_SCENARIOS.map((scenario) => [scenario, quotas]),
 		),
@@ -503,24 +599,25 @@ function resealLastEvidence(
 }
 
 describe("Forbin dispatch campaign contract", () => {
-	it("generates the exact deterministic 13-release 3,250-trial retention matrix", () => {
-		const releases = Array.from({ length: 13 }, (_, index) => ({
-			version: `1.18.${index + 5}`,
-			binarySha256: sha(`opencode-1.18.${index + 5}`),
-		}));
+	it("generates the exact deterministic 250-trial retention matrix", () => {
+		const releases = [
+			{ version: "1.18.18", binarySha256: retentionBinarySha256 },
+		];
 		const left = buildForbinDispatchCampaignManifest({
 			campaignId: "retention-1",
 			evidenceClass: "retention",
+			retentionProvenance,
 			releases,
 		});
 		const right = buildForbinDispatchCampaignManifest({
 			campaignId: "retention-1",
 			evidenceClass: "retention",
+			retentionProvenance,
 			releases: [...releases].reverse(),
 		});
 		expect(left).toEqual(right);
-		expect(left.trials).toHaveLength(3250);
-		expect(new Set(left.trials.map((trial) => trial.trialId)).size).toBe(3250);
+		expect(left.trials).toHaveLength(250);
+		expect(new Set(left.trials.map((trial) => trial.trialId)).size).toBe(250);
 		expect(left.quotas).toEqual({
 			normal: 100,
 			"connection-loss-before-observed-admission": 30,
@@ -536,14 +633,101 @@ describe("Forbin dispatch campaign contract", () => {
 			buildForbinDispatchCampaignManifest({
 				campaignId: "retention-weak",
 				evidenceClass: "retention",
-				releases: [{ version: "1.18.16", binarySha256: sha("binary") }],
+				retentionProvenance,
+				releases: [{ version: "1.18.18", binarySha256: sha("binary") }],
 				quotas: { normal: 1 },
 			}),
 		).toThrow("cannot be weakened");
 	});
+
+	it("refuses to initialize retention evidence without its exact durable chain", async () => {
+		const root = await evidenceRoot();
+		const manifest = buildForbinDispatchCampaignManifest({
+			campaignId: "retention-chain-required",
+			evidenceClass: "retention",
+			retentionProvenance,
+			releases: [{ version: "1.18.18", binarySha256: retentionBinarySha256 }],
+		});
+		expect(
+			await initializeForbinDispatchCampaignStore(root, manifest),
+		).toMatchObject({
+			valid: false,
+			issues: [{ code: "manifest.retention-evidence-missing" }],
+		});
+	});
 });
 
 describe("Forbin dispatch campaign store and evaluator", () => {
+	it.runIf(process.env.GB_CAMPAIGN_SCALE === "1")(
+		"retention-scale-qualification",
+		async () => {
+			const root = await evidenceRoot();
+			const manifest = buildForbinDispatchCampaignManifest({
+				campaignId: "retention-scale-qualification",
+				evidenceClass: "retention",
+				retentionProvenance,
+				releases: [{ version: "1.18.18", binarySha256: retentionBinarySha256 }],
+			});
+			const initialized = await initializeForbinDispatchCampaignStore(
+				root,
+				manifest,
+				retentionEvidence(manifest, root),
+			);
+			if (!initialized.valid) throw new Error(JSON.stringify(initialized));
+			const opened = await openForbinDispatchCampaignWriter(root);
+			if (!opened.valid) throw new Error(JSON.stringify(opened));
+			const appendStartedAt = performance.now();
+			for (const trial of manifest.trials) {
+				const attemptId = `attempt-${trial.ordinal}-${trial.scenario}`;
+				const reserved = await opened.value.reserve(
+					trial.trialId,
+					attemptId,
+					"2026-08-12T00:00:00.000Z",
+				);
+				if (!reserved.valid) throw new Error(JSON.stringify(reserved));
+				const completed = await opened.value.complete(
+					trialEvidence(manifest, trial),
+				);
+				if (!completed.valid) throw new Error(JSON.stringify(completed));
+			}
+			const cleanupAttested = await attestForbinDispatchCampaignCleanup(
+				root,
+				{
+					completedTrialIds: manifest.trials.map((trial) => trial.trialId),
+					ownedPathPrefixes: [
+						"ghostbox-dispatch-campaign-",
+						"ghostbox-pinned-opencode-",
+					],
+					residualPaths: [],
+					observedAt: "2026-08-12T00:02:00.000Z",
+				},
+				opened.value.receipt,
+			);
+			if (!cleanupAttested.valid)
+				throw new Error(JSON.stringify(cleanupAttested));
+			const appendMs = performance.now() - appendStartedAt;
+			const replayStartedAt = performance.now();
+			const replay = await replayForbinDispatchCampaignStore(root);
+			const replayMs = performance.now() - replayStartedAt;
+			if (!replay.valid) throw new Error(JSON.stringify(replay));
+			const names = await readdir(root);
+			const bytes = (
+				await Promise.all(names.map((name) => stat(join(root, name))))
+			).reduce((total, info) => total + info.size, 0);
+			const evaluation = evaluateForbinDispatchCampaign(replay.value);
+			process.stdout.write(
+				`${JSON.stringify({ version: 1, trials: manifest.trials.length, eventFiles: names.length, bytes, appendMs, replayMs, maxHeapBytes: process.memoryUsage().heapTotal, evaluation: { valid: evaluation.valid, status: evaluation.status, recommendation: evaluation.recommendation } })}\n`,
+			);
+			expect(evaluation).toMatchObject({
+				valid: true,
+				status: "complete",
+				recommendation: "retain",
+				totals: { scheduled: 250, completed: 250 },
+			});
+		},
+		120_000,
+	);
+
 	it("persists write-once chained evidence and evaluates a bounded smoke without retention authority", async () => {
 		const root = await evidenceRoot();
 		const replay = await completeAll(root, smokeManifest());
@@ -594,8 +778,86 @@ describe("Forbin dispatch campaign store and evaluator", () => {
 		const replay = await replayForbinDispatchCampaignStore(root);
 		if (!replay.valid) throw new Error(JSON.stringify(replay));
 		expect(evaluateForbinDispatchCampaign(replay.value)).toMatchObject({
+			valid: true,
 			status: "incomplete",
+			recommendation: "none",
 			totals: { reserved: 1, completed: 0 },
+		});
+	});
+
+	it("turns an unprovable retention reservation into an immediate retire gate", async () => {
+		const root = await evidenceRoot();
+		const manifest = buildForbinDispatchCampaignManifest({
+			campaignId: "retention-quarantine",
+			evidenceClass: "retention",
+			retentionProvenance,
+			releases: [{ version: "1.18.18", binarySha256: retentionBinarySha256 }],
+		});
+		const initialized = await initializeForbinDispatchCampaignStore(
+			root,
+			manifest,
+			retentionEvidence(manifest, root),
+		);
+		if (!initialized.valid) throw new Error(JSON.stringify(initialized));
+		const trial = manifest.trials[0] as ForbinDispatchCampaignTrial;
+		const reserved = await reserveForbinDispatchCampaignTrial(
+			root,
+			trial.trialId,
+			"attempt-quarantined",
+			"2026-08-12T00:00:00.000Z",
+			initialized.value,
+		);
+		if (!reserved.valid) throw new Error(JSON.stringify(reserved));
+		const replay = await replayForbinDispatchCampaignStore(root);
+		if (!replay.valid) throw new Error(JSON.stringify(replay));
+		const evaluation = evaluateForbinDispatchCampaign(replay.value);
+		expect(evaluation).toMatchObject({
+			valid: false,
+			status: "incomplete",
+			recommendation: "retire",
+		});
+		expect(evaluation.issues).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					code: "gate.reservation-unprovable",
+					path: trial.trialId,
+				}),
+			]),
+		);
+	});
+
+	it("keeps one exact serial writer receipt without replaying before each append", async () => {
+		const root = await evidenceRoot();
+		const manifest = smokeManifest();
+		const initialized = await initializeForbinDispatchCampaignStore(
+			root,
+			manifest,
+		);
+		if (!initialized.valid) throw new Error(JSON.stringify(initialized));
+		const opened = await openForbinDispatchCampaignWriter(root);
+		if (!opened.valid) throw new Error(JSON.stringify(opened));
+		const trial = manifest.trials[0] as ForbinDispatchCampaignTrial;
+		const reserved = await opened.value.reserve(
+			trial.trialId,
+			"attempt-writer",
+			"2026-08-12T00:00:00.000Z",
+		);
+		if (!reserved.valid) throw new Error(JSON.stringify(reserved));
+		const evidence = trialEvidence(manifest, trial, {
+			attemptId: "attempt-writer",
+		});
+		const body = { ...evidence, attemptId: "attempt-writer" };
+		const { evidenceDigest: _, ...withoutDigest } = body;
+		const completed = await opened.value.complete({
+			...withoutDigest,
+			evidenceDigest: forbinProductionRunDigest(withoutDigest),
+		});
+		expect(completed.valid).toBe(true);
+		expect(opened.value.events).toHaveLength(3);
+		const replay = await replayForbinDispatchCampaignStore(root);
+		expect(replay).toMatchObject({
+			valid: true,
+			value: { receipt: { sequence: 3 } },
 		});
 	});
 
@@ -1045,6 +1307,61 @@ describe("Forbin dispatch campaign store and evaluator", () => {
 			definitiveRate: 0.99,
 		});
 	}, 15_000);
+
+	it("retires retention evidence when a normal trial is unresolved", async () => {
+		const root = await evidenceRoot();
+		const manifest = buildForbinDispatchCampaignManifest({
+			campaignId: "retention-normal-unresolved",
+			evidenceClass: "retention",
+			retentionProvenance,
+			releases: [{ version: "1.18.18", binarySha256: retentionBinarySha256 }],
+		});
+		const initialized = await initializeForbinDispatchCampaignStore(
+			root,
+			manifest,
+			retentionEvidence(manifest, root),
+		);
+		if (!initialized.valid) throw new Error(JSON.stringify(initialized));
+		const trial = manifest.trials.find(
+			(candidate) => candidate.scenario === "normal",
+		);
+		if (!trial) throw new Error("normal trial missing");
+		const reserved = await reserveForbinDispatchCampaignTrial(
+			root,
+			trial.trialId,
+			`attempt-${trial.ordinal}-${trial.scenario}`,
+			"2026-08-12T00:00:00.000Z",
+			initialized.value,
+		);
+		if (!reserved.valid) throw new Error(JSON.stringify(reserved));
+		const evidence = trialEvidence(manifest, trial);
+		const production = {
+			...evidence.production,
+			terminal: false,
+			autonomous: false,
+		};
+		const body = { ...evidence, production, outcome: "unresolved" as const };
+		const { evidenceDigest: _, ...withoutDigest } = body;
+		const completed = await completeForbinDispatchCampaignTrial(
+			root,
+			{
+				...withoutDigest,
+				evidenceDigest: forbinProductionRunDigest(withoutDigest),
+			},
+			reserved.value,
+		);
+		if (!completed.valid) throw new Error(JSON.stringify(completed));
+		const replay = await replayForbinDispatchCampaignStore(root);
+		if (!replay.valid) throw new Error(JSON.stringify(replay));
+		expect(evaluateForbinDispatchCampaign(replay.value)).toMatchObject({
+			valid: false,
+			status: "incomplete",
+			recommendation: "retire",
+			issues: expect.arrayContaining([
+				expect.objectContaining({ code: "gate.normal-unresolved" }),
+			]),
+		});
+	});
 
 	it("refuses symlinked and non-private evidence roots", async () => {
 		const parent = await mkdtemp(join(tmpdir(), "ghostbox-campaign-unsafe-"));

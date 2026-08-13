@@ -11,10 +11,15 @@ import {
 } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import {
+	validateForbinDispatchRetentionAcquisitionPlan,
+	validateForbinDispatchRetentionVerifiedInventory,
+} from "./forbin-dispatch-retention.js";
+import {
 	canonicalForbinProductionRunJson,
 	decodeForbinProductionWorkerResult,
 	forbinProductionRunDigest,
 } from "./forbin-production-run-protocol.js";
+import { isSupportedOpencodeProductionVersion } from "./opencode-production-compatibility.js";
 
 export const FORBIN_DISPATCH_CAMPAIGN_VERSION = 1;
 export const FORBIN_DISPATCH_RETENTION_QUOTAS = Object.freeze({
@@ -45,6 +50,29 @@ export interface ForbinDispatchCampaignRelease {
 	binarySha256: string;
 }
 
+export interface ForbinDispatchCampaignRetentionProvenance {
+	planDigest: string;
+	inventoryDigest: string;
+}
+
+export interface ForbinDispatchCampaignLiveAuthorization {
+	version: 1;
+	kind: "forbin-dispatch-retention-live-authorization";
+	currentUserInstruction: string;
+	approvedAt: string;
+	planDigest: string;
+	inventoryDigest: string;
+	manifestDigest: string;
+	ghostboxEntrySha256: string;
+	evidenceRoot: string;
+}
+
+export interface ForbinDispatchCampaignRetentionEvidence {
+	plan: unknown;
+	inventory: unknown;
+	authorization: ForbinDispatchCampaignLiveAuthorization;
+}
+
 export interface ForbinDispatchCampaignCoordinate {
 	releaseVersion: string;
 	binarySha256: string;
@@ -62,6 +90,7 @@ export interface ForbinDispatchCampaignManifest {
 	kind: "forbin-dispatch-campaign-manifest";
 	campaignId: string;
 	evidenceClass: "retention" | "smoke";
+	retentionProvenance: ForbinDispatchCampaignRetentionProvenance | null;
 	contract: {
 		version: 1;
 		retentionQuotas: typeof FORBIN_DISPATCH_RETENTION_QUOTAS;
@@ -217,6 +246,7 @@ export type ForbinDispatchCampaignEvent =
 			sequence: 1;
 			previousDigest: null;
 			manifest: ForbinDispatchCampaignManifest;
+			retentionEvidence: ForbinDispatchCampaignRetentionEvidence | null;
 			eventDigest: string;
 	  }
 	| {
@@ -240,6 +270,21 @@ export type ForbinDispatchCampaignEvent =
 			attemptId: string;
 			reservationDigest: string;
 			evidence: ForbinDispatchCampaignTrialEvidence;
+			eventDigest: string;
+	  }
+	| {
+			version: typeof FORBIN_DISPATCH_CAMPAIGN_VERSION;
+			type: "campaign.cleanup-attested";
+			sequence: number;
+			previousDigest: string;
+			manifestDigest: string;
+			completedTrialIds: string[];
+			ownedPathPrefixes: [
+				"ghostbox-dispatch-campaign-",
+				"ghostbox-pinned-opencode-",
+			];
+			residualPaths: string[];
+			observedAt: string;
 			eventDigest: string;
 	  };
 
@@ -270,6 +315,20 @@ export interface ForbinDispatchCampaignReplay {
 	manifest: ForbinDispatchCampaignManifest;
 	events: ForbinDispatchCampaignEvent[];
 	receipt: ForbinDispatchCampaignReceipt;
+}
+
+export interface ForbinDispatchCampaignWriter {
+	readonly manifest: ForbinDispatchCampaignManifest;
+	readonly receipt: ForbinDispatchCampaignReceipt;
+	readonly events: readonly ForbinDispatchCampaignEvent[];
+	reserve(
+		trialId: string,
+		attemptId: string,
+		startedAt: string,
+	): Promise<ForbinDispatchCampaignStoreResult<ForbinDispatchCampaignReceipt>>;
+	complete(
+		evidence: ForbinDispatchCampaignTrialEvidence,
+	): Promise<ForbinDispatchCampaignStoreResult<ForbinDispatchCampaignReceipt>>;
 }
 
 export interface ForbinDispatchCampaignEvaluation {
@@ -309,6 +368,7 @@ export function buildForbinDispatchCampaignManifest(input: {
 	campaignId: string;
 	evidenceClass: "retention" | "smoke";
 	releases: ForbinDispatchCampaignRelease[];
+	retentionProvenance?: ForbinDispatchCampaignRetentionProvenance;
 	quotas?: Partial<Record<ForbinDispatchScenario, number>>;
 }): ForbinDispatchCampaignManifest {
 	if (!CAMPAIGN_ID.test(input.campaignId)) {
@@ -331,6 +391,29 @@ export function buildForbinDispatchCampaignManifest(input: {
 	) {
 		throw new Error(
 			"Campaign releases must be unique canonical versions with SHA-256 identities.",
+		);
+	}
+	if (
+		input.evidenceClass === "retention" &&
+		(releases.length !== 1 ||
+			!isSupportedOpencodeProductionVersion(releases[0]?.version))
+	) {
+		throw new Error(
+			"Retention campaigns require only the owner-selected exact OpenCode release.",
+		);
+	}
+	const retentionProvenance = input.retentionProvenance
+		? { ...input.retentionProvenance }
+		: null;
+	if (
+		input.evidenceClass === "retention"
+			? !retentionProvenance ||
+				!DIGEST.test(retentionProvenance.planDigest) ||
+				!DIGEST.test(retentionProvenance.inventoryDigest)
+			: retentionProvenance !== null
+	) {
+		throw new Error(
+			"Retention campaigns require exact acquisition-plan and verified-inventory provenance; smoke campaigns forbid it.",
 		);
 	}
 	const quotas = Object.fromEntries(
@@ -382,6 +465,7 @@ export function buildForbinDispatchCampaignManifest(input: {
 		version: FORBIN_DISPATCH_CAMPAIGN_VERSION,
 		campaignId: input.campaignId,
 		evidenceClass: input.evidenceClass,
+		retentionProvenance,
 		contract,
 		releases,
 		quotas,
@@ -396,6 +480,7 @@ export function buildForbinDispatchCampaignManifest(input: {
 		kind: "forbin-dispatch-campaign-manifest" as const,
 		campaignId: input.campaignId,
 		evidenceClass: input.evidenceClass,
+		retentionProvenance,
 		contract,
 		releases,
 		quotas,
@@ -407,9 +492,16 @@ export function buildForbinDispatchCampaignManifest(input: {
 export async function initializeForbinDispatchCampaignStore(
 	root: string,
 	manifest: ForbinDispatchCampaignManifest,
+	retentionEvidence: ForbinDispatchCampaignRetentionEvidence | null = null,
 ): Promise<ForbinDispatchCampaignStoreResult<ForbinDispatchCampaignReceipt>> {
 	const manifestIssues = validateManifest(manifest);
 	if (manifestIssues.length > 0) return failure(manifestIssues);
+	const retentionIssues = validateRetentionEvidence(
+		manifest,
+		retentionEvidence,
+		root,
+	);
+	if (retentionIssues.length > 0) return failure(retentionIssues);
 	const rootIssue = await validateNewRoot(root);
 	if (rootIssue) return failure([rootIssue]);
 	try {
@@ -421,6 +513,7 @@ export async function initializeForbinDispatchCampaignStore(
 			sequence: 1 as const,
 			previousDigest: null,
 			manifest,
+			retentionEvidence,
 		});
 		await writeExclusiveEvent(root, event);
 		return success(
@@ -538,6 +631,75 @@ export async function completeForbinDispatchCampaignTrial(
 	});
 }
 
+export async function attestForbinDispatchCampaignCleanup(
+	root: string,
+	input: {
+		completedTrialIds: string[];
+		ownedPathPrefixes: [
+			"ghostbox-dispatch-campaign-",
+			"ghostbox-pinned-opencode-",
+		];
+		residualPaths: string[];
+		observedAt: string;
+	},
+	expectedReceipt: ForbinDispatchCampaignReceipt,
+): Promise<ForbinDispatchCampaignStoreResult<ForbinDispatchCampaignReceipt>> {
+	return appendEvent(root, expectedReceipt, (replay) => {
+		if (replay.manifest.evidenceClass !== "retention")
+			throw new CampaignStoreError(
+				"cleanup.attestation-forbidden",
+				"Cleanup attestation is reserved for retention campaigns.",
+			);
+		if (
+			replay.events.some((event) => event.type === "campaign.cleanup-attested")
+		)
+			throw new CampaignStoreError(
+				"cleanup.attestation-duplicate",
+				"Campaign cleanup may be attested exactly once.",
+			);
+		const completedTrialIds = replay.events.flatMap((event) =>
+			event.type === "trial.completed" ? [event.trialId] : [],
+		);
+		if (
+			canonicalForbinProductionRunJson([...input.completedTrialIds].sort()) !==
+				canonicalForbinProductionRunJson([...completedTrialIds].sort()) ||
+			completedTrialIds.length !== replay.manifest.trials.length
+		)
+			throw new CampaignStoreError(
+				"cleanup.attestation-trials-mismatch",
+				"Cleanup attestation must bind every exact completed trial.",
+			);
+		if (input.residualPaths.length > 0)
+			throw new CampaignStoreError(
+				"cleanup.attestation-residual-paths",
+				`Cleanup attestation found residual owned paths: ${input.residualPaths.join(", ")}.`,
+			);
+		if (
+			Number.isNaN(Date.parse(input.observedAt)) ||
+			canonicalForbinProductionRunJson(input.ownedPathPrefixes) !==
+				canonicalForbinProductionRunJson([
+					"ghostbox-dispatch-campaign-",
+					"ghostbox-pinned-opencode-",
+				])
+		)
+			throw new CampaignStoreError(
+				"cleanup.attestation-identity-invalid",
+				"Cleanup attestation timestamp or owned path prefixes are invalid.",
+			);
+		return sealEvent({
+			version: FORBIN_DISPATCH_CAMPAIGN_VERSION,
+			type: "campaign.cleanup-attested",
+			sequence: replay.receipt.sequence + 1,
+			previousDigest: replay.receipt.eventDigest,
+			manifestDigest: replay.manifest.manifestDigest,
+			completedTrialIds: [...input.completedTrialIds].sort(),
+			ownedPathPrefixes: input.ownedPathPrefixes,
+			residualPaths: [],
+			observedAt: input.observedAt,
+		});
+	});
+}
+
 export async function replayForbinDispatchCampaignStore(
 	root: string,
 ): Promise<ForbinDispatchCampaignStoreResult<ForbinDispatchCampaignReplay>> {
@@ -637,6 +799,153 @@ export async function replayForbinDispatchCampaignStore(
 	}
 }
 
+export async function openForbinDispatchCampaignWriter(
+	root: string,
+): Promise<ForbinDispatchCampaignStoreResult<ForbinDispatchCampaignWriter>> {
+	const replay = await replayForbinDispatchCampaignStore(root);
+	if (!replay.valid) return replay;
+	let current = replay.value;
+	const append = async (
+		event: ForbinDispatchCampaignEvent,
+	): Promise<
+		ForbinDispatchCampaignStoreResult<ForbinDispatchCampaignReceipt>
+	> => {
+		try {
+			await writeExclusiveEvent(root, event);
+			const nextReceipt = receipt(
+				root,
+				event.sequence,
+				event.eventDigest,
+				current.manifest.manifestDigest,
+			);
+			current = {
+				manifest: current.manifest,
+				events: [...current.events, event],
+				receipt: nextReceipt,
+			};
+			return success(nextReceipt);
+		} catch (error) {
+			return failure([
+				issue(
+					error instanceof CampaignStoreError
+						? error.code
+						: "store.append-failed",
+					root,
+					error instanceof Error
+						? error.message
+						: "Campaign event append failed.",
+				),
+			]);
+		}
+	};
+	const writer: ForbinDispatchCampaignWriter = {
+		get manifest() {
+			return current.manifest;
+		},
+		get receipt() {
+			return current.receipt;
+		},
+		get events() {
+			return current.events;
+		},
+		async reserve(trialId, attemptId, startedAt) {
+			if (!ATTEMPT_ID.test(attemptId) || Number.isNaN(Date.parse(startedAt)))
+				return failure([
+					issue(
+						"trial.reservation-invalid",
+						trialId,
+						"Trial reservation identity or timestamp is invalid.",
+					),
+				]);
+			if (!current.manifest.trials.some((trial) => trial.trialId === trialId))
+				return failure([
+					issue(
+						"trial.unknown",
+						trialId,
+						"Trial is not present in the exact manifest.",
+					),
+				]);
+			if (
+				current.events.some(
+					(event) =>
+						event.type === "trial.reserved" && event.trialId === trialId,
+				)
+			)
+				return failure([
+					issue(
+						"trial.duplicate-reservation",
+						trialId,
+						"A trial coordinate may be reserved exactly once.",
+					),
+				]);
+			return append(
+				sealEvent({
+					version: FORBIN_DISPATCH_CAMPAIGN_VERSION,
+					type: "trial.reserved",
+					sequence: current.receipt.sequence + 1,
+					previousDigest: current.receipt.eventDigest,
+					manifestDigest: current.manifest.manifestDigest,
+					trialId,
+					attemptId,
+					startedAt,
+				}),
+			);
+		},
+		async complete(evidence) {
+			const reservation = current.events.find(
+				(event) =>
+					event.type === "trial.reserved" && event.trialId === evidence.trialId,
+			);
+			if (!reservation || reservation.type !== "trial.reserved")
+				return failure([
+					issue(
+						"trial.reservation-missing",
+						evidence.trialId,
+						"Trial completion requires its exact durable reservation.",
+					),
+				]);
+			if (reservation.attemptId !== evidence.attemptId)
+				return failure([
+					issue(
+						"trial.attempt-mismatch",
+						evidence.trialId,
+						"Completion attempt does not match the reservation.",
+					),
+				]);
+			if (
+				current.events.some(
+					(event) =>
+						event.type === "trial.completed" &&
+						event.trialId === evidence.trialId,
+				)
+			)
+				return failure([
+					issue(
+						"trial.duplicate-completion",
+						evidence.trialId,
+						"A trial coordinate may complete exactly once.",
+					),
+				]);
+			const evidenceIssues = validateTrialEvidence(evidence, current.manifest);
+			if (evidenceIssues.length > 0) return failure(evidenceIssues);
+			return append(
+				sealEvent({
+					version: FORBIN_DISPATCH_CAMPAIGN_VERSION,
+					type: "trial.completed",
+					sequence: current.receipt.sequence + 1,
+					previousDigest: current.receipt.eventDigest,
+					manifestDigest: current.manifest.manifestDigest,
+					trialId: evidence.trialId,
+					attemptId: evidence.attemptId,
+					reservationDigest: reservation.eventDigest,
+					evidence,
+				}),
+			);
+		},
+	};
+	return success(writer);
+}
+
 export function evaluateForbinDispatchCampaign(
 	replay: ForbinDispatchCampaignReplay | unknown,
 ): ForbinDispatchCampaignEvaluation {
@@ -654,6 +963,7 @@ export function evaluateForbinDispatchCampaign(
 	}
 	const exact = replay as unknown as ForbinDispatchCampaignReplay;
 	const manifest = exact.manifest;
+	const firstEvent = exact.events[0];
 	const reservations = exact.events.filter(
 		(
 			event,
@@ -671,6 +981,57 @@ export function evaluateForbinDispatchCampaign(
 		> => event.type === "trial.completed",
 	);
 	const issues: ForbinDispatchCampaignIssue[] = [];
+	const cleanupAttestations = exact.events.filter(
+		(event) => event.type === "campaign.cleanup-attested",
+	);
+	const cleanupAttestation = cleanupAttestations[0];
+	const exactCompletedTrialIds = exact.events
+		.flatMap((event) =>
+			event.type === "trial.completed" ? [event.trialId] : [],
+		)
+		.sort();
+	const cleanupAttestationValid =
+		cleanupAttestation !== undefined &&
+		cleanupAttestations.length === 1 &&
+		exact.events.at(-1) === cleanupAttestation &&
+		cleanupAttestation.residualPaths.length === 0 &&
+		new Set(cleanupAttestation.completedTrialIds).size ===
+			cleanupAttestation.completedTrialIds.length &&
+		canonicalForbinProductionRunJson(
+			[...cleanupAttestation.completedTrialIds].sort(),
+		) === canonicalForbinProductionRunJson(exactCompletedTrialIds) &&
+		canonicalForbinProductionRunJson(cleanupAttestation.ownedPathPrefixes) ===
+			canonicalForbinProductionRunJson([
+				"ghostbox-dispatch-campaign-",
+				"ghostbox-pinned-opencode-",
+			]);
+	if (manifest.evidenceClass === "retention" && !cleanupAttestationValid) {
+		issues.push(
+			issue(
+				"gate.campaign-cleanup-unattested",
+				"events",
+				"Retention recommendation requires one append-only zero-residual campaign cleanup attestation.",
+			),
+		);
+	}
+	if (
+		manifest.evidenceClass === "retention" &&
+		(!firstEvent ||
+			firstEvent.type !== "manifest.created" ||
+			validateRetentionEvidence(
+				manifest,
+				firstEvent.retentionEvidence,
+				exact.receipt.root,
+			).length > 0)
+	) {
+		issues.push(
+			issue(
+				"gate.retention-evidence-unbound",
+				"events[0].retentionEvidence",
+				"Retention recommendation requires exact durable plan, inventory, and live-authorization evidence.",
+			),
+		);
+	}
 	let duplicateCount = 0;
 	let infrastructureInvalid = 0;
 	let eligibleInjectedFaults = 0;
@@ -697,6 +1058,21 @@ export function evaluateForbinDispatchCampaign(
 		}
 		if (evidence.outcome === "infrastructure-invalid")
 			infrastructureInvalid += 1;
+		if (
+			manifest.evidenceClass === "retention" &&
+			evidence.coordinate.scenario === "normal" &&
+			(evidence.outcome !== "definitive-terminal" ||
+				!evidence.production.terminal ||
+				!evidence.production.autonomous)
+		) {
+			issues.push(
+				issue(
+					"gate.normal-unresolved",
+					evidence.trialId,
+					"Normal retention trials must reconcile autonomously to definitive terminal evidence.",
+				),
+			);
+		}
 		if (
 			evidence.coordinate.scenario !== "normal" &&
 			evidence.eligible &&
@@ -741,6 +1117,21 @@ export function evaluateForbinDispatchCampaign(
 	const completedByTrial = new Map(
 		completions.map((event) => [event.trialId, event]),
 	);
+	const unprovableReservations =
+		manifest.evidenceClass === "retention"
+			? reservations.filter(
+					(reservation) => !completedByTrial.has(reservation.trialId),
+				)
+			: [];
+	for (const reservation of unprovableReservations) {
+		issues.push(
+			issue(
+				"gate.reservation-unprovable",
+				reservation.trialId,
+				"A durable trial reservation has no exact completion evidence and cannot be retried safely.",
+			),
+		);
+	}
 	const releases = manifest.releases.map((release) => {
 		const completedByScenario = Object.fromEntries(
 			FORBIN_DISPATCH_SCENARIOS.map((scenario) => [
@@ -771,6 +1162,7 @@ export function evaluateForbinDispatchCampaign(
 	const hardFailure =
 		duplicateCount > 0 ||
 		infrastructureInvalid > 0 ||
+		unprovableReservations.length > 0 ||
 		issues.some((entry) => entry.code.startsWith("gate.")) ||
 		(allCompleted &&
 			(definitiveRate === null ||
@@ -1513,6 +1905,7 @@ function validateManifest(value: unknown): ForbinDispatchCampaignIssue[] {
 			"kind",
 			"campaignId",
 			"evidenceClass",
+			"retentionProvenance",
 			"contract",
 			"releases",
 			"quotas",
@@ -1547,6 +1940,10 @@ function validateManifest(value: unknown): ForbinDispatchCampaignIssue[] {
 			campaignId: value.campaignId,
 			evidenceClass: value.evidenceClass,
 			releases: value.releases as ForbinDispatchCampaignRelease[],
+			retentionProvenance:
+				value.retentionProvenance === null
+					? undefined
+					: (value.retentionProvenance as ForbinDispatchCampaignRetentionProvenance),
 			quotas: value.quotas as Record<ForbinDispatchScenario, number>,
 		});
 		if (
@@ -1979,6 +2376,7 @@ function validateEvent(
 					"sequence",
 					"previousDigest",
 					"manifest",
+					"retentionEvidence",
 					"eventDigest",
 				]
 			: value.type === "trial.reserved"
@@ -2006,7 +2404,20 @@ function validateEvent(
 							"evidence",
 							"eventDigest",
 						]
-					: [];
+					: value.type === "campaign.cleanup-attested"
+						? [
+								"version",
+								"type",
+								"sequence",
+								"previousDigest",
+								"manifestDigest",
+								"completedTrialIds",
+								"ownedPathPrefixes",
+								"residualPaths",
+								"observedAt",
+								"eventDigest",
+							]
+						: [];
 	if (!hasExactKeys(value, exactKeys)) {
 		return [
 			issue(
@@ -2027,15 +2438,133 @@ function validateEvent(
 		];
 	}
 	if (
-		!["manifest.created", "trial.reserved", "trial.completed"].includes(
-			String(value.type),
-		)
+		![
+			"manifest.created",
+			"trial.reserved",
+			"trial.completed",
+			"campaign.cleanup-attested",
+		].includes(String(value.type))
 	) {
 		return [
 			issue(
 				"store.event-type-invalid",
 				eventName(sequence),
 				"Campaign event type is unsupported.",
+			),
+		];
+	}
+	return [];
+}
+
+function validateRetentionEvidence(
+	manifest: ForbinDispatchCampaignManifest,
+	value: unknown,
+	evidenceRoot: string,
+): ForbinDispatchCampaignIssue[] {
+	if (manifest.evidenceClass === "smoke") {
+		return value === null
+			? []
+			: [
+					issue(
+						"manifest.retention-evidence-forbidden",
+						"retentionEvidence",
+						"Smoke campaigns cannot carry retention authorization evidence.",
+					),
+				];
+	}
+	if (
+		!record(value) ||
+		!hasExactKeys(value, ["plan", "inventory", "authorization"]) ||
+		!record(value.plan) ||
+		!record(value.inventory) ||
+		!record(value.authorization) ||
+		!record(manifest.retentionProvenance)
+	) {
+		return [
+			issue(
+				"manifest.retention-evidence-missing",
+				"retentionEvidence",
+				"Retention initialization requires exact plan, inventory, and live-authorization evidence.",
+			),
+		];
+	}
+	const authorization = value.authorization;
+	const contractIssues = [
+		...validateForbinDispatchRetentionAcquisitionPlan(value.plan),
+		...validateForbinDispatchRetentionVerifiedInventory(value.inventory),
+	];
+	const planDigest = value.plan.planDigest;
+	const inventoryDigest = value.inventory.inventoryDigest;
+	const inventoryPlanDigest = value.inventory.planDigest;
+	const { planDigest: _, ...planBody } = value.plan;
+	const { inventoryDigest: __, ...inventoryBody } = value.inventory;
+	const planReleases = Array.isArray(value.plan.releases)
+		? value.plan.releases
+		: [];
+	const inventoryReleases = Array.isArray(value.inventory.releases)
+		? value.inventory.releases
+		: [];
+	const releaseLinkageValid =
+		planReleases.length === manifest.releases.length &&
+		inventoryReleases.length === manifest.releases.length &&
+		manifest.releases.every((release) => {
+			const planRelease = planReleases.find(
+				(candidate) =>
+					record(candidate) && candidate.version === release.version,
+			);
+			const inventoryRelease = inventoryReleases.find(
+				(candidate) =>
+					record(candidate) && candidate.version === release.version,
+			);
+			return (
+				record(planRelease) &&
+				record(inventoryRelease) &&
+				record(planRelease.asset) &&
+				inventoryRelease.binarySha256 === release.binarySha256 &&
+				inventoryRelease.localArchiveSha256 === planRelease.asset.upstreamSha256
+			);
+		});
+	if (
+		contractIssues.length > 0 ||
+		value.plan.version !== 1 ||
+		value.plan.kind !== "forbin-dispatch-retention-acquisition-plan" ||
+		value.inventory.version !== 1 ||
+		value.inventory.kind !== "forbin-dispatch-retention-verified-inventory" ||
+		!hasExactKeys(authorization, [
+			"version",
+			"kind",
+			"currentUserInstruction",
+			"approvedAt",
+			"planDigest",
+			"inventoryDigest",
+			"manifestDigest",
+			"ghostboxEntrySha256",
+			"evidenceRoot",
+		]) ||
+		authorization.version !== 1 ||
+		authorization.kind !== "forbin-dispatch-retention-live-authorization" ||
+		typeof authorization.currentUserInstruction !== "string" ||
+		authorization.currentUserInstruction.trim().length === 0 ||
+		Number.isNaN(Date.parse(String(authorization.approvedAt))) ||
+		!DIGEST.test(String(authorization.ghostboxEntrySha256)) ||
+		!DIGEST.test(String(planDigest)) ||
+		!DIGEST.test(String(inventoryDigest)) ||
+		forbinProductionRunDigest(planBody) !== planDigest ||
+		forbinProductionRunDigest(inventoryBody) !== inventoryDigest ||
+		!releaseLinkageValid ||
+		inventoryPlanDigest !== planDigest ||
+		manifest.retentionProvenance.planDigest !== planDigest ||
+		manifest.retentionProvenance.inventoryDigest !== inventoryDigest ||
+		authorization.planDigest !== planDigest ||
+		authorization.inventoryDigest !== inventoryDigest ||
+		authorization.manifestDigest !== manifest.manifestDigest ||
+		authorization.evidenceRoot !== evidenceRoot
+	) {
+		return [
+			issue(
+				"manifest.retention-evidence-mismatch",
+				"retentionEvidence",
+				"Retention evidence does not bind the exact manifest, plan, inventory, authorization, and evidence root.",
 			),
 		];
 	}
@@ -2061,6 +2590,35 @@ function validateEventSemantics(
 					"Manifest may be created only once.",
 				),
 			);
+			continue;
+		}
+		if (event.type === "campaign.cleanup-attested") {
+			const completedTrialIds = [...reservations.keys()].filter((trialId) =>
+				completions.has(trialId),
+			);
+			if (
+				event.manifestDigest !== manifest.manifestDigest ||
+				event.residualPaths.length !== 0 ||
+				Number.isNaN(Date.parse(event.observedAt)) ||
+				new Set(event.completedTrialIds).size !==
+					event.completedTrialIds.length ||
+				canonicalForbinProductionRunJson(
+					[...event.completedTrialIds].sort(),
+				) !== canonicalForbinProductionRunJson([...completedTrialIds].sort()) ||
+				canonicalForbinProductionRunJson(event.ownedPathPrefixes) !==
+					canonicalForbinProductionRunJson([
+						"ghostbox-dispatch-campaign-",
+						"ghostbox-pinned-opencode-",
+					]) ||
+				event !== events.at(-1)
+			)
+				issues.push(
+					issue(
+						"cleanup.attestation-invalid",
+						"campaign.cleanup-attested",
+						"Campaign cleanup attestation is malformed or stale.",
+					),
+				);
 			continue;
 		}
 		if (event.manifestDigest !== manifest.manifestDigest) {

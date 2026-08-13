@@ -211,7 +211,6 @@ describe("read-only Forbin shadow comparison integration", () => {
 			valid: false,
 			issues: [{ code: "compare.input-invalid" }],
 		});
-
 		fixture.input.comparison.identity.repositoryIdentityDigest = "e".repeat(64);
 		const mismatch = await evaluateForbinShadowIntegration(
 			"/repo",

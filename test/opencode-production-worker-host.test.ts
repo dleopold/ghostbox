@@ -128,7 +128,7 @@ function context(
 	};
 }
 
-const compatibleSteps = (version = "1.18.5") => [
+const compatibleSteps = (version = "1.18.18") => [
 	json({ healthy: true, version }),
 	json([{ name: "gb-task-runner", mode: "subagent" }]),
 ];
@@ -499,7 +499,7 @@ function assistantMessage(result: unknown, info: Record<string, unknown> = {}) {
 }
 
 describe("production-v2 OpenCode worker host", () => {
-	it("durably attests bounded compatibility and rejects absent or stale attestation before child I/O", async () => {
+	it("durably attests exact compatibility and rejects absent or stale attestation before child I/O", async () => {
 		const { worker, transport } = context(compatibleSteps());
 		const attestationDigest = await preflight(worker);
 		expect(attestationDigest).toMatch(/^[a-f0-9]{64}$/);
@@ -514,12 +514,12 @@ describe("production-v2 OpenCode worker host", () => {
 		expect(transport.requests).toHaveLength(2);
 
 		await expect(
-			context(compatibleSteps("1.18.7")).worker.refreshCompatibility(null),
+			context(compatibleSteps("1.18.18")).worker.refreshCompatibility(null),
 		).resolves.toMatchObject({
 			valid: true,
 			value: {
 				attestation: {
-					serverVersion: "1.18.7",
+					serverVersion: "1.18.18",
 					compatibilityPolicy: OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
 					compatibilityPolicyDigest:
 						OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,
@@ -561,16 +561,27 @@ describe("production-v2 OpenCode worker host", () => {
 			valid: false,
 			issues: [{ code: "host.compatibility-stale", disposition: "blocked" }],
 		});
-		const priorExactPolicyDigest = forbinProductionRunDigest({
+		const priorBoundedPolicy = {
+			version: 1,
+			kind: "bounded-opencode-release-contract",
+			minimumInclusive: "1.18.5",
+			maximumExclusive: "1.19.0",
+			canonicalVersionFormat: "major.minor.patch",
+			semverCompatibilityAssumed: false,
+			rangeMembershipSufficient: false,
+		};
+		const priorBoundedPolicyDigest = forbinProductionRunDigest({
 			version: 2,
-			serverVersion: "1.18.5",
+			serverVersion: "1.18.18",
+			compatibilityPolicy: priorBoundedPolicy,
+			compatibilityPolicyDigest: forbinProductionRunDigest(priorBoundedPolicy),
 			capabilities: [...OPENCODE_PRODUCTION_REQUIRED_CAPABILITIES],
 			directory: "/repo",
 			role: "gb-task-runner",
 			roleMode: "subagent",
 		});
 		await expect(
-			resumed.worker.refreshCompatibility(priorExactPolicyDigest),
+			resumed.worker.refreshCompatibility(priorBoundedPolicyDigest),
 		).resolves.toMatchObject({
 			valid: false,
 			issues: [{ code: "host.compatibility-stale", disposition: "blocked" }],
@@ -578,7 +589,7 @@ describe("production-v2 OpenCode worker host", () => {
 		expect(resumed.transport.requests).toHaveLength(6);
 	});
 
-	it.each(["1.18.5", "1.18.7"])(
+	it.each(["1.18.18"])(
 		"proves one fresh direct child on OpenCode %s from exact before/after parent evidence",
 		async (version) => {
 			const { worker, transport } = context([
@@ -1179,7 +1190,7 @@ describe("production-v2 OpenCode worker host", () => {
 		) {
 			const ctx = context(
 				[
-					json({ healthy: true, version: "1.18.5" }),
+					json({ healthy: true, version: "1.18.18" }),
 					json([{ name: "gb-builder", mode: "subagent" }]),
 				],
 				"gb-builder",
@@ -1258,7 +1269,7 @@ describe("production-v2 OpenCode worker host", () => {
 		async (writeBoundary, writesObserved) => {
 			const ctx = context(
 				[
-					json({ healthy: true, version: "1.18.5" }),
+					json({ healthy: true, version: "1.18.18" }),
 					json([{ name: "scribe", mode: "subagent" }]),
 				],
 				"scribe",
@@ -1572,7 +1583,7 @@ describe("production-v2 OpenCode worker host", () => {
 				response.end(status === 204 ? undefined : JSON.stringify(value));
 			};
 			if (method === "GET" && url.pathname === "/global/health") {
-				send({ healthy: true, version: "1.18.5" });
+				send({ healthy: true, version: "1.18.18" });
 			} else if (method === "GET" && url.pathname === "/agent") {
 				send([{ name: "gb-task-runner", mode: "subagent" }]);
 			} else if (method === "GET" && url.pathname === "/session/parent-1") {

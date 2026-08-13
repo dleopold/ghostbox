@@ -1,10 +1,12 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { constants } from "node:fs";
 import {
 	chmod,
 	mkdir,
 	mkdtemp,
+	open,
 	readFile,
 	readdir,
 	readlink,
@@ -23,13 +25,19 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { promisify } from "node:util";
 import {
-	type ForbinDispatchCampaignReceipt,
 	type ForbinDispatchCampaignTrial,
 	type ForbinDispatchCampaignTrialEvidence,
+	type ForbinDispatchCampaignWriter,
 	completeForbinDispatchCampaignTrial,
 	replayForbinDispatchCampaignStore,
 	reserveForbinDispatchCampaignTrial,
 } from "./forbin-dispatch-campaign.js";
+import {
+	type ForbinDispatchRetentionAcquisitionPlan,
+	type ForbinDispatchRetentionAuthorization,
+	type ForbinDispatchRetentionVerifiedInventory,
+	validateForbinDispatchRetentionAuthorization,
+} from "./forbin-dispatch-retention.js";
 import {
 	type ForbinProductionWorkerResult,
 	canonicalForbinProductionRunJson,
@@ -54,6 +62,21 @@ export interface ForbinDispatchLiveTrialOptions {
 	opencodeBin: string;
 	ghostboxEntry: string;
 	keepRuntimeRoot?: boolean;
+	executionObserver?: (
+		stage:
+			| "reservation-durable"
+			| "version-execution"
+			| "server-start"
+			| "session-create",
+	) => void | Promise<void>;
+}
+
+export interface ForbinDispatchRetentionLiveTrialOptions
+	extends ForbinDispatchLiveTrialOptions {
+	plan: ForbinDispatchRetentionAcquisitionPlan;
+	inventory: ForbinDispatchRetentionVerifiedInventory;
+	authorization: ForbinDispatchRetentionAuthorization;
+	writer?: ForbinDispatchCampaignWriter;
 }
 
 interface ProviderInvocation {
@@ -140,6 +163,12 @@ interface ControllerResult {
 export async function runForbinDispatchCampaignLiveTrial(
 	options: ForbinDispatchLiveTrialOptions,
 ): Promise<ForbinDispatchCampaignTrialEvidence> {
+	return runLiveTrial(options, "smoke");
+}
+
+export async function runForbinDispatchRetentionLiveTrial(
+	options: ForbinDispatchRetentionLiveTrialOptions,
+): Promise<ForbinDispatchCampaignTrialEvidence> {
 	for (const [name, path] of [
 		["evidence root", options.evidenceRoot],
 		["OpenCode binary", options.opencodeBin],
@@ -147,12 +176,66 @@ export async function runForbinDispatchCampaignLiveTrial(
 	] as const) {
 		if (!path.startsWith("/")) throw new Error(`${name} must be absolute.`);
 	}
-	const replay = await replayForbinDispatchCampaignStore(options.evidenceRoot);
+	const replay = options.writer
+		? { valid: true as const, value: { manifest: options.writer.manifest } }
+		: await replayForbinDispatchCampaignStore(options.evidenceRoot);
+	if (!replay.valid) throw new Error(formatIssues(replay.issues));
+	const authorizationIssues =
+		await validateForbinDispatchRetentionAuthorization({
+			authorization: options.authorization,
+			plan: options.plan,
+			inventory: options.inventory,
+			manifest: replay.value.manifest,
+			ghostboxEntry: options.ghostboxEntry,
+			evidenceRoot: options.evidenceRoot,
+		});
+	if (authorizationIssues.length > 0)
+		throw new Error(authorizationIssues.join("\n"));
+	const trial = replay.value.manifest.trials.find(
+		(candidate) => candidate.trialId === options.trialId,
+	);
+	const verifiedRelease = trial
+		? options.inventory.releases.find(
+				(release) => release.version === trial.releaseVersion,
+			)
+		: null;
+	if (!trial || !verifiedRelease)
+		throw new Error(
+			"Trial is not bound to the exact verified release inventory.",
+		);
+	const binaryRealpath = await realpath(options.opencodeBin);
+	if (binaryRealpath !== verifiedRelease.binaryPath)
+		throw new Error(
+			"OpenCode binary path is not the exact verified inventory path.",
+		);
+	return runLiveTrial(options, "retention", options.writer);
+}
+
+async function runLiveTrial(
+	options: ForbinDispatchLiveTrialOptions,
+	expectedEvidenceClass: "smoke" | "retention",
+	writer?: ForbinDispatchCampaignWriter,
+): Promise<ForbinDispatchCampaignTrialEvidence> {
+	for (const [name, path] of [
+		["evidence root", options.evidenceRoot],
+		["OpenCode binary", options.opencodeBin],
+		["Ghostbox entry", options.ghostboxEntry],
+	] as const) {
+		if (!path.startsWith("/")) throw new Error(`${name} must be absolute.`);
+	}
+	const replay = writer
+		? {
+				valid: true as const,
+				value: { manifest: writer.manifest, receipt: writer.receipt },
+			}
+		: await replayForbinDispatchCampaignStore(options.evidenceRoot);
 	if (!replay.valid) throw new Error(formatIssues(replay.issues));
 	const manifest = replay.value.manifest;
-	if (manifest.evidenceClass !== "smoke") {
+	if (manifest.evidenceClass !== expectedEvidenceClass) {
 		throw new Error(
-			"This bounded runner accepts only a separately identified smoke manifest; TASK-94.3.2 must add its approved retention launcher.",
+			expectedEvidenceClass === "smoke"
+				? "This bounded runner accepts only a separately identified smoke manifest; use the approval-bound retention launcher for retention evidence."
+				: "The approval-bound retention launcher accepts only a retention manifest.",
 		);
 	}
 	const trial = manifest.trials.find(
@@ -164,41 +247,35 @@ export async function runForbinDispatchCampaignLiveTrial(
 		realpath(options.opencodeBin),
 		realpath(options.ghostboxEntry),
 	]);
-	const [binarySha256, ghostboxSha256, commandVersion] = await Promise.all([
-		fileSha256(binaryRealpath),
+	const [binaryBytes, ghostboxSha256] = await Promise.all([
+		readFile(binaryRealpath),
 		fileSha256(ghostboxRealpath),
-		commandOutput(binaryRealpath, ["--version"], process.env),
 	]);
-	if (
-		binarySha256 !== trial.binarySha256 ||
-		commandVersion.trim() !== trial.releaseVersion ||
-		!isSupportedOpencodeProductionVersion(commandVersion.trim())
-	) {
-		throw new Error(
-			"OpenCode binary digest or reported version does not match the manifest and compatibility policy.",
-		);
+	const binarySha256 = createHash("sha256").update(binaryBytes).digest("hex");
+	if (binarySha256 !== trial.binarySha256) {
+		throw new Error("OpenCode binary digest does not match the manifest.");
 	}
-
-	const runtimeRoot = await mkdtemp(
-		join(tmpdir(), "ghostbox-dispatch-campaign-"),
-	);
-	const repository = join(runtimeRoot, "repository");
-	const home = join(runtimeRoot, "home");
-	const xdg = {
-		config: join(runtimeRoot, "xdg-config"),
-		data: join(runtimeRoot, "xdg-data"),
-		cache: join(runtimeRoot, "xdg-cache"),
-		state: join(runtimeRoot, "xdg-state"),
-	};
-	await Promise.all([
-		mkdir(repository),
-		mkdir(home),
-		mkdir(xdg.config),
-		mkdir(xdg.data),
-		mkdir(xdg.cache),
-		mkdir(xdg.state),
-	]);
-	await prepareForbinDispatchCampaignConfigIsolation(xdg.config);
+	const attemptId = `attempt-${randomUUID()}`;
+	const reserved = writer
+		? await writer.reserve(trial.trialId, attemptId, new Date().toISOString())
+		: await reserveForbinDispatchCampaignTrial(
+				options.evidenceRoot,
+				trial.trialId,
+				attemptId,
+				new Date().toISOString(),
+				replay.value.receipt,
+			);
+	if (!reserved.valid) throw new Error(formatIssues(reserved.issues));
+	const reservedReceipt = reserved.value;
+	await options.executionObserver?.("reservation-durable");
+	let pinnedBinary: Awaited<
+		ReturnType<typeof createImmutableBinarySnapshot>
+	> | null = null;
+	let commandVersion = "";
+	let runtimeRoot: string | null = null;
+	let repository = "";
+	let home = "";
+	let xdg = { config: "", data: "", cache: "", state: "" };
 	const providerInvocations: ProviderInvocation[] = [];
 	const writeInvocations: WriteInvocation[] = [];
 	const providerControl: ProviderControl = {
@@ -210,7 +287,6 @@ export async function runForbinDispatchCampaignLiveTrial(
 	let proxy: RunningServer | null = null;
 	let opencode: RunningChild | null = null;
 	let controllerProcess: ChildProcess | null = null;
-	let reservedReceipt: ForbinDispatchCampaignReceipt | null = null;
 	let evidence: ForbinDispatchCampaignTrialEvidence | null = null;
 	let opencodePid: number | null = null;
 	let opencodePort: number | null = null;
@@ -219,6 +295,39 @@ export async function runForbinDispatchCampaignLiveTrial(
 	const controllerExecutions: ControllerResult[] = [];
 	let ownedResourceIds: string[] = [];
 	try {
+		pinnedBinary = await createImmutableBinarySnapshot(binaryBytes);
+		await options.executionObserver?.("version-execution");
+		commandVersion = await commandOutputFromPinnedFile(
+			pinnedBinary.fd,
+			["--version"],
+			process.env,
+		);
+		if (
+			commandVersion.trim() !== trial.releaseVersion ||
+			!isSupportedOpencodeProductionVersion(commandVersion.trim())
+		) {
+			throw new Error(
+				"OpenCode reported version does not match the manifest and compatibility policy.",
+			);
+		}
+		runtimeRoot = await mkdtemp(join(tmpdir(), "ghostbox-dispatch-campaign-"));
+		repository = join(runtimeRoot, "repository");
+		home = join(runtimeRoot, "home");
+		xdg = {
+			config: join(runtimeRoot, "xdg-config"),
+			data: join(runtimeRoot, "xdg-data"),
+			cache: join(runtimeRoot, "xdg-cache"),
+			state: join(runtimeRoot, "xdg-state"),
+		};
+		await Promise.all([
+			mkdir(repository),
+			mkdir(home),
+			mkdir(xdg.config),
+			mkdir(xdg.data),
+			mkdir(xdg.cache),
+			mkdir(xdg.state),
+		]);
+		await prepareForbinDispatchCampaignConfigIsolation(xdg.config);
 		provider = await startProvider(
 			providerInvocations,
 			writeInvocations,
@@ -240,8 +349,9 @@ export async function runForbinDispatchCampaignLiveTrial(
 		};
 		proxy = await startFaultProxy(proxyControl);
 		proxyPort = proxy.port;
+		await options.executionObserver?.("server-start");
 		opencode = await startOpencode(
-			binaryRealpath,
+			pinnedBinary.fd,
 			opencodePort,
 			repository,
 			isolatedEnv,
@@ -276,6 +386,7 @@ export async function runForbinDispatchCampaignLiveTrial(
 				`Isolated OpenCode server does not expose exactly one supported gb-task-runner role: ${JSON.stringify(agents).slice(0, 4096)}`,
 			);
 		}
+		await options.executionObserver?.("session-create");
 		const parentSession = await postJson(
 			opencodeBaseUrl,
 			"/session",
@@ -288,18 +399,7 @@ export async function runForbinDispatchCampaignLiveTrial(
 			throw new Error("Campaign parent session could not be established.");
 		}
 		const parentSessionId = parentSession.id;
-		const attemptId = `attempt-${randomUUID()}`;
-		const reserved = await reserveForbinDispatchCampaignTrial(
-			options.evidenceRoot,
-			trial.trialId,
-			attemptId,
-			new Date().toISOString(),
-			replay.value.receipt,
-		);
-		if (!reserved.valid) throw new Error(formatIssues(reserved.issues));
-		reservedReceipt = reserved.value;
-
-		const before = await repositoryEvidence(repository);
+		const before = await repositoryEvidence(repository, isolatedEnv);
 		const runId = `campaign-${trial.trialId.slice(-40)}`;
 		if (trial.scenario === "controller-restart-during-reconciliation") {
 			providerControl.hold = true;
@@ -426,7 +526,7 @@ export async function runForbinDispatchCampaignLiveTrial(
 				`OpenCode persisted an assistant root but never contacted the isolated provider; stdout=${opencode.stdoutTail()} stderr=${opencode.stderrTail()}`,
 			);
 		}
-		const after = await repositoryEvidence(repository);
+		const after = await repositoryEvidence(repository, isolatedEnv);
 		const faultWitness = faultWitnessFor(trial, proxyControl.observations);
 		const resultStatuses = [freshResult, resumeResult].flatMap((result) =>
 			result ? parseControllerStatus(result.stdout) : [],
@@ -454,6 +554,7 @@ export async function runForbinDispatchCampaignLiveTrial(
 		const repositoryMutations = changedFiles(before.files, after.files);
 		const taskStateWrites = 0;
 		ownedResourceIds = [
+			`path:pinned-binary-root:${pinnedBinary.root}`,
 			`path:runtime-root:${runtimeRoot}`,
 			`process:opencode:${opencode.pid}`,
 			`listener:opencode:127.0.0.1:${opencodePort}`,
@@ -576,7 +677,8 @@ export async function runForbinDispatchCampaignLiveTrial(
 			proxy?.close(),
 			provider?.close(),
 		]);
-		if (!options.keepRuntimeRoot) {
+		await pinnedBinary?.close().catch(() => undefined);
+		if (runtimeRoot && !options.keepRuntimeRoot) {
 			await rm(runtimeRoot, { recursive: true, force: true });
 		}
 	}
@@ -590,40 +692,49 @@ export async function runForbinDispatchCampaignLiveTrial(
 		{
 			resourceId: ownedResourceIds[0] as string,
 			kind: "path" as const,
-			target: runtimeRoot,
-			absent: options.keepRuntimeRoot ? false : await pathAbsent(runtimeRoot),
+			target: pinnedBinary?.root ?? "",
+			absent: pinnedBinary !== null && (await pathAbsent(pinnedBinary.root)),
 			observedAt,
 		},
 		{
 			resourceId: ownedResourceIds[1] as string,
+			kind: "path" as const,
+			target: runtimeRoot ?? "",
+			absent:
+				runtimeRoot !== null &&
+				(options.keepRuntimeRoot ? false : await pathAbsent(runtimeRoot)),
+			observedAt,
+		},
+		{
+			resourceId: ownedResourceIds[2] as string,
 			kind: "process" as const,
 			target: String(opencodePid),
 			absent: opencodePid !== null && !processAlive(opencodePid),
 			observedAt,
 		},
 		{
-			resourceId: ownedResourceIds[2] as string,
+			resourceId: ownedResourceIds[3] as string,
 			kind: "listener" as const,
 			target: `127.0.0.1:${opencodePort}`,
 			absent: opencodePort !== null && (await portClosed(opencodePort)),
 			observedAt,
 		},
 		{
-			resourceId: ownedResourceIds[3] as string,
+			resourceId: ownedResourceIds[4] as string,
 			kind: "listener" as const,
 			target: `127.0.0.1:${proxyPort}`,
 			absent: proxyPort !== null && (await portClosed(proxyPort)),
 			observedAt,
 		},
 		{
-			resourceId: ownedResourceIds[4] as string,
+			resourceId: ownedResourceIds[5] as string,
 			kind: "listener" as const,
 			target: `127.0.0.1:${providerPort}`,
 			absent: providerPort !== null && (await portClosed(providerPort)),
 			observedAt,
 		},
 		...controllerExecutions.map((result, index) => ({
-			resourceId: ownedResourceIds[index + 5] as string,
+			resourceId: ownedResourceIds[index + 6] as string,
 			kind: "process" as const,
 			target: String(result.pid),
 			absent: !processAlive(result.pid),
@@ -649,11 +760,13 @@ export async function runForbinDispatchCampaignLiveTrial(
 		...completedEvidenceBody,
 		evidenceDigest: forbinProductionRunDigest(completedEvidenceBody),
 	};
-	const completed = await completeForbinDispatchCampaignTrial(
-		options.evidenceRoot,
-		completedEvidence,
-		reservedReceipt,
-	);
+	const completed = writer
+		? await writer.complete(completedEvidence)
+		: await completeForbinDispatchCampaignTrial(
+				options.evidenceRoot,
+				completedEvidence,
+				reservedReceipt,
+			);
 	if (!completed.valid) throw new Error(formatIssues(completed.issues));
 	return completedEvidence;
 }
@@ -949,14 +1062,14 @@ async function startFaultProxy(control: ProxyControl): Promise<RunningServer> {
 }
 
 async function startOpencode(
-	binary: string,
+	binaryFd: number,
 	port: number,
 	repository: string,
 	env: NodeJS.ProcessEnv,
 ): Promise<RunningChild> {
 	const startedAt = new Date().toISOString();
 	const child = spawn(
-		binary,
+		"/proc/self/fd/3",
 		[
 			"serve",
 			"--pure",
@@ -967,7 +1080,7 @@ async function startOpencode(
 			"--log-level",
 			"DEBUG",
 		],
-		{ cwd: repository, env, stdio: ["ignore", "pipe", "pipe"] },
+		{ cwd: repository, env, stdio: ["ignore", "pipe", "pipe", binaryFd] },
 	);
 	const stdout = boundedStream(child.stdout);
 	const stderr = boundedStream(child.stderr);
@@ -1239,19 +1352,19 @@ async function collectHostEvidence(
 	};
 }
 
-async function repositoryEvidence(repository: string) {
+async function repositoryEvidence(repository: string, env: NodeJS.ProcessEnv) {
 	const task = await commandOutput(
 		"backlog",
 		["task", "view", "TASK-1", "--json"],
-		process.env,
+		env,
 		repository,
 	).then(JSON.parse);
 	const [head, status, files] = await Promise.all([
-		commandOutput("git", ["rev-parse", "HEAD"], process.env, repository),
+		commandOutput("git", ["rev-parse", "HEAD"], env, repository),
 		commandOutput(
 			"git",
 			["status", "--porcelain=v1", "--untracked-files=all"],
-			process.env,
+			env,
 			repository,
 		),
 		snapshotFiles(repository),
@@ -1614,6 +1727,52 @@ async function commandOutput(
 		maxBuffer: MAX_PROCESS_OUTPUT_BYTES,
 	});
 	return result.stdout;
+}
+
+async function commandOutputFromPinnedFile(
+	fileDescriptor: number,
+	args: string[],
+	env: NodeJS.ProcessEnv,
+) {
+	const child = spawn("/proc/self/fd/3", args, {
+		env,
+		stdio: ["ignore", "pipe", "pipe", fileDescriptor],
+	});
+	const stdout = boundedStream(child.stdout);
+	const stderr = boundedStream(child.stderr);
+	const timeout = setTimeout(() => child.kill("SIGKILL"), PROCESS_TIMEOUT_MS);
+	const [exitCode] = (await once(child, "exit")) as [number | null];
+	clearTimeout(timeout);
+	if (exitCode !== 0)
+		throw new Error(
+			`Pinned command exited ${String(exitCode)}: ${stdout()} ${stderr()}`,
+		);
+	return stdout();
+}
+
+async function createImmutableBinarySnapshot(bytes: Uint8Array) {
+	const root = await mkdtemp(join(tmpdir(), "ghostbox-pinned-opencode-"));
+	const path = join(root, "opencode");
+	try {
+		await writeFile(path, bytes, { flag: "wx", mode: 0o700 });
+		const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+		const info = await handle.stat();
+		if (!info.isFile()) {
+			await handle.close();
+			throw new Error("Pinned OpenCode snapshot is not a regular file.");
+		}
+		return {
+			fd: handle.fd,
+			root,
+			async close() {
+				await handle.close();
+				await rm(root, { recursive: true, force: true });
+			},
+		};
+	} catch (error) {
+		await rm(root, { recursive: true, force: true });
+		throw error;
+	}
 }
 
 async function fileSha256(path: string) {

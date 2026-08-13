@@ -38,7 +38,7 @@ const temporaryParents: string[] = [];
 const digest = (value: unknown) => forbinProductionRunDigest(value);
 const ATTESTATION = {
 	version: 2,
-	serverVersion: "1.18.5",
+	serverVersion: "1.18.18",
 	capabilities: [
 		"session.create",
 		"session.get",

@@ -126,16 +126,16 @@ function userMessage() {
 }
 
 describe("OpenCode worker host proof", () => {
-	it("gates launch on the bounded release contract and one role-scoped worker", async () => {
+	it("gates launch on the exact release contract and one role-scoped worker", async () => {
 		const transport = new ScriptedTransport([
-			json({ healthy: true, version: "1.18.5" }),
+			json({ healthy: true, version: "1.18.18" }),
 			json([{ name: "gb-task-runner", mode: "subagent" }]),
 		]);
 
 		await expect(host(transport).checkCompatibility()).resolves.toMatchObject({
 			valid: true,
 			value: {
-				serverVersion: "1.18.5",
+				serverVersion: "1.18.18",
 				compatibilityPolicy: OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
 				compatibilityPolicyDigest:
 					OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,
@@ -150,17 +150,17 @@ describe("OpenCode worker host proof", () => {
 		]);
 	});
 
-	it("accepts 1.18.7 and blocks unsupported versions and roles", async () => {
+	it("accepts only 1.18.18 and blocks unsupported versions and roles", async () => {
 		const supported = new ScriptedTransport([
-			json({ healthy: true, version: "1.18.7" }),
+			json({ healthy: true, version: "1.18.18" }),
 			json([{ name: "gb-task-runner", mode: "subagent" }]),
 		]);
 		await expect(host(supported).checkCompatibility()).resolves.toMatchObject({
 			valid: true,
-			value: { serverVersion: "1.18.7" },
+			value: { serverVersion: "1.18.18" },
 		});
 		const unsupported = new ScriptedTransport([
-			json({ healthy: true, version: "1.19.0" }),
+			json({ healthy: true, version: "1.18.17" }),
 			json([{ name: "gb-task-runner", mode: "subagent" }]),
 		]);
 		await expect(host(unsupported).checkCompatibility()).resolves.toMatchObject(
@@ -171,7 +171,7 @@ describe("OpenCode worker host proof", () => {
 		);
 
 		const duplicate = new ScriptedTransport([
-			json({ healthy: true, version: "1.18.5" }),
+			json({ healthy: true, version: "1.18.18" }),
 			json([
 				{ name: "gb-task-runner", mode: "subagent" },
 				{ name: "gb-task-runner", mode: "all" },
@@ -183,7 +183,7 @@ describe("OpenCode worker host proof", () => {
 		});
 
 		const primary = new ScriptedTransport([
-			json({ healthy: true, version: "1.18.5" }),
+			json({ healthy: true, version: "1.18.18" }),
 			json([{ name: "gb-task-runner", mode: "primary" }]),
 		]);
 		await expect(host(primary).checkCompatibility()).resolves.toMatchObject({
@@ -471,7 +471,7 @@ describe("OpenCode worker host proof", () => {
 			bindOpencodeCompatibilityObservation(
 				effect("check-host-compatibility"),
 				{
-					serverVersion: "1.18.5",
+					serverVersion: "1.18.18",
 					compatibilityPolicy: OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
 					compatibilityPolicyDigest:
 						OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,
@@ -552,7 +552,7 @@ describe("OpenCode worker host proof", () => {
 			bindOpencodeCompatibilityObservation(
 				effect("check-host-compatibility"),
 				{
-					serverVersion: "1.18.5",
+					serverVersion: "1.18.18",
 					compatibilityPolicy: OPENCODE_PRODUCTION_COMPATIBILITY_POLICY,
 					compatibilityPolicyDigest:
 						OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST,

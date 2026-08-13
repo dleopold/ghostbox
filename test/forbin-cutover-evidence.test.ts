@@ -151,9 +151,27 @@ describe("Forbin cutover crash matrix evidence", () => {
 		);
 		expect(result.residualRisks.join(" ")).toContain("cutover-task creation");
 		expect(result.residualRisks.join(" ")).toContain(
-			"no relied-upon SemVer or server-API compatibility guarantee",
+			"without a backward, forward, SemVer, or server-API compatibility guarantee",
 		);
 		expect(result.packageDigest).toMatch(/^[a-f0-9]{64}$/);
+	});
+
+	it("uses a different catalog identity than the superseded bounded policy", () => {
+		const priorBoundedPolicy = {
+			version: 1,
+			kind: "bounded-opencode-release-contract",
+			minimumInclusive: "1.18.5",
+			maximumExclusive: "1.19.0",
+			canonicalVersionFormat: "major.minor.patch",
+			semverCompatibilityAssumed: false,
+			rangeMembershipSufficient: false,
+		};
+		expect(OPENCODE_PRODUCTION_COMPATIBILITY_POLICY_DIGEST).not.toBe(
+			digest(priorBoundedPolicy),
+		);
+		expect(forbinCutoverCatalogDigest()).toBe(
+			completeInput().identity.catalogDigest,
+		);
 	});
 
 	it("keeps parity, approved difference, ambiguity, refusal, and divergence visible", () => {

@@ -130,7 +130,7 @@ describe("executable Forbin host boundary proof", () => {
 		const root = await mkdtemp(join(tmpdir(), "ghostbox-host-proof-"));
 		roots.push(root);
 		const transport = new ScriptedTransport([
-			json({ healthy: true, version: "1.18.5" }),
+			json({ healthy: true, version: "1.18.18" }),
 			json([{ name: "gb-task-runner", mode: "subagent" }]),
 			json({ id: "session-1", directory: "/repo", title: "proof" }),
 			new Error("prompt acknowledgement lost"),

@@ -51,7 +51,7 @@ const FORBIN_PRODUCTION_CONTROLLER_GUIDANCE =
 	);
 
 const OPENCODE_PRODUCTION_COMPATIBILITY_GUIDANCE =
-	"OpenCode production compatibility uses the owner-selected canonical >=1.18.5 <1.19.0 range. Range membership is necessary but insufficient: fresh fail-closed health/version, required gb-task-runner role, endpoint/response-shape, staged lifecycle, and durable-attestation checks remain mandatory; no OpenCode SemVer or server-API compatibility guarantee is assumed. Real 1.18.7 model/server semantics remain unsupported without a separately authorized live exercise, and this policy grants no transition or cutover authority.";
+	"OpenCode production compatibility uses the owner-selected exact canonical 1.18.18 release. Version identity is necessary but insufficient: fresh fail-closed health/version, required gb-task-runner role, endpoint/response-shape, staged lifecycle, and durable-attestation checks remain mandatory; no backward, forward, SemVer, or server-API compatibility guarantee is assumed. Live 1.18.18 model/server semantics remain unsupported without a separately authorized exercise, and this policy grants no transition or cutover authority.";
 
 const BACKLOG_CONTEXT_GUIDANCE = backlogContextGuidance({
 	when: "When repo context, conventions, architecture, prior decisions, or task history may affect the answer, search Backlog before relying only on code.",

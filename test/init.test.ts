@@ -1590,7 +1590,7 @@ describe("model TUI", () => {
 			null,
 			{
 				status: "observed",
-				serverVersion: "1.18.7",
+				serverVersion: "1.18.18",
 				sessionId: "session-1",
 				providerId: "openai",
 				modelId: "runtime-model",
@@ -4052,13 +4052,13 @@ describe("forbin templates", () => {
 			expect(template).toContain("prompt transition fallback");
 			expect(template).toContain("journals are never auto-pruned");
 			expect(template).toContain(
-				"owner-selected canonical >=1.18.5 <1.19.0 range",
+				"owner-selected exact canonical 1.18.18 release",
 			);
 			expect(template).toContain(
-				"Range membership is necessary but insufficient",
+				"Version identity is necessary but insufficient",
 			);
 			expect(template).toContain(
-				"no OpenCode SemVer or server-API compatibility guarantee is assumed",
+				"no backward, forward, SemVer, or server-API compatibility guarantee is assumed",
 			);
 		}
 		expect(command).toContain(
