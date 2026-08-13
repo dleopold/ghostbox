@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:23'
-updated_date: '2026-08-13 06:17'
+updated_date: '2026-08-13 06:35'
 labels:
   - forbin
   - loop
@@ -57,6 +57,8 @@ Task-size preflight: ready. Owner explicitly removed backward-compatibility scop
 8. Request required independent review before finalization because this controls the production compatibility and retention decision.
 
 9. Oracle pre-acquisition critique identified four mandatory hardening slices before approval: move retention reservation before any binary/server I/O; require all normal trials to finish definitive terminally; make metadata, archive, safe extraction, binary, inventory, and manifest one verified chain; and explicitly reject the superseded range policy through host/shadow/cutover boundaries before synchronizing current durable guidance. Acquisition approval remains blocked until these pass.
+
+10. Required review returned changes-requested before acquisition. Add durable campaign bindings for acquisition plan, verified inventory, and explicit live authorization; enforce exact official GitHub API and asset identities plus pinned API-version semantics; make archive verification and extraction race/containment safe; add instrumented reserve-before-I/O and post-reservation failure tests; rerun verification and obtain a fresh independent review before requesting either approval.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
