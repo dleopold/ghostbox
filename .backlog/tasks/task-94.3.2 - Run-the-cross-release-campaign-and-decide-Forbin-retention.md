@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:23'
-updated_date: '2026-08-13 04:37'
+updated_date: '2026-08-13 04:48'
 labels:
   - forbin
   - loop
@@ -41,3 +41,19 @@ After TASK-94.3.1 proves the measuring system, run the full disposable live camp
 - [ ] #7 A retain result synchronizes the exact compatibility and workflow evidence needed to continue loop mode; a retire result proposes a bounded removal task set but performs no removal without owner approval
 - [ ] #8 Normal repository verification passes; finalization reports documentation drift and recommends /map-repo after TASK-94 completes
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Task-size preflight: ready. This is one cohesive retention-decision outcome with durable serial gates: launcher qualification, separately approved acquisition, separately approved live execution, then evidence reconciliation. Keep one task; splitting would detach the immutable inventory/manifest identity from the recommendation. The campaign may span multiple bounded sessions, but exactly one coordinate and one evidence writer run at a time.
+
+1. Add a distinct retention-only launcher and inventory contract around the reviewed TASK-94.3.1 runner. It accepts only a frozen explicit pre-acquired inventory, binds upstream release metadata, archive and extracted-binary digests, exact Ghostbox entry identity, host/toolchain facts, evidence-root ownership, deterministic serial order, and fixed quotas; it never downloads assets or targets a user repository.
+2. Close pre-launch reliability gaps without weakening evidence: move every fallible preflight before reservation where possible, use isolated environment evidence reads, stop permanently on any post-reservation unprovable state, and make the evaluator issue the required retire recommendation rather than retrying a quarantined coordinate. Add focused negative tests for drift, duplicate launch, reservation interruption, and retention/smoke boundary separation.
+3. Run a no-live 3,500-coordinate scale qualification using full-shape synthetic evidence to measure append/replay latency, evidence bytes, file/inode count, and projected host budget. If the append-only store is not operationally bounded, stop and report the concrete blocker rather than silently redesigning or weakening it.
+4. Freeze a point-in-time canonical release inventory for the existing >=1.18.5 <1.19.0 policy. Record UTC cutoff, official immutable tag metadata, exact Linux x64 asset identity/URL/size/upstream SHA-256, architecture/libc assumptions, retained metadata digest, and safe extraction procedure. Present the exact acquisition-only proposal and obtain explicit owner approval before any archive download.
+5. After acquisition approval, download only the approved official assets into /tmp/opencode, retain metadata/archive bytes, verify local archive SHA-256 equals upstream SHA-256, safely extract, record executable SHA-256, and run no binaries. Re-read the inventory and produce the exact retention manifest/execution proposal.
+6. Obtain a second explicit owner approval before any acquired binary execution, manifest initialization, OpenCode server start, or live trial. Bind that approval to inventory, manifest, Ghostbox entry, evidence-root, launcher, resource budget, deterministic order, and stop policy.
+7. Execute all trials serially with one writer. Continue ordinary completed unresolved eligible faults until quotas finish; immediately stop and recommend retire on any duplicate, contradictory/unsafe evidence, cleanup failure, infrastructure-invalid completion, identity drift, or unprovable post-reservation state. Never retry a reserved/quarantined coordinate. Checkpoint append-only replay/evaluation after each completed coordinate and release/scenario slice.
+8. Independently replay and reconcile campaign journals, OpenCode topology, provider/write witnesses, Backlog/Git/repository evidence, cleanup, and exact identities. Apply thresholds exactly and issue one retain-or-retire recommendation without broader compatibility claims or removal/publication.
+9. Run focused tests during launcher work, then pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check. Coverage classification: add/update because retention authorization, inventory provenance, serial launch, quarantine, drift, and scale gates need regression defense. Request required independent review before finalization because the campaign controls a high-risk retention decision.
+<!-- SECTION:PLAN:END -->
