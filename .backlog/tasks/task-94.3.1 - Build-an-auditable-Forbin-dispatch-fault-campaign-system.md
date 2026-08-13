@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:22'
-updated_date: '2026-08-13 02:39'
+updated_date: '2026-08-13 02:49'
 labels:
   - forbin
   - loop
@@ -88,4 +88,6 @@ Latest required re-review remains changes-requested. Remaining bounded blockers:
 Final re-review found two remaining bounded blockers: provider evidence must retain the complete dispatch-occurrence topology and require zero invocations for definitive pre-admission loss; OpenCode cleanup must include a pre-cleanup PID-to-listener ownership witness rather than only independent PID/port identities. Task remains In Progress.
 
 Conclusive review found two final exact-binding gaps: provider occurrence extraction must retain malformed dispatch-key occurrences instead of filtering them, and evaluator must bind serverBaseUrl, listener-ownership host/port, and the unique OpenCode cleanup-listener target. Task remains In Progress.
+
+Latest review found two evaluator-only gaps: admitted terminal derivation must require exact-user/provider topology even when exactUserObserved is false, and malformed serverBaseUrl must be rejected before URL parsing. Applying these bounded fixes before the next review.
 <!-- SECTION:NOTES:END -->
