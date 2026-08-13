@@ -32,14 +32,14 @@ After TASK-94.3.1 proves the measuring system, validate Forbin dispatch retentio
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The approved release inventory identifies exact OpenCode 1.18.18 and records reproducible official asset provenance, upstream and local digests, binary version, and health version before trials count
-- [ ] #2 Exact OpenCode 1.18.18 completes at least 100 normal live dispatches and at least 30 trials for each of the five required fault classes using only the verified TASK-94.3.1 campaign system
-- [ ] #3 Reconciled evidence proves zero duplicate canonical user messages, message parts, assistant roots, worker executions, task-state writes, and repository mutations for every dispatch identity
-- [ ] #4 All post-admission transport failures reconcile autonomously, and at least 99 percent of eligible injected transport failures reach a definitive outcome without owner action
-- [ ] #5 Every dispatch, reconciliation, restart, timeout, optional idempotent resubmission, and terminal decision is reproducible from append-only journal and exact host evidence, with cleanup and evidence integrity verified
-- [ ] #6 Any duplicate, unsafe or unprovable admission contract, or more than 1 percent unresolved eligible faults produces a retire recommendation; otherwise the result recommends retention for exact 1.18.18 without broader compatibility claims
-- [ ] #7 A retain result synchronizes exact-1.18.18 compatibility and workflow evidence needed to continue loop mode; a retire result proposes a bounded removal task set but performs no removal without owner approval
-- [ ] #8 Normal repository verification passes; finalization reports documentation drift and recommends /map-repo after TASK-94 completes
+- [x] #1 The approved release inventory identifies exact OpenCode 1.18.18 and records reproducible official asset provenance, upstream and local digests, binary version, and health version before trials count
+- [x] #2 Exact OpenCode 1.18.18 completes at least 100 normal live dispatches and at least 30 trials for each of the five required fault classes using only the verified TASK-94.3.1 campaign system
+- [x] #3 Reconciled evidence proves zero duplicate canonical user messages, message parts, assistant roots, worker executions, task-state writes, and repository mutations for every dispatch identity
+- [x] #4 All post-admission transport failures reconcile autonomously, and at least 99 percent of eligible injected transport failures reach a definitive outcome without owner action
+- [x] #5 Every dispatch, reconciliation, restart, timeout, optional idempotent resubmission, and terminal decision is reproducible from append-only journal and exact host evidence, with cleanup and evidence integrity verified
+- [x] #6 Any duplicate, unsafe or unprovable admission contract, or more than 1 percent unresolved eligible faults produces a retire recommendation; otherwise the result recommends retention for exact 1.18.18 without broader compatibility claims
+- [x] #7 A retain result synchronizes exact-1.18.18 compatibility and workflow evidence needed to continue loop mode; a retire result proposes a bounded removal task set but performs no removal without owner approval
+- [x] #8 Normal repository verification passes; finalization reports documentation drift and recommends /map-repo after TASK-94 completes
 <!-- AC:END -->
 
 ## Implementation Plan
