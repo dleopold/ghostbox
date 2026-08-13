@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:22'
-updated_date: '2026-08-13 02:19'
+updated_date: '2026-08-13 02:29'
 labels:
   - forbin
   - loop
@@ -84,4 +84,6 @@ Fresh required review remains changes-requested. Remaining blockers: evaluator m
 Second review blockers resolved: evaluator derives outcome, eligibility, and autonomy from raw witnesses and rejects claim mismatches; exact user/list envelope identity and strict unfiltered assistant topology are validated; local provider performs one witnessed repository-file write with immutable before/after digests, so repeated/reverted execution is countable; cleanup observations bind exact path, PID, and listener targets. Negative regressions cover claimed outcomes, malformed assistant parts, repeated write witnesses, and cleanup-target mismatches. Fresh smoke /tmp/opencode/ghostbox-smoke-review-v3 passed 6/6 and 5/5 at rate 1.0 with no issues. Full suite passes 868/868; typecheck, check, build, and git diff --check pass.
 
 Latest required re-review remains changes-requested. Remaining bounded blockers: exact/list assistant and complete provider-dispatch topology binding; write digest chains bound to before/after file snapshots; definitive TCP cleanup probes plus explicit OpenCode listener ownership. Task remains In Progress and retention remains out of scope.
+
+Final re-review found two remaining bounded blockers: provider evidence must retain the complete dispatch-occurrence topology and require zero invocations for definitive pre-admission loss; OpenCode cleanup must include a pre-cleanup PID-to-listener ownership witness rather than only independent PID/port identities. Task remains In Progress.
 <!-- SECTION:NOTES:END -->
