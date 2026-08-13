@@ -1,9 +1,11 @@
 ---
 id: TASK-94.3.2
 title: Run the cross-release campaign and decide Forbin retention
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-08-12 21:23'
+updated_date: '2026-08-13 04:37'
 labels:
   - forbin
   - loop
