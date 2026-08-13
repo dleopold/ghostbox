@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:22'
-updated_date: '2026-08-13 02:02'
+updated_date: '2026-08-13 02:06'
 labels:
   - forbin
   - loop
@@ -78,4 +78,6 @@ Required independent review returned changes-requested and blocks finalization. 
 Review-hardening slice in progress: split exact user/assistant parsing now passes 27 focused host tests. Campaign evaluation now fails closed on hard gate issues; exact event/replay/receipt and deterministic manifest binding is enforced; nested trial sections use exact recursive shapes; host, fault, journal, repository, and cleanup digests are independently checked; cleanup has unique per-resource process/listener/path absence observations; terminal, measured-delay, write-boundary, and controller-restart claims require raw witnesses. Focused campaign/runner/host tests pass 42/42, plus pnpm typecheck and pnpm check. Coverage classification: add, with stale receipt, malformed nested evidence, stale witness digest, cleanup uncertainty, and missing delay witness regressions. A fresh smoke is still required before review/finalization.
 
 Review hardening verified. The evaluator now fails closed on every gate issue and binds exact replay receipts, type-specific event shapes, deterministic manifests, nested evidence shapes/digests, strict terminal/fault/restart/write witnesses, and unique per-resource cleanup absence. Runner now records measured delay, controller process identities, independent process/listener/path cleanup observations, and a bounded correlated host-settlement barrier with immutable raw snapshots. Production host treats only exact monitored empty user parts as staged admitted evidence, fixing response-reset reconciliation without weakening non-empty envelope validation. Fresh smoke /tmp/opencode/ghostbox-smoke-review-final passed: smoke-complete, 6/6 completed, 5/5 injected faults definitive, rate 1.0, zero duplicates/infrastructure-invalid/issues; manifest digest 22b7ab8244b1b27205837e1314b5889a3e9300cd6f957d03c5d23c019e3ff53b and evaluation digest 2364255d31485cab49021664746d737935b9fa269268c7b2e2776f3b3dcaa73f. This remains smoke-only evidence. Verification passes: focused 85/85, full suite 866/866 with NODE_OPTIONS=--no-deprecation, pnpm typecheck, pnpm check, pnpm build, and git diff --check. Coverage classification: add.
+
+Fresh required review remains changes-requested. Remaining blockers: evaluator must derive outcome/eligibility/autonomy rather than trust claims; command/write witnesses must account for repeated or reverted writes and support returned write-boundary claims; campaign-side exact message parsing must reject malformed non-object parts and bind exact/list identities and canonical envelopes; cleanup observations must persist exact PID/port/path targets. Task remains In Progress and unfinalized; retention remains out of scope.
 <!-- SECTION:NOTES:END -->
