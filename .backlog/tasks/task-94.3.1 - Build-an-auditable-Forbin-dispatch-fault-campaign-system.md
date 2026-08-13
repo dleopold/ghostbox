@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:22'
-updated_date: '2026-08-13 01:11'
+updated_date: '2026-08-13 01:13'
 labels:
   - forbin
   - loop
@@ -54,6 +54,8 @@ Task-size preflight: ready. This is one cohesive measuring-system outcome with a
 5. Capture independent pre/post exact OpenCode message topology, provider invocation count, production journal/replay, Backlog task fingerprint, Git HEAD/status, repository bytes/mutations, process exits, fault witnesses, and bounded cleanup inventory. Evaluate those observations rather than trusting runner labels; reject evidence identity mismatch, missing cleanup proof, contradictory host data, duplicate dispatch coordinates, more than one canonical user/part/assistant/provider execution/task write/repository mutation, or any second dispatch attempt.
 6. Add a script for explicit manifest initialization, trial execution, replay/evaluation, and a separately identified bounded smoke manifest. Focused tests cover deterministic 3,250-row manifest generation for the currently known 13-release inventory, threshold boundaries, corruption/gaps/forks, crash windows, release mismatch, all fault triggers, controller process restart, duplicate accounting, repository safety, and cleanup. The smoke uses only the explicitly supplied installed compatible binary and proves plumbing, not retention, cross-release behavior, or statistical reliability.
 7. Run focused suites after each slice, then pnpm check, pnpm typecheck, full tests, pnpm build because a package script/entrypoint changes, and git diff --check. Coverage classification: add, because the new evidence schema, replay, fault boundaries, process restart, duplicate gate, threshold denominator, and cleanup contract have no existing regression defense. Request independent review before finalization because the task requires a trustworthy measuring system; resolve must-fix findings before Done.
+
+8. Resolve required review findings before finalization: make replay/evaluation recursively fail closed and receipt-bound; record strict terminal, measured delay, confirmed restart, independent process/server cleanup, and command/write witnesses; separate exact user parsing from the supported ordered assistant topology; add focused negative regressions; then rerun the complete smoke and request a fresh blocker review.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
