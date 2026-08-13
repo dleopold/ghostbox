@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:23'
-updated_date: '2026-08-13 04:49'
+updated_date: '2026-08-13 05:11'
 labels:
   - forbin
   - loop
@@ -62,4 +62,6 @@ Task-size preflight: ready. This is one cohesive retention-decision outcome with
 
 <!-- SECTION:NOTES:BEGIN -->
 Started after TASK-94.3.1 was freshly reread Done and its conclusive reviewed smoke evidence confirmed. Preflight classification: ready with durable serial owner gates, not a further split. Current repository is clean; host is x86_64 glibc with 31 GiB free under /tmp. Point-in-time upstream research indicates 14 currently published canonical releases, 1.18.5 through 1.18.18, so fixed quotas schedule 3,500 live trials. The normal Linux x64 release archive exposes GitHub release asset SHA-256 metadata, but inventory must be re-enumerated and frozen before approval. No assets were downloaded and no acquired binary or live retention trial ran. Oracle critique identified two must-fix pre-approval controls: the current runner can strand a coordinate after durable reservation, and the append-only replay path may scale quadratically across 7,001 event files. The recorded plan therefore qualifies a distinct retention launcher, terminal fail-closed quarantine/retire semantics, isolated evidence reads, and a full-shape 3,500-coordinate no-live scale benchmark before asking for acquisition approval. Coverage classification: add/update for these new retention gates; smoke contracts remain retained and separate.
+
+Retention launcher verification completed without downloading or executing release assets. Focused campaign/runner/retention tests passed 25 with 1 scale-only skip; typecheck, Biome check, build, and diff-check passed. The opt-in 3,500-trial qualification passed with 7,001 event files, 36,874,768 bytes, append 3,989 ms, replay 1,162 ms, and a valid synthetic retain evaluation. Full pnpm test reached 874 passed, 1 skipped, 2 failed: both unrelated agent-browser-preflight assertions observed the process-wide Node DEP0190 shell warning on stderr. Official GitHub release-by-tag metadata was read only; no archive was acquired. At cutoff 2026-08-13T05:10:34Z, latest is v1.18.18 and the supported canonical inventory is the 14 immutable, non-draft, non-prerelease releases v1.18.5 through v1.18.18. Every selected opencode-linux-x64.tar.gz asset has a present sha256 digest. Official API research confirms asset digest may otherwise be null and immutable=true protects release assets and the tag; acquisition must pin the GitHub API version and fail closed on metadata drift. Next state is the separate acquisition-only owner gate; live execution remains separately unauthorized.
 <!-- SECTION:NOTES:END -->
