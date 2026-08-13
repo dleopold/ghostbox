@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:23'
-updated_date: '2026-08-13 07:00'
+updated_date: '2026-08-13 13:51'
 labels:
   - forbin
   - loop
@@ -77,4 +77,6 @@ Exact-1.18.18 hardening slice completed. The retention manifest now refuses any 
 Required independent review result: changes-requested. Four acquisition-blocking gaps remain: append-only campaign evidence does not yet bind exact acquisition plan, verified inventory, and live authorization; official provenance currently accepts arbitrary HTTPS origins and lacks a pinned GitHub API-version contract; path-based archive hash/list/extraction is raceable and extraction containment is insufficient against symlinked parents; retention launcher tests do not prove durable reservation precedes version/server/session I/O or that post-reservation failures remain unrepeatable and retire. No acquisition, manifest initialization, binary execution, server start, or live trial is authorized or performed.
 
 Review-remediation implementation slice completed locally. Retention manifest/store evidence now durably binds the sealed acquisition plan, verified inventory, exact live authorization, evidence root, manifest, release archive digest, and binary digest; retention initialization refuses a missing or mismatched chain. Provenance validation now requires exact anomalyco/opencode GitHub API/release/download URLs and the pinned GitHub API version 2022-11-28. Archive verification reads and hashes one byte snapshot, extracts only that snapshot into a normalized private real parent/new root, rejects links/special or multi-entry archives, and remains stable if the original archive path changes afterward. Instrumented runner tests prove reservation is durable before version, server, and session stages; version/start failures leave one non-repeatable reservation that evaluates retire. Focused campaign/retention/runner tests pass 32 with one scale-only skip; check and typecheck are being rerun before fresh review.
+
+Fresh required review passed after remediation. Complete acquisition-plan and verified-inventory validators now gate durable retention initialization; abbreviated or non-official provenance cannot produce a retain campaign. Executable identity now uses a private exclusive snapshot of the already verified bytes after durable reservation, opened O_RDONLY|O_NOFOLLOW and inherited as fd 3 for both --version and serve; source replacement or in-place mutation cannot alter executed bytes. Regression mutates the source at server-start, reaches session-create through the snapshot, and proves replacement bytes never execute. Final focused verification passed 318 with one scale-only skip; pnpm check, pnpm typecheck, pnpm build, and git diff --check pass. Reviewer verdict: pass; acquisition-only owner approval may now be requested. This does not authorize download, extraction, binary execution, manifest initialization, server/session I/O, or live trials.
 <!-- SECTION:NOTES:END -->
