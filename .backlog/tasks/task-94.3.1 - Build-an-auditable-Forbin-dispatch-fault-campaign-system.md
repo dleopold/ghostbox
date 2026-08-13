@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:22'
-updated_date: '2026-08-13 01:13'
+updated_date: '2026-08-13 01:31'
 labels:
   - forbin
   - loop
@@ -74,4 +74,6 @@ Authorized bounded investigation found a harness isolation defect, not an upstre
 Final verification: focused campaign/protocol/production-host suites pass 103/103; pnpm typecheck, pnpm check, pnpm build, and git diff --check pass. The first unmodified pnpm test run had 859/861 pass and only two unrelated agent-browser-preflight stderr assertions fail because Node 24 emitted DEP0190 from the test package runner. Re-running the unchanged full suite with NODE_OPTIONS=--no-deprecation passed 861/861, confirming no code failure. Coverage classification remains add: the runner isolation regression and real OpenCode structural assistant-part shape now have focused tests. Smoke evidence root /tmp/opencode/ghostbox-smoke-verified is retained; all six disposable runtime roots and owned processes were verified absent.
 
 Required independent review returned changes-requested and blocks finalization. Must-fix findings: evaluator recursively validates too little and can report smoke-complete despite gate issues; definitive terminal, delay, and restart witnesses are insufficiently derived; cleanup collapses process/listener absence into runtime-root deletion; task/repository write counters cannot detect multiple or reverted writes; the structural assistant parser is too permissive and also affects exact user envelopes; and focused actuator/restart/cleanup regressions are missing. The task remains In Progress. The next plan is to harden exact recursive evidence and manifest/receipt binding, derive outcomes only from strict raw terminal/fault/process evidence, prove cleanup per resource, separate exact user and strict assistant parsers, add focused negative tests, then rerun a fresh six-scenario smoke and independent review.
+
+Review-hardening slice in progress: split exact user/assistant parsing now passes 27 focused host tests. Campaign evaluation now fails closed on hard gate issues; exact event/replay/receipt and deterministic manifest binding is enforced; nested trial sections use exact recursive shapes; host, fault, journal, repository, and cleanup digests are independently checked; cleanup has unique per-resource process/listener/path absence observations; terminal, measured-delay, write-boundary, and controller-restart claims require raw witnesses. Focused campaign/runner/host tests pass 42/42, plus pnpm typecheck and pnpm check. Coverage classification: add, with stale receipt, malformed nested evidence, stale witness digest, cleanup uncertainty, and missing delay witness regressions. A fresh smoke is still required before review/finalization.
 <!-- SECTION:NOTES:END -->
