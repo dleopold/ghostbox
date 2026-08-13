@@ -97,3 +97,9 @@ Acceptance review found one remaining exact-user blocker: bind canonicalHandoff 
 
 Final independent review verdict: passed, with no blockers or nits. Exact canonical user bytes and handoff digest now bind to the durable dispatch effect. Final validation passes: focused campaign/runner/host 47/47, full suite 870/870 with NODE_OPTIONS=--no-deprecation, pnpm typecheck, pnpm check, pnpm build, git diff --check, and retained conclusive smoke reevaluation smoke-complete 6/6 with 5/5 injected faults definitive and zero issues. Documentation-impact classification: no-durable-drift; source and regression tests are synchronized, with no Backlog document, decision, managed-agent, README, or generated-template drift.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented a deterministic version-1 Forbin dispatch campaign, private append-only evidence store, isolated production-v2 smoke runner, five causal transport/restart fault actuators, fail-closed recursive evaluator, exact canonical host/provider/write/Git/process/listener cleanup witnesses, and the campaign CLI. Corrected production message IDs and staged OpenCode reconciliation discovered by the harness. Verified with focused campaign/runner/host tests (47/47), full suite (870/870 with NODE_OPTIONS=--no-deprecation), pnpm typecheck, pnpm check, pnpm build, git diff --check, and a conclusive smoke campaign at /tmp/opencode/ghostbox-smoke-conclusive: 6/6 completed, 5/5 injected faults definitive, rate 1.0, zero duplicates, infrastructure-invalid trials, or evaluator issues. Independent review passed. Smoke evidence is not retention evidence.
+<!-- SECTION:FINAL_SUMMARY:END -->
