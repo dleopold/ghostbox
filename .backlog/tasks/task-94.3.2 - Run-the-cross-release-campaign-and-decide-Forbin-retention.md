@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 21:23'
-updated_date: '2026-08-13 16:36'
+updated_date: '2026-08-13 16:40'
 labels:
   - forbin
   - loop
@@ -90,3 +90,9 @@ Final-review remediation completed without rerunning any trial. Moved pinned sna
 
 Final objective verification: pnpm check, pnpm typecheck, pnpm build, and git diff --check pass. Unsuppressed pnpm test produced only the known Node 24 DEP0190 process-wide stderr contamination in two agent-browser-preflight assertions (883 passed, 1 skipped, 2 failed); rerunning the same full suite with NODE_OPTIONS=--disable-warning=DEP0190 passed 885 tests with one scale-only skip, proving no functional suite failure. Independent campaign replay remains valid complete retain, exact cleanup attestation passes, and final independent review passed with all eight acceptance criteria judged met subject only to documentation/finalization ordering.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Retained production-v2 for exact OpenCode 1.18.18 only. Replaced the superseded range contract, added approval-bound official acquisition and immutable-binary campaign tooling, hardened durable provenance/reservation/replay/cleanup gates, and synchronized current guidance. Official asset provenance and digests were verified; owner-authorized campaign manifest aa636bb3cd4e0bcef7c8aeb74a3a739d1745d1a40d06366239991204251c3699 completed 250/250 trials with all quotas met, 150/150 definitive eligible faults, zero duplicates, unresolved, or infrastructure-invalid trials, and terminal append-only cleanup attestation; independent evaluation digest 7ab5e1cbd4d04946a882c85cdada3e2e544db0ebaab12bbaee8ccb34d47ed6f6 recommends retain without broader compatibility claims. Final review passed. pnpm check, typecheck, build, and diff-check passed; full suite passed 885 with one scale-only skip when suppressing unrelated Node 24 DEP0190 warning contamination. Documentation drift: durable docs and AGENTS exact-retention evidence synchronized; recommend /map-repo after TASK-94 completes.
+<!-- SECTION:FINAL_SUMMARY:END -->
