@@ -36,3 +36,9 @@ Restore the dedicated commit workflows to OpenCode child-subtask execution so in
 - [ ] #5 Focused init tests assert delegated dispatch for both commands and pass with pnpm vitest run test/init.test.ts.
 - [ ] #6 The final summary includes a one-line documentation-drift assessment and follows Backlog finalization expectations.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Change the managed /commit and /commit-push command frontmatter to explicit child-subtask dispatch and align Forbin/commit-agent wording with result return plus stop-after-report behavior. 2. Update focused template regressions and add installed global-profile command/agent assertions while retaining existing hash, collision, and managed-file safety behavior. 3. Run init and global-profile suites, check, typecheck, full tests, build, and diff validation. 4. Obtain the required workflow-template safety review, reconcile any must-fix findings, classify documentation drift, and finalize every acceptance criterion with evidence.
+<!-- SECTION:PLAN:END -->
