@@ -1,10 +1,10 @@
 ---
 id: TASK-98
 title: Implement OpenCode loop plugin for continuation and observation
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-08-14 18:40'
-updated_date: '2026-08-14 20:09'
+updated_date: '2026-08-14 20:55'
 labels: []
 dependencies:
   - TASK-97
@@ -20,12 +20,12 @@ Small OpenCode plugin implementing the deterministic seams from decision-2. On s
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 session.idle injects a code-generated continuation only when the charter is incomplete and no stop condition holds
-- [ ] #2 Continuation prompts quote the latest checkpoint note verbatim from Backlog, not model-generated summaries
-- [ ] #3 permission.asked during loop execution is recorded in state as a park/stop signal
-- [ ] #4 Compaction receives charter and active checkpoint context via the compacting hook
-- [ ] #5 Budget exhaustion (iterations, review cycles) deterministically ends continuation with a report request
-- [ ] #6 Plugin contains no logic that interprets agent message text
+- [x] #1 session.idle injects a code-generated continuation only when the charter is incomplete and no stop condition holds
+- [x] #2 Continuation prompts quote the latest checkpoint note verbatim from Backlog, not model-generated summaries
+- [x] #3 permission.asked during loop execution is recorded in state as a park/stop signal
+- [x] #4 Compaction receives charter and active checkpoint context via the compacting hook
+- [x] #5 Budget exhaustion (iterations, review cycles) deterministically ends continuation with a report request
+- [x] #6 Plugin contains no logic that interprets agent message text
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -46,3 +46,19 @@ Ruled out:
 - Model-authored continuation summaries — the v1 inconsistent-handoff failure mode.
 - Any interpretation of agent prose in the plugin; it validates state and injects code-built prompts only.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented and committed in a prior session (commit d65ba9a) but the task record was left stale (status To Do, ACs unchecked, no notes); finalized here with no code change.
+
+Shipped as a thin OpenCode plugin over the gb loop CLI (src/features/loop-plugin.ts) with pure, state-derived prompt assembly (src/commands/loop-continuation.ts) and new CLI wiring 'gb loop continuation' + 'gb loop compaction-context' in src/program.ts. Tests in test/loop-continuation.test.ts (part of the 362 passing). Plugin/gb-loop.ts ships as a managed global-profile artifact.
+
+AC verification against the shipped code:
+- #1 session.idle -> gb loop continuation; deriveLoopDirective returns '' on stop/charter-complete so nothing is injected unless the charter is incomplete and no stop condition holds.
+- #2 satisfied in substance with a wording deviation: the continuation quotes the latest checkpoint note verbatim, but from the disposable .gb/loop/state.json ledger (latestCheckpointNote), NOT from Backlog as the AC text says. Reading it back from Backlog would require the CLI to parse agent prose, which decision-2 forbids; the implementation plan is what is quoted from Backlog. Same deviation resolved on TASK-99 AC#3. The verbatim, non-model-generated requirement holds.
+- #3 permission.updated/asked -> gb loop park records a park/stop signal in state; never auto-approved.
+- #4 session.compacting injects buildCompactionContext (charter + active checkpoint) via the compacting hook.
+- #5 budget exhaustion -> deriveLoopDirective returns a 'report' directive -> buildReportRequestPrompt deterministically ends continuation with a report request.
+- #6 the plugin only shells out to gb and injects returned text; it contains no logic that interprets agent message text.
+<!-- SECTION:NOTES:END -->
