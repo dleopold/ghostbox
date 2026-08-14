@@ -1,10 +1,10 @@
 ---
 id: TASK-99
 title: Author gb-loop skill with charter protocol and handoff contracts
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-08-14 18:40'
-updated_date: '2026-08-14 20:09'
+updated_date: '2026-08-14 20:47'
 labels: []
 dependencies:
   - TASK-97
@@ -20,12 +20,12 @@ Source template for the gb-loop skill defining the model-owned side of decision-
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Charter protocol requires explicit user approval of the task set and budgets before any execution, and the loop can finish early but never add goals
-- [ ] #2 Dispatch skeletons extend the existing CONTEXT/BACKLOG CONTEXT/GOAL/REQUEST/OUTPUT/MUST NOT structure with task/slice identity and a report contract
-- [ ] #3 Checkpoint note contract mandates the four structured fields and is written at every slice boundary via the backlog CLI
-- [ ] #4 Skill instructs the orchestrator to act on worker results only after cross-checking the git diff and rerunning named verification commands
-- [ ] #5 Reconcile procedure permits reference and plan-hint edits only, requires recorded no-impact results, and parks or stops on invalidation
-- [ ] #6 needs-split, unsafe, ungranted ask gates, and budget exhaustion each map to a defined park or stop behavior
+- [x] #1 Charter protocol requires explicit user approval of the task set and budgets before any execution, and the loop can finish early but never add goals
+- [x] #2 Dispatch skeletons extend the existing CONTEXT/BACKLOG CONTEXT/GOAL/REQUEST/OUTPUT/MUST NOT structure with task/slice identity and a report contract
+- [x] #3 Checkpoint note contract mandates the four structured fields and is written at every slice boundary via the backlog CLI
+- [x] #4 Skill instructs the orchestrator to act on worker results only after cross-checking the git diff and rerunning named verification commands
+- [x] #5 Reconcile procedure permits reference and plan-hint edits only, requires recorded no-impact results, and parks or stops on invalidation
+- [x] #6 needs-split, unsafe, ungranted ask gates, and budget exhaustion each map to a defined park or stop behavior
 <!-- AC:END -->
 
 ## Implementation Plan
