@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-14 05:04'
-updated_date: '2026-08-14 05:26'
+updated_date: '2026-08-14 05:27'
 labels:
   - workflow
   - git
@@ -42,3 +42,9 @@ Restore the dedicated commit workflows to OpenCode child-subtask execution so in
 <!-- SECTION:PLAN:BEGIN -->
 1. Change the managed /commit and /commit-push command frontmatter to explicit child-subtask dispatch and align Forbin/commit-agent wording with result return plus stop-after-report behavior. 2. Update focused template regressions and add installed global-profile command/agent assertions while retaining existing hash, collision, and managed-file safety behavior. 3. Run init and global-profile suites, check, typecheck, full tests, build, and diff validation. 4. Obtain the required workflow-template safety review, reconcile any must-fix findings, classify documentation drift, and finalize every acceptance criterion with evidence.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented delegated command dispatch in src/features/forbin.ts: /commit and /commit-push now declare subtask: true, retain hidden commit-only agents, return reports to the primary session, and explicitly stop without continuation or resumed implementation. Updated test/init.test.ts and test/global-profile.test.ts to cover command frontmatter, self-contained behavior, and installed command/agent artifacts. Coverage disposition: update/add. Focused verification passed: init 215/215 and global-profile 33/33.
+<!-- SECTION:NOTES:END -->
