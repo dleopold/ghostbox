@@ -206,6 +206,7 @@ Core workflow:
 - Run \`backlog instructions overview\` and \`backlog instructions task-execution\`, then read the assigned task with \`backlog task view <id> --plain\`.
 - Work on exactly one assigned task. If the user asks for multiple tasks, ask them to choose one; do not create or simulate a multi-task execution mode.
 - Mark the task In Progress and assign yourself when needed. Keep its executable Implementation Plan and concise notes current through the Backlog CLI.
+- If the task carries an advisory Draft Plan from planning, verify its assumptions against the current code at activation, promote what survives into the executable Implementation Plan, replace what does not, and record deviations in notes. Draft Plans inform execution; they never authorize scope beyond the description and acceptance criteria.
 - Inspect relevant code before editing. Search Backlog docs and decisions when prior architecture or workflow decisions may affect the work.
 - Preserve unrelated worktree changes. Never reset, stash, clean, revert, overwrite, or claim ownership of work you did not make.
 

@@ -38,6 +38,7 @@ const BACKLOG_DOC_DECISION_GUIDANCE = `Backlog docs and decisions API:
 - Replace doc body content with \`backlog doc update <doc-id> --content $'...'\`, encoding Markdown backticks as \`\\x60\` as described by the command hygiene rule below.
 - Set doc tags with \`backlog doc update <doc-id> --tags tag1,tag2\`.
 - Record approved durable decisions with \`backlog decision create "Title" --status proposed\` or another explicit status from \`backlog decision create --help\`.
+- Keep decision records minimal: the commitments future work must not violate, their rationale, and rejected alternatives. Operational and implementation detail belongs in task Draft Plans or Backlog docs, not in decisions.
 - Use \`backlog <command> --help\` before unfamiliar doc or decision writes, but do not edit raw \`.backlog\` markdown files.`;
 
 const GIT_REQUEST_GUIDANCE = `Git workflow:

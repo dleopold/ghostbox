@@ -7,6 +7,9 @@ export const BACKLOG_DOC_LIST_OR_READ_GUIDANCE =
 export const BACKLOG_DIRECT_COMMAND_GUIDANCE =
 	"Run Backlog commands directly with `backlog ...`; do not prefix them with environment assignments such as `TERM=dumb`, wrappers, or chained shell commands.";
 
+export const BACKLOG_DRAFT_PLAN_AMENDMENT_GUIDANCE =
+	"Ghostbox amendment to the upstream task-creation guide: a task shaped by substantial planning research should carry an advisory Draft Plan in its Implementation Plan field — verified findings, relevant files and seams, discovered constraints, and ruled-out approaches with reasons. Record findings, not speculation; unresearched future work still gets no plan at creation. Binding content stays in the description, acceptance criteria, and referenced decisions; the executor verifies Draft Plan assumptions against current code at activation, adopts what survives, and records deviations in notes.";
+
 export const BACKLOG_RAW_FALLBACK_GUIDANCE =
 	"If the `backlog` CLI is unavailable but `.backlog/` exists, say the CLI is recommended, ask whether to install it when writes are needed, and read committed context directly from `.backlog/docs/` and `.backlog/decisions/`; read `.backlog/tasks/` only when task history is relevant.";
 
@@ -21,6 +24,7 @@ export function backlogContextGuidance({
 
 - ${when}
 - Run \`backlog instructions overview\` for Backlog command forms; fetch the matching \`backlog instructions <topic>\` phase guide before task creation, execution, or finalization work.
+- ${BACKLOG_DRAFT_PLAN_AMENDMENT_GUIDANCE}
 - ${BACKLOG_RAW_FALLBACK_GUIDANCE}
 - ${editLine}
 - ${BACKLOG_COMMAND_HYGIENE_GUIDANCE}`;

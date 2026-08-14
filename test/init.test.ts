@@ -2095,7 +2095,7 @@ describe("icculus templates", () => {
 			"When finished, report",
 		]);
 		expect(template).toContain("roughly 30 lines or fewer");
-		expectBodyLineBudget(template, 80);
+		expectBodyLineBudget(template, 81);
 	});
 
 	it("keeps icculus model-neutral", () => {
