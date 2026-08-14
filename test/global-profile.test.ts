@@ -17,7 +17,11 @@ import {
 	removeGlobalProfile,
 } from "../src/commands/global-profile.js";
 import {
+	commitCommandTemplate,
+	commitPushCommandTemplate,
 	forbinAgentTemplate,
+	gbCommitPusherTemplate,
+	gbCommitterTemplate,
 	gbTaskRunnerTemplate,
 } from "../src/features/forbin.js";
 import { telaAgentTemplate } from "../src/features/frontend.js";
@@ -248,6 +252,18 @@ describe("global profile", () => {
 		await expect(
 			readFile(join(configDir, "agent", "forbin.md"), "utf8"),
 		).resolves.toBe(forbinAgentTemplate());
+		await expect(
+			readFile(join(configDir, "agent", "gb-committer.md"), "utf8"),
+		).resolves.toBe(gbCommitterTemplate());
+		await expect(
+			readFile(join(configDir, "agent", "gb-commit-pusher.md"), "utf8"),
+		).resolves.toBe(gbCommitPusherTemplate());
+		await expect(
+			readFile(join(configDir, "command", "commit.md"), "utf8"),
+		).resolves.toBe(commitCommandTemplate());
+		await expect(
+			readFile(join(configDir, "command", "commit-push.md"), "utf8"),
+		).resolves.toBe(commitPushCommandTemplate());
 		await expect(
 			readFile(join(configDir, "agent", "tela.md"), "utf8"),
 		).resolves.toContain("mode: primary");

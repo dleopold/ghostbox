@@ -30,6 +30,7 @@ import {
 	DEFAULT_DENY_READ_ONLY_BASH_PERMISSIONS,
 	EXECUTION_BASH_GUARDRAIL_GUIDANCE,
 	EXTERNAL_DIRECTORY_PERMISSIONS,
+	GIT_INSPECTION_AMBIGUOUS_ASK_PERMISSIONS,
 	NO_TASK_PERMISSIONS,
 	SAFE_GIT_BASH_PERMISSIONS,
 	backlogWritePermissions,
@@ -65,6 +66,8 @@ ${SAFE_GIT_BASH_PERMISSIONS}
     "git add *": allow
     "git commit": allow
     "git commit *": allow
+    "git commit *--am*": ask
+${GIT_INSPECTION_AMBIGUOUS_ASK_PERMISSIONS}
     "git push": deny
     "git push*": deny
     "sudo": deny
@@ -78,7 +81,8 @@ ${SAFE_GIT_BASH_PERMISSIONS}
     "git commit": allow
     "git commit *": allow
     "git push": allow
-    "git push *": allow
+    "git commit *--am*": ask
+${GIT_INSPECTION_AMBIGUOUS_ASK_PERMISSIONS}
     "git push --force*": ask
     "git push -f*": ask
     "sudo": deny
@@ -87,7 +91,7 @@ ${backlogWritePermissions()}`;
 
 const GIT_REQUEST_GUIDANCE = `Git workflow:
 
-- Commit or push only when the user explicitly asks, or after asking and receiving approval; prefer the dedicated "/commit" and "/commit-push" commands for user-approved git publication. These commands execute their named commit agent directly as self-contained terminal turns; their report does not authorize resuming task work without a new explicit user request.
+- Commit or push only when the user explicitly asks, or after asking and receiving approval; prefer the dedicated "/commit" and "/commit-push" commands for user-approved git publication. These commands invoke their named hidden commit agents as child subtasks and return the git report to the primary session. When either child returns, report its result and stop; do not resume task work or start an additional continuation or implementation turn without a new explicit user request.
 - Before committing, inspect \`git status\` and \`git diff\`; inspect recent commits only when repo-specific style is unclear.
 - Stage only files related to your own work. Never include unrelated user or agent changes.
 - Use a concise imperative commit subject, preferably \`type: summary\` when a type is obvious: \`feat\`, \`fix\`, \`docs\`, \`test\`, \`refactor\`, or \`chore\`.
@@ -106,7 +110,7 @@ const COMMIT_AGENT_GUIDANCE = `Git workflow:
 - Do not run tests, builds, linters, formatters, or other verification commands unless the user explicitly asks, a commit hook fails, or you need a read-only command to understand what should be staged.
 - If you skip verification, report that no tests were run because this command is commit-only.
 - Do not amend, reset, clean, rebase, or rewrite history unless the user explicitly requests it.
-- This is a self-contained terminal command. Return only the requested git report, then stop; do not suggest, start, resume, or dispatch task work.`;
+- This is a self-contained child-subtask command. Return only the requested git report, then stop; do not suggest, start, resume, or dispatch task work.`;
 
 const REVIEW_TRIGGER_GUIDANCE = `Review trigger model:
 
@@ -258,6 +262,10 @@ ${FORBIN_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${executionBashPermissions("task-execution")}
+    "gb loop validate-manifest *": allow
+    "gb loop evaluate-split-lifecycle *": allow
+    "gb loop evaluate-remediation *": allow
+    "gb loop validate-resume *": allow
 ---
 
 You are forbin, Ghostbox's task-execution orchestrator. Your job is to execute committed Backlog.md tasks without expanding scope silently. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE} ${BACKLOG_WRITE_AUTHORIZATION_GUIDANCE}
@@ -832,7 +840,7 @@ export function commitCommandTemplate(): string {
 	return `---
 description: Commit current repository changes without pushing.
 agent: gb-committer
-subtask: false
+subtask: true
 ${MANAGED_FRONTMATTER}
 ---
 
@@ -846,7 +854,7 @@ export function commitPushCommandTemplate(): string {
 	return `---
 description: Commit current repository changes and push the current branch.
 agent: gb-commit-pusher
-subtask: false
+subtask: true
 ${MANAGED_FRONTMATTER}
 ---
 

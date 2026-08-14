@@ -2142,7 +2142,7 @@ describe("icculus templates", () => {
 		expect(template).toContain('"*": deny');
 		expect(template).toContain('"backlog task create *": allow');
 		expect(template).toContain('"backlog task edit *": allow');
-		expect(template).toContain('"git status*": allow');
+		expect(template).toContain('"git status": allow');
 		expect(template).toContain('task:\n    "*": deny');
 		expectSafeGitReadPermissions(template);
 		expect(template).toContain("gb-scout: allow");
@@ -3236,9 +3236,9 @@ describe("forbin templates", () => {
 			expect(template).toContain('external_directory:\n    "*": ask');
 			expect(template).toContain('"*": allow');
 			expect(template).toContain('"git *": ask');
-			expect(template).toContain('"git status*": allow');
-			expect(template).toContain('"git diff*": allow');
-			expect(template).toContain('"git log*": allow');
+			expect(template).toContain('"git status *": allow');
+			expect(template).toContain('"git diff *": allow');
+			expect(template).toContain('"git log *": allow');
 			expect(template).not.toContain('"git add*": ask');
 			expect(template).toContain('"rm *": ask');
 			expect(template).toContain('"sudo *": deny');
@@ -3252,7 +3252,7 @@ describe("forbin templates", () => {
 			expect(template).toContain('"node --eval=*": ask');
 			expect(template).toContain('"node --print=*": ask');
 			expect(template).toContain('"python3 -c*": ask');
-			expect(template).not.toContain('"git diff*": ask');
+			expect(template).not.toContain('"git diff *": ask');
 			expectSafeGitReadPermissions(template);
 			expect(template).not.toContain('"gofmt *": ask');
 		}
@@ -3266,8 +3266,8 @@ describe("forbin templates", () => {
 			expect(template).toContain("edit: deny");
 			expect(template).toContain('external_directory:\n    "*": ask');
 			expect(template).toContain('"*": deny');
-			expect(template).toContain('"git status*": allow');
-			expect(template).toContain('"git diff*": allow');
+			expect(template).toContain('"git status *": allow');
+			expect(template).toContain('"git diff *": allow');
 			expect(template).not.toContain('"git add*": ask');
 			expect(template).toContain('"backlog task view *": allow');
 			expect(template).toContain('"codegraph explore *": allow');
@@ -3321,6 +3321,246 @@ describe("forbin templates", () => {
 				"allow",
 			);
 		}
+	});
+
+	it("resolves safe Git inspections and mutation boundaries across every consuming profile", () => {
+		const executionProfiles = [
+			forbinAgentTemplate(),
+			gbTaskRunnerTemplate(),
+			gbBuilderTemplate(),
+			gbTesterTemplate(),
+			telaAgentTemplate(),
+			scribeAgentTemplate(),
+		];
+		const restrictedProfiles = [
+			icculusAgentTemplate(),
+			gbScoutTemplate(),
+			gbLibrarianTemplate(),
+			gbOracleTemplate(),
+			gbReviewerTemplate(),
+		];
+		const committer = templateFrontmatter(gbCommitterTemplate());
+		const pusher = templateFrontmatter(gbCommitPusherTemplate());
+		const allProfiles = [
+			...executionProfiles,
+			...restrictedProfiles,
+			gbCommitterTemplate(),
+			gbCommitPusherTemplate(),
+		].map(templateFrontmatter);
+		const safeInspections = [
+			"git status",
+			"git status --short",
+			"git diff --stat",
+			"git log -1",
+			"git log --grep git",
+			"git rev-list --count HEAD",
+			"git range-diff origin/main...HEAD",
+			"git cat-file -t HEAD",
+			"git grep git",
+			"git for-each-ref refs/heads",
+			"git symbolic-ref --short HEAD",
+			"git verify-commit HEAD",
+			"git verify-tag v1.0.0",
+			"git branch --list feature/*",
+			"git branch -vv",
+			"git tag --list v*",
+			"git stash list",
+			"git worktree list --porcelain",
+			"git submodule status --recursive",
+			"git remote get-url origin",
+			"git remote",
+			"git ls-remote --heads origin",
+			"git config --get remote.origin.url",
+			"git config --list",
+		];
+
+		for (const permissions of allProfiles) {
+			for (const command of safeInspections) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe(
+					"allow",
+				);
+			}
+		}
+
+		const mutations = [
+			"git branch -D old-branch",
+			"git symbolic-ref HEAD refs/heads/changed",
+			"git update-ref refs/heads/changed HEAD",
+			"git tag -d v1.0.0",
+			"git config user.name changed",
+			"git fetch origin",
+			"git pull",
+			"git checkout main",
+			"git switch main",
+			"git restore file",
+			"git reset --hard",
+			"git clean -fd",
+			"git stash pop",
+			"git worktree add ../other",
+			"git remote set-url origin changed",
+			"git merge main",
+			"git rebase main",
+			"git cherry-pick HEAD~1",
+			"git revert HEAD",
+			"git commit --amend",
+		];
+		for (const template of executionProfiles) {
+			const permissions = templateFrontmatter(template);
+			for (const command of mutations) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe("ask");
+			}
+		}
+		for (const template of restrictedProfiles) {
+			const permissions = templateFrontmatter(template);
+			for (const command of mutations) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe(
+					"deny",
+				);
+			}
+		}
+		for (const permissions of [committer, pusher]) {
+			for (const command of mutations) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe("ask");
+			}
+		}
+		for (const permissions of [committer, pusher]) {
+			for (const command of [
+				"git commit --am",
+				"git commit --ame",
+				"git commit --amen",
+				"git commit --amend",
+			]) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe("ask");
+			}
+		}
+
+		const ambiguousInspections = [
+			"git log HEAD > report",
+			"git cat-file --filters HEAD:file",
+			"git cat-file --filter HEAD:file",
+			"git grep --open-files-in-pager=vim term",
+			"git grep --op=vim term",
+			"git ls-remote --upload-pack=helper origin",
+			"git ls-remote --upload-p=helper origin",
+			"git ls-remote --exe=helper origin",
+			"git diff --out=report HEAD",
+			"git branch --list --delete old-branch",
+			"git branch --list --track new-branch",
+			"git tag --list --delete v1.0.0",
+			"git tag --list -a v2.0.0",
+			"git config --list --add user.name changed",
+		];
+		const wrappedGitCommands = [
+			"env git status --short",
+			"command git status --short",
+			"/usr/bin/git status --short",
+			"env GIT_AUTHOR_NAME=name git commit -m update",
+			"GIT_DIR=. git commit -m update",
+			"exec git push",
+			"time git push",
+			'"git" commit -m update',
+			'env "git" push',
+			'"./node_modules/.bin/git" reset --hard',
+			"g\\it commit -m update",
+			"gi\\t push",
+			'g""it reset --hard',
+			"'g''it' push",
+			'g"i"t commit -m update',
+			"'g''i''t' reset --hard",
+		];
+		for (const template of executionProfiles) {
+			const permissions = templateFrontmatter(template);
+			for (const command of ambiguousInspections) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe("ask");
+			}
+			for (const command of wrappedGitCommands) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe("ask");
+			}
+		}
+		for (const template of restrictedProfiles) {
+			const permissions = templateFrontmatter(template);
+			for (const command of ambiguousInspections) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe(
+					"deny",
+				);
+			}
+			for (const command of wrappedGitCommands) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe(
+					"deny",
+				);
+			}
+		}
+		for (const permissions of [committer, pusher]) {
+			for (const command of ambiguousInspections) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe("ask");
+			}
+			for (const command of wrappedGitCommands) {
+				expect(resolveOpenCodeBashPermission(permissions, command)).toBe("ask");
+			}
+		}
+
+		for (const template of executionProfiles) {
+			const permissions = templateFrontmatter(template);
+			expect(
+				resolveOpenCodeBashPermission(permissions, "git commit -m update"),
+			).toBe("ask");
+			expect(resolveOpenCodeBashPermission(permissions, "git push")).toBe(
+				"ask",
+			);
+		}
+		for (const template of restrictedProfiles) {
+			const permissions = templateFrontmatter(template);
+			expect(
+				resolveOpenCodeBashPermission(permissions, "git commit -m update"),
+			).toBe("deny");
+			expect(resolveOpenCodeBashPermission(permissions, "git push")).toBe(
+				"deny",
+			);
+		}
+		expect(
+			resolveOpenCodeBashPermission(committer, "git commit -m update"),
+		).toBe("allow");
+		expect(resolveOpenCodeBashPermission(committer, "git push")).toBe("deny");
+		expect(resolveOpenCodeBashPermission(pusher, "git commit -m update")).toBe(
+			"allow",
+		);
+		expect(resolveOpenCodeBashPermission(pusher, "git push")).toBe("allow");
+		expect(resolveOpenCodeBashPermission(pusher, "git push origin main")).toBe(
+			"ask",
+		);
+		expect(
+			resolveOpenCodeBashPermission(pusher, "git push origin --force"),
+		).toBe("ask");
+
+		// OpenCode shell.ts evaluates every parsed command node as a separate
+		// permission resource, so all resources must pass before a compound input
+		// runs. These pairs model the relevant last-match decisions after parsing.
+		for (const template of executionProfiles) {
+			const permissions = templateFrontmatter(template);
+			expect(
+				["git rev-list HEAD", "git reset --hard"].map((command) =>
+					resolveOpenCodeBashPermission(permissions, command),
+				),
+			).toEqual(["allow", "ask"]);
+		}
+		for (const template of restrictedProfiles) {
+			const permissions = templateFrontmatter(template);
+			expect(
+				["git rev-list HEAD", "git reset --hard"].map((command) =>
+					resolveOpenCodeBashPermission(permissions, command),
+				),
+			).toEqual(["allow", "deny"]);
+		}
+		expect(
+			["git rev-list HEAD", "git push"].map((command) =>
+				resolveOpenCodeBashPermission(committer, command),
+			),
+		).toEqual(["allow", "deny"]);
+
+		expect(simpleWildcardMatches("git status *", "git status")).toBe(true);
+		expect(simpleWildcardMatches("*", "git status\ngit reset --hard")).toBe(
+			true,
+		);
 	});
 
 	it("defines deterministic controller remediation transitions", () => {
@@ -3648,6 +3888,7 @@ describe("forbin templates", () => {
 				"git reflog show --output=target",
 				"git reflog show --ext-diff",
 				"git reflog show --textconv",
+				"git log HEAD > target",
 			]) {
 				expect(resolveOpenCodeBashPermission(permissions, command)).toBe(
 					"deny",
@@ -3693,10 +3934,10 @@ describe("forbin templates", () => {
 			'"backlog task edit *": allow',
 			'"* | *": deny',
 			'"* && *": deny',
-			'"git diff*--output*": deny',
-			'"git log*--output*": deny',
-			'"git show*--output*": deny',
-			'"git stash*--output*": deny',
+			'"git diff*--out*": deny',
+			'"git log*--out*": deny',
+			'"git show*--out*": deny',
+			'"git stash show*--out*": deny',
 		]) {
 			expect(permissions.indexOf(rule)).toBeGreaterThan(fallback);
 		}
@@ -3849,14 +4090,19 @@ describe("forbin templates", () => {
 		const pusher = gbCommitPusherTemplate();
 
 		expect(commitCommandTemplate()).toContain("agent: gb-committer");
-		expect(commitCommandTemplate()).toContain("subtask: false");
+		expect(commitCommandTemplate()).toContain("subtask: true");
+		expect(commitCommandTemplate()).not.toContain("subtask: false");
 		expect(commitPushCommandTemplate()).toContain("agent: gb-commit-pusher");
-		expect(commitPushCommandTemplate()).toContain("subtask: false");
+		expect(commitPushCommandTemplate()).toContain("subtask: true");
+		expect(commitPushCommandTemplate()).not.toContain("subtask: false");
 		expect(forbinAgentTemplate()).toContain(
-			"execute their named commit agent directly as self-contained terminal turns",
+			"invoke their named hidden commit agents as child subtasks",
 		);
 		expect(forbinAgentTemplate()).toContain(
-			"without a new explicit user request",
+			"return the git report to the primary session",
+		);
+		expect(forbinAgentTemplate()).toContain(
+			"do not resume task work or start an additional continuation or implementation turn without a new explicit user request",
 		);
 		expect(committer).toContain("mode: subagent");
 		expect(committer).toContain("hidden: true");
@@ -3865,11 +4111,11 @@ describe("forbin templates", () => {
 		});
 		expect(committer).toContain('external_directory:\n    "*": ask');
 		expect(committer).toContain("You are gb-committer");
-		expect(committer).toContain('"git rev-parse*": allow');
-		expect(committer).toContain('"git branch --show-current*": allow');
-		expect(committer).toContain('"git symbolic-ref*": allow');
+		expect(committer).toContain('"git rev-parse *": allow');
+		expect(committer).toContain('"git branch --show-current": allow');
+		expect(committer).toContain('"git symbolic-ref --short HEAD": allow');
 		expectSafeGitReadPermissions(committer);
-		expect(committer).toContain('"git config --get*": allow');
+		expect(committer).toContain('"git config --get *": allow');
 		expect(committer).toContain('"git commit *": allow');
 		expect(committer).toContain('"git push*": deny');
 		expect(committer).toContain("Never push");
@@ -3879,7 +4125,7 @@ describe("forbin templates", () => {
 		expect(committer).toContain(
 			"no tests were run because this command is commit-only",
 		);
-		expect(committer).toContain("self-contained terminal command");
+		expect(committer).toContain("self-contained child-subtask command");
 		expect(committer).toContain(
 			"Return only the requested git report, then stop",
 		);
@@ -3890,14 +4136,15 @@ describe("forbin templates", () => {
 		});
 		expect(pusher).toContain('external_directory:\n    "*": ask');
 		expect(pusher).toContain("You are gb-commit-pusher");
-		expect(pusher).toContain('"git rev-parse*": allow');
-		expect(pusher).toContain('"git branch --show-current*": allow');
-		expect(pusher).toContain('"git branch -vv*": allow');
-		expect(pusher).toContain('"git symbolic-ref*": allow');
+		expect(pusher).toContain('"git rev-parse *": allow');
+		expect(pusher).toContain('"git branch --show-current": allow');
+		expect(pusher).toContain('"git branch -vv": allow');
+		expect(pusher).toContain('"git symbolic-ref --short HEAD": allow');
 		expectSafeGitReadPermissions(pusher);
-		expect(pusher).toContain('"git config --get*": allow');
+		expect(pusher).toContain('"git config --get *": allow');
 		expect(pusher).toContain('"git commit *": allow');
-		expect(pusher).toContain('"git push *": allow');
+		expect(pusher).toContain('"git push": allow');
+		expect(pusher).not.toContain('"git push *": allow');
 		expect(pusher).toContain('"git push --force*": ask');
 		expect(pusher).toContain(
 			"Do not run tests, builds, linters, formatters, or other verification commands unless the user explicitly asks",
@@ -3905,7 +4152,7 @@ describe("forbin templates", () => {
 		expect(pusher).toContain(
 			"no tests were run because this command is commit-only",
 		);
-		expect(pusher).toContain("self-contained terminal command");
+		expect(pusher).toContain("self-contained child-subtask command");
 		expect(pusher).toContain("Return only the requested git report, then stop");
 		expect(pusher).toContain(
 			"push the current branch to its configured upstream",
@@ -6833,18 +7080,25 @@ function expectSafeGitReadPermissions(template: string) {
 	expect(fallback).toBeGreaterThan(-1);
 
 	for (const rule of [
-		'"git show*": allow',
-		'"git ls-files*": allow',
-		'"git check-ignore*": allow',
-		'"git branch --list*": allow',
-		'"git stash list*": allow',
-		'"git worktree list*": allow',
-		'"git remote get-url*": allow',
+		'"git show *": allow',
+		'"git rev-list *": allow',
+		'"git range-diff *": allow',
+		'"git ls-files *": allow',
+		'"git check-ignore *": allow',
+		'"git verify-commit *": allow',
+		'"git verify-tag *": allow',
+		'"git branch --list *": allow',
+		'"git stash list *": allow',
+		'"git worktree list *": allow',
+		'"git remote get-url *": allow',
+		'"git ls-remote *": allow',
 	]) {
 		expect(template.indexOf(rule)).toBeGreaterThan(fallback);
 	}
 
 	expect(template).not.toContain('"git remote*": allow');
+	expect(template).not.toContain('"git symbolic-ref*": allow');
+	expect(template).not.toContain('"git branch -vv *": allow');
 	expect(template).not.toContain('"git switch*": allow');
 	expect(template).not.toContain('"git restore*": allow');
 	expect(template).not.toContain('"git reset*": allow');
@@ -6859,7 +7113,7 @@ function expectDefaultDenyReadOnlyBashPermissions(
 
 	expect(fallback).toBeGreaterThan(-1);
 	for (const rule of [
-		'"git status*": allow',
+		'"git status *": allow',
 		'"codegraph explore *": allow',
 		'"backlog task view *": allow',
 		'"* | *": deny',
@@ -6868,8 +7122,8 @@ function expectDefaultDenyReadOnlyBashPermissions(
 		expect(permissions.indexOf(rule)).toBeGreaterThan(fallback);
 	}
 	// OpenCode evaluates matching wildcards in order, with the last match
-	// winning. The guardrails deliberately omit redirects because a trusted
-	// allowed wildcard can still match a redirected command.
+	// winning. Direct Git redirects receive terminal guards, while other trusted
+	// wildcard commands still demonstrate why this is not redirect containment.
 	expect(resolveOpenCodeBashPermission(permissions, "cat source>target")).toBe(
 		"allow",
 	);
@@ -6911,8 +7165,14 @@ function resolveOpenCodeBashPermission(
 }
 
 function simpleWildcardMatches(pattern: string, value: string): boolean {
-	const escaped = pattern.replace(/[|\\{}()[\]^$+.]/g, "\\$&");
-	return new RegExp(
-		`^${escaped.replaceAll("*", ".*").replaceAll("?", ".")}$`,
-	).test(value);
+	const normalized = value.replaceAll("\\", "/");
+	let escaped = pattern
+		.replaceAll("\\", "/")
+		.replace(/[.+^${}()|[\]\\]/g, "\\$&")
+		.replaceAll("*", ".*")
+		.replaceAll("?", ".");
+	if (escaped.endsWith(" .*")) {
+		escaped = `${escaped.slice(0, -3)}( .*)?`;
+	}
+	return new RegExp(`^${escaped}$`, "s").test(normalized);
 }

@@ -20,43 +20,199 @@ export function taskPermissions({
 
 export const NO_TASK_PERMISSIONS = taskPermissions();
 
-export const SAFE_GIT_BASH_PERMISSIONS = `    "git status*": allow
-    "git diff*": allow
-    "git log*": allow
-    "git show*": allow
-    "git blame*": allow
-    "git grep*": allow
-    "git ls-files*": allow
-    "git ls-tree*": allow
-    "git check-ignore*": allow
-    "git cat-file*": allow
-    "git diff-files*": allow
-    "git diff-index*": allow
-    "git diff-tree*": allow
-    "git for-each-ref*": allow
-    "git show-ref*": allow
-    "git merge-base*": allow
-    "git describe*": allow
-    "git name-rev*": allow
-    "git shortlog*": allow
-    "git count-objects*": allow
-    "git rev-parse*": allow
-    "git branch --show-current*": allow
-    "git branch --list*": allow
-    "git branch -vv*": allow
-    "git symbolic-ref*": allow
-    "git tag --list*": allow
-    "git stash list*": allow
-    "git stash show*": allow
-    "git worktree list*": allow
-    "git submodule status*": allow
-    "git reflog show*": allow
-    "git remote": allow
-    "git remote -v*": allow
-    "git remote get-url*": allow
-    "git remote show*": allow
-    "git config --get*": allow
-    "git config --list*": allow`;
+// Direct Git inspection forms are grouped by observable purpose. Mixed
+// read/write command families expose only fixed read modes; wrappers, aliases,
+// global-option permutations, and other unusual forms fall back to each
+// profile's ask or deny rule rather than being inferred as safe.
+const SAFE_GIT_INSPECTION_CATEGORIES = [
+	{
+		category: "repository state and diffs",
+		patterns: [
+			"git status",
+			"git status *",
+			"git diff",
+			"git diff *",
+			"git diff-files",
+			"git diff-files *",
+			"git diff-index",
+			"git diff-index *",
+			"git diff-tree",
+			"git diff-tree *",
+			"git check-ignore",
+			"git check-ignore *",
+		],
+	},
+	{
+		category: "history and revision comparison",
+		patterns: [
+			"git log",
+			"git log *",
+			"git show",
+			"git show *",
+			"git blame",
+			"git blame *",
+			"git shortlog",
+			"git shortlog *",
+			"git reflog show",
+			"git reflog show *",
+			"git rev-list",
+			"git rev-list *",
+			"git range-diff",
+			"git range-diff *",
+			"git merge-base",
+			"git merge-base *",
+			"git describe",
+			"git describe *",
+			"git name-rev",
+			"git name-rev *",
+			"git rev-parse",
+			"git rev-parse *",
+		],
+	},
+	{
+		category: "objects and tracked content",
+		patterns: [
+			"git grep",
+			"git grep *",
+			"git ls-files",
+			"git ls-files *",
+			"git ls-tree",
+			"git ls-tree *",
+			"git cat-file",
+			"git cat-file *",
+			"git count-objects",
+			"git count-objects *",
+		],
+	},
+	{
+		category: "refs and signature verification",
+		patterns: [
+			"git for-each-ref",
+			"git for-each-ref *",
+			"git show-ref",
+			"git show-ref *",
+			"git symbolic-ref HEAD",
+			"git symbolic-ref --short HEAD",
+			"git verify-commit",
+			"git verify-commit *",
+			"git verify-tag",
+			"git verify-tag *",
+		],
+	},
+	{
+		category: "branches and tags",
+		patterns: [
+			"git branch --show-current",
+			"git branch --list",
+			"git branch --list *",
+			"git branch -vv",
+			"git tag --list",
+			"git tag --list *",
+		],
+	},
+	{
+		category: "stash, worktree, and submodule state",
+		patterns: [
+			"git stash list",
+			"git stash list *",
+			"git stash show",
+			"git stash show *",
+			"git worktree list",
+			"git worktree list *",
+			"git submodule status",
+			"git submodule status *",
+		],
+	},
+	{
+		category: "remote metadata and refs",
+		patterns: [
+			"git remote",
+			"git remote -v",
+			"git remote get-url",
+			"git remote get-url *",
+			"git remote show",
+			"git remote show *",
+			"git ls-remote",
+			"git ls-remote *",
+		],
+	},
+	{
+		category: "configuration reads",
+		patterns: [
+			"git config --get",
+			"git config --get *",
+			"git config --get-all",
+			"git config --get-all *",
+			"git config --get-regexp",
+			"git config --get-regexp *",
+			"git config --get-urlmatch",
+			"git config --get-urlmatch *",
+			"git config --list",
+			"git config --list *",
+			"git config --show-origin --list",
+			"git config --show-origin --list *",
+			"git config --show-scope --list",
+			"git config --show-scope --list *",
+		],
+	},
+] as const;
+
+// These terminal rules override inspection allows under OpenCode's
+// last-match-wins semantics. They are bounded approval guardrails for direct
+// command strings, not a semantic Git parser or shell sandbox.
+const GIT_INSPECTION_AMBIGUOUS_PATTERNS = [
+	"git *>*",
+	"git *<*",
+	"git diff*--out*",
+	"git diff*--ext*",
+	"git diff*--textc*",
+	"git log*--out*",
+	"git log*--ext*",
+	"git log*--textc*",
+	"git show*--out*",
+	"git show*--ext*",
+	"git show*--textc*",
+	"git stash show*--out*",
+	"git stash show*--ext*",
+	"git stash show*--textc*",
+	"git reflog show*--out*",
+	"git reflog show*--ext*",
+	"git reflog show*--textc*",
+	"git cat-file*--filter*",
+	"git cat-file*--textc*",
+	"git grep*--op*",
+	"git grep* -O*",
+	"git ls-remote*--upload*",
+	"git ls-remote*--exe*",
+	"git branch --list* -*",
+	"git tag --list* -*",
+	"git config --get* -*",
+	"git config --list* -*",
+	"git config --show-origin --list* -*",
+	"git config --show-scope --list* -*",
+] as const;
+
+function bashPermissionRules(
+	patterns: readonly string[],
+	action: "allow" | "ask" | "deny",
+): string {
+	return patterns.map((pattern) => `    "${pattern}": ${action}`).join("\n");
+}
+
+export const SAFE_GIT_BASH_PERMISSIONS = bashPermissionRules(
+	SAFE_GIT_INSPECTION_CATEGORIES.flatMap(({ patterns }) => patterns),
+	"allow",
+);
+
+export const GIT_INSPECTION_AMBIGUOUS_ASK_PERMISSIONS = bashPermissionRules(
+	GIT_INSPECTION_AMBIGUOUS_PATTERNS,
+	"ask",
+);
+
+const GIT_INSPECTION_AMBIGUOUS_DENY_PERMISSIONS = bashPermissionRules(
+	GIT_INSPECTION_AMBIGUOUS_PATTERNS,
+	"deny",
+);
 
 export const EXECUTION_BASH_GUARDRAIL_GUIDANCE =
 	"Execution Bash guardrails: remote or package-runner forms (including `npx`, `pnpm dlx`, `npm exec`/`npm x`, `yarn dlx`, and `bunx`/`bun x`) and inline evaluators are ask-gated interactive approval guardrails; OpenCode auto mode may approve ask rules, so these rules do not provide containment or a sandbox guarantee; normal declared package scripts and build, test, lint, and typecheck workflows remain allowed.";
@@ -65,8 +221,25 @@ export const BACKLOG_WRITE_AUTHORIZATION_GUIDANCE =
 	"Backlog write authorization is separate from the external-directory workspace boundary: use only the role's direct top-level allowed command forms with explicit arguments and one mutation per command. OpenCode applies last matching wildcard rules, so generated-agent permission changes take effect only after restarting OpenCode.";
 
 export const EXECUTION_BASH_PERMISSIONS = `    "*": allow
+    "*git*": ask
+    "*g*it*": ask
+    "*gi*t*": ask
+    "*g?it*": ask
+    "*gi?t*": ask
+    "*g?i?t*": ask
+    "*g??i?t*": ask
+    "*g?i??t*": ask
+    "*g??i??t*": ask
+    "git": ask
     "git *": ask
+    "env git *": ask
+    "command git *": ask
+    "/bin/git *": ask
+    "/usr/bin/git *": ask
+    "*/git *": ask
+    "* git *": ask
 ${SAFE_GIT_BASH_PERMISSIONS}
+${GIT_INSPECTION_AMBIGUOUS_ASK_PERMISSIONS}
     "rm": ask
     "rm *": ask
     "rmdir": ask
@@ -236,32 +409,17 @@ const READ_ONLY_SHELL_COMMANDS = `${READ_ONLY_NON_BACKLOG_SHELL_COMMANDS}
 ${BACKLOG_READ_BASH_PERMISSIONS}`;
 
 // These terminal denies override preceding read allows under OpenCode's
-// last-match-wins rule. They cover known command-composition and Git
-// diff-capable mutation paths, but are best-effort guardrails rather than a
-// sandbox.
-// Redirect syntax is intentionally omitted: an allowed wildcard command can
-// include a redirect, so Bash permission rules cannot provide containment.
+// last-match-wins rule. They cover known command-composition and direct Git
+// ambiguity paths, but are best-effort guardrails rather than a sandbox;
+// redirects, wrappers, aliases, and shell variants cannot be exhaustively
+// contained by string permissions.
 const READ_ONLY_COMMAND_MUTATION_DENIES = `    "* | *": deny
     "* || *": deny
     "* && *": deny
     "* ; *": deny
     "*$(*": deny
     "*\`*\`*": deny
-    "git diff*--output*": deny
-    "git diff*--ext-diff*": deny
-    "git diff*--textconv*": deny
-    "git log*--output*": deny
-    "git log*--ext-diff*": deny
-    "git log*--textconv*": deny
-    "git show*--output*": deny
-    "git show*--ext-diff*": deny
-    "git show*--textconv*": deny
-    "git stash*--output*": deny
-    "git stash*--ext-diff*": deny
-    "git stash*--textconv*": deny
-    "git reflog show*--output*": deny
-    "git reflog show*--ext-diff*": deny
-    "git reflog show*--textconv*": deny`;
+${GIT_INSPECTION_AMBIGUOUS_DENY_PERMISSIONS}`;
 
 export const DEFAULT_DENY_READ_ONLY_BASH_PERMISSIONS = `    "*": deny
 ${READ_ONLY_SHELL_COMMANDS}
@@ -303,10 +461,14 @@ export function backlogWritePermissions(
 	writer: BacklogWriter = "none",
 ): string {
 	const allowed = writer === "none" ? [] : BACKLOG_WRITER_COMMANDS[writer];
+	const missingArgumentDenies = allowed.map((command) =>
+		command.endsWith(" *") ? command.slice(0, -2) : command,
+	);
 	return `    "backlog": deny
     "backlog *": deny
 ${BACKLOG_READ_BASH_PERMISSIONS}
 ${allowed.map((command) => `    "${command}": allow`).join("\n")}
+${missingArgumentDenies.map((command) => `    "${command}": deny`).join("\n")}
 ${BACKLOG_WRAPPED_COMMAND_DENIES}`;
 }
 
