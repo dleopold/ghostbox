@@ -2829,8 +2829,52 @@ describe("forbin templates", () => {
 		expect(agent).toContain("Work on exactly one assigned task");
 		expect(agent).toContain("ask them to choose one");
 		expect(agent).not.toMatch(
-			/production-v2|gb_loop_runtime|gb loop|gb-task-runner|gb-split-reviser|named-resume/,
+			/production-v2|gb_loop_runtime|gb-task-runner|gb-split-reviser|named-resume/,
 		);
+	});
+
+	it("sanctions charter loop mode as the single-task exception", () => {
+		const agent = forbinAgentTemplate();
+		// Loop keyword loads the gb-loop skill; the exception is charter-scoped.
+		expect(agent).toContain("load the `gb-loop` skill");
+		expect(agent).toMatch(/sole exception is a charter loop/);
+		expect(agent).toContain(
+			"outside an approved charter you remain single-task",
+		);
+		// The ask gate is the stop signal, so auto-approve mode is forbidden.
+		expect(agent).toContain("never run it in OpenCode auto-approve mode");
+		// Review gate is mandatory (not ask-first) inside the loop.
+		expect(agent).toMatch(
+			/inside a charter loop the review gate is mandatory once per task and runs without asking/,
+		);
+		// Per-task commit onto the workflow/* branch through the committer, never push.
+		expect(agent).toMatch(
+			/one "\/commit" per finalized task onto the charter's named `workflow\/\*` branch/,
+		);
+		expect(agent).toContain("it still never pushes");
+	});
+
+	it("permits gb loop CLI verbs under one-mutation-per-command hygiene", () => {
+		const bash = templateFrontmatter(forbinAgentTemplate());
+		// The base family is denied, then each verb re-allowed explicitly.
+		expect(bash).toContain('"gb loop": deny');
+		expect(bash).toContain('"gb loop *": deny');
+		for (const verb of [
+			'"gb loop status": allow',
+			'"gb loop init *": allow',
+			'"gb loop checkpoint": allow',
+			'"gb loop checkpoint *": allow',
+			'"gb loop reconcile": allow',
+			'"gb loop advance": allow',
+			'"gb loop park": allow',
+		]) {
+			expect(bash).toContain(verb);
+		}
+		// init requires arguments; the bare form stays denied.
+		expect(bash).toContain('"gb loop init": deny');
+		// Wrapped/chained forms cannot smuggle multiple mutations.
+		expect(bash).toContain('"gb loop * | *": deny');
+		expect(bash).toContain('"gb loop * && *": deny');
 	});
 
 	it("retains focused workers without task-spawning authority", () => {

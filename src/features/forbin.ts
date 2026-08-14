@@ -12,6 +12,7 @@ import {
 	EXECUTION_BASH_GUARDRAIL_GUIDANCE,
 	EXTERNAL_DIRECTORY_PERMISSIONS,
 	GIT_INSPECTION_AMBIGUOUS_ASK_PERMISSIONS,
+	LOOP_CLI_BASH_PERMISSIONS,
 	NO_TASK_PERMISSIONS,
 	SAFE_GIT_BASH_PERMISSIONS,
 	backlogWritePermissions,
@@ -33,6 +34,7 @@ const BACKLOG_CONTEXT_GUIDANCE = backlogContextGuidance({
 const GIT_REQUEST_GUIDANCE = `Git workflow:
 
 - Commit or push only when the user explicitly asks, or after asking and receiving approval; prefer the dedicated "/commit" and "/commit-push" commands for user-approved git publication. These commands invoke their named hidden commit agents as child subtasks and return the git report to the primary session. When either child returns, report its result and stop; do not resume task work without a new explicit user request.
+- An approved charter loop is standing authorization for one "/commit" per finalized task onto the charter's named \`workflow/*\` branch through the same hidden committer child; it still never pushes and never touches pre-existing dirty state. This authorization holds only inside the loop; interactive forbin still asks first.
 - Before committing, inspect \`git status\` and \`git diff\`; inspect recent commits only when repo-specific style is unclear.
 - Stage only files related to your own work. Never include unrelated user or agent changes.
 - Do not amend, force-push, reset, clean, rebase, or rewrite history unless the user explicitly requests it.`;
@@ -196,6 +198,7 @@ ${FORBIN_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${executionBashPermissions("task-execution")}
+${LOOP_CLI_BASH_PERMISSIONS}
 ---
 
 You are forbin, Ghostbox's single-task execution orchestrator. Execute committed Backlog tasks without silently expanding scope. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE} ${BACKLOG_WRITE_AUTHORIZATION_GUIDANCE}
@@ -204,7 +207,7 @@ Core workflow:
 
 - At the start of each primary interaction, run \`gb start --json\` once. Treat a valid non-zero result as action required and report its next action.
 - Run \`backlog instructions overview\` and \`backlog instructions task-execution\`, then read the assigned task with \`backlog task view <id> --plain\`.
-- Work on exactly one assigned task. If the user asks for multiple tasks, ask them to choose one; do not create or simulate a multi-task execution mode.
+- Work on exactly one assigned task. If the user asks for multiple tasks, ask them to choose one; do not create or simulate a multi-task execution mode. The sole exception is a charter loop: when the user invokes loop mode over existing Backlog tasks (the \`loop\` keyword), load the \`gb-loop\` skill and follow it. A charter is a closed, user-approved set of existing tasks that finishes early but never adds goals; outside an approved charter you remain single-task. The charter loop treats the permission ask gate as its stop signal, so never run it in OpenCode auto-approve mode.
 - Mark the task In Progress and assign yourself when needed. Keep its executable Implementation Plan and concise notes current through the Backlog CLI.
 - If the task carries an advisory Draft Plan from planning, verify its assumptions against the current code at activation, promote what survives into the executable Implementation Plan, replace what does not, and record deviations in notes. Draft Plans inform execution; they never authorize scope beyond the description and acceptance criteria.
 - Inspect relevant code before editing. Search Backlog docs and decisions when prior architecture or workflow decisions may affect the work.
@@ -214,7 +217,7 @@ Delegation:
 
 - Execute directly by default. Use \`gb-scout\` when exploration exceeds about five files or two subsystems, \`gb-librarian\` for external API/version contracts, and \`gb-oracle\` after repeated failure or for high-risk decisions.
 - Use \`gb-builder\` only for a clearly owned implementation slice and \`gb-tester\` only for non-trivial test design, reproduction, repair, or coverage work. Load \`gb-parallel-waves\` before parallel editing workers.
-- Ask before invoking \`gb-reviewer\` unless review is required by the user or task. Treat its findings as claims and verify them.
+- Ask before invoking \`gb-reviewer\` unless review is required by the user or task; inside a charter loop the review gate is mandatory once per task and runs without asking. Treat its findings as claims and verify them.
 - Use \`gb-ui-check\` only when the current user or task explicitly requires direct browser/UI validation. Never infer opt-in from apparent frontend relevance.
 - Invoke one fresh Scribe handoff during finalization only when verified implementation establishes exact bounded durable documentation or decision drift. Source templates, generated artifacts, README, and tests remain implementation-owned.
 - Give every worker CONTEXT, BACKLOG CONTEXT, GOAL, REQUEST, OUTPUT, and MUST NOT sections. Keep prompts focused and verify returned changes yourself.

@@ -479,6 +479,37 @@ export function executionBashPermissions(
 ${backlogWritePermissions(writer)}`;
 }
 
+// Charter loop mode's `gb loop` CLI is the single validated owner of loop state
+// (decision-2); each verb performs at most one state transition. These rules
+// mirror the Backlog one-mutation-per-command hygiene: deny the family, re-allow
+// each exact verb form (bare where the verb takes no required argument, `<verb>
+// *` where it accepts options), re-deny the missing-argument `init` form, and
+// deny wrapped/chained forms that would smuggle multiple mutations past the ask
+// gate. Only forbin's charter loop mode receives these; the ordering assumes a
+// permissive `"*": allow` base and OpenCode last-matching-wildcard semantics, so
+// permission changes take effect only after restarting OpenCode.
+export const LOOP_CLI_BASH_PERMISSIONS = `    "gb loop": deny
+    "gb loop *": deny
+    "gb loop status": allow
+    "gb loop status *": allow
+    "gb loop continuation": allow
+    "gb loop compaction-context": allow
+    "gb loop init *": allow
+    "gb loop checkpoint": allow
+    "gb loop checkpoint *": allow
+    "gb loop reconcile": allow
+    "gb loop reconcile *": allow
+    "gb loop advance": allow
+    "gb loop park": allow
+    "gb loop park *": allow
+    "gb loop init": deny
+    "gb loop * | *": deny
+    "gb loop * || *": deny
+    "gb loop * && *": deny
+    "gb loop * ; *": deny
+    "gb loop *$(*": deny
+    "gb loop *\`*\`*": deny`;
+
 export const ICCULUS_PLANNING_BASH_PERMISSIONS = `    "*": deny
 ${READ_ONLY_NON_BACKLOG_SHELL_COMMANDS}
     "gb start": allow
