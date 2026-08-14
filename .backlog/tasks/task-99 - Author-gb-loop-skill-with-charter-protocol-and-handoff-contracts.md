@@ -4,7 +4,7 @@ title: Author gb-loop skill with charter protocol and handoff contracts
 status: Done
 assignee: []
 created_date: '2026-08-14 18:40'
-updated_date: '2026-08-14 20:47'
+updated_date: '2026-08-14 20:52'
 labels: []
 dependencies:
   - TASK-97
@@ -55,4 +55,6 @@ Skill content covers the model-owned side of decision-2: charter protocol (close
 Aligned to the shipped gb loop CLI surface (init/status/checkpoint --review|--finalize|--note/reconcile --dependent/advance/park) and its state-machine gates from TASK-97/98 rather than the Draft Plan's default budget number (CLI defaults 10 iterations / 3 review cycles).
 
 Tests: added skills/gb-loop/SKILL.md install assertion and bumped the global-profile artifact count 22->23 in test/global-profile.test.ts. Verified: pnpm typecheck, pnpm check, pnpm test (362 pass), pnpm build.
+
+Deviation from AC#3 wording (spec-vs-code reconciliation): AC#3 says the four-field checkpoint note is written 'via the backlog CLI'. That wording predates the TASK-97/98 ledger design. The shipped code-generated continuation (loop-continuation.ts buildContinuationPrompt -> latestCheckpointNote) reads the note verbatim from the disposable .gb/loop/state.json ledger, never from Backlog; the plan is what comes from Backlog. Making the CLI read the note back out of Backlog would require parsing agent prose, which decision-2 forbids. So the skill makes the ledger the note's single home (gb loop checkpoint --note) and reserves Backlog for the normal finalization summary at task end, not a per-slice mirror. The four structured fields and the every-slice-boundary cadence (the substance of AC#3) are preserved; only the store changed to match the shipped resume seam.
 <!-- SECTION:NOTES:END -->
