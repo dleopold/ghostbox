@@ -1,9 +1,11 @@
 ---
 id: TASK-96
 title: Broaden non-mutating Git permissions for managed agents
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-08-14 05:04'
+updated_date: '2026-08-14 05:35'
 labels:
   - permissions
   - git
