@@ -1,7 +1,7 @@
 ---
 id: TASK-94
 title: Make Forbin loop dispatch operationally reliable
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-08-12 18:03'
 updated_date: '2026-08-14 01:06'
