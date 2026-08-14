@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-14 05:04'
-updated_date: '2026-08-14 05:51'
+updated_date: '2026-08-14 05:53'
 labels:
   - permissions
   - git
@@ -50,4 +50,6 @@ Reduce unnecessary OpenCode approval prompts by expanding the shared Git inspect
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented the bounded permission expansion. SAFE_GIT_BASH_PERMISSIONS now documents categorized direct inspection forms with exact and argument-bearing rules, including rev-list, range-diff, verify-commit, verify-tag, and ls-remote; mixed branch/tag/ref/config/stash/worktree/remote families expose fixed read modes only. Added last-match ask/deny guards for direct Git redirects, execution-capable inspection options, appended mutation modes, wrappers, commit amend, and non-default push forms. Commit-only keeps terminal push denial; commit-push automatically allows only exact configured-upstream git push. Added a behavior-resolving 13-profile matrix covering all consumers, representative categories, mutation fallbacks, ambiguity, and dedicated commit/push precedence. Coverage disposition: update/add. Focused init verification passes 216/216.
+
+Verification complete: focused init 216/216, focused global-profile 33/33, pnpm check, pnpm typecheck, NODE_OPTIONS=--no-deprecation pnpm test at 886 passed with one scale-only skip, pnpm build, and git diff --check all pass. The cumulative worktree intentionally retains TASK-95 changes in src/features/forbin.ts, test/init.test.ts, and test/global-profile.test.ts; TASK-96 adds src/features/permissions.ts plus bounded extensions to the shared Forbin/test files without overwriting the completed dependency baseline.
 <!-- SECTION:NOTES:END -->
