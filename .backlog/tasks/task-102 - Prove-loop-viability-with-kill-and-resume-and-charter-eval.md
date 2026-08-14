@@ -1,10 +1,10 @@
 ---
 id: TASK-102
 title: Prove loop viability with kill-and-resume and charter eval
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-08-14 18:41'
-updated_date: '2026-08-14 21:26'
+updated_date: '2026-08-14 21:27'
 labels: []
 dependencies:
   - TASK-101
