@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-14 05:04'
-updated_date: '2026-08-14 14:44'
+updated_date: '2026-08-14 14:45'
 labels:
   - permissions
   - git
@@ -56,4 +56,6 @@ Implemented the bounded permission expansion. SAFE_GIT_BASH_PERMISSIONS now docu
 Verification complete: focused init 216/216, focused global-profile 33/33, pnpm check, pnpm typecheck, NODE_OPTIONS=--no-deprecation pnpm test at 886 passed with one scale-only skip, pnpm build, and git diff --check all pass. The cumulative worktree intentionally retains TASK-95 changes in src/features/forbin.ts, test/init.test.ts, and test/global-profile.test.ts; TASK-96 adds src/features/permissions.ts plus bounded extensions to the shared Forbin/test files without overwriting the completed dependency baseline.
 
 Review returned three must-fix findings. Exact OpenCode 1.18.18 source refutes the compound-command claim: shell.ts parses every command node and submits each source string separately, so a safe inspection plus reset/push cannot pass unless both resources pass. The amend abbreviation finding is valid and is remediated with a terminal git commit *--am* ask rule plus --am/--ame/--amen/--amend tests. The wildcard-model finding is valid; mirroring OpenCode dot-all and optional trailing-space-star semantics exposed a pre-existing unrelated Backlog writer issue: argument-bearing allow rules also match bare interactive backlog task create, contradicting existing tests and task-write safety guidance. Resolving that requires a bounded non-Git permission change or leaving the shared resolver knowingly inaccurate, so owner scope direction is required before continuing.
+
+Owner approved the bounded runtime-semantics prerequisite. Added terminal exact denies for every bare argument-required Backlog writer command while preserving authorized argument-bearing writes. Updated the permission resolver to mirror OpenCode 1.18.18 optional trailing-space-star and dot-all matching; added explicit parsed-resource compound assertions based on shell.ts command-node collection. Remediated amend abbreviations with git commit *--am* ask and four abbreviation regressions. Post-remediation verification passes: init 216/216, global-profile 33/33, check, typecheck, full suite 886 passed with one scale-only skip, build, and diff-check.
 <!-- SECTION:NOTES:END -->
