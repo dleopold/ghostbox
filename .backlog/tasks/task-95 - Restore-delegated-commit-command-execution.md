@@ -1,11 +1,11 @@
 ---
 id: TASK-95
 title: Restore delegated commit command execution
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-08-14 05:04'
-updated_date: '2026-08-14 05:33'
+updated_date: '2026-08-14 05:34'
 labels:
   - workflow
   - git
