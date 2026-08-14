@@ -24,12 +24,12 @@ Make one final evidence-gated attempt to turn production-v2 Forbin loop dispatch
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 OpenCode worker admission, execution, terminal-result, and transport-failure states have an evidence-backed contract for every supported release
-- [ ] #2 Eligible connection loss is reconciled autonomously in the same run or after controller restart without duplicate worker or repository execution
-- [ ] #3 A write-capable resubmission is possible only when exact server-side idempotency or an authoritative negative-admission fence is proven; otherwise uncertain admission remains non-repeatable
-- [ ] #4 A live fault campaign demonstrates zero duplicate canonical messages, assistant roots, worker executions, and task mutations, with at least 99 percent of eligible injected transport failures resolved without owner action
-- [ ] #5 The initiative ends with an evidence-based retain-or-retire decision; any duplicate execution or unprovable safe admission contract fails the retention gate
-- [ ] #6 Final completion reports a one-line documentation-drift assessment and recommends /map-repo after the milestone
+- [x] #1 OpenCode worker admission, execution, terminal-result, and transport-failure states have an evidence-backed contract for every supported release
+- [x] #2 Eligible connection loss is reconciled autonomously in the same run or after controller restart without duplicate worker or repository execution
+- [x] #3 A write-capable resubmission is possible only when exact server-side idempotency or an authoritative negative-admission fence is proven; otherwise uncertain admission remains non-repeatable
+- [x] #4 A live fault campaign demonstrates zero duplicate canonical messages, assistant roots, worker executions, and task mutations, with at least 99 percent of eligible injected transport failures resolved without owner action
+- [x] #5 The initiative ends with an evidence-based retain-or-retire decision; any duplicate execution or unprovable safe admission contract fails the retention gate
+- [x] #6 Final completion reports a one-line documentation-drift assessment and recommends /map-repo after the milestone
 <!-- AC:END -->
 
 ## Implementation Notes
