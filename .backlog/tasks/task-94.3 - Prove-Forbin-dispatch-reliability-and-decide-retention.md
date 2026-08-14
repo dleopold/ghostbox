@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-12 18:04'
-updated_date: '2026-08-14 00:42'
+updated_date: '2026-08-14 00:43'
 labels:
   - forbin
   - loop
@@ -50,3 +50,9 @@ Owner approved the explained split. Created TASK-94.3.1 to build and verify the 
 
 Parent reconciliation: both approved subtasks TASK-94.3.1 and TASK-94.3.2 are Done. The owner superseded the original multi-release assumption with an exact OpenCode 1.18.18-only compatibility policy, so parent criterion 1 now quantifies over the sole supported release. The verified harness and owner-authorized retention campaign completed 100 normal plus 30 trials for each of five required faults (250/250), with 150/150 eligible injected faults definitive, zero duplicate canonical messages/parts/assistant roots/worker executions/task-state writes/repository mutations, zero unresolved or infrastructure-invalid trials, terminal append-only cleanup attestation, and independent valid retain evaluation digest 7ab5e1cbd4d04946a882c85cdada3e2e544db0ebaab12bbaee8ccb34d47ed6f6. Exact-1.18.18 compatibility/workflow docs are synchronized; no backward or forward compatibility claim is made. Repository is clean, committed at 974684a, and gb start reports ready after global-profile reinstall. Child final verification passed check, typecheck, build, diff-check, and 885 full-suite tests with one scale-only skip under suppression of unrelated Node 24 DEP0190 warning contamination.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Reconciled the completed campaign-system and retention-decision subtasks. The owner-approved policy supports exact OpenCode 1.18.18 only; its campaign completed 250/250 trials (100 normal and 30 per five faults), 150/150 eligible faults reached definitive outcomes, and append-only replay proved zero duplicates, unresolved or infrastructure-invalid trials with terminal cleanup attestation. Independent evaluation digest 7ab5e1cbd4d04946a882c85cdada3e2e544db0ebaab12bbaee8ccb34d47ed6f6 recommends retaining loop mode for exact 1.18.18 without broader compatibility claims. Child verification and final review passed, current durable guidance is synchronized, repository changes are committed at 974684a, and readiness is healthy. Documentation drift: exact-retention evidence is synchronized in doc-3, doc-4, AGENTS.md, and README; recommend /map-repo after TASK-94 completes.
+<!-- SECTION:FINAL_SUMMARY:END -->
