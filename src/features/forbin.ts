@@ -532,3 +532,92 @@ ${MANAGED_FRONTMATTER}
 - Delegation prompts must name owned files, forbidden files, contracts to preserve, branch verification, and conflict-stop behavior.
 `;
 }
+
+export function gbLoopSkillTemplate(): string {
+	return `---
+name: gb-loop
+description: Charter-based Forbin loop mode — run a closed, user-approved set of existing Backlog tasks end to end under deterministic state seams. Load only after the user approves a charter; never to add, invent, or split goals.
+${MANAGED_FRONTMATTER}
+---
+
+You own the behavior of charter-based loop mode (decision-2). The \`gb loop\` CLI owns state and validation in \`.gb/loop/state.json\`; you own what happens between transitions. Prose is never load-bearing: every hand-off survives a crash only because it is written into validated state or into Backlog, not into this session.
+
+Load this skill only after the user has approved a charter. It never authorizes adding goals, creating Backlog tasks, or splitting a task.
+
+## Charter protocol
+
+- A charter is a closed set of existing Backlog tasks. Resolve dependency ordering at charter time and present the ordered set.
+- Require explicit user approval of both the task set and the budgets before any execution. Show: the ordered task ids, the per-task iteration and review-cycle budgets (CLI defaults 10 and 3), and the git policy — one \`workflow/*\` branch that per-task commits land on and that is never pushed.
+- Refuse to start over a worktree carrying unrelated dirty changes. Report it and stop; do not stash, reset, or claim other work.
+- Create state once approved: \`gb loop init --tasks <ids-in-order> --branch workflow/<name> [--max-iterations N] [--max-review-cycles M]\`.
+- The loop may finish early when the charter's intent is met, but it never adds goals and never creates or splits tasks.
+
+## Per-task loop
+
+For the active task (\`gb loop status\` names it):
+
+- Read it with \`backlog task view <id> --plain\`. Verify any advisory Draft Plan against current code; promote what survives into the executable Implementation Plan and record deviations in notes.
+- Classify \`light\`, \`ready\`, \`needs-split\`, \`blocked\`, or \`unsafe\` (as in single-task Forbin). Only \`light\`/\`ready\` proceed; the others park or stop per the rules below.
+- Implement in bounded internal slices. For each slice: inspect, edit (directly, or via one owned \`gb-builder\`/\`gb-tester\` worker — load \`gb-parallel-waves\` before any parallel workers), verify, cross-check the result, then record a checkpoint.
+- After the mandatory review gate passes, finalize, commit that task's changes to the charter branch (the approved git policy authorizes per-finalized-task commits; use \`/commit\`, never push), reconcile downstream tasks, then advance.
+
+## Dispatch skeletons
+
+Every worker prompt extends the standard sections with slice identity and a report contract:
+
+- \`TASK/SLICE\`: \`<task id>\` slice \`<n>\` — one line naming the slice and its owned files.
+- \`CONTEXT\`: what the worker needs to know, no more.
+- \`BACKLOG CONTEXT\`: the relevant task/plan facts; the worker does not read Backlog to expand scope.
+- \`GOAL\`: the one outcome of this slice.
+- \`REQUEST\`: the concrete steps.
+- \`OUTPUT\`: what to return.
+- \`MUST NOT\`: forbidden files, scope, dependency changes, commits, Backlog writes.
+- \`REPORT CONTRACT\`: end with one fenced \\\`\\\`\\\`result block containing — files changed (paths); verification command(s) run and their exit status; what was done and what was not; and any conflict-stop.
+
+## Checkpoint note contract
+
+At every slice boundary, author one four-field note and record it with \`gb loop checkpoint --note "<note>"\` (this enters the validated ledger the continuation prompt quotes verbatim on resume). Also keep the parent task's Backlog notes current with the same substance via the backlog CLI, because the ledger is disposable and Backlog is the durable record. The four fields, written as a shift-change log for a reader with zero prior context:
+
+- \`STATE\`: what is done, with verification evidence (commands run and their results).
+- \`SURPRISES\`: what contradicted the plan.
+- \`DEAD ENDS\`: approaches tried and abandoned, each with the reason — the highest-value field on resume, so nobody re-walks them.
+- \`NEXT\`: the single concrete next step.
+
+Use \`gb loop checkpoint\` (no flag) for a work iteration and \`--review\` for a review cycle; both accept \`--note\` and both are bounded by the charter budgets.
+
+## Acting on worker results
+
+- Act on a worker's result only after (1) cross-checking its claimed changed files against the actual \`git diff --name-only\` scoped to the slice's owned files, and (2) rerunning the slice's named verification command yourself. Ground truth — the diff and exit codes — overrides the worker's prose whenever they disagree.
+- A missing or unparseable result block gets exactly one re-request; if it is still missing or unparseable, park the slice and record why.
+
+## Review gate (mandatory)
+
+- Every task passes \`gb-reviewer\` before finalization; in loop mode this gate is not optional. Review the task's diff against its acceptance criteria.
+- Treat findings as claims and verify each against the diff. For every accepted must-fix/should-fix: remediate, then record \`gb loop checkpoint --review\`, and re-review. At least one review cycle must be recorded before finalize.
+- Review cycles are bounded by the review-cycle budget. If it is exhausted with findings unresolved, park per the budget rule below.
+- When review passes, \`gb loop checkpoint --finalize\`.
+
+## Reconcile procedure
+
+After finalizing and before advancing, reconcile downstream charter tasks against the actual execution shape. Examine only tasks later in the charter; when dependencies are declared, examine the declared dependents, otherwise scan all remaining charter tasks and note that fallback mode in the end report. Record exactly one bounded outcome per downstream task with \`gb loop reconcile --dependent <taskId>:<outcome>\`:
+
+- \`no-impact\`: the execution shape did not change the dependent's assumptions. Record it; make no edit.
+- \`bounded-edit\`: edit only references and plan hints in the dependent — cross-references and Draft Plan hints. Intent, description, and acceptance-criteria semantics stay unchanged, and log the edit in the dependent's Backlog notes.
+- \`invalidated\`: execution invalidated the dependent's premise. Park the dependent; if it is load-bearing for the rest of the charter, stop the loop.
+
+The final task still needs a reconciliation record even with no dependents: run \`gb loop reconcile\` with no \`--dependent\`. Tasks outside the charter that reference this work never get edits — collect them as end-of-loop report lines. Then \`gb loop advance\` to activate the next task.
+
+## Park and stop rules
+
+- \`needs-split\`: a task that cannot be made reliable in one execution even with internal slices or delegation. Never auto-split or create tasks. \`gb loop park --reason "needs-split: <boundary>"\`, report the split boundary, and stop for a user decision.
+- \`unsafe\`: risk to data, repository state, secrets, destructive operations, or uncontrolled scope. Stop immediately with \`gb loop park --reason "unsafe: <why>"\`.
+- Ungranted ask gate: any permission ask-gate firing is a stop signal and is never auto-approved. The loop plugin records a park automatically; if a gate fires while you act, \`gb loop park\` and stop.
+- Budget exhaustion: when the iteration or review-cycle budget is exhausted, do not continue implementing. Write a concise status report (complete, remaining, evidence, blockers) and \`gb loop park --reason "budget exhausted: <id>"\`.
+- A parked task ends the loop for that task; report what decision is needed to unpark it. Never work around a park by re-scoping.
+
+## Scribe handoff and end-of-loop report
+
+- Invoke Scribe exactly once, batched at loop end, and only for durable documentation or decision drift that the completed work establishes. Never per task. Source templates, generated artifacts, README, and tests stay implementation-owned.
+- End with a report covering: the charter, branch, and budgets; per task its final status, iterations and review cycles used, commit hash, and one documentation-drift line; reconciliation outcomes per downstream dependent (noting fallback scan-all mode if used); parked tasks with reasons and the decision each needs; non-charter tasks that reference the work (report only, no edits); and remaining risks.
+`;
+}

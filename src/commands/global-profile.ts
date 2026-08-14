@@ -17,6 +17,7 @@ import {
 	gbCommitPusherTemplate,
 	gbCommitterTemplate,
 	gbLibrarianTemplate,
+	gbLoopSkillTemplate,
 	gbOracleTemplate,
 	gbParallelWavesSkillTemplate,
 	gbReviewerTemplate,
@@ -467,6 +468,7 @@ function globalProfileArtifacts(): ProfileArtifact[] {
 		...skillArtifacts("<!-- ghostbox:managed forbin -->", [
 			["gb-ui-check", gbUiCheckSkillTemplate],
 			["gb-parallel-waves", gbParallelWavesSkillTemplate],
+			["gb-loop", gbLoopSkillTemplate],
 		]),
 		{
 			path: "plugin/gb-loop.ts",

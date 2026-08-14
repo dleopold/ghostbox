@@ -23,6 +23,7 @@ import {
 	forbinAgentTemplate,
 	gbCommitPusherTemplate,
 	gbCommitterTemplate,
+	gbLoopSkillTemplate,
 } from "../src/features/forbin.js";
 import { telaAgentTemplate } from "../src/features/frontend.js";
 import { icculusAgentTemplate } from "../src/features/icculus.js";
@@ -229,7 +230,7 @@ describe("global profile", () => {
 
 		expect(first).toMatchObject({
 			operation: "install",
-			artifacts: 22,
+			artifacts: 23,
 			restartRequired: true,
 		});
 		expect(second.message).toContain("Restart OpenCode");
@@ -237,11 +238,11 @@ describe("global profile", () => {
 			version: 1,
 			managed: "global-profile",
 		});
-		expect(manifest.artifacts).toHaveLength(22);
+		expect(manifest.artifacts).toHaveLength(23);
 		expect(
 			new Set(manifest.artifacts.map((entry: { path: string }) => entry.path))
 				.size,
-		).toBe(22);
+		).toBe(23);
 		expect(
 			manifest.artifacts.every((entry: { hash: string }) =>
 				/^[a-f0-9]{64}$/.test(entry.hash),
@@ -274,6 +275,9 @@ describe("global profile", () => {
 		await expect(
 			readFile(join(configDir, "plugin", "gb-loop.ts"), "utf8"),
 		).resolves.toBe(loopPluginTemplate());
+		await expect(
+			readFile(join(configDir, "skills", "gb-loop", "SKILL.md"), "utf8"),
+		).resolves.toBe(gbLoopSkillTemplate());
 		for (const retired of [
 			"agent/gb-task-runner.md",
 			"agent/gb-split-reviser.md",
@@ -832,7 +836,7 @@ describe("global profile", () => {
 		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
 
 		await expect(installGlobalProfile(configDir)).resolves.toMatchObject({
-			artifacts: 22,
+			artifacts: 23,
 		});
 		for (const path of retired) {
 			await expect(
@@ -884,7 +888,7 @@ describe("global profile", () => {
 		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
 		await expect(removeGlobalProfile(configDir)).resolves.toMatchObject({
 			operation: "remove",
-			artifacts: 22,
+			artifacts: 23,
 		});
 		for (const entry of manifest.artifacts) {
 			await expect(
