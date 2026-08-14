@@ -18,6 +18,10 @@ references:
   - test/init.test.ts
   - TASK-58
   - 'https://opencode.ai/docs/permissions/'
+modified_files:
+  - src/features/permissions.ts
+  - src/features/forbin.ts
+  - test/init.test.ts
 priority: high
 type: enhancement
 ordinal: 154000
