@@ -2,7 +2,7 @@
 id: decision-2
 title: Adopt charter-based Forbin loop mode with deterministic state seams
 date: '2026-08-14 18:40'
-status: proposed
+status: accepted
 ---
 ## Context
 
