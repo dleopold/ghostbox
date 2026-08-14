@@ -34,7 +34,7 @@ Restore the dedicated commit workflows to OpenCode child-subtask execution so in
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 /commit invokes the hidden gb-committer role as an OpenCode child subtask and returns its result to the primary session.
-- [ ] #2 /commit-push invokes the hidden gb-commit-pusher role as an OpenCode child subtask and returns its result to the primary session.
+- [x] #2 /commit-push invokes the hidden gb-commit-pusher role as an OpenCode child subtask and returns its result to the primary session.
 - [ ] #3 Both workflows remain self-contained and do not initiate an additional continuation or implementation turn after reporting their result.
 - [ ] #4 Managed global-profile command and agent artifacts install with the corrected dispatch configuration without weakening existing managed-file migration safety.
 - [ ] #5 Focused init tests assert delegated dispatch for both commands and pass with pnpm vitest run test/init.test.ts.
