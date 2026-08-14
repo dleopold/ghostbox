@@ -44,3 +44,15 @@ Findings:
 Ruled out:
 - A charter-scoped loop log side channel for cross-task context — reconciliation writes learnings directly into the downstream tasks that will be read at execution time.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Authored the gb-loop skill template (src/features/forbin.ts, gbLoopSkillTemplate, forbin managed marker) and registered it as a global-profile artifact (src/commands/global-profile.ts skillArtifacts -> skills/gb-loop/SKILL.md). Global-only like the loop plugin; no legacy project copy to retire.
+
+Skill content covers the model-owned side of decision-2: charter protocol (closed user-approved existing-task set, dependency ordering at charter time, explicit approval of task set + budgets, workflow/* branch never pushed, dirty-worktree refusal, finish-early-never-add-goals) via gb loop init; per-task loop; dispatch skeletons extending CONTEXT/BACKLOG CONTEXT/GOAL/REQUEST/OUTPUT/MUST NOT with TASK/SLICE identity and a REPORT CONTRACT fenced result block; four-field checkpoint note contract (STATE/SURPRISES/DEAD ENDS/NEXT) recorded via gb loop checkpoint --note into the disposable ledger AND mirrored to the durable parent Backlog notes; worker-result cross-check (git diff --name-only scoped to owned files + rerun named verification; one re-request then park on missing/unparseable block); mandatory gb-reviewer gate (>=1 gb loop checkpoint --review before --finalize, bounded by review budget); reconcile procedure (downstream charter tasks only, no-impact/bounded-edit/invalidated via gb loop reconcile --dependent, undeclared-deps scan-all fallback noted in report, final task still records an empty reconcile); park/stop rules for needs-split/unsafe/ungranted-ask-gate/budget-exhaustion; batched single Scribe handoff at loop end; end-of-loop report format.
+
+Aligned to the shipped gb loop CLI surface (init/status/checkpoint --review|--finalize|--note/reconcile --dependent/advance/park) and its state-machine gates from TASK-97/98 rather than the Draft Plan's default budget number (CLI defaults 10 iterations / 3 review cycles).
+
+Tests: added skills/gb-loop/SKILL.md install assertion and bumped the global-profile artifact count 22->23 in test/global-profile.test.ts. Verified: pnpm typecheck, pnpm check, pnpm test (362 pass), pnpm build.
+<!-- SECTION:NOTES:END -->
