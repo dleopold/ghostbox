@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-14 05:04'
-updated_date: '2026-08-14 05:28'
+updated_date: '2026-08-14 05:32'
 labels:
   - workflow
   - git
@@ -49,4 +49,6 @@ Restore the dedicated commit workflows to OpenCode child-subtask execution so in
 Implemented delegated command dispatch in src/features/forbin.ts: /commit and /commit-push now declare subtask: true, retain hidden commit-only agents, return reports to the primary session, and explicitly stop without continuation or resumed implementation. Updated test/init.test.ts and test/global-profile.test.ts to cover command frontmatter, self-contained behavior, and installed command/agent artifacts. Coverage disposition: update/add. Focused verification passed: init 215/215 and global-profile 33/33.
 
 Verification complete. pnpm check and pnpm typecheck passed; pnpm build passed; focused init passed 215/215; focused global-profile passed 33/33; git diff --check passed. The first unsuppressed pnpm test run had only the known unrelated Node 24 DEP0190 stderr contamination in two agent-browser preflight assertions; the established NODE_OPTIONS=--no-deprecation pnpm test form then passed 885 tests with one scale-only skip. No generated repository-local command copies exist to synchronize; the global profile consumes the changed source templates directly.
+
+Independent gb-reviewer finalization review passed with no must-fix, should-fix, nit, or question findings. It confirmed all implementation criteria, hidden/subagent and Task-deny boundaries, commit-only/push safety, installed-artifact coverage, and unchanged manifest/hash/collision protections. Documentation classification: source-generated-sync only for the managed source template and tests; no repository-local generated copies and no durable Backlog, decision, or AGENTS.md drift, so no Scribe handoff is required.
 <!-- SECTION:NOTES:END -->
