@@ -35,7 +35,7 @@ Reduce unnecessary OpenCode approval prompts by expanding the shared Git inspect
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Managed agents can run a documented broad set of non-mutating Git inspections covering repository state, diffs, history, objects, refs, branches, tags, stash and worktree inspection, submodule status, remote metadata, and configuration reads without approval prompts.
+- [x] #1 Managed agents can run a documented broad set of non-mutating Git inspections covering repository state, diffs, history, objects, refs, branches, tags, stash and worktree inspection, submodule status, remote metadata, and configuration reads without approval prompts.
 - [ ] #2 Common read-only forms currently missing from the policy, including revision listing and comparison, commit or tag verification, and remote-ref inspection, are explicitly categorized and covered by focused tests.
 - [ ] #3 Permission patterns do not accidentally authorize branch or tag mutation, configuration writes, fetch or pull, checkout or switch, restore, reset, clean, stash mutation, worktree mutation, remote mutation, or history-rewriting commands.
 - [ ] #4 Commit and push mutations remain limited to their dedicated approved workflows; unusual or ambiguous Git commands continue to request permission rather than being silently broadened.
