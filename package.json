@@ -14,7 +14,7 @@
 	"scripts": {
 		"dev": "tsx src/main.ts",
 		"local:install": "sh scripts/install-local-dev.sh",
-		"local:link": "sh scripts/link-local-bin.sh",
+		"local:link": "sh scripts/install-local-dev.sh",
 		"build": "tsup",
 		"test": "vitest run",
 		"typecheck": "tsc --noEmit",

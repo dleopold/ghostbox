@@ -161,6 +161,16 @@ pnpm dev -- model list --server-url http://127.0.0.1:4096 --session <session-id>
 pnpm dev -- model unset <agent>
 ```
 
+The operational `gb` executable is a promoted stable snapshot paired with the installed global profile. Ordinary `pnpm build` runs and the post-commit hook update only `dist/`, so in-progress template changes do not make `gb start` block this repository or other Ghostbox projects. A source-level `pnpm dev -- start` compares the in-progress templates with the promoted profile and may intentionally report it as stale.
+
+Explicitly promote a verified development build and its matching global profile with:
+
+```sh
+pnpm local:install
+```
+
+Promotion preflights the existing executable link, builds and stages a snapshot under the ignored `.local-bin/` directory, installs the profile with that exact staged CLI, and then atomically redirects `~/.local/bin/gb` (or `$GHOSTBOX_BIN_DIR/gb`) to the snapshot. The former direct `dist/main.js` link is accepted for one-time migration; unrelated links and regular files are refused unless the existing explicit force-link override is used. `pnpm local:link` is retained as a safe alias for the same paired promotion. Restart OpenCode after promotion. Do not run a source-level global-profile install independently when other projects depend on the promoted pair.
+
 ## Workflow Roles
 
 - `icculus` plans substantial work and creates Backlog.md tasks without implementing code.

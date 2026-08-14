@@ -11,4 +11,4 @@ else
 	pnpm build
 fi
 
-sh scripts/link-local-bin.sh --no-build
+printf 'ghostbox: stable gb unchanged; run `pnpm local:install` to promote this build and its global profile.\n'
