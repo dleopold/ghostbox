@@ -4,6 +4,7 @@ title: Make Forbin loop dispatch operationally reliable
 status: To Do
 assignee: []
 created_date: '2026-08-12 18:03'
+updated_date: '2026-08-14 01:06'
 labels:
   - forbin
   - loop
@@ -30,3 +31,9 @@ Make one final evidence-gated attempt to turn production-v2 Forbin loop dispatch
 - [ ] #5 The initiative ends with an evidence-based retain-or-retire decision; any duplicate execution or unprovable safe admission contract fails the retention gate
 - [ ] #6 Final completion reports a one-line documentation-drift assessment and recommends /map-repo after the milestone
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone reconciliation: TASK-94.1, TASK-94.2, and TASK-94.3 are Done. The owner-approved supported-release contract is exact OpenCode 1.18.18 only. TASK-94.1 proved caller message IDs are correlation rather than idempotency, synchronous /message does not eliminate acknowledgement ambiguity, and no authoritative negative-admission fence exists; therefore uncertain admission remains non-repeatable. TASK-94.2 implemented separate durable admission/execution deadlines, bounded same-foreground exact read-only reconciliation, and named-resume continuity of the original identity with zero redispatch. TASK-94.3 verified the exact 1.18.18 production path through 250/250 live trials: 100 normal plus 30 per five fault classes, 150/150 eligible faults definitive, zero duplicate canonical messages/parts/assistant roots/worker executions/task mutations/repository mutations, zero unresolved or infrastructure-invalid trials, and terminal append-only cleanup attestation. Independent replay remains valid retain with evaluation digest 7ab5e1cbd4d04946a882c85cdada3e2e544db0ebaab12bbaee8ccb34d47ed6f6. Exact-retention docs are synchronized, repository is clean, global profile/readiness are healthy, and no backward or forward compatibility claim is made.
+<!-- SECTION:NOTES:END -->
