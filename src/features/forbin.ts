@@ -576,7 +576,7 @@ Every worker prompt extends the standard sections with slice identity and a repo
 
 ## Checkpoint note contract
 
-At every slice boundary, author one four-field note and record it with \`gb loop checkpoint --note "<note>"\` (this enters the validated ledger the continuation prompt quotes verbatim on resume). Also keep the parent task's Backlog notes current with the same substance via the backlog CLI, because the ledger is disposable and Backlog is the durable record. The four fields, written as a shift-change log for a reader with zero prior context:
+At every slice boundary, author one four-field note and record it with \`gb loop checkpoint --note "<note>"\`. This is the note's single home: it enters the validated ledger the code-generated continuation prompt quotes verbatim on resume. Do not mirror per-slice notes into Backlog — the loop CLI reads the note from the ledger, never from Backlog prose, and Backlog receives the normal finalization summary (what was implemented and its validation) at task end, not a running slice log. The four fields, written as a shift-change log for a reader with zero prior context:
 
 - \`STATE\`: what is done, with verification evidence (commands run and their results).
 - \`SURPRISES\`: what contradicted the plan.
