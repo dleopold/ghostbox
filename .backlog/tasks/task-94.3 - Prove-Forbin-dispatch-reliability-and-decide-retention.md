@@ -32,13 +32,13 @@ Validate the revised production-v2 dispatch path under live disposable fault inj
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Each supported OpenCode release completes at least 100 normal live dispatches and at least 30 trials each for connection loss before observed admission, after admission before response, delayed response, response reset, and controller restart during reconciliation
-- [ ] #2 Campaign evidence proves zero duplicate canonical user messages, message parts, assistant roots, worker executions, task-state writes, and repository mutations for every dispatch identity
-- [ ] #3 All post-admission transport failures reconcile autonomously, and at least 99 percent of all eligible injected transport failures reach a definitive outcome without owner action
-- [ ] #4 Every dispatch, reconciliation, optional idempotent resubmission, restart, timeout, and terminal decision is reproducible from the append-only journal and exact host evidence
-- [ ] #5 Any duplicate execution is an immediate failed gate; inability to prove safe admission or more than 1 percent unresolved eligible faults produces a retire recommendation rather than another production workaround
-- [ ] #6 A passing result updates the compatibility and workflow evidence needed to retain loop mode; a failing result proposes a bounded removal task set but does not remove functionality without owner approval
-- [ ] #7 Normal repository verification passes and finalization includes a one-line documentation-drift assessment followed by a recommendation to run /map-repo after TASK-94 completes
+- [x] #1 Each supported OpenCode release completes at least 100 normal live dispatches and at least 30 trials each for connection loss before observed admission, after admission before response, delayed response, response reset, and controller restart during reconciliation
+- [x] #2 Campaign evidence proves zero duplicate canonical user messages, message parts, assistant roots, worker executions, task-state writes, and repository mutations for every dispatch identity
+- [x] #3 All post-admission transport failures reconcile autonomously, and at least 99 percent of all eligible injected transport failures reach a definitive outcome without owner action
+- [x] #4 Every dispatch, reconciliation, optional idempotent resubmission, restart, timeout, and terminal decision is reproducible from the append-only journal and exact host evidence
+- [x] #5 Any duplicate execution is an immediate failed gate; inability to prove safe admission or more than 1 percent unresolved eligible faults produces a retire recommendation rather than another production workaround
+- [x] #6 A passing result updates the compatibility and workflow evidence needed to retain loop mode; a failing result proposes a bounded removal task set but does not remove functionality without owner approval
+- [x] #7 Normal repository verification passes and finalization includes a one-line documentation-drift assessment followed by a recommendation to run /map-repo after TASK-94 completes
 <!-- AC:END -->
 
 ## Implementation Notes
