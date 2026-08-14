@@ -4,6 +4,7 @@ title: Implement OpenCode loop plugin for continuation and observation
 status: To Do
 assignee: []
 created_date: '2026-08-14 18:40'
+updated_date: '2026-08-14 20:09'
 labels: []
 dependencies:
   - TASK-97
@@ -26,3 +27,22 @@ Small OpenCode plugin implementing the deterministic seams from decision-2. On s
 - [ ] #5 Budget exhaustion (iterations, review cycles) deterministically ends continuation with a report request
 - [ ] #6 Plugin contains no logic that interprets agent message text
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Draft Plan (advisory — written at planning time from the decision-2 design discussion; verify against current code at activation).
+
+Findings:
+- OpenCode plugin API hooks confirmed available at planning time: session.idle, permission.asked/permission.replied, tool.execute.before/after, and an experimental session.compacting hook that accepts injected context via output.prompt. Re-verify hook names against the installed OpenCode version.
+- oh-my-openagent demonstrates the idle-injection continuation pattern (its boulder-pushing hook) working in production on OpenCode — useful reference implementation.
+- Continuation prompt assembly: read state.json, read the active task via backlog task view (implementation plan plus latest checkpoint note), quote the checkpoint note verbatim inside a code-generated skeleton. Never read session message text.
+- Counters increment through the gb loop CLI (TASK-97) so budget state has a single validated owner.
+- On permission.asked during an active charter, record a park/stop signal in state via the CLI.
+- On compaction, inject charter summary and active checkpoint so the loop protocol survives summarization.
+
+Ruled out:
+- Relying on the model to notice or report ask-gate hits (v1 failure class); the event hook makes it mechanical.
+- Model-authored continuation summaries — the v1 inconsistent-handoff failure mode.
+- Any interpretation of agent prose in the plugin; it validates state and injects code-built prompts only.
+<!-- SECTION:PLAN:END -->
