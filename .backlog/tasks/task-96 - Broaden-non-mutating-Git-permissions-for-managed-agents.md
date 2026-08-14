@@ -39,7 +39,7 @@ Reduce unnecessary OpenCode approval prompts by expanding the shared Git inspect
 - [x] #2 Common read-only forms currently missing from the policy, including revision listing and comparison, commit or tag verification, and remote-ref inspection, are explicitly categorized and covered by focused tests.
 - [x] #3 Permission patterns do not accidentally authorize branch or tag mutation, configuration writes, fetch or pull, checkout or switch, restore, reset, clean, stash mutation, worktree mutation, remote mutation, or history-rewriting commands.
 - [x] #4 Commit and push mutations remain limited to their dedicated approved workflows; unusual or ambiguous Git commands continue to request permission rather than being silently broadened.
-- [ ] #5 Tests cover representative allowed and approval-gated command forms across every managed permission profile that consumes the shared safe Git policy, including last-match precedence.
+- [x] #5 Tests cover representative allowed and approval-gated command forms across every managed permission profile that consumes the shared safe Git policy, including last-match precedence.
 - [ ] #6 pnpm check, pnpm typecheck, and the relevant focused test suite pass.
 - [ ] #7 The final summary includes a one-line documentation-drift assessment and follows Backlog finalization expectations.
 <!-- AC:END -->
