@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-14 05:04'
-updated_date: '2026-08-14 05:27'
+updated_date: '2026-08-14 05:28'
 labels:
   - workflow
   - git
@@ -47,4 +47,6 @@ Restore the dedicated commit workflows to OpenCode child-subtask execution so in
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented delegated command dispatch in src/features/forbin.ts: /commit and /commit-push now declare subtask: true, retain hidden commit-only agents, return reports to the primary session, and explicitly stop without continuation or resumed implementation. Updated test/init.test.ts and test/global-profile.test.ts to cover command frontmatter, self-contained behavior, and installed command/agent artifacts. Coverage disposition: update/add. Focused verification passed: init 215/215 and global-profile 33/33.
+
+Verification complete. pnpm check and pnpm typecheck passed; pnpm build passed; focused init passed 215/215; focused global-profile passed 33/33; git diff --check passed. The first unsuppressed pnpm test run had only the known unrelated Node 24 DEP0190 stderr contamination in two agent-browser preflight assertions; the established NODE_OPTIONS=--no-deprecation pnpm test form then passed 885 tests with one scale-only skip. No generated repository-local command copies exist to synchronize; the global profile consumes the changed source templates directly.
 <!-- SECTION:NOTES:END -->
