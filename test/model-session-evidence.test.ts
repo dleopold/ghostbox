@@ -94,10 +94,28 @@ describe("model session evidence", () => {
 		);
 	});
 
-	it.each([
-		["unsupported health", { healthy: true, version: "1.18.17" }],
-		["malformed health", { healthy: "yes", version: "1.18.18" }],
-	])("fails closed for %s", async (_label, health) => {
+	it("accepts healthy OpenCode versions without a loop-specific patch pin", async () => {
+		const fetcher = vi
+			.fn()
+			.mockResolvedValueOnce(
+				jsonResponse({ healthy: true, version: "1.18.17" }),
+			)
+			.mockResolvedValueOnce(
+				jsonResponse({
+					id: "session-1",
+					model: { id: "model", providerID: "provider" },
+				}),
+			);
+		await expect(
+			observeModelSessionEvidence(
+				{ serverUrl: "http://localhost:4096", sessionId: "session-1" },
+				fetcher,
+			),
+		).resolves.toMatchObject({ status: "observed", serverVersion: "1.18.17" });
+	});
+
+	it("fails closed for malformed health evidence", async () => {
+		const health = { healthy: "yes", version: "1.18.18" };
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse(health));
 		const evidence = await observeModelSessionEvidence(
 			{ serverUrl: "http://localhost:4096", sessionId: "session-1" },

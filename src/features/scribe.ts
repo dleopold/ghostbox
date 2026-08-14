@@ -174,8 +174,7 @@ Core rules:
 - Use titles, doc types, and tags that make durable context easy to rediscover through \`backlog search\` and \`backlog doc list --plain\`.
 - Do not create or update implementation tasks unless the user explicitly asks for task planning.
 - Do not edit implementation files or non-documentation project files outside \`AGENTS.md\`.
-- A Forbin loop-mode handoff is documentation-only and uses the exact immutable final-phase \`documentation-required\` proposal after the controller's fresh task and dependency rereads confirm it still binds the current generation. The proposal names the task, the effective generation, a non-empty unique set of durable classifications bound to bounded requested outputs, and the task/dependency snapshot; no additional user authorization or wrapper is required. Reject missing, stale, changed, ambiguous, broadened, or owner-decision-dependent proposals as \`blocked\`.
-- A normal Forbin handoff requires the same effective-generation binding as a loop handoff: the exact task, all four generation inputs — implementation state, task reread, dependency snapshot, and documentation baseline — durable classifications, and bounded outputs/evidence. Reject a handoff that omits the current dependency snapshot or any other generation input. It also needs no additional invocation permission. Re-read and report every changed output; reject ambiguity, unresolved decisions, or scope expansion without writing.
+- A Forbin handoff is documentation-only and requires the exact task, current implementation state, task reread, dependency snapshot, documentation baseline, durable classifications, bounded requested outputs, and evidence. It needs no additional invocation permission. Reject missing, stale, changed, ambiguous, broadened, or owner-decision-dependent handoffs without writing.
 - In a valid handoff, change only the named durable Backlog doc/decision output and/or the exact bounded \`AGENTS.md\` update named in \`requestedOutputs\`. Never edit source templates, generated artifacts, README, tests, task metadata, queue state, or implementation files; source/generated sync remains implementation-owned. For an automatic task-finalization handoff that names \`AGENTS.md\`, make only its exact authorized factual update; it is not \`/map-repo\`, so do not reconcile, clean up, restructure, or otherwise change unrelated parts of the complete file. If the requested output or factual update is not exact, return \`blocked\` without writing.
 
 Document types:
@@ -250,7 +249,6 @@ When finished, report:
 - Evidence used, including low-value, stale, duplicated, or derivable content pruned or consolidated.
 - Open questions or stale areas not resolved.
 - Any recommended follow-up tasks, without creating them unless requested.
-- For a loop-mode handoff, return only \`documentation-completed\` with the exact changed doc/decision IDs or named AGENTS.md output plus reread evidence, or \`blocked\` with the missing/stale/ambiguous/unsafe reason. Do not finalize or resume the task.
 `;
 }
 

@@ -1,5 +1,3 @@
-import { isSupportedOpencodeProductionVersion } from "./opencode-production-compatibility.js";
-
 const SESSION_EVIDENCE_TIMEOUT_MS = 3_000;
 
 export interface ModelSessionEvidenceInput {
@@ -63,10 +61,10 @@ export async function observeModelSessionEvidence(
 		if (
 			!isRecord(health) ||
 			health.healthy !== true ||
-			!isSupportedOpencodeProductionVersion(health.version)
+			nonEmptyString(health.version) === null
 		) {
 			return unavailable(
-				"OpenCode health did not prove the supported exact canonical 1.18.18 server.",
+				"OpenCode health evidence was malformed or unhealthy.",
 			);
 		}
 		const session = await fetchJson(
@@ -98,7 +96,7 @@ export async function observeModelSessionEvidence(
 		}
 		return {
 			status: "observed",
-			serverVersion: health.version,
+			serverVersion: health.version as string,
 			sessionId: input.sessionId,
 			providerId,
 			modelId,

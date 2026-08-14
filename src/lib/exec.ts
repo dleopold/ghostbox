@@ -1,12 +1,15 @@
 import { spawn } from "node:child_process";
 
 export async function commandExists(command: string): Promise<boolean> {
-	const checker = process.platform === "win32" ? "where" : "command";
-	const args = process.platform === "win32" ? [command] : ["-v", command];
+	const checker = process.platform === "win32" ? "where" : "/bin/sh";
+	const args =
+		process.platform === "win32"
+			? [command]
+			: ["-c", 'command -v "$1" >/dev/null 2>&1', "gb-command-exists", command];
 
 	return new Promise((resolve) => {
 		const child = spawn(checker, args, {
-			shell: process.platform !== "win32",
+			shell: false,
 			stdio: "ignore",
 		});
 		child.on("error", () => resolve(false));

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
 	mkdir,
 	mkdtemp,
@@ -22,7 +23,6 @@ import {
 	forbinAgentTemplate,
 	gbCommitPusherTemplate,
 	gbCommitterTemplate,
-	gbTaskRunnerTemplate,
 } from "../src/features/forbin.js";
 import { telaAgentTemplate } from "../src/features/frontend.js";
 import { icculusAgentTemplate } from "../src/features/icculus.js";
@@ -188,9 +188,9 @@ describe("global profile", () => {
 			"project",
 			"utf8",
 		);
-		await writeFile(join(globalDir, "command", "loop.md"), "global", "utf8");
+		await writeFile(join(globalDir, "command", "commit.md"), "global", "utf8");
 		await writeFile(
-			join(projectDir, ".opencode", "commands", "loop.md"),
+			join(projectDir, ".opencode", "commands", "commit.md"),
 			"project",
 			"utf8",
 		);
@@ -199,7 +199,7 @@ describe("global profile", () => {
 
 		expect(result.artifactOverrides).toEqual([
 			"agent/forbin.md",
-			"command/loop.md",
+			"command/commit.md",
 		]);
 	});
 
@@ -228,7 +228,7 @@ describe("global profile", () => {
 
 		expect(first).toMatchObject({
 			operation: "install",
-			artifacts: 27,
+			artifacts: 21,
 			restartRequired: true,
 		});
 		expect(second.message).toContain("Restart OpenCode");
@@ -236,11 +236,11 @@ describe("global profile", () => {
 			version: 1,
 			managed: "global-profile",
 		});
-		expect(manifest.artifacts).toHaveLength(27);
+		expect(manifest.artifacts).toHaveLength(21);
 		expect(
 			new Set(manifest.artifacts.map((entry: { path: string }) => entry.path))
 				.size,
-		).toBe(27);
+		).toBe(21);
 		expect(
 			manifest.artifacts.every((entry: { hash: string }) =>
 				/^[a-f0-9]{64}$/.test(entry.hash),
@@ -270,12 +270,20 @@ describe("global profile", () => {
 		await expect(
 			readFile(join(configDir, "command", "gb-setup.md"), "utf8"),
 		).resolves.toBe(gbSetupCommandTemplate());
-		await expect(
-			readFile(join(configDir, "skills", "gb-forbin-loop", "SKILL.md"), "utf8"),
-		).resolves.toContain("name: gb-forbin-loop");
-		await expect(
-			readFile(join(configDir, "tools", "gb_loop_runtime.ts"), "utf8"),
-		).resolves.toContain("GB_OPENCODE_SERVER_URL");
+		for (const retired of [
+			"agent/gb-task-runner.md",
+			"agent/gb-split-reviser.md",
+			"command/loop.md",
+			"skills/gb-forbin-remediation/SKILL.md",
+			"skills/gb-forbin-loop/SKILL.md",
+			"tools/gb_loop_runtime.ts",
+		]) {
+			await expect(
+				readFile(join(configDir, retired), "utf8"),
+			).rejects.toMatchObject({
+				code: "ENOENT",
+			});
+		}
 		expect(config.default_agent).toBeUndefined();
 		expect(config.agent.build.permission.task).toEqual({
 			"gb-*": "deny",
@@ -306,7 +314,6 @@ describe("global profile", () => {
 			expect(template).toContain("gb start --json");
 		}
 		expect(scribeAgentTemplate()).not.toContain("gb start --json");
-		expect(gbTaskRunnerTemplate()).not.toContain("gb start --json");
 
 		const setup = gbSetupCommandTemplate();
 		expect(setup).toContain('It is not OpenCode "/init"');
@@ -493,8 +500,8 @@ describe("global profile", () => {
 			JSON.stringify({ model: "project/model" }),
 		);
 		await expect(
-			readFile(join(configDir, "command", "loop.md"), "utf8"),
-		).resolves.toContain("explicit request");
+			readFile(join(configDir, "command", "commit.md"), "utf8"),
+		).resolves.toContain("Commit the current repository changes");
 		await expect(
 			readFile(join(configDir, "agent", "gb-scout.md"), "utf8"),
 		).resolves.toContain("mode: subagent");
@@ -757,7 +764,7 @@ describe("global profile", () => {
 		const commandConfigDir = await tempProfileDir();
 		await mkdir(join(commandConfigDir, "commands"));
 		await writeFile(
-			join(commandConfigDir, "commands", "loop.md"),
+			join(commandConfigDir, "commands", "commit.md"),
 			"user command",
 			"utf8",
 		);
@@ -765,7 +772,7 @@ describe("global profile", () => {
 			"Refusing ambiguous global-profile artifact aliases",
 		);
 		await expect(
-			readFile(join(commandConfigDir, "command", "loop.md"), "utf8"),
+			readFile(join(commandConfigDir, "command", "commit.md"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });
 	});
 
@@ -782,23 +789,57 @@ describe("global profile", () => {
 		await expect(readFile(artifactPath, "utf8")).resolves.toBe(changedContent);
 	});
 
-	it("adds a newly managed artifact to an unchanged older profile", async () => {
+	it("retires unchanged artifacts and owned model fields from an older profile", async () => {
 		const configDir = await tempProfileDir();
 		await installGlobalProfile(configDir);
 		const manifestPath = join(configDir, ".ghostbox", "global-profile.json");
 		const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-		manifest.artifacts = manifest.artifacts.filter(
-			(entry: { path: string }) => entry.path !== "tools/gb_loop_runtime.ts",
-		);
-		await rm(join(configDir, "tools", "gb_loop_runtime.ts"));
+		const retired = [
+			"agent/gb-task-runner.md",
+			"agent/gb-split-reviser.md",
+			"command/loop.md",
+			"skills/gb-forbin-remediation/SKILL.md",
+			"skills/gb-forbin-loop/SKILL.md",
+			"tools/gb_loop_runtime.ts",
+		];
+		for (const path of retired) {
+			const content = "<!-- ghostbox:managed forbin -->\nretired\n";
+			await mkdir(join(configDir, path, ".."), { recursive: true });
+			await writeFile(join(configDir, path), content, "utf8");
+			manifest.artifacts.push({
+				path,
+				hash: createHash("sha256").update(content).digest("hex"),
+			});
+		}
+		const configPath = join(configDir, "opencode.json");
+		const config = JSON.parse(await readFile(configPath, "utf8"));
+		for (const agent of ["gb-task-runner", "gb-split-reviser"]) {
+			config.agent[agent] = { model: "retired/model", variant: "high" };
+			for (const field of ["model", "variant"] as const) {
+				manifest.configuration.addedModelFields.push({
+					agent,
+					field,
+					value: config.agent[agent][field],
+				});
+			}
+			manifest.configuration.createdContainers.push(`agent.${agent}`);
+		}
+		await writeFile(configPath, JSON.stringify(config), "utf8");
 		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
 
 		await expect(installGlobalProfile(configDir)).resolves.toMatchObject({
-			artifacts: 27,
+			artifacts: 21,
 		});
-		await expect(
-			readFile(join(configDir, "tools", "gb_loop_runtime.ts"), "utf8"),
-		).resolves.toContain("GB_OPENCODE_SERVER_URL");
+		for (const path of retired) {
+			await expect(
+				readFile(join(configDir, path), "utf8"),
+			).rejects.toMatchObject({
+				code: "ENOENT",
+			});
+		}
+		const upgraded = JSON.parse(await readFile(configPath, "utf8"));
+		expect(upgraded.agent).not.toHaveProperty("gb-task-runner");
+		expect(upgraded.agent).not.toHaveProperty("gb-split-reviser");
 	});
 
 	it("refuses to adopt an existing artifact omitted from the ownership manifest", async () => {
@@ -839,7 +880,7 @@ describe("global profile", () => {
 		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
 		await expect(removeGlobalProfile(configDir)).resolves.toMatchObject({
 			operation: "remove",
-			artifacts: 27,
+			artifacts: 21,
 		});
 		for (const entry of manifest.artifacts) {
 			await expect(

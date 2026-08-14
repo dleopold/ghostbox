@@ -16,18 +16,13 @@ import {
 	gbBuilderTemplate,
 	gbCommitPusherTemplate,
 	gbCommitterTemplate,
-	gbForbinLoopSkillTemplate,
-	gbForbinRemediationSkillTemplate,
 	gbLibrarianTemplate,
 	gbOracleTemplate,
 	gbParallelWavesSkillTemplate,
 	gbReviewerTemplate,
 	gbScoutTemplate,
-	gbSplitReviserTemplate,
-	gbTaskRunnerTemplate,
 	gbTesterTemplate,
 	gbUiCheckSkillTemplate,
-	loopCommandTemplate,
 } from "../features/forbin.js";
 import {
 	gbFrontendDesignSkillTemplate,
@@ -44,16 +39,21 @@ import {
 } from "../features/scribe.js";
 import { gbSetupCommandTemplate } from "../features/setup.js";
 import {
-	GB_LOOP_RUNTIME_MANAGED_MARKER,
-	gbLoopRuntimeToolTemplate,
-} from "../features/tools.js";
-import {
 	isManagedTemplate,
 	writeManagedTemplate,
 } from "../lib/managed-template.js";
 
 export const GLOBAL_PROFILE_VERSION = 1;
 const MANIFEST_PATH = join(".ghostbox", "global-profile.json");
+const RETIRED_GLOBAL_PROFILE_ARTIFACT_PATHS = new Set([
+	"agent/gb-task-runner.md",
+	"agent/gb-split-reviser.md",
+	"command/loop.md",
+	"skills/gb-forbin-remediation/SKILL.md",
+	"skills/gb-forbin-loop/SKILL.md",
+	"tools/gb_loop_runtime.ts",
+]);
+const RETIRED_AGENT_NAMES = new Set(["gb-task-runner", "gb-split-reviser"]);
 
 export interface GlobalProfileResult {
 	operation: "install" | "remove";
@@ -149,6 +149,11 @@ export async function installGlobalProfile(
 		root,
 		existingManifest?.configuration,
 	);
+	for (const entry of existingManifest?.artifacts ?? []) {
+		if (RETIRED_GLOBAL_PROFILE_ARTIFACT_PATHS.has(entry.path)) {
+			await rm(join(root, entry.path));
+		}
+	}
 
 	for (const artifact of artifacts) {
 		await writeManagedTemplate(
@@ -429,8 +434,6 @@ function globalProfileArtifacts(): ProfileArtifact[] {
 		]),
 		...agentArtifacts("<!-- ghostbox:managed forbin -->", [
 			["forbin.md", forbinAgentTemplate],
-			["gb-task-runner.md", gbTaskRunnerTemplate],
-			["gb-split-reviser.md", gbSplitReviserTemplate],
 			["gb-committer.md", gbCommitterTemplate],
 			["gb-commit-pusher.md", gbCommitPusherTemplate],
 			["gb-scout.md", gbScoutTemplate],
@@ -448,7 +451,6 @@ function globalProfileArtifacts(): ProfileArtifact[] {
 		]),
 		...commandArtifacts("<!-- ghostbox:managed forbin -->", [
 			["gb-setup.md", gbSetupCommandTemplate],
-			["loop.md", loopCommandTemplate],
 			["curate-tests.md", curateTestsCommandTemplate],
 			["commit.md", commitCommandTemplate],
 			["commit-push.md", commitPushCommandTemplate],
@@ -461,14 +463,7 @@ function globalProfileArtifacts(): ProfileArtifact[] {
 		...skillArtifacts("<!-- ghostbox:managed forbin -->", [
 			["gb-ui-check", gbUiCheckSkillTemplate],
 			["gb-parallel-waves", gbParallelWavesSkillTemplate],
-			["gb-forbin-remediation", gbForbinRemediationSkillTemplate],
-			["gb-forbin-loop", gbForbinLoopSkillTemplate],
 		]),
-		{
-			path: "tools/gb_loop_runtime.ts",
-			content: gbLoopRuntimeToolTemplate(),
-			marker: GB_LOOP_RUNTIME_MANAGED_MARKER,
-		},
 	];
 }
 
@@ -534,7 +529,11 @@ async function assertInstallable(
 	if (existingManifest !== null) {
 		const knownPaths = new Set(artifacts.map((artifact) => artifact.path));
 		if (
-			!existingManifest.artifacts.every((entry) => knownPaths.has(entry.path))
+			!existingManifest.artifacts.every(
+				(entry) =>
+					knownPaths.has(entry.path) ||
+					RETIRED_GLOBAL_PROFILE_ARTIFACT_PATHS.has(entry.path),
+			)
 		) {
 			throw new Error(
 				`Refusing to upgrade ${root}: global-profile ownership metadata does not match this Ghostbox version.`,
@@ -699,9 +698,10 @@ function isManagedGlobalConfiguration(
 				addedModelFields.every(
 					(entry) =>
 						isPlainObject(entry) &&
-						GHOSTBOX_AGENT_MODEL_POLICY.some(
+						(GHOSTBOX_AGENT_MODEL_POLICY.some(
 							(policy) => policy.name === entry.agent,
-						) &&
+						) ||
+							RETIRED_AGENT_NAMES.has(String(entry.agent))) &&
 						(entry.field === "model" || entry.field === "variant") &&
 						typeof entry.value === "string",
 				))) &&
@@ -709,7 +709,9 @@ function isManagedGlobalConfiguration(
 		new Set(createdContainers).size === createdContainers.length &&
 		createdContainers.every(
 			(path) =>
-				typeof path === "string" && managedContainerPaths().includes(path),
+				typeof path === "string" &&
+				(managedContainerPaths().includes(path) ||
+					[...RETIRED_AGENT_NAMES].some((agent) => path === `agent.${agent}`)),
 		) &&
 		typeof value.createdFile === "boolean"
 	);
@@ -735,10 +737,10 @@ async function prepareGlobalConfiguration(
 		);
 	}
 	let content = existing ?? "{}\n";
-	const config = parseConfigurationContent(content, path);
+	let config = parseConfigurationContent(content, path);
 	assertStandardAgentPolicyShape(config, path);
 	assertGhostboxAgentPolicyShape(config, path);
-	const previousModelFields = previous?.addedModelFields ?? [];
+	let previousModelFields = previous?.addedModelFields ?? [];
 	for (const entry of previousModelFields) {
 		if (
 			valueAtPath(config, ["agent", entry.agent, entry.field]) !== entry.value
@@ -748,6 +750,22 @@ async function prepareGlobalConfiguration(
 			);
 		}
 	}
+	for (const { agent, field } of previousModelFields) {
+		if (RETIRED_AGENT_NAMES.has(agent)) {
+			content = editConfiguration(content, ["agent", agent, field], undefined);
+		}
+	}
+	for (const agent of RETIRED_AGENT_NAMES) {
+		const current = parseConfigurationContent(content, path);
+		const value = valueAtPath(current, ["agent", agent]);
+		if (isPlainObject(value) && Object.keys(value).length === 0) {
+			content = editConfiguration(content, ["agent", agent], undefined);
+		}
+	}
+	previousModelFields = previousModelFields.filter(
+		(entry) => !RETIRED_AGENT_NAMES.has(entry.agent),
+	);
+	config = parseConfigurationContent(content, path);
 	for (const name of STANDARD_AGENT_NAMES) {
 		const rules = taskRules(config, name);
 		if (rules && !hasSafeManagedRuleSuffix(rules)) {
@@ -821,7 +839,12 @@ async function prepareGlobalConfiguration(
 		);
 	const createdContainers = [
 		...new Set([
-			...(previous?.createdContainers ?? []),
+			...(previous?.createdContainers ?? []).filter(
+				(container) =>
+					![...RETIRED_AGENT_NAMES].some(
+						(agent) => container === `agent.${agent}`,
+					),
+			),
 			...missingManagedContainers(config),
 			...modelContainers,
 		]),

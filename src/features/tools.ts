@@ -2,15 +2,12 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import {
-	assertExactManagedTemplate,
 	isManagedTemplate,
-	removeExactManagedTemplate,
 	removeManagedTemplate,
 } from "../lib/managed-template.js";
 
 const OPENCODE_SCHEMA = "https://opencode.ai/config.json";
 const TOOLS_MANAGED_MARKER = "<!-- ghostbox:managed tools -->";
-export const GB_LOOP_RUNTIME_MANAGED_MARKER = TOOLS_MANAGED_MARKER;
 const MODEL_ROUTER_MANAGED_MARKER = "<!-- ghostbox:managed model-router -->";
 const RETIRED_MODEL_ROUTER_TOOLS = [
 	"gb_models_list",
@@ -27,137 +24,11 @@ export const toolsFeature: InitFeature = {
 	},
 };
 
-export async function installTools(cwd: string, force = false): Promise<void> {
+export async function installTools(cwd: string, _force = false): Promise<void> {
 	const runtimeToolPath = join(cwd, ".opencode", "tools", "gb_loop_runtime.ts");
-	if (!force) {
-		await assertExactManagedTemplate(
-			runtimeToolPath,
-			gbLoopRuntimeToolTemplate(),
-			GB_LOOP_RUNTIME_MANAGED_MARKER,
-		);
-	}
 	await retireUnsupportedModelRouter(cwd);
 	await upsertOpencodeMcpConfig(join(cwd, ".opencode", "opencode.json"));
-	if (force) {
-		await removeManagedTemplate(
-			runtimeToolPath,
-			GB_LOOP_RUNTIME_MANAGED_MARKER,
-		);
-	} else {
-		await removeExactManagedTemplate(
-			runtimeToolPath,
-			gbLoopRuntimeToolTemplate(),
-			GB_LOOP_RUNTIME_MANAGED_MARKER,
-		);
-	}
-}
-
-export function resolveRuntimeContext(
-	sessionID: string | undefined,
-	serverBaseUrl: string | undefined,
-) {
-	const currentSessionID = sessionID?.trim();
-	if (!currentSessionID) {
-		throw new Error("OpenCode did not provide the active session ID.");
-	}
-
-	const configuredUrl = serverBaseUrl?.trim();
-	if (!configuredUrl) {
-		throw new Error(
-			"GB_OPENCODE_SERVER_URL is required for production-v2 loop execution.",
-		);
-	}
-
-	let url: URL;
-	try {
-		url = new URL(configuredUrl);
-	} catch {
-		throw new Error(
-			"GB_OPENCODE_SERVER_URL must be a valid credential-free HTTP(S) URL.",
-		);
-	}
-	if (
-		!["http:", "https:"].includes(url.protocol) ||
-		url.username !== "" ||
-		url.password !== "" ||
-		url.search !== "" ||
-		url.hash !== ""
-	) {
-		throw new Error(
-			"GB_OPENCODE_SERVER_URL must be a valid credential-free HTTP(S) URL without query parameters or fragments.",
-		);
-	}
-
-	return {
-		version: 1 as const,
-		serverBaseUrl: configuredUrl,
-		parentSessionId: currentSessionID,
-	};
-}
-
-export function gbLoopRuntimeToolTemplate(): string {
-	return `// ${GB_LOOP_RUNTIME_MANAGED_MARKER}
-import { tool } from "@opencode-ai/plugin";
-
-const SERVER_URL_ENV = "GB_OPENCODE_SERVER_URL";
-
-export function resolveRuntimeContext(
-	sessionID: string | undefined,
-	serverBaseUrl: string | undefined,
-) {
-	const currentSessionID = sessionID?.trim();
-	if (!currentSessionID) {
-		throw new Error("OpenCode did not provide the active session ID.");
-	}
-
-	const configuredUrl = serverBaseUrl?.trim();
-	if (!configuredUrl) {
-		throw new Error(
-			\`\${SERVER_URL_ENV} is required for production-v2 loop execution.\`,
-		);
-	}
-
-	let url: URL;
-	try {
-		url = new URL(configuredUrl);
-	} catch {
-		throw new Error(
-			\`\${SERVER_URL_ENV} must be a valid credential-free HTTP(S) URL.\`,
-		);
-	}
-	if (
-		!["http:", "https:"].includes(url.protocol) ||
-		url.username !== "" ||
-		url.password !== "" ||
-		url.search !== "" ||
-		url.hash !== ""
-	) {
-		throw new Error(
-			\`\${SERVER_URL_ENV} must be a valid credential-free HTTP(S) URL without query parameters or fragments.\`,
-		);
-	}
-
-	return {
-		version: 1 as const,
-		serverBaseUrl: configuredUrl,
-		parentSessionId: currentSessionID,
-	};
-}
-
-export default tool({
-	description:
-		"Return the trusted active OpenCode session identity and configured credential-free production-v2 server URL.",
-	args: {},
-	async execute(_args, context) {
-		return JSON.stringify(
-			resolveRuntimeContext(
-				context.sessionID,
-				process.env[SERVER_URL_ENV],
-			),
-		);
-	},
-});
-`;
+	await removeManagedTemplate(runtimeToolPath, TOOLS_MANAGED_MARKER);
 }
 
 async function retireUnsupportedModelRouter(cwd: string): Promise<void> {

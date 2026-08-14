@@ -20,8 +20,6 @@ export const GHOSTBOX_AGENT_MODEL_POLICY = Object.freeze([
 	{ name: "gb-oracle", model: "openai/gpt-5.6-sol", variant: "high" },
 	{ name: "gb-reviewer", model: "openai/gpt-5.6-sol", variant: "high" },
 	{ name: "gb-scout", model: "openai/gpt-5.6-luna", variant: "low" },
-	{ name: "gb-task-runner", model: "openai/gpt-5.6-terra", variant: "high" },
-	{ name: "gb-split-reviser", model: "openai/gpt-5.6-terra", variant: "high" },
 	{ name: "gb-tester", model: "openai/gpt-5.6-terra", variant: "medium" },
 	{ name: "scribe", model: "openai/gpt-5.6-terra", variant: "high" },
 ] satisfies readonly GhostboxAgentModelPolicy[]);

@@ -13,12 +13,6 @@
 	"files": ["dist"],
 	"scripts": {
 		"dev": "tsx src/main.ts",
-		"campaign:forbin-dispatch": "tsx scripts/forbin-dispatch-campaign.ts",
-		"acquire:forbin-dispatch-retention": "tsx scripts/forbin-dispatch-retention-acquisition.ts",
-		"propose:forbin-dispatch-retention": "tsx scripts/forbin-dispatch-retention-proposal.ts",
-		"authorize:forbin-dispatch-retention": "tsx scripts/forbin-dispatch-retention-authorization.ts",
-		"benchmark:forbin-dispatch-campaign": "GB_CAMPAIGN_SCALE=1 vitest run test/forbin-dispatch-campaign.test.ts -t retention-scale-qualification --reporter=verbose",
-		"probe:opencode-admission": "tsx scripts/opencode-admission-probe.ts",
 		"local:install": "sh scripts/install-local-dev.sh",
 		"local:link": "sh scripts/link-local-bin.sh",
 		"build": "tsup",
