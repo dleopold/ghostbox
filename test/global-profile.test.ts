@@ -26,6 +26,7 @@ import {
 } from "../src/features/forbin.js";
 import { telaAgentTemplate } from "../src/features/frontend.js";
 import { icculusAgentTemplate } from "../src/features/icculus.js";
+import { loopPluginTemplate } from "../src/features/loop-plugin.js";
 import { GHOSTBOX_AGENT_MODEL_POLICY } from "../src/features/model-policy.js";
 import { scribeAgentTemplate } from "../src/features/scribe.js";
 import { gbSetupCommandTemplate } from "../src/features/setup.js";
@@ -228,7 +229,7 @@ describe("global profile", () => {
 
 		expect(first).toMatchObject({
 			operation: "install",
-			artifacts: 21,
+			artifacts: 22,
 			restartRequired: true,
 		});
 		expect(second.message).toContain("Restart OpenCode");
@@ -236,11 +237,11 @@ describe("global profile", () => {
 			version: 1,
 			managed: "global-profile",
 		});
-		expect(manifest.artifacts).toHaveLength(21);
+		expect(manifest.artifacts).toHaveLength(22);
 		expect(
 			new Set(manifest.artifacts.map((entry: { path: string }) => entry.path))
 				.size,
-		).toBe(21);
+		).toBe(22);
 		expect(
 			manifest.artifacts.every((entry: { hash: string }) =>
 				/^[a-f0-9]{64}$/.test(entry.hash),
@@ -270,6 +271,9 @@ describe("global profile", () => {
 		await expect(
 			readFile(join(configDir, "command", "gb-setup.md"), "utf8"),
 		).resolves.toBe(gbSetupCommandTemplate());
+		await expect(
+			readFile(join(configDir, "plugin", "gb-loop.ts"), "utf8"),
+		).resolves.toBe(loopPluginTemplate());
 		for (const retired of [
 			"agent/gb-task-runner.md",
 			"agent/gb-split-reviser.md",
@@ -828,7 +832,7 @@ describe("global profile", () => {
 		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
 
 		await expect(installGlobalProfile(configDir)).resolves.toMatchObject({
-			artifacts: 21,
+			artifacts: 22,
 		});
 		for (const path of retired) {
 			await expect(
@@ -880,7 +884,7 @@ describe("global profile", () => {
 		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
 		await expect(removeGlobalProfile(configDir)).resolves.toMatchObject({
 			operation: "remove",
-			artifacts: 21,
+			artifacts: 22,
 		});
 		for (const entry of manifest.artifacts) {
 			await expect(

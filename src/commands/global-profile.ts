@@ -32,6 +32,10 @@ import {
 	icculusAgentTemplate,
 	interrogateCommandTemplate,
 } from "../features/icculus.js";
+import {
+	LOOP_PLUGIN_MANAGED_MARKER,
+	loopPluginTemplate,
+} from "../features/loop-plugin.js";
 import { GHOSTBOX_AGENT_MODEL_POLICY } from "../features/model-policy.js";
 import {
 	mapRepoCommandTemplate,
@@ -464,6 +468,11 @@ function globalProfileArtifacts(): ProfileArtifact[] {
 			["gb-ui-check", gbUiCheckSkillTemplate],
 			["gb-parallel-waves", gbParallelWavesSkillTemplate],
 		]),
+		{
+			path: "plugin/gb-loop.ts",
+			content: loopPluginTemplate(),
+			marker: LOOP_PLUGIN_MANAGED_MARKER,
+		},
 	];
 }
 

@@ -12,6 +12,26 @@ import {
 	removeGlobalProfile,
 } from "./commands/global-profile.js";
 import { type InitOptions, initCommand } from "./commands/init.js";
+import {
+	buildCompactionContext,
+	buildContinuationPrompt,
+	buildReportRequestPrompt,
+	deriveLoopDirective,
+	extractImplementationPlan,
+} from "./commands/loop-continuation.js";
+import {
+	type DependentImpact,
+	type DependentOutcome,
+	LoopStateError,
+	advanceLoop,
+	checkpointLoop,
+	createLoopState,
+	formatLoopStatus,
+	parkLoop,
+	readLoopState,
+	reconcileLoop,
+	writeLoopState,
+} from "./commands/loop.js";
 import { discoverOpencodeModelOptions } from "./commands/model-discovery.js";
 import {
 	formatModelSessionEvidence,
@@ -354,7 +374,278 @@ export function createProgram() {
 			if (!validation.valid) process.exitCode = 1;
 		});
 
+	const loop = program
+		.command("loop")
+		.description(
+			"record and validate charter-based Forbin loop state in .gb/loop/state.json",
+		);
+
+	loop
+		.command("init")
+		.description(
+			"create loop state from a closed charter of existing Backlog tasks",
+		)
+		.requiredOption(
+			"--tasks <ids>",
+			"comma-separated Backlog task ids in dependency order",
+		)
+		.requiredOption(
+			"--branch <name>",
+			"workflow/* branch that per-task commits land on",
+		)
+		.option("--max-iterations <n>", "per-task iteration budget", "10")
+		.option("--max-review-cycles <n>", "per-task review-cycle budget", "3")
+		.option("--force", "overwrite any existing loop state")
+		.action(
+			async (options: {
+				tasks: string;
+				branch: string;
+				maxIterations: string;
+				maxReviewCycles: string;
+				force?: boolean;
+			}) => {
+				await runLoop(async (root) => {
+					if (!options.force) {
+						try {
+							await readLoopState(root);
+							throw new LoopStateError(
+								"init.exists",
+								"Loop state already exists. Pass --force to overwrite.",
+							);
+						} catch (error) {
+							if (
+								error instanceof LoopStateError &&
+								error.code !== "state.missing"
+							)
+								throw error;
+						}
+					}
+					const state = createLoopState({
+						tasks: options.tasks
+							.split(",")
+							.map((task) => task.trim())
+							.filter((task) => task !== ""),
+						branch: options.branch,
+						maxIterations: parsePositiveInt(
+							options.maxIterations,
+							"--max-iterations",
+						),
+						maxReviewCycles: parsePositiveInt(
+							options.maxReviewCycles,
+							"--max-review-cycles",
+						),
+					});
+					await writeLoopState(root, state);
+					return formatLoopStatus(state);
+				});
+			},
+		);
+
+	loop
+		.command("status")
+		.description("print the validated loop state")
+		.option("--json", "print the versioned state as JSON")
+		.action(async (options: { json?: boolean }) => {
+			await runLoop(async (root) => {
+				const state = await readLoopState(root);
+				return options.json ? JSON.stringify(state) : formatLoopStatus(state);
+			});
+		});
+
+	loop
+		.command("checkpoint")
+		.description("record a forward step on the current task")
+		.option("--review", "record a review cycle instead of a work iteration")
+		.option(
+			"--finalize",
+			"pass the mandatory review gate and finalize the task",
+		)
+		.option("--note <text>", "optional checkpoint note")
+		.action(
+			async (options: {
+				review?: boolean;
+				finalize?: boolean;
+				note?: string;
+			}) => {
+				await runLoop(async (root) => {
+					const state = await readLoopState(root);
+					const next = checkpointLoop(state, options);
+					await writeLoopState(root, next);
+					return formatLoopStatus(next);
+				});
+			},
+		);
+
+	loop
+		.command("reconcile")
+		.description(
+			"record per-dependent reconciliation for a finalized task before advancing",
+		)
+		.option(
+			"--dependent <taskId:outcome>",
+			"downstream task outcome: no-impact | bounded-edit | invalidated (repeatable)",
+			collectDependent,
+			[] as DependentOutcome[],
+		)
+		.action(async (options: { dependent: DependentOutcome[] }) => {
+			await runLoop(async (root) => {
+				const state = await readLoopState(root);
+				const next = reconcileLoop(state, options.dependent);
+				await writeLoopState(root, next);
+				return formatLoopStatus(next);
+			});
+		});
+
+	loop
+		.command("advance")
+		.description(
+			"complete the reconciled current task and activate the next one",
+		)
+		.action(async () => {
+			await runLoop(async (root) => {
+				const state = await readLoopState(root);
+				const next = advanceLoop(state);
+				await writeLoopState(root, next);
+				return formatLoopStatus(next);
+			});
+		});
+
+	loop
+		.command("park")
+		.description("park the current task on an ask-gate or stop signal")
+		.option("--reason <text>", "why the task is parked")
+		.action(async (options: { reason?: string }) => {
+			await runLoop(async (root) => {
+				const state = await readLoopState(root);
+				const next = parkLoop(state, options.reason);
+				await writeLoopState(root, next);
+				return formatLoopStatus(next);
+			});
+		});
+
+	loop
+		.command("continuation")
+		.description(
+			"print the code-generated session.idle continuation prompt, or nothing when a stop condition holds",
+		)
+		.action(async () => {
+			await runLoopQuiet(async (root) => {
+				const state = await readOptionalLoopState(root);
+				if (!state) return "";
+				const directive = deriveLoopDirective(state);
+				if (directive.kind === "stop") return "";
+				if (directive.kind === "report") return buildReportRequestPrompt(state);
+				const plan = await readImplementationPlan(root, directive.taskId);
+				return buildContinuationPrompt(state, plan);
+			});
+		});
+
+	loop
+		.command("compaction-context")
+		.description(
+			"print charter and active-checkpoint context to preserve across session compaction",
+		)
+		.action(async () => {
+			await runLoopQuiet(async (root) => {
+				const state = await readOptionalLoopState(root);
+				return state ? buildCompactionContext(state) : "";
+			});
+		});
+
 	return program;
+}
+
+async function runLoop(
+	action: (root: string) => Promise<string>,
+): Promise<void> {
+	try {
+		const root = (await getGitRoot(process.cwd())) ?? process.cwd();
+		console.log(await action(root));
+	} catch (error) {
+		console.error(error instanceof Error ? error.message : String(error));
+		process.exitCode = 1;
+	}
+}
+
+/**
+ * Loop output for machine consumers (the OpenCode plugin): prints only non-empty
+ * results so "nothing to do" is a clean empty stdout the plugin can trim and skip.
+ */
+async function runLoopQuiet(
+	action: (root: string) => Promise<string>,
+): Promise<void> {
+	try {
+		const root = (await getGitRoot(process.cwd())) ?? process.cwd();
+		const output = await action(root);
+		if (output.trim() !== "") console.log(output);
+	} catch (error) {
+		console.error(error instanceof Error ? error.message : String(error));
+		process.exitCode = 1;
+	}
+}
+
+/** Reads loop state, treating a missing ledger as "no active loop" (null). */
+async function readOptionalLoopState(root: string) {
+	try {
+		return await readLoopState(root);
+	} catch (error) {
+		if (error instanceof LoopStateError && error.code === "state.missing")
+			return null;
+		throw error;
+	}
+}
+
+/**
+ * Best-effort verbatim Implementation Plan for a charter task, read from Backlog.
+ * Returns null when the Backlog CLI or the section is unavailable; the continuation
+ * still carries the ledger's checkpoint note, which is the load-bearing handoff.
+ */
+async function readImplementationPlan(
+	root: string,
+	taskId: string,
+): Promise<string | null> {
+	if (!(await commandExists("backlog"))) return null;
+	try {
+		const output = await captureCommand(
+			"backlog",
+			["task", taskId, "--plain"],
+			{
+				cwd: root,
+			},
+		);
+		return extractImplementationPlan(output);
+	} catch {
+		return null;
+	}
+}
+
+function collectDependent(
+	spec: string,
+	previous: DependentOutcome[],
+): DependentOutcome[] {
+	const separator = spec.lastIndexOf(":");
+	if (separator <= 0)
+		throw new LoopStateError(
+			"reconcile.dependent.format",
+			`Dependent "${spec}" must be formatted as <taskId>:<outcome>.`,
+		);
+	return [
+		...previous,
+		{
+			taskId: spec.slice(0, separator).trim(),
+			outcome: spec.slice(separator + 1).trim() as DependentImpact,
+		},
+	];
+}
+
+function parsePositiveInt(value: string, flag: string): number {
+	const parsed = Number(value);
+	if (!Number.isInteger(parsed) || parsed <= 0)
+		throw new LoopStateError(
+			"flag.invalid",
+			`${flag} must be a positive integer.`,
+		);
+	return parsed;
 }
 
 export async function runCli(argv: string[]) {
