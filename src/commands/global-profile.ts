@@ -45,6 +45,7 @@ import {
 import { gbSetupCommandTemplate } from "../features/setup.js";
 import {
 	isManagedTemplate,
+	removeEmptyDirectory,
 	writeManagedTemplate,
 } from "../lib/managed-template.js";
 
@@ -59,6 +60,12 @@ const RETIRED_GLOBAL_PROFILE_ARTIFACT_PATHS = new Set([
 	"tools/gb_loop_runtime.ts",
 ]);
 const RETIRED_AGENT_NAMES = new Set(["gb-task-runner", "gb-split-reviser"]);
+// Skill directories left behind (empty) once their retired SKILL.md is removed,
+// including decision-1 teardown remnants that predate the current manifest.
+const RETIRED_GLOBAL_PROFILE_SKILL_DIRS = [
+	join("skills", "gb-forbin-loop"),
+	join("skills", "gb-forbin-remediation"),
+];
 
 export interface GlobalProfileResult {
 	operation: "install" | "remove";
@@ -158,6 +165,9 @@ export async function installGlobalProfile(
 		if (RETIRED_GLOBAL_PROFILE_ARTIFACT_PATHS.has(entry.path)) {
 			await rm(join(root, entry.path));
 		}
+	}
+	for (const dir of RETIRED_GLOBAL_PROFILE_SKILL_DIRS) {
+		await removeEmptyDirectory(join(root, dir));
 	}
 
 	for (const artifact of artifacts) {

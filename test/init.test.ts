@@ -2934,8 +2934,76 @@ describe("forbin templates", () => {
 			code: "ENOENT",
 		});
 		await expect(readFile(join(cwd, ".gitignore"), "utf8")).resolves.toBe(
-			"node_modules/\nuser-owned/\n",
+			"node_modules/\nuser-owned/\n.gb/loop/\n",
 		);
+	});
+
+	it("ensures the .gb/loop ignore rule idempotently and preserves content", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const gitignore = join(cwd, ".gitignore");
+		await writeFile(
+			gitignore,
+			"node_modules/\n.gb/loop/\nuser-owned/\n",
+			"utf8",
+		);
+
+		await migrateForbinProject(cwd);
+
+		await expect(readFile(gitignore, "utf8")).resolves.toBe(
+			"node_modules/\n.gb/loop/\nuser-owned/\n",
+		);
+	});
+
+	it("creates a .gitignore with the .gb/loop rule when none exists", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+
+		await migrateForbinProject(cwd);
+
+		await expect(readFile(join(cwd, ".gitignore"), "utf8")).resolves.toBe(
+			".gb/loop/\n",
+		);
+	});
+
+	it("reclaims empty retired skill directories but keeps non-empty ones", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const emptyDir = join(cwd, ".opencode", "skills", "gb-forbin-loop");
+		const retiredSkill = join(
+			cwd,
+			".opencode",
+			"skills",
+			"gb-forbin-remediation",
+			"SKILL.md",
+		);
+		const keptFile = join(
+			cwd,
+			".opencode",
+			"skills",
+			"gb-ui-debug",
+			"user-note.md",
+		);
+		await mkdir(emptyDir, { recursive: true });
+		await mkdir(dirname(retiredSkill), { recursive: true });
+		await mkdir(dirname(keptFile), { recursive: true });
+		await writeFile(
+			retiredSkill,
+			"---\nghostbox:\n  managed: forbin\n---\nretired\n",
+			"utf8",
+		);
+		await writeFile(keptFile, "user note\n", "utf8");
+
+		await migrateForbinProject(cwd);
+
+		await expect(readFile(retiredSkill, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		await expect(stat(emptyDir)).rejects.toMatchObject({ code: "ENOENT" });
+		await expect(
+			stat(join(cwd, ".opencode", "skills", "gb-forbin-remediation")),
+		).rejects.toMatchObject({ code: "ENOENT" });
+		await expect(readFile(keptFile, "utf8")).resolves.toBe("user note\n");
 	});
 
 	it("preserves unmanaged files at retired local paths", async () => {

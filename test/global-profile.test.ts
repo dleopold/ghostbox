@@ -4,6 +4,7 @@ import {
 	mkdtemp,
 	readFile,
 	rm,
+	stat,
 	symlink,
 	writeFile,
 } from "node:fs/promises";
@@ -848,6 +849,27 @@ describe("global profile", () => {
 		const upgraded = JSON.parse(await readFile(configPath, "utf8"));
 		expect(upgraded.agent).not.toHaveProperty("gb-task-runner");
 		expect(upgraded.agent).not.toHaveProperty("gb-split-reviser");
+	});
+
+	it("reclaims stale empty decision-1 skill directories on install", async () => {
+		const configDir = await tempProfileDir();
+		const staleLoop = join(configDir, "skills", "gb-forbin-loop");
+		const staleRemediation = join(configDir, "skills", "gb-forbin-remediation");
+		const foreign = join(configDir, "skills", "gb-forbin-loop-keepme");
+		await mkdir(staleLoop, { recursive: true });
+		await mkdir(staleRemediation, { recursive: true });
+		await mkdir(foreign, { recursive: true });
+		await writeFile(join(foreign, "SKILL.md"), "foreign", "utf8");
+
+		await installGlobalProfile(configDir);
+
+		await expect(stat(staleLoop)).rejects.toMatchObject({ code: "ENOENT" });
+		await expect(stat(staleRemediation)).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		await expect(readFile(join(foreign, "SKILL.md"), "utf8")).resolves.toBe(
+			"foreign",
+		);
 	});
 
 	it("refuses to adopt an existing artifact omitted from the ownership manifest", async () => {

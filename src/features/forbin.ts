@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
 import {
 	removeCurrentManagedTemplates,
+	removeEmptyDirectory,
 	removeManagedTemplate,
 } from "../lib/managed-template.js";
 import { backlogContextGuidance } from "./backlog-guidance.js";
@@ -24,6 +25,7 @@ const MANAGED_MARKER = "<!-- ghostbox:managed forbin -->";
 const MANAGED_FRONTMATTER = `ghostbox:
   managed: forbin`;
 const RETIRED_FORBIN_GITIGNORE_RULE = ".gb/forbin/";
+const LOOP_GITIGNORE_RULE = ".gb/loop/";
 
 const BACKLOG_CONTEXT_GUIDANCE = backlogContextGuidance({
 	when: "When repo context, conventions, architecture, prior decisions, or task history may affect the answer, search Backlog before relying only on code.",
@@ -160,11 +162,20 @@ export async function migrateForbinProject(
 		join(cwd, ".opencode", "agent", "gb-forbin-loop.md"),
 		join(cwd, ".opencode", "skills", "gb-ui-debug", "SKILL.md"),
 	];
+	// Skill directories left empty after their retired SKILL.md is removed —
+	// reclaim them only when nothing else remains inside.
+	const retiredSkillDirs = [
+		join(cwd, ".opencode", "skills", "gb-forbin-remediation"),
+		join(cwd, ".opencode", "skills", "gb-forbin-loop"),
+		join(cwd, ".opencode", "skills", "gb-ui-debug"),
+	];
 
 	await removeCurrentManagedTemplates(currentFiles, MANAGED_MARKER, force);
 	for (const path of retiredFiles)
 		await removeManagedTemplate(path, MANAGED_MARKER);
+	for (const dir of retiredSkillDirs) await removeEmptyDirectory(dir);
 	await removeRetiredForbinGitignore(cwd);
+	await ensureLoopGitignore(cwd);
 }
 
 async function removeRetiredForbinGitignore(cwd: string): Promise<void> {
@@ -184,6 +195,25 @@ async function removeRetiredForbinGitignore(cwd: string): Promise<void> {
 	if (filtered.length !== lines.length) {
 		await writeFile(path, filtered.join(newline), "utf8");
 	}
+}
+
+// Charter loop mode writes ephemeral state to `.gb/loop/state.json`; keep it out
+// of the target repository. Idempotent (never duplicates the rule) and
+// conservative (appends to existing content, or creates a single-rule file).
+async function ensureLoopGitignore(cwd: string): Promise<void> {
+	const path = join(cwd, ".gitignore");
+	let existing = "";
+	try {
+		existing = await readFile(path, "utf8");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+	}
+	const newline = existing.includes("\r\n") ? "\r\n" : "\n";
+	const lines = existing.split(/\r?\n/);
+	if (lines.includes(LOOP_GITIGNORE_RULE)) return;
+	while (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
+	lines.push(LOOP_GITIGNORE_RULE);
+	await writeFile(path, lines.join(newline) + newline, "utf8");
 }
 
 export function forbinAgentTemplate(): string {

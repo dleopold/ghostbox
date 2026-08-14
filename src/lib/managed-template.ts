@@ -1,4 +1,11 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+	mkdir,
+	readFile,
+	readdir,
+	rm,
+	rmdir,
+	writeFile,
+} from "node:fs/promises";
 import { dirname } from "node:path";
 
 export async function writeManagedTemplate(
@@ -48,6 +55,25 @@ export async function removeManagedTemplate(
 	}
 
 	await rm(path);
+	return true;
+}
+
+/**
+ * Removes a directory only when it is empty. Used to reclaim the parent
+ * directory left behind after a managed skill's `SKILL.md` is retired, without
+ * ever touching a directory that still holds user or foreign-managed files.
+ * Returns true only when an empty directory was removed.
+ */
+export async function removeEmptyDirectory(path: string): Promise<boolean> {
+	let entries: string[];
+	try {
+		entries = await readdir(path);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+		throw error;
+	}
+	if (entries.length > 0) return false;
+	await rmdir(path);
 	return true;
 }
 
