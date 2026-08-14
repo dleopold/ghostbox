@@ -56,3 +56,9 @@ Verification complete. pnpm check and pnpm typecheck passed; pnpm build passed; 
 
 Independent gb-reviewer finalization review passed with no must-fix, should-fix, nit, or question findings. It confirmed all implementation criteria, hidden/subagent and Task-deny boundaries, commit-only/push safety, installed-artifact coverage, and unchanged manifest/hash/collision protections. Documentation classification: source-generated-sync only for the managed source template and tests; no repository-local generated copies and no durable Backlog, decision, or AGENTS.md drift, so no Scribe handoff is required.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Restored /commit and /commit-push to explicit OpenCode child-subtask dispatch while retaining hidden commit-only agents, approval boundaries, push restrictions, and stop-after-report behavior in the primary session. Added focused template and global-profile installation assertions without changing manifest, hash, collision, alias, or ownership safety logic. Verification passed: init 215/215, global-profile 33/33, check, typecheck, build, diff-check, and the full suite at 885 passed with one scale-only skip under the established deprecation-warning suppression; independent review passed with no findings. Documentation drift: source-managed workflow guidance and tests are synchronized, with no durable Backlog, decision, AGENTS.md, or repository-local generated-artifact drift.
+<!-- SECTION:FINAL_SUMMARY:END -->
