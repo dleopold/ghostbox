@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-14 05:04'
-updated_date: '2026-08-14 05:32'
+updated_date: '2026-08-14 05:33'
 labels:
   - workflow
   - git
@@ -16,6 +16,10 @@ references:
   - src/commands/global-profile.ts
   - test/init.test.ts
   - 'https://opencode.ai/docs/commands/#subtask'
+modified_files:
+  - src/features/forbin.ts
+  - test/init.test.ts
+  - test/global-profile.test.ts
 priority: high
 type: bug
 ordinal: 153000
