@@ -1,7 +1,7 @@
 ---
 id: TASK-94.3
 title: Prove Forbin dispatch reliability and decide retention
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-08-12 18:04'
