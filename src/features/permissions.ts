@@ -214,11 +214,14 @@ const GIT_INSPECTION_AMBIGUOUS_DENY_PERMISSIONS = bashPermissionRules(
 	"deny",
 );
 
+// The actionable core only. What the permission rules do *not* guarantee is
+// audit commentary that belongs in this file's comments, not in every agent's
+// context window; see the notes on last-match-wins semantics below.
 export const EXECUTION_BASH_GUARDRAIL_GUIDANCE =
-	"Execution Bash guardrails: remote or package-runner forms (including `npx`, `pnpm dlx`, `npm exec`/`npm x`, `yarn dlx`, and `bunx`/`bun x`) and inline evaluators are ask-gated interactive approval guardrails; OpenCode auto mode may approve ask rules, so these rules do not provide containment or a sandbox guarantee; normal declared package scripts and build, test, lint, and typecheck workflows remain allowed.";
+	"Execution Bash guardrails: package-runner forms (`npx`, `pnpm dlx`, `npm exec`/`npm x`, `yarn dlx`, `bunx`/`bun x`) and inline evaluators are ask-gated, while declared package scripts and build, test, lint, and typecheck workflows run without asking. Run one mutation per command; permission changes take effect only after restarting OpenCode.";
 
 export const BACKLOG_WRITE_AUTHORIZATION_GUIDANCE =
-	"Backlog write authorization is separate from the external-directory workspace boundary: use only the role's direct top-level allowed command forms with explicit arguments and one mutation per command. OpenCode applies last matching wildcard rules, so generated-agent permission changes take effect only after restarting OpenCode.";
+	"Backlog write authorization is separate from the external-directory workspace boundary: use only the role's direct top-level allowed command forms with explicit arguments.";
 
 export const EXECUTION_BASH_PERMISSIONS = `    "*": allow
     "*git*": ask

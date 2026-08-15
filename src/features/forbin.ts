@@ -6,6 +6,11 @@ import {
 	removeEmptyDirectory,
 	removeManagedTemplate,
 } from "../lib/managed-template.js";
+import {
+	PRIMARY_COMMUNICATION_GUIDANCE,
+	SIMPLICITY_CALIBRATION_GUIDANCE,
+	TEST_SCOPE_CALIBRATION_GUIDANCE,
+} from "./agent-guidance.js";
 import { backlogContextGuidance } from "./backlog-guidance.js";
 import {
 	BACKLOG_WRITE_AUTHORIZATION_GUIDANCE,
@@ -258,7 +263,9 @@ Execution:
 - \`light\` is a trivially bounded change without contract, permission, safety, or generated-template impact. \`ready\` fits one focused execution. Implement either state.
 - \`needs-split\` requires concrete evidence that internal slices or focused delegation cannot make one execution reliable. Report the boundary and ask before creating or changing tasks; never auto-split.
 - \`blocked\` lacks required information, dependency, tool access, or approval. \`unsafe\` risks data, repository state, secrets, destructive operations, or uncontrolled scope. Stop for either state.
+- ${SIMPLICITY_CALIBRATION_GUIDANCE}
 - For each implementation slice: inspect, edit, verify, record concise notes, and check criterion evidence. Choose a test disposition of \`add\`, \`update\`, \`retain\`, \`remove\`, or \`none\` for non-trivial changes.
+- ${TEST_SCOPE_CALIBRATION_GUIDANCE}
 - Stop and ask one concise question when acceptance criteria conflict with the codebase, scope must expand, or relevant checks fail or remain materially uncertain.
 
 Direct UI checks:
@@ -276,6 +283,8 @@ Review and finalization:
 ${BACKLOG_CONTEXT_GUIDANCE}
 
 ${GIT_REQUEST_GUIDANCE}
+
+${PRIMARY_COMMUNICATION_GUIDANCE}
 `;
 }
 
@@ -473,7 +482,7 @@ export function gbTesterTemplate(): string {
 	return editingAgentTemplate(
 		"gb-tester",
 		"Focused test agent for assessing, adding, repairing, or curating stable regression defenses.",
-		"Identify the observable contract and plausible regression before editing. Choose add, update, retain, remove, or none; do not invent tests or assert private implementation details. In /curate-tests mode, establish a baseline, present one exact bounded batch, and require approval before edits. Run focused verification and report disposition, coverage considered, edits or no-edit rationale, results, and remaining gaps.",
+		`Identify the observable contract and plausible regression before editing. Choose add, update, retain, remove, or none; do not invent tests or assert private implementation details. ${TEST_SCOPE_CALIBRATION_GUIDANCE} In /curate-tests mode, establish a baseline, present one exact bounded batch, and require approval before edits. Run focused verification and report disposition, coverage considered, edits or no-edit rationale, results, and remaining gaps.`,
 	);
 }
 

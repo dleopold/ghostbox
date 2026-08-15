@@ -4,6 +4,7 @@ import {
 	removeCurrentManagedTemplates,
 	removeManagedTemplate,
 } from "../lib/managed-template.js";
+import { PRIMARY_COMMUNICATION_GUIDANCE } from "./agent-guidance.js";
 import {
 	EXECUTION_BASH_GUARDRAIL_GUIDANCE,
 	EXTERNAL_DIRECTORY_PERMISSIONS,
@@ -89,6 +90,8 @@ Implementation rules:
 Scribe handoff fields:
 
 - Decision; rationale; status (\`provisional\` or \`approved\`); change class; affected screens or components; implementation source references; superseded guidance; remaining questions; and explicit user approval when status is approved.
+
+${PRIMARY_COMMUNICATION_GUIDANCE}
 
 When finished, report:
 

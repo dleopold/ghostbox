@@ -48,6 +48,11 @@ import {
 	unsetAgentModel,
 	unsetAgentVariant,
 } from "../src/commands/model.js";
+import {
+	PRIMARY_COMMUNICATION_GUIDANCE,
+	SIMPLICITY_CALIBRATION_GUIDANCE,
+	TEST_SCOPE_CALIBRATION_GUIDANCE,
+} from "../src/features/agent-guidance.js";
 import { ensureAgentGuidance } from "../src/features/agents.js";
 import {
 	backlogAutoCommitArgs,
@@ -2096,7 +2101,9 @@ describe("icculus templates", () => {
 			"When finished, report",
 		]);
 		expect(template).toContain("roughly 30 lines or fewer");
-		expectBodyLineBudget(template, 81);
+		// Budget raised from 81 for the communication and simplicity calibration
+		// lines (TASK-105); the planning body itself did not grow.
+		expectBodyLineBudget(template, 90);
 	});
 
 	it("keeps icculus model-neutral", () => {
@@ -3300,11 +3307,11 @@ describe("scribe templates", () => {
 			"Core rules",
 			"Document types",
 			"Project UI Style Guide workflow",
-			"Backlog doc workflow",
 			"Durable documentation workflow",
 			"Backlog docs and decisions API",
 			"Repo-native documentation rules",
 			"Git workflow",
+			"Communication",
 			"Quality bar",
 			"Approval gates",
 			"AGENTS.md rules for /map-repo",
@@ -3319,7 +3326,9 @@ describe("scribe templates", () => {
 		expectAgentDefaults(template, {
 			textVerbosity: "low",
 		});
-		expectBodyLineBudget(template, 160);
+		// The doubled Backlog doc workflow / Durable documentation workflow header
+		// is gone and every policy is stated once, so the budget tightens with it.
+		expectBodyLineBudget(template, 130);
 	});
 
 	it("defines the lazy canonical Project UI Style Guide contract", () => {
@@ -3443,7 +3452,6 @@ describe("scribe templates", () => {
 		expect(template).toContain(
 			"Generate a repo-map or architecture doc only when the user explicitly asks",
 		);
-		expect(template).toContain("do not produce a repo-map doc by default");
 		expect(template).toContain(
 			"Optimize durable docs for information density and future value",
 		);
@@ -3496,10 +3504,10 @@ describe("scribe templates", () => {
 		expectBodyLineBudget(mapRepo, 3);
 		expect(scribe).toContain("sole repository context refresh");
 		expect(scribe).toContain(
-			"then create or reconcile the complete `AGENTS.md` only when verified evidence warrants it",
+			"Only an explicit `/map-repo` may create or reconcile the complete `AGENTS.md`, and only when verified evidence warrants it",
 		);
 		expect(scribe).toContain(
-			"For /map-repo dry run or dry-run, do not write files",
+			"including `/map-repo dry run`, do not write files, docs, tasks, or decisions",
 		);
 		expect(scribe).not.toContain("/init-gb");
 		expect(mapRepo).not.toContain("/init-gb");
@@ -3549,7 +3557,7 @@ describe("scribe templates", () => {
 			"Preserve explicitly foreign-managed sections exactly",
 			"stale, duplicated, contradictory, or misplaced",
 			"ambiguous ownership, conflicting authorities, or unresolved owner decisions must leave the content unchanged and fail safely",
-			"Do not update `AGENTS.md` when the complete file already reflects the verified evidence",
+			"do not update `AGENTS.md` when the complete file already reflects the verified evidence",
 			"Material removals, policy changes, unresolved contradictions, and content declined",
 		]) {
 			expect(template).toContain(contract);
@@ -3569,6 +3577,122 @@ describe("scribe templates", () => {
 		expect(scribe).toContain(
 			"If the requested output or factual update is not exact, return `blocked` without writing",
 		);
+	});
+});
+
+describe("agent instruction calibration", () => {
+	const PRIMARY_TEMPLATES: ReadonlyArray<[string, () => string]> = [
+		["forbin", forbinAgentTemplate],
+		["icculus", icculusAgentTemplate],
+		["tela", telaAgentTemplate],
+		["scribe", scribeAgentTemplate],
+	];
+	const WORKER_TEMPLATES: ReadonlyArray<[string, () => string]> = [
+		["gb-builder", gbBuilderTemplate],
+		["gb-tester", gbTesterTemplate],
+		["gb-scout", gbScoutTemplate],
+		["gb-librarian", gbLibrarianTemplate],
+		["gb-oracle", gbOracleTemplate],
+		["gb-reviewer", gbReviewerTemplate],
+	];
+
+	it("states each deduplicated scribe policy exactly once", () => {
+		const body = templateBody(scribeAgentTemplate());
+
+		for (const policy of [
+			"Do not edit `.backlog/**/*.md` files directly",
+			"Never create Backlog decisions unless explicitly requested or approved",
+			"Never create implementation tasks unless explicitly requested",
+			"Generate a repo-map or architecture doc only when the user explicitly asks",
+			"Prefer a small, practical doc set",
+			"do not write files, docs, tasks, or decisions",
+			"Do not mention Ghostbox",
+			"Only an explicit `/map-repo` may create or reconcile the complete `AGENTS.md`",
+		]) {
+			expect([policy, countOccurrences(body, policy)]).toEqual([policy, 1]);
+		}
+		// The doubled header that fronted two overlapping bullet lists is gone.
+		expect(body).not.toContain("Backlog doc workflow:");
+		expect(body).toContain("Durable documentation workflow:");
+	});
+
+	it("carries only the actionable core of the bash guardrail preamble", () => {
+		expect(EXECUTION_BASH_GUARDRAIL_GUIDANCE).toContain(
+			"Run one mutation per command",
+		);
+		expect(EXECUTION_BASH_GUARDRAIL_GUIDANCE).toContain(
+			"only after restarting OpenCode",
+		);
+		// Audit commentary about what the rules do not guarantee is not agent
+		// instruction; it lives in the permissions source comments instead.
+		expect(EXECUTION_BASH_GUARDRAIL_GUIDANCE).not.toMatch(
+			/containment|sandbox guarantee|auto mode may approve/,
+		);
+		expect(EXECUTION_BASH_GUARDRAIL_GUIDANCE.split(/\s+/).length).toBeLessThan(
+			60,
+		);
+
+		for (const [name, template] of [
+			["forbin", forbinAgentTemplate],
+			["scribe", scribeAgentTemplate],
+			["tela", telaAgentTemplate],
+			["gb-builder", gbBuilderTemplate],
+			["gb-tester", gbTesterTemplate],
+		] as const) {
+			expect([
+				name,
+				template().includes(EXECUTION_BASH_GUARDRAIL_GUIDANCE),
+			]).toEqual([name, true]);
+		}
+	});
+
+	it("gives the four primaries one communication block and workers none", () => {
+		for (const [name, template] of PRIMARY_TEMPLATES) {
+			const body = templateBody(template());
+			expect([name, countOccurrences(body, "Communication:")]).toEqual([
+				name,
+				1,
+			]);
+			expect([name, body.includes(PRIMARY_COMMUNICATION_GUIDANCE)]).toEqual([
+				name,
+				true,
+			]);
+			// The lever is the instruction block, not the verbosity setting:
+			// low verbosity still governs working narration.
+			expectAgentDefaults(template(), { textVerbosity: "low" });
+		}
+		for (const [name, template] of WORKER_TEMPLATES) {
+			expect([name, template().includes("Communication:")]).toEqual([
+				name,
+				false,
+			]);
+		}
+	});
+
+	it("calibrates solution shape and test volume where they are decided", () => {
+		for (const [name, template] of [
+			["forbin", forbinAgentTemplate],
+			["icculus", icculusAgentTemplate],
+		] as const) {
+			expect([
+				name,
+				template().includes(SIMPLICITY_CALIBRATION_GUIDANCE),
+			]).toEqual([name, true]);
+		}
+		for (const [name, template] of [
+			["forbin", forbinAgentTemplate],
+			["gb-tester", gbTesterTemplate],
+		] as const) {
+			expect([
+				name,
+				template().includes(TEST_SCOPE_CALIBRATION_GUIDANCE),
+			]).toEqual([name, true]);
+		}
+		// Calibration, not prohibition: safety-critical code keeps its coverage.
+		expect(TEST_SCOPE_CALIBRATION_GUIDANCE).toContain(
+			"still earns thorough coverage",
+		);
+		expect(gbBuilderTemplate()).not.toContain(TEST_SCOPE_CALIBRATION_GUIDANCE);
 	});
 });
 
@@ -4111,6 +4235,16 @@ function templateFrontmatter(template: string): string {
 	const closing = template.indexOf("\n---\n", template.indexOf("---\n"));
 	expect(closing).toBeGreaterThan(-1);
 	return template.slice(0, closing);
+}
+
+function countOccurrences(haystack: string, needle: string): number {
+	let count = 0;
+	let index = haystack.indexOf(needle);
+	while (index !== -1) {
+		count += 1;
+		index = haystack.indexOf(needle, index + needle.length);
+	}
+	return count;
 }
 
 function expectBodyLineBudget(template: string, budget: number) {
