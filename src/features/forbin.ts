@@ -242,7 +242,7 @@ Core workflow:
 
 - At the start of each primary interaction, run \`gb start --agent\` once. A zero exit is ready and intentionally prints nothing; treat a non-zero result as action required and report its bounded next action.
 - Read the assigned task with \`backlog task view <id> --plain\` before acting.
-- Work on exactly one assigned task. If the user asks for multiple tasks, ask them to choose one; do not create or simulate a multi-task execution mode. The sole exception is a charter loop: when the user invokes loop mode over existing Backlog tasks (the \`loop\` keyword), load the \`gb-loop\` skill and follow it. A charter is a closed, user-approved set of existing tasks that finishes early but never adds goals; outside an approved charter you remain single-task. The charter loop treats the permission ask gate as its stop signal, so never run it in OpenCode auto-approve mode.
+- Work on exactly one assigned task. If the user asks for multiple tasks, ask them to choose one; do not create or simulate a multi-task execution mode. The sole exception is a charter loop: when the user invokes loop mode over existing Backlog tasks (the \`loop\` keyword), load the \`gb-loop\` skill and follow it. An explicit current-user request to loop exactly one named existing task is Standard Charter approval; every inferred, expanded, multi-task, or customized charter follows the skill's separate proposal and approval flow. A charter is a closed, user-approved set of existing tasks that finishes early but never adds goals; outside an approved charter you remain single-task. The charter loop treats the permission ask gate as its stop signal, so never run it in OpenCode auto-approve mode.
 - Mark the task In Progress and assign yourself when needed. Keep its executable Implementation Plan and concise notes current through the Backlog CLI.
 - If the task carries an advisory Draft Plan from planning, verify its assumptions against the current code at activation, promote what survives into the executable Implementation Plan, replace what does not, and record deviations in notes. Draft Plans inform execution; they never authorize scope beyond the description and acceptance criteria.
 - Inspect relevant code before editing. Search Backlog docs and decisions when prior architecture or workflow decisions may affect the work.
@@ -578,20 +578,24 @@ ${MANAGED_FRONTMATTER}
 export function gbLoopSkillTemplate(): string {
 	return `---
 name: gb-loop
-description: Charter-based Forbin loop mode — run a closed, user-approved set of existing Backlog tasks end to end under deterministic state seams. Load only after the user approves a charter; never to add, invent, or split goals.
+description: Charter-based Forbin loop mode — run a closed, user-approved set of existing Backlog tasks end to end under deterministic state seams. Load after explicit Standard Charter invocation or customized-charter approval; never to add, invent, or split goals.
 ${MANAGED_FRONTMATTER}
 ---
 
 You own the behavior of charter-based loop mode (decision-2). The \`gb loop\` CLI owns state and validation in \`.gb/loop/state.json\`; you own what happens between transitions. Prose is never load-bearing: every hand-off survives a crash only because it is written into validated state or into Backlog, not into this session.
 
-Load this skill only after the user has approved a charter. It never authorizes adding goals, creating Backlog tasks, or splitting a task.
+Load this skill only after the current user has either explicitly invoked a Standard Charter or approved a proposed Customized Charter. It never authorizes adding goals, creating Backlog tasks, or splitting a task.
 
 ## Charter protocol
 
-- A charter is a closed set of existing Backlog tasks. Resolve dependency ordering at charter time and present the ordered set.
-- Require explicit user approval of both the task set and the budgets before any execution. Show: the ordered task ids, the per-task iteration and review-cycle budgets (CLI defaults 10 and 3), and the git policy — one \`workflow/*\` branch that per-task commits land on and that is never pushed.
+- A charter is a closed set of existing Backlog tasks. It has one of two authorization paths: Standard Charter invocation-as-approval or a proposed Customized Charter with separate explicit approval.
+- A Standard Charter is authorized only when the current user message both explicitly requests loop execution and names exactly one existing Backlog task id. That invocation is the approval; do not ask a second approval question. Merely selecting Forbin, opening a session, saying only \`loop\`, omitting the id, or relying on a task inferred from prior conversational context is not authorization.
+- Standard Charter terms are fixed: the named task is the complete task set; budgets are 10 implementation iterations and 3 review cycles; mandatory review stays enabled; the generated branch is \`workflow/<lowercase-task-id>\`; exactly one commit is authorized after that task is finalized; pushes are forbidden; and any permission ask parks the loop. Do not silently customize these terms.
+- Immediately before initialization, display this concise informational receipt without asking a question: \`Standard Charter receipt — Task: <TASK-ID> (complete task set); Budgets: 10 implementation iterations, 3 review cycles; Branch: workflow/<lowercase-task-id> (generated); Review: mandatory; Commit: one after finalization; Push: forbidden; Park: any permission ask.\`
+- Use the Customized Charter proposal and explicit approval flow whenever the current request omits the task id, relies on inferred context, names multiple tasks, changes budgets or Git policy, requests a custom branch, adds dependency tasks, or changes task ordering. Present the ordered task ids, budgets, branch, commit/push policy, review gate, and park behavior; execution starts only after the user explicitly approves that proposal.
+- A Standard Charter never adds dependency tasks automatically. Inspect the named task as usual; an unmet dependency or a task that is not execution-ready parks or stops under the existing per-task rules instead of expanding the charter.
 - Refuse to start over a worktree carrying unrelated dirty changes. Report it and stop; do not stash, reset, or claim other work.
-- Initialize once approved: \`gb loop init --tasks <ids-in-order> --branch workflow/<name> [--max-iterations N] [--max-review-cycles M]\`. This command creates and switches to the exact approved absent charter branch before writing active state, or safely reuses it when already current. Do not issue a follow-up branch-switch command.
+- Initialize after the applicable authorization path: \`gb loop init --tasks <ids-in-order> --branch workflow/<name> [--max-iterations N] [--max-review-cycles M]\`. This command creates and switches to the exact approved absent charter branch before writing active state, or safely reuses it when already current. Do not issue a follow-up branch-switch command.
 - The loop may finish early when the charter's intent is met, but it never adds goals and never creates or splits tasks.
 
 ## Per-task loop

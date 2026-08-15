@@ -2884,6 +2884,63 @@ describe("forbin templates", () => {
 		expect(skill).toContain("One OpenCode session drives a charter");
 	});
 
+	it("defines the exact Standard Charter authorization boundary and receipt", () => {
+		const agent = forbinAgentTemplate();
+		const skill = gbLoopSkillTemplate();
+
+		expect(agent).toContain(
+			"explicit current-user request to loop exactly one named existing task is Standard Charter approval",
+		);
+		expect(skill).toContain(
+			"current user message both explicitly requests loop execution and names exactly one existing Backlog task id",
+		);
+		expect(skill).toContain(
+			"That invocation is the approval; do not ask a second approval question",
+		);
+		for (const fixedTerm of [
+			"the named task is the complete task set",
+			"10 implementation iterations and 3 review cycles",
+			"mandatory review stays enabled",
+			"workflow/<lowercase-task-id>",
+			"exactly one commit is authorized after that task is finalized",
+			"pushes are forbidden",
+			"any permission ask parks the loop",
+		]) {
+			expect(skill).toContain(fixedTerm);
+		}
+		expect(skill).toContain(
+			"Standard Charter receipt — Task: <TASK-ID> (complete task set)",
+		);
+		expect(skill).toContain("Branch: workflow/<lowercase-task-id> (generated)");
+		expect(skill).toContain("Commit: one after finalization; Push: forbidden");
+		expect(skill).toContain("Park: any permission ask");
+	});
+
+	it("keeps incomplete, inferred, expanded, and customized charters ask-gated", () => {
+		const skill = gbLoopSkillTemplate();
+		for (const boundary of [
+			"omits the task id",
+			"relies on inferred context",
+			"names multiple tasks",
+			"changes budgets or Git policy",
+			"requests a custom branch",
+			"adds dependency tasks",
+			"changes task ordering",
+		]) {
+			expect(skill).toContain(boundary);
+		}
+		expect(skill).toContain(
+			"execution starts only after the user explicitly approves that proposal",
+		);
+		expect(skill).toContain("saying only `loop`");
+		expect(skill).toContain(
+			"A Standard Charter never adds dependency tasks automatically",
+		);
+		expect(skill).toContain(
+			"an unmet dependency or a task that is not execution-ready parks or stops",
+		);
+	});
+
 	it("permits gb loop CLI verbs under one-mutation-per-command hygiene", () => {
 		const bash = templateFrontmatter(forbinAgentTemplate());
 		// The base family is denied, then each verb re-allowed explicitly.
