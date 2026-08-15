@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-15 20:32'
-updated_date: '2026-08-15 20:46'
+updated_date: '2026-08-15 21:26'
 labels:
   - forbin
   - loop
@@ -78,4 +78,6 @@ Runtime evidence came from the local OpenCode log for the Kilter TASK-12 attempt
 Activation verification (2026-08-15): classified ready. Decision-2 confirms that ask gates remain stop signals and commits stay on one never-pushed workflow branch. Current code confirms init writes state without Git setup, the plugin owns ask-to-park behavior, and static permissions contain no general branch-switch allowance. The Draft Plan survives. The only narrowing is that no loop state-schema or persistence change is needed; branch orchestration remains in src/program.ts. Test disposition: update existing loop CLI and init suites with real-Git and invariant coverage.
 
 Implementation slice complete: src/program.ts now validates the charter, validates Git ref/context, accepts only the exact current target or creates an absent target from committed HEAD with --no-track, verifies branch and HEAD identity, then writes state. src/features/forbin.ts makes init the sole branch-bootstrap command. Existing permission and plugin code were intentionally unchanged. Focused verification: pnpm vitest run test/loop-cli.test.ts test/init.test.ts passed 191 tests; git diff --check passed. Real-Git tests cover fresh creation/no upstream, current retry, non-current existing target, malformed/detached/non-Git contexts, forced safety, branch failure ordering, and ledger-write retry.
+
+Validation evidence (2026-08-15): focused suites passed 191 tests. Full project workflows passed: `pnpm check` (54 files), `pnpm typecheck`, `pnpm test` (15 files, 414 tests), and `pnpm build`. Real temporary-Git CLI coverage objectively verifies creation at pre-init HEAD without upstream, exact-current retry, rejection of existing non-current and malformed targets, detached/non-Git/bootstrap failures before state, ledger-write retry, and force safety. A fresh OpenCode 1.18.18 process loaded the promoted global profile, evaluated only `gb loop init --tasks TASK-1 --branch workflow/task-106-smoke --max-iterations 1 --max-review-cycles 1` as an allowed command, created/switched the branch internally, and reported TASK-1 active at iteration 0/review 0. No separate Git switch tool call or permission ask occurred. The temporary repository was clean after startup and was removed; cleanup was verified. Diff review confirms no plugin or static-permission edits, no blanket dirty-worktree rejection, and no changes outside the four declared implementation/test files. Documentation drift: none beyond the managed loop skill source; decision-2 and repository docs remain accurate, so no Scribe handoff or map-repo run is warranted.
 <!-- SECTION:NOTES:END -->
