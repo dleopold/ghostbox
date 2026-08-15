@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-15 20:32'
-updated_date: '2026-08-15 21:26'
+updated_date: '2026-08-15 21:27'
 labels:
   - forbin
   - loop
@@ -81,3 +81,15 @@ Implementation slice complete: src/program.ts now validates the charter, validat
 
 Validation evidence (2026-08-15): focused suites passed 191 tests. Full project workflows passed: `pnpm check` (54 files), `pnpm typecheck`, `pnpm test` (15 files, 414 tests), and `pnpm build`. Real temporary-Git CLI coverage objectively verifies creation at pre-init HEAD without upstream, exact-current retry, rejection of existing non-current and malformed targets, detached/non-Git/bootstrap failures before state, ledger-write retry, and force safety. A fresh OpenCode 1.18.18 process loaded the promoted global profile, evaluated only `gb loop init --tasks TASK-1 --branch workflow/task-106-smoke --max-iterations 1 --max-review-cycles 1` as an allowed command, created/switched the branch internally, and reported TASK-1 active at iteration 0/review 0. No separate Git switch tool call or permission ask occurred. The temporary repository was clean after startup and was removed; cleanup was verified. Diff review confirms no plugin or static-permission edits, no blanket dirty-worktree rejection, and no changes outside the four declared implementation/test files. Documentation drift: none beyond the managed loop skill source; decision-2 and repository docs remain accurate, so no Scribe handoff or map-repo run is warranted.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented safe charter branch bootstrap inside `gb loop init`. The CLI now validates Git context and the approved ref, safely accepts an already-current target or creates an absent `workflow/*` branch at pre-init HEAD without upstream, verifies identity, and writes active state only afterward. The managed loop skill now forbids a follow-up branch-switch command; static Git permissions and plugin ask-to-park behavior remain unchanged.
+
+Evidence: real-Git CLI coverage passed for creation, retry, invalid contexts, failure ordering, and force safety; a fresh OpenCode 1.18.18 smoke process reached TASK-1 active through one allowed `gb loop init` call with no branch-switch permission ask. `pnpm check`, `pnpm typecheck`, `pnpm test` (414 tests), and `pnpm build` passed.
+
+Changed files: src/program.ts, src/features/forbin.ts, test/loop-cli.test.ts, test/init.test.ts.
+
+Documentation drift: none beyond the updated managed loop skill source; decision-2 and repository docs remain accurate, and `/map-repo` was intentionally not run.
+<!-- SECTION:FINAL_SUMMARY:END -->
