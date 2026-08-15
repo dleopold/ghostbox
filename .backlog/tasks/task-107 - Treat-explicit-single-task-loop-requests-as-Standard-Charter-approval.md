@@ -49,7 +49,7 @@ Streamline charter-loop startup when the current user explicitly requests loop e
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 The final summary includes a one-line documentation-drift assessment. Run `/map-repo` only after the broader charter-loop milestone, not solely for this task.
+- [x] #1 The final summary includes a one-line documentation-drift assessment. Run `/map-repo` only after the broader charter-loop milestone, not solely for this task.
 <!-- DOD:END -->
 
 ## Implementation Plan
