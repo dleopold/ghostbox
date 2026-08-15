@@ -80,3 +80,15 @@ Validation evidence (2026-08-15): `pnpm check` passed 54 files, `pnpm typecheck`
 
 Durable documentation: one finalization Scribe handoff canonically amended decision-2 and doc-3 with Standard Charter invocation-as-approval and Customized Charter proposal/approval. Verification caught that the handoff had stripped pre-existing inline-code formatting from doc-3 through repeated CLI rewrites; Forbin repaired the bounded formatting regression through one Backlog doc update and re-read the final record. Decision-2 and doc-3 now retain the required scope, budgets, generated branch, review, commit/no-push, ask-park, no-auto-dependency, and customized-flow distinctions. No unresolved drift remains; `/map-repo` was not run.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented Standard Charter invocation-as-approval for explicit current-user single-task loop requests. Managed Forbin guidance now fixes the one-task scope, 10/3 budgets, generated `workflow/<lowercase-task-id>` branch, mandatory review, one post-finalization commit, no push, permission-ask parking, and a visible non-blocking receipt. Missing, inferred, multi-task, dependency-expanding, reordered, or otherwise customized requests remain on the proposed Customized Charter approval path.
+
+Evidence: focused template coverage passed 173 tests; the full suite passed 416 tests; `pnpm check`, `pnpm typecheck`, and `pnpm build` passed. A fresh OpenCode 1.18.18 process started from only `loop TASK-1`, emitted the complete receipt, asked no second question, initialized `workflow/task-1` at 10/3 budgets, and reached TASK-1 active.
+
+Changed implementation files: src/features/forbin.ts and test/init.test.ts. Durable records updated: decision-2 and doc-3.
+
+Documentation drift: resolved in decision-2 and doc-3, including repair of inline-code formatting detected during verification; no unresolved drift remains, and `/map-repo` was intentionally not run.
+<!-- SECTION:FINAL_SUMMARY:END -->
