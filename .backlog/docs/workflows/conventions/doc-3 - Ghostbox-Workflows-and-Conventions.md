@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-08-15 21:37'
+updated_date: '2026-08-15 23:46'
 tags:
   - ghostbox
   - workflows
@@ -44,7 +44,7 @@ Only complete primary Tela, icculus, and Forbin templates automatically run one 
 
 Outside a charter, Forbin executes exactly one existing Backlog task per explicit request. If multiple tasks are requested, it asks the user to choose one.
 
-Charter-loop execution uses a closed set of existing tasks, a deterministic ledger, mandatory review, reconciliation before advancing, normal permissions, per-finalized-task commits on a `workflow/*` branch, no pushes, and one batched Scribe invocation at loop end. A Standard Charter is the fixed one-task profile: an explicit current-user message with loop intent and exactly one named existing task ID is invocation-as-approval. It contains only that task, uses 10 implementation iterations and 3 review cycles, creates `workflow/<lowercase-task-id>`, allows one post-finalization commit, never pushes, and parks on a permission ask; it never auto-adds dependencies. Bare, inferred, or missing-ID, multi-task, customized budget/Git/branch, dependency-expanding, or reordered requests require a proposed Customized Charter and separate explicit approval.
+Charter-loop execution uses a closed set of existing tasks, a deterministic ledger, mandatory review, reconciliation before advancing, normal permissions, per-finalized-task commits on a `workflow/*` branch, no pushes, and one batched Scribe invocation at loop end. A Standard Charter is the fixed one-task profile: an explicit current-user message with loop intent and exactly one named existing task ID is invocation-as-approval. It contains only that task, uses 10 implementation iterations and 3 review cycles, creates `workflow/<lowercase-task-id>`, allows one post-finalization commit, never pushes, and never auto-adds dependencies. Permission asks use OpenCode's normal once/always/reject flow and do not themselves park the loop. User-selected auto-approve mode is supported, while explicit denies remain enforced. A rejected operation parks only when it is required and no safe allowed alternative exists. Bare, inferred, or missing-ID, multi-task, customized budget/Git/branch, dependency-expanding, or reordered requests require a proposed Customized Charter and separate explicit approval.
 
 Forbin executes directly by default and may delegate focused exploration, documentation research, architecture advice, review, implementation, or test work. Workers receive bounded prompts and cannot spawn tasks. Forbin preserves unrelated worktree changes, never resets, stashes, cleans, reverts, or claims them, and stops for blocked, unsafe, ambiguous, or materially expanded scope. It updates task status and evidence through the Backlog CLI and finalizes only after acceptance and verification are established.
 
