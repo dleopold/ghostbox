@@ -12,14 +12,13 @@ Two prior multi-task loop generations failed in opposite directions: free-form a
 
 Adopt a charter-based Forbin loop mode governed by one principle: code owns state and validation, the model owns behavior, and prose is never load-bearing. Binding commitments:
 
-- Execution runs only under a closed, user-approved charter of existing Backlog tasks with explicit budgets and git policy. The loop may finish early; it never adds goals and never creates Backlog tasks. Tasks decompose into internal slices checkpointed on the parent task.
+- A Standard Charter is the canonical fixed one-task profile. An explicit current-user message with loop-execution intent and exactly one named existing Backlog task ID is invocation-as-approval of that charter. Its complete task set is the named task only; it permits 10 implementation iterations and 3 review cycles, uses a generated workflow/<lowercase-task-id> branch, requires mandatory review, allows one commit after finalization, never pushes, and parks when a permission ask fires. It never auto-adds dependencies.
+- Bare, inferred, or missing-ID requests, multi-task requests, and requests with customized budgets, Git policy, branch, dependency expansion, or task ordering require a proposed Customized Charter and separate explicit user approval. A Customized Charter remains a closed set of existing Backlog tasks with explicit budgets and Git policy. The loop may finish early; it never adds goals and never creates Backlog tasks. Tasks decompose into internal slices checkpointed on the parent task.
 - Loop state lives in a schema-validated state file owned by a minimal CLI that records and validates transitions; it never sequences, spawns, or parses agent output.
 - Continuation prompts are code-generated from validated state and quote model-authored checkpoint artifacts verbatim; they are never built from session prose.
 - Every task passes a mandatory review gate with a bounded number of remediation cycles before finalization.
 - After finalization and before advancing, downstream charter tasks are reconciled against the actual execution shape, with only bounded outcomes: recorded no-impact, reference/plan-hint edits that preserve intent and acceptance-criteria semantics, or park/stop on invalidation.
 - The loop runs under normal permissions; an ask gate firing is a park/stop signal, never auto-approved. Commits are per finalized task on a workflow/* branch, never pushed. Scribe is invoked once, batched, at loop end.
-
-Acceptance gate: the kill-and-resume eval (TASK-102) must pass before this decision moves from proposed to accepted.
 
 ## Consequences
 
