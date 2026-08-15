@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-08-15 15:53'
+updated_date: '2026-08-15 16:05'
 labels: []
 dependencies:
   - TASK-103
@@ -41,3 +42,15 @@ Out of scope: AGENTS.md compaction for this repo (owned by /map-repo with its ow
 - [ ] #4 forbin and icculus carry a simplicity-calibration line; forbin and gb-tester carry a test-scope-calibration line
 - [ ] #5 Template assertions updated; pnpm typecheck, check, test, and build pass; promotion requirement (pnpm local:install plus OpenCode restart) noted in the final summary
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Research findings for the communication AC (2026-08-15, pre-execution):
+
+- Owner clarified the observation: textVerbosity: low governs working narration, which should stay short; the problem is dense, jargon-heavy prose at deliverable moments — presenting an issue, a decision, or options — which repeatedly forces please-explain-plainly follow-ups. The communication lever should therefore be the instruction block, not the verbosity setting, and it must target deliverable moments only, leaving narration untouched.
+- Prior art: both major agent harnesses solve this with instruction text, not tuning. OpenAI's Codex system prompt distinguishes simple tasks (lead with outcome) from big changes (walkthrough + rationale + next actions) and skips heavy formatting for simple confirmations; the GPT-5.1 prompting guide reports strong adherence to concrete length/format rules and recommends lead-with-what-you-did framing. Claude Code ships output styles (swappable system-prompt overlays) for exactly this, and its own harness prompt bans named compressions (fragments, arrow chains, invented shorthand) and frames the reader as a teammate who did not watch the work.
+- Research: constrained prompts with explicit readability requirements outperform persona prompts for explanatory content; persona/role injection helps mainly in advisory domains. Use a few hard checkable rules and one line of audience framing; no communicator persona.
+- Draft block (~65 words) for the four primaries, anchored at report/decision/option moments: lead with the conclusion in plain language, then reasoning; complete sentences for a reader who did not watch the work; expand repo/domain terms on first use; never compress into fragments, arrow chains, or invented shorthand; one plainly followable sentence beats two dense ones. Working narration stays brief.
+- Expectation setting: this steers a tendency rather than eliminating it; grow the ban list empirically from future clarification requests.
+<!-- SECTION:NOTES:END -->
