@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-08-15 15:09'
-updated_date: '2026-08-15 17:00'
+updated_date: '2026-08-15 17:05'
 labels: []
 dependencies: []
 priority: high
@@ -34,12 +34,12 @@ Findings to address:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A parked loop has a sanctioned recovery path that preserves recorded history (an unpark/resume transition or equivalent), documented in the gb-loop skill; init --force is no longer the only recovery
-- [ ] #2 Repeated session.idle injections without an intervening state transition deterministically stop via a bounded, state-owned mechanism
-- [ ] #3 The ask-gate note-content hazard is verified against OpenCode permission matching and neutralized (pattern anchoring, note-content rules in the skill, or both), with the chosen resolution recorded
-- [ ] #4 Cross-session interference (foreign-session idle injection, foreign-session ask parks, concurrent writers) is mitigated or explicitly accepted with rationale in the decision or task notes
-- [ ] #5 A gb loop CLI failure during continuation is surfaced distinguishably from clean completion instead of being swallowed to empty output
-- [ ] #6 The finalized-review kill-window behavior and the stale-note-on-noteless-checkpoint behavior are either fixed or explicitly documented in the gb-loop skill
+- [x] #1 A parked loop has a sanctioned recovery path that preserves recorded history (an unpark/resume transition or equivalent), documented in the gb-loop skill; init --force is no longer the only recovery
+- [x] #2 Repeated session.idle injections without an intervening state transition deterministically stop via a bounded, state-owned mechanism
+- [x] #3 The ask-gate note-content hazard is verified against OpenCode permission matching and neutralized (pattern anchoring, note-content rules in the skill, or both), with the chosen resolution recorded
+- [x] #4 Cross-session interference (foreign-session idle injection, foreign-session ask parks, concurrent writers) is mitigated or explicitly accepted with rationale in the decision or task notes
+- [x] #5 A gb loop CLI failure during continuation is surfaced distinguishably from clean completion instead of being swallowed to empty output
+- [x] #6 The finalized-review kill-window behavior and the stale-note-on-noteless-checkpoint behavior are either fixed or explicitly documented in the gb-loop skill
 <!-- AC:END -->
 
 ## Implementation Plan
