@@ -4,6 +4,7 @@ title: Treat explicit single-task loop requests as Standard Charter approval
 status: To Do
 assignee: []
 created_date: '2026-08-15 20:40'
+updated_date: '2026-08-15 20:40'
 labels:
   - forbin
   - loop
@@ -49,3 +50,36 @@ Streamline charter-loop startup when the current user explicitly requests loop e
 <!-- DOD:BEGIN -->
 - [ ] #1 The final summary includes a one-line documentation-drift assessment. Run `/map-repo` only after the broader charter-loop milestone, not solely for this task.
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Draft Plan (advisory). Verify these findings against current code and the completed TASK-106 behavior at activation.
+
+Verified findings:
+- Decision-2 requires a closed user-approved charter with explicit budgets and Git policy, but it does not require that approval to occur in a second interactive question.
+- TASK-99 and the current `gbLoopSkillTemplate` make the second ceremony mandatory by instructing Forbin to present the ordered set, budgets, and Git policy and then require explicit approval before execution.
+- The reported Kilter flow named exactly TASK-12 and requested loop execution. The generated one-task charter repeated the already-stated intent without introducing a real owner choice.
+- The charter still carries valuable containment: closed scope, fixed budgets, mandatory review, workflow-branch commits, no push, and permission asks as park signals. The UX problem is redundant authorization, not the charter contract itself.
+- No existing Ghostbox task tracks this authorization distinction. TASK-106 fixes branch bootstrap and should land first because this task needs that path for an honest end-to-end smoke test.
+
+Suggested implementation seams:
+1. Define Standard Charter in `src/features/forbin.ts` as a named, fixed authorization profile for a current-user request that contains both loop intent and exactly one explicit existing Backlog task id. Merely selecting Forbin, opening a session, saying only loop, or relying on prior conversational context is not authorization.
+2. Keep the terms fixed at the existing defaults and policies. Do not let the model silently customize budgets, branch policy, review, commits, push behavior, dependencies, or task ordering under the Standard Charter label.
+3. Replace the blocking approval question with a concise receipt immediately before `gb loop init`. The receipt is informational and records the task, budgets, generated branch, one-finalized-task commit authority, no-push rule, and ask-gate park behavior.
+4. Preserve the existing proposal and explicit approval flow whenever the request is incomplete, inferred, multi-task, customized, dependency-expanding, or reordered. Keep the never-add-goals rule unchanged.
+5. Synchronize decision-2 and durable workflow guidance through the normal Scribe path so invocation-as-approval is a durable commitment rather than prompt-only behavior. Keep the decision amendment minimal and retain every other decision-2 invariant.
+6. Add focused template assertions in `test/init.test.ts`. After TASK-106, run one real OpenCode smoke scenario that begins with one explicit request and proves no second question appears before an active ledger exists on the generated branch.
+
+Ruled out:
+- Removing charters for single-task loops. The durable state, budgets, review gate, Git policy, and stop signals still need a binding execution envelope.
+- Treating a bare loop keyword or session selection as approval. That would permit inferred scope and weaken owner authorization.
+- Applying invocation-as-approval to multiple tasks in this change. Ordering, dependency inclusion, and broader autonomous scope are genuine owner decisions.
+- Hiding the defaults. A non-blocking receipt keeps the authorization terms visible without asking the user to approve the same intent twice.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Owner feedback on 2026-08-15: when an existing TASK-12 was explicitly requested in loop mode, the separate one-task charter approval showed no apparent value. The owner accepted the Standard Charter recommendation and explicitly approved creation of this separate task. Keep TASK-107 distinct from TASK-106 and execute it second.
+<!-- SECTION:NOTES:END -->
