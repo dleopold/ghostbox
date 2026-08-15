@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-08-14 20:08'
-updated_date: '2026-08-15 16:09'
+updated_date: '2026-08-15 16:14'
 labels: []
 dependencies: []
 priority: medium
@@ -20,9 +20,9 @@ The upstream 'backlog instructions task-creation' guide forbids implementation p
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Conflicting statements between upstream guides and Ghostbox amendments are inventoried
-- [ ] #2 One resolution mechanism is chosen and recorded with rationale
-- [ ] #3 Agent guidance templates and AGENTS.md are updated so agents no longer receive contradictory task-creation instructions
+- [x] #1 Conflicting statements between upstream guides and Ghostbox amendments are inventoried
+- [x] #2 One resolution mechanism is chosen and recorded with rationale
+- [x] #3 Agent guidance templates and AGENTS.md are updated so agents no longer receive contradictory task-creation instructions
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -66,3 +66,17 @@ Ruled out:
 - Patching upstream guide text: guides ship inside the backlog binary.
 - Upstream configuration: verified unsupported.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Mechanism (AC#2): replaced the mandated upstream `backlog instructions` guide fetches with role-scoped Ghostbox doctrine in src/features/backlog-guidance.ts, delegating CLI mechanics to `backlog <command> --help`. Contradictions are removed structurally because the conflicting text is no longer delivered; upstream guides remain a permitted optional reference under an explicit precedence rule.
+
+Rationale: Backlog.md offers no per-guide instruction customization (verified), --help supplies version-accurate mechanics, and the unique doctrine is short and role-scoped.
+
+Changes: shared context block swaps the fetch line for a --help mechanics line plus an upstream-guide precedence line (BACKLOG_HELP_MECHANICS_GUIDANCE, BACKLOG_UPSTREAM_GUIDE_PRECEDENCE_GUIDANCE). forbin drops the overview+task-execution and task-finalization fetches, keeping self-contained finalization doctrine that preserves the sharpest upstream rule (check acceptance criteria only from objective verification evidence, never code presence, grep, or intent). icculus drops the overview+task-creation fetch (creation doctrine already inline). scribe drops the overview fetch (doc/decision command forms and the --help rule already inline). gb-loop skill gains a line that charter park/advance rules replace interactive ask-the-user steps (finding 5). AGENTS.md amendment line reframed to the role-scoped-doctrine framing.
+
+Contradiction inventory (AC#1) is the five-finding list in the Draft Plan above. Drift mitigations: doctrine stays mechanics-free, the --help rule is retained, and skim the upstream guides for new doctrine when bumping the backlog CLI version.
+
+Verified: pnpm typecheck, check, test (368 passed), build all green.
+<!-- SECTION:NOTES:END -->
