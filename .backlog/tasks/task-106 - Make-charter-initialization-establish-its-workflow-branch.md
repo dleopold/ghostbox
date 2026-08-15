@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-15 20:32'
-updated_date: '2026-08-15 20:41'
+updated_date: '2026-08-15 20:43'
 labels:
   - forbin
   - loop
@@ -59,27 +59,15 @@ Prevent a newly approved charter from parking during bootstrap when Forbin creat
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Draft Plan (advisory). Verify these findings against current code at activation.
+Executable Implementation Plan
 
-Verified findings:
-- The 2026-08-15 Kilter run approved a charter, successfully executed `gb loop init --tasks TASK-12 --branch workflow/task-12-opencode-go --max-iterations 10 --max-review-cycles 3`, and then issued `git switch -c workflow/task-12-opencode-go`. OpenCode classified the switch as an ask. The plugin parked the active ledger before implementation.
-- `src/program.ts` currently validates and writes loop state during init but performs no branch setup.
-- `src/features/loop-plugin.ts` intentionally converts driver-session permission asks into park transitions. That containment must remain unchanged.
-- `src/features/forbin.ts` describes the approved workflow branch but does not define a branch-bootstrap operation inside init.
-- TASK-102 proved state handoff with a CLI harness, not the real OpenCode permission and Git bootstrap path. TASK-104 hardened nearby runtime seams but did not cover fresh branch creation.
+1. Keep [?2004l`createLoopState` and atomic ledger persistence unchanged. In the [?2004l`gb loop init` orchestration, construct and validate the charter first, then establish the approved branch through argument-array Git calls, and only then write loop state.
+2. Fail closed unless Git reports a valid attached branch context. Accept the exact target only when already current; reject an existing non-current target; otherwise create it from current HEAD with no upstream and verify the resulting branch identity. Wrap Git failures in clear loop-init errors.
+3. Update the managed [?2004l`gb-loop` skill so initialization is explicitly the sole branch-bootstrap step. Preserve static permissions and plugin ask-gate behavior unchanged.
+4. Update [?2004l`test/loop-cli.test.ts` to use real temporary Git repositories and cover fresh creation, retry, malformed/detached/non-Git contexts, existing non-current targets, bootstrap and ledger-write failure ordering, and force safety. Update [?2004l`test/init.test.ts` for skill and permission invariants.
+5. Run focused suites, the required project checks, build, and the required real OpenCode startup smoke check.
 
-Suggested implementation seams:
-1. Keep `createLoopState` pure. Add branch establishment to the `gb loop init` orchestration in `src/program.ts`, using existing argument-array execution helpers rather than shell command strings.
-2. Validate the requested ref and Git context. If already on the exact target, proceed. If the target is absent, create and switch to it from current HEAD. If it exists but is not current, fail closed rather than reusing unknown history.
-3. Write the ledger only after confirming the exact branch is current. Keep state writes atomic. Make retry behavior explicit for a failure after the switch but before state persistence.
-4. Preserve the existing agent-level rule that unrelated dirty work blocks a charter while task-owned Backlog changes remain valid. Do not expand this bug into general dirty-worktree classification.
-5. Update the loop skill to make init the sole branch-bootstrap step. Do not change static Git permissions or add plugin exceptions.
-6. Extend `test/loop-cli.test.ts` with real temporary Git repositories and `test/init.test.ts` with skill and permission invariants. Add one real OpenCode startup smoke case because the prior eval missed the permission boundary.
-
-Ruled out:
-- A static `git switch -c workflow/*` permission allow. It would exist outside a charter and cannot bind the branch to approved ledger state.
-- Creating the branch in a separate command before init. That leaves a two-command bootstrap seam and weakens the rule that permission asks are stop signals.
-- Teaching the plugin to ignore branch-related asks. That makes the thin observer command-aware and weakens containment.
+Rejected complexity: no state-schema changes, static [?2004l`git switch` permission, plugin exception, dirty-worktree classifier, or separate pre-init branch command; each would exceed this bug or weaken the permission stop signal.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
