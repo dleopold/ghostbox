@@ -13,6 +13,12 @@ export const BACKLOG_DRAFT_PLAN_AMENDMENT_GUIDANCE =
 export const BACKLOG_RAW_FALLBACK_GUIDANCE =
 	"If the `backlog` CLI is unavailable but `.backlog/` exists, say the CLI is recommended, ask whether to install it when writes are needed, and read committed context directly from `.backlog/docs/` and `.backlog/decisions/`; read `.backlog/tasks/` only when task history is relevant.";
 
+export const BACKLOG_HELP_MECHANICS_GUIDANCE =
+	"Use `backlog <command> --help` for version-accurate command mechanics before any unfamiliar Backlog operation, and discover statuses and flags from that output rather than hardcoding them.";
+
+export const BACKLOG_UPSTREAM_GUIDE_PRECEDENCE_GUIDANCE =
+	"The upstream `backlog instructions` guides are optional reference only; this role-scoped Ghostbox guidance supersedes them wherever they differ.";
+
 export function backlogContextGuidance({
 	when,
 	editLine,
@@ -23,10 +29,11 @@ export function backlogContextGuidance({
 	return `Backlog context lookup:
 
 - ${when}
-- Run \`backlog instructions overview\` for Backlog command forms; fetch the matching \`backlog instructions <topic>\` phase guide before task creation, execution, or finalization work.
+- ${BACKLOG_HELP_MECHANICS_GUIDANCE}
 - ${BACKLOG_DRAFT_PLAN_AMENDMENT_GUIDANCE}
 - ${BACKLOG_RAW_FALLBACK_GUIDANCE}
 - ${editLine}
+- ${BACKLOG_UPSTREAM_GUIDE_PRECEDENCE_GUIDANCE}
 - ${BACKLOG_COMMAND_HYGIENE_GUIDANCE}`;
 }
 

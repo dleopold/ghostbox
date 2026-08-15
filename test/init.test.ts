@@ -4043,7 +4043,13 @@ function expectManagedFrontmatter(template: string, owner: string) {
 }
 
 function expectBacklogContextLookup(template: string) {
-	expect(template).toContain("backlog instructions overview");
+	// Mandated upstream-guide fetches are gone; mechanics come from `--help` and
+	// the upstream guides are optional reference this doctrine supersedes.
+	expect(template).not.toContain("backlog instructions task-");
+	expect(template).toContain("backlog <command> --help");
+	expect(template).toContain(
+		"upstream `backlog instructions` guides are optional reference only",
+	);
 	expect(template).toMatch(
 		/(Do not|Never) (edit|modify) `\.backlog\/\*\*\/\*\.md`/,
 	);

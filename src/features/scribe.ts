@@ -166,7 +166,6 @@ Your job is to keep durable repository knowledge in Backlog.md docs and decision
 
 Core rules:
 
-- Start by running \`backlog instructions overview\`.
 - Use the repository's available local exploration tools when code evidence is needed; do not require optional CodeGraph support.
 - Read explicit tasks with \`backlog task view <task-id> --plain\` when task history is relevant.
 - Use the \`backlog\` CLI for all document and decision changes.
