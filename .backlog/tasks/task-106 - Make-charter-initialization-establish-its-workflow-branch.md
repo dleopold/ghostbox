@@ -74,4 +74,6 @@ Rejected complexity: no state-schema changes, static `git switch` permission, pl
 
 <!-- SECTION:NOTES:BEGIN -->
 Runtime evidence came from the local OpenCode log for the Kilter TASK-12 attempt on 2026-08-15. Charter approval occurred at 20:06:41, loop init succeeded at 20:07:35, and branch creation triggered an ask at 20:07:52. The user later removed the parked ledger and workflow branch and continued TASK-12 through normal direct Forbin execution, so this task requires no Kilter recovery or task implementation.
+
+Activation verification (2026-08-15): classified ready. Decision-2 confirms that ask gates remain stop signals and commits stay on one never-pushed workflow branch. Current code confirms init writes state without Git setup, the plugin owns ask-to-park behavior, and static permissions contain no general branch-switch allowance. The Draft Plan survives. The only narrowing is that no loop state-schema or persistence change is needed; branch orchestration remains in src/program.ts. Test disposition: update existing loop CLI and init suites with real-Git and invariant coverage.
 <!-- SECTION:NOTES:END -->
