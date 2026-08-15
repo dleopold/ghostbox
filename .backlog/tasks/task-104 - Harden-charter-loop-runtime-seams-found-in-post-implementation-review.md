@@ -1,10 +1,11 @@
 ---
 id: TASK-104
 title: Harden charter-loop runtime seams found in post-implementation review
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-08-15 15:09'
-updated_date: '2026-08-15 15:26'
+updated_date: '2026-08-15 16:35'
 labels: []
 dependencies: []
 priority: high
