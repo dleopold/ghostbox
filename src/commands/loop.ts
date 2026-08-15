@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 /**
@@ -410,7 +410,11 @@ export async function readLoopState(root: string): Promise<LoopState> {
 	return assertValid(parsed, "state.invalid");
 }
 
-/** Validates then writes the ledger; disposable operational state, never committed. */
+/**
+ * Validates then writes the ledger; disposable operational state, never committed.
+ * The write is atomic (temp file + rename) so a kill mid-write can never leave a
+ * truncated ledger — crash resume depends on the last complete state surviving.
+ */
 export async function writeLoopState(
 	root: string,
 	state: LoopState,
@@ -418,7 +422,9 @@ export async function writeLoopState(
 	assertValid(state, "state.invalid");
 	const path = loopStatePath(root);
 	await mkdir(dirname(path), { recursive: true });
-	await writeFile(path, `${JSON.stringify(state, null, 2)}\n`, "utf8");
+	const temp = `${path}.tmp`;
+	await writeFile(temp, `${JSON.stringify(state, null, 2)}\n`, "utf8");
+	await rename(temp, path);
 }
 
 // ---------------------------------------------------------------------------
