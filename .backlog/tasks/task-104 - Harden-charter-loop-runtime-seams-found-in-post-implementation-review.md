@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-08-15 15:09'
-updated_date: '2026-08-15 16:35'
+updated_date: '2026-08-15 17:00'
 labels: []
 dependencies: []
 priority: high
@@ -92,3 +92,41 @@ Ruled out:
 - A resume that resets counters or budgets — would turn park into a budget-laundering loophole; resume must preserve history exactly.
 - Granting forbin the resume verb — see step 4 containment decision.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## Verification spikes (done first, before design)
+
+**AC#3 — OpenCode permission matching (verified against the installed OpenCode 1.18.16 binary, not inferred).** The shell tool parses the command with tree-sitter-bash and, for every `command` node in the parse tree, adds the node's *raw text* to the permission pattern set (`ShellTool.collect` -> `patterns.add(Pi(node))`, where `Pi` returns `node.text` trimmed). `Permission.ask` then evaluates each collected text against the configured ruleset with `findLast(rule => match(permission, rule.permission) && match(text, rule.pattern))`, defaulting to `ask`; last matching rule wins, which is what the config docs embedded in the binary also state. So matching is a glob over raw command text **including quoted arguments** — a `&&`, `;`, `|`, or backtick inside a quoted `--note` is matched against the wrapped-form denies exactly as if it were an operator. Two corrections to the finding as written: (a) the wrapped forms resolve to `deny`, not `ask` — a deny short-circuits before the `Asked` event is published, so it blocks the checkpoint rather than parking the loop; either way the transition is lost; (b) the graver problem is upstream of permissions — backticks and `$(…)` inside a double-quoted argument are command substitution, so the shell would execute them before gb ever ran.
+
+**Chosen resolution:** move note text off the command line entirely. `gb loop checkpoint --note-file <path>` and `gb loop park --reason-file <path>` read the text from a file the agent writes with its file-write tool; the skill's note contract now mandates `.gb/loop/note.md`. `--note`/`--reason` remain for human and interactive use. `LOOP_CLI_BASH_PERMISSIONS` keeps its wrapped-form denies intact — they exist to stop chained-command smuggling and are not weakened. The rationale is recorded in the permissions comment so the next reader does not "simplify" the denies away.
+
+**AC#4/AC#5 — plugin surface (verified against the installed SDK type definitions).** `session.idle` carries `properties.sessionID`; `permission.updated` carries a full `Permission` object which includes `sessionID`. Session scoping is therefore implementable. `tui/show-toast` exists as a route, so a non-injection channel is available, but injection was sufficient for the failure notice and keeps the plugin's single output mechanism.
+
+## What changed
+
+1. **Resume verb (AC#1).** `resumeLoop` (`src/commands/loop.ts`) flips the parked task back to active, preserving phase, counters, checkpoints, and the reconciliation record; the park reason is kept and the resume decision appended (`<reason> | resumed: <note>`). Wired as `gb loop resume [--note|--note-file]`. Deliberately **not** added to `LOOP_CLI_BASH_PERMISSIONS`: it falls through to the `"gb loop *": deny` family, so forbin cannot unpark itself and the ask gate keeps its meaning (asserted in `test/init.test.ts`). `gb loop status` now prints the exact resume command and the preserved counters for a parked task, so the park report can quote it.
+
+2. **Injection bounding (AC#2).** New optional state field `injectionsSinceTransition` (absent = 0). `gb loop continuation` increments it on every prompt it returns; every transition (checkpoint, reconcile, advance, park, resume) resets it to 0. At `LOOP_MAX_IDLE_INJECTIONS` (3) `deriveLoopDirective` returns `stop: injection-cap`, and the continuation command parks the loop and returns a one-time notice instead of the prompt; subsequent calls return empty. Deviation noted deliberately: `continuation` is now a mutating command. It is the single seam the plugin calls and the counter is bookkeeping, not a task transition, so the one-mutation-per-command rule is unaffected.
+
+3. **Ask-gate note hazard (AC#3).** `--note-file`/`--reason-file` as above, plus a CLI-enforced note requirement on iteration and review checkpoints (finalize stays note-optional).
+
+4. **Cross-session interference (AC#4).** Mitigated, not accepted. New optional state field `driverSessionID`: the first continuation binds the loop to its session; idle events from any other session in the repository return empty and consume no injection. Ask-gate parks are also session-scoped (`gb loop park --session`) — a gate in an unrelated session is not this loop's stop signal, and the driver's own gates still park it. A caller with no `--session` (a user at a terminal) is never blocked. `gb loop resume` clears the binding so a restarted or replaced session can rebind. **Explicitly accepted, with rationale:** concurrent read-modify-write beyond the atomic temp-file+rename is not serialized with a lockfile. Binding removes the accidental multi-driver path; two sessions deliberately driving one charter is out of scope for single-user local use, and a lockfile would add a failure mode (stale locks) worse than the risk it removes. Stated in the skill's new "Session scope" section and in the README.
+
+5. **Plugin failure surfacing (AC#5).** `gb()` now returns `{ok, stdout, stderr, code}` instead of collapsing failure to empty output. A non-zero exit from the continuation call injects a code-built halt notice naming the command, exit code, and stderr, telling the user to inspect `.gb/loop/state.json` — and it is latched (`reportedFailure`) so a persistently failing CLI reports once rather than becoming its own injection spin. The latch clears on the next successful call.
+
+6. **Kill window and stale note (AC#6).** Both fixed rather than documented. A review checkpoint can record `reviewPassed: true` (`gb loop checkpoint --review --passed`); when the newest checkpoint is a passed review, `deriveLoopDirective` returns a new `finalize` directive and the continuation asks for the finalize/reconcile/advance sequence instead of a budget-exhaustion park. The check is on the *newest* checkpoint, so any work recorded after the verdict makes the pass stale and the budget report returns. `latestCheckpointNote` no longer searches backwards: it returns the newest checkpoint's note or null, so a resume can never quote a stale "NEXT" from an older slice.
+
+Schema decision: both new fields stay within version 1 as optional-with-default rather than bumping to version 2. The ledger is disposable and never migrates, but a mid-charter gb upgrade should not invalidate an in-flight loop; the validator covers both fields when present. Covered by a test that drives a hand-written pre-hardening ledger.
+
+## Evidence
+
+`pnpm typecheck`, `pnpm check`, `pnpm build`: clean. `pnpm test`: 400 passed, 1 failed — `test/agent-browser-application.test.ts > rejects bounded shutdown while an owned process-group descendant survives`, a pre-existing 500 ms readiness-timeout flake confirmed failing on a stashed clean tree before any of these changes.
+
+New/updated coverage: `test/loop.test.ts` (resume legal/illegal/preservation/not-a-budget-reset, injection count and reset, session binding, review-pass recording and tamper rejection), `test/loop-continuation.test.ts` (injection-cap directive, finalize directive, stale-pass fallback, newest-note-only, cap notice, plugin template assertions for session scoping and failure surfacing), `test/init.test.ts` (skill contract, resume absent from the loop permissions), and a new `test/loop-cli.test.ts` driving the real command wiring in throwaway repos (note-file input, note requirement, both-sources and unreadable/empty-file errors, resume, driver binding, foreign-session park, injection cap, kill window, legacy ledger).
+
+End-to-end harness against the **built** CLI, one fresh process per call (which is exactly what the plugin does on `session.idle`): `scratchpad/loop-hardening-eval.sh`, transcript in `scratchpad/eval-evidence.txt` — 25/25 PASS across six scenarios: metachar note via `--note-file` round-tripping verbatim into the ledger; spurious park -> resume with counters and the note intact; foreign-session continuation and park both ignored; injection-cap park with counters preserved and injection fully stopped; kill-window resume asking for a finalize rather than a budget park at an exhausted review budget; and a corrupt ledger exiting non-zero with a named error on stderr.
+
+Not done here: promotion. `pnpm local:install` + an OpenCode restart is required before the new skill, plugin, and CLI take effect in running sessions.
+<!-- SECTION:NOTES:END -->
