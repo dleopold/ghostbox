@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-15 20:32'
-updated_date: '2026-08-15 20:43'
+updated_date: '2026-08-15 20:46'
 labels:
   - forbin
   - loop
@@ -76,4 +76,6 @@ Rejected complexity: no state-schema changes, static `git switch` permission, pl
 Runtime evidence came from the local OpenCode log for the Kilter TASK-12 attempt on 2026-08-15. Charter approval occurred at 20:06:41, loop init succeeded at 20:07:35, and branch creation triggered an ask at 20:07:52. The user later removed the parked ledger and workflow branch and continued TASK-12 through normal direct Forbin execution, so this task requires no Kilter recovery or task implementation.
 
 Activation verification (2026-08-15): classified ready. Decision-2 confirms that ask gates remain stop signals and commits stay on one never-pushed workflow branch. Current code confirms init writes state without Git setup, the plugin owns ask-to-park behavior, and static permissions contain no general branch-switch allowance. The Draft Plan survives. The only narrowing is that no loop state-schema or persistence change is needed; branch orchestration remains in src/program.ts. Test disposition: update existing loop CLI and init suites with real-Git and invariant coverage.
+
+Implementation slice complete: src/program.ts now validates the charter, validates Git ref/context, accepts only the exact current target or creates an absent target from committed HEAD with --no-track, verifies branch and HEAD identity, then writes state. src/features/forbin.ts makes init the sole branch-bootstrap command. Existing permission and plugin code were intentionally unchanged. Focused verification: pnpm vitest run test/loop-cli.test.ts test/init.test.ts passed 191 tests; git diff --check passed. Real-Git tests cover fresh creation/no upstream, current retry, non-current existing target, malformed/detached/non-Git contexts, forced safety, branch failure ordering, and ledger-write retry.
 <!-- SECTION:NOTES:END -->
