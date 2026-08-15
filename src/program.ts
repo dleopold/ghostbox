@@ -76,6 +76,7 @@ export function createProgram() {
 		.description("check Ghostbox readiness without changing repository state")
 		.option("--json", "print the versioned readiness result as JSON")
 		.option("--verbose", "print bounded readiness diagnostics")
+		.option("--agent", "print nothing when ready and bounded actions otherwise")
 		.option(
 			"--config-dir <path>",
 			"OpenCode global configuration directory used for profile inspection",
@@ -85,6 +86,7 @@ export function createProgram() {
 			const options = start.opts<{
 				json?: boolean;
 				verbose?: boolean;
+				agent?: boolean;
 				configDir?: string;
 			}>();
 			const result = await inspectStartReadiness({
@@ -93,11 +95,13 @@ export function createProgram() {
 				commandExists,
 				configDir: options.configDir,
 			});
-			console.log(
-				options.json
-					? JSON.stringify(result)
-					: formatStartResult(result, { verbose: options.verbose }),
-			);
+			const output = options.json
+				? JSON.stringify(result)
+				: formatStartResult(result, {
+						verbose: options.verbose,
+						agent: options.agent,
+					});
+			if (output) console.log(output);
 			if (!result.ready) process.exitCode = 1;
 		} catch (error) {
 			console.error(error instanceof Error ? error.message : String(error));

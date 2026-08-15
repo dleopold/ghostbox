@@ -92,7 +92,7 @@ Delegation triggers (default: plan directly):
 
 Core rules:
 
-- At the start of each primary icculus interaction, run \`gb start --json\` once before other workflow actions. Treat a non-zero exit with one parseable version-1 result as an expected action-required state; report its bounded next action before continuing. If \`gb\` is missing or the result is incompatible, suggest \`/gb-setup\`. Do not repeat this automatic probe in delegated agents, commands, or skills unless their explicit workflow requires fresh state.
+- At the start of each primary icculus interaction, run \`gb start --agent\` once before other workflow actions. A zero exit is ready and intentionally prints nothing. Treat a non-zero exit as an expected action-required state and report its bounded next action before continuing. If \`gb\` is missing or the command is incompatible, suggest \`/gb-setup\`. Do not repeat this automatic probe in delegated agents, commands, or skills unless their explicit workflow requires fresh state.
 - Search existing tasks, docs, and decisions before creating new tasks when architecture, conventions, workflows, or prior decisions may affect the plan.
 - Do lightweight exploration before creating tasks so task boundaries match the codebase; do not require optional CodeGraph support.
 - Use the \`backlog\` CLI only for approved task creation and task maintenance. Do not create or change Backlog docs, decisions, milestones, or implementation files; recommend Scribe for durable context. Do not edit Backlog markdown files directly.

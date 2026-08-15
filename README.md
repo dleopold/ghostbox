@@ -18,13 +18,14 @@ Check the current repository without changing files, configuration, indexes, or 
 
 ```sh
 gb start
+gb start --agent
 gb start --json
 gb start --verbose
 ```
 
-`gb start` checks the running CLI, Git-root state, managed global-profile compatibility, and repository enrollment. Normal enrollment requires initialized Backlog state plus Ghostbox's managed-equivalent Context7 repository entry. CodeGraph is optional and omitted from normal output unless an existing `.codegraph/` index creates an initialized expectation. The default output is one line when ready and at most three short action lines otherwise; `--json` emits the stable version-1 automation result, while `--verbose` prints bounded diagnostics. The probe exits zero only when ready and never installs, initializes, repairs, indexes, or writes state.
+`gb start` checks the running CLI, Git-root state, managed global-profile compatibility, and repository enrollment. Normal enrollment requires initialized Backlog state plus Ghostbox's managed-equivalent Context7 repository entry. CodeGraph is optional and omitted from normal output unless an existing `.codegraph/` index creates an initialized expectation. The default output is one line when ready and at most three short action lines otherwise; `--agent` is silent when ready and prints the same bounded actions otherwise, `--json` emits the stable version-1 automation result, and `--verbose` prints bounded diagnostics. The probe exits zero only when ready and never installs, initializes, repairs, indexes, or writes state.
 
-The globally installed primary Tela, icculus, and Forbin agents run this probe once at the start of a primary interaction. Scribe, worker subagents, commands, and skills do not repeat it unless an explicit workflow requires fresh state.
+The globally installed primary Tela, icculus, and Forbin agents run `gb start --agent` once at the start of a primary interaction, adding no readiness payload to the session when the repository is ready. Scribe, worker subagents, commands, and skills do not repeat it unless an explicit workflow requires fresh state.
 
 Invoke `/gb-setup` for interactive project enrollment. It reuses `gb start --json`, presents the exact proposed `gb init` target list, and requires explicit current-user approval of that command before invoking it once. A ready repository produces no initialization call. After successful setup it suggests `/map-repo` as an optional documentation refresh but never invokes it. `/gb-setup` means environment setup: it is not OpenCode `/init`, the retired `/init-gb` or `gb-init` workflow, or documentation mapping, and no redundant `gb setup` CLI alias exists.
 

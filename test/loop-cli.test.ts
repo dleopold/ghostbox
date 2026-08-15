@@ -78,6 +78,22 @@ function activeTask(state: LoopState) {
 	return state.tasks.find((task) => task.status === "active");
 }
 
+describe("observer commands without a ledger", () => {
+	it("treats a missing ledger as a clean empty continuation", async () => {
+		const root = await mkdtemp(join(tmpdir(), "gb-loop-cli-empty-"));
+		tempDirs.push(root);
+		process.chdir(root);
+
+		const result = await gb(
+			"loop",
+			"continuation",
+			"--session",
+			"session-without-loop",
+		);
+		expect(result).toEqual({ stdout: "", stderr: "", code: undefined });
+	});
+});
+
 describe("checkpoint note input", () => {
 	it("reads the note from a file so note text never reaches the command line", async () => {
 		const root = await loopRoot();

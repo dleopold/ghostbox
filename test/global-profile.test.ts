@@ -320,11 +320,13 @@ describe("global profile", () => {
 			forbinAgentTemplate(),
 		]) {
 			expect(template).toContain("At the start of each primary");
-			expect(template).toContain("gb start --json");
+			expect(template).toContain("gb start --agent");
+			expect(template).not.toContain("gb start --json");
 		}
-		expect(scribeAgentTemplate()).not.toContain("gb start --json");
+		expect(scribeAgentTemplate()).not.toContain("gb start --agent");
 
 		const setup = gbSetupCommandTemplate();
+		expect(setup).toContain("gb start --json");
 		expect(setup).toContain('It is not OpenCode "/init"');
 		expect(setup).toContain('retired "/init-gb" or "gb-init"');
 		expect(setup).toContain("If `gb` is missing");

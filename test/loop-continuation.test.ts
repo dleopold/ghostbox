@@ -307,6 +307,16 @@ describe("loop plugin template", () => {
 		expect(template).not.toMatch(/message\.(text|content)/);
 	});
 
+	it("activates only when the worktree has a loop ledger", () => {
+		const template = loopPluginTemplate();
+		expect(template).toContain('import { existsSync } from "node:fs"');
+		expect(template).toContain("client, directory, worktree, $");
+		expect(template).toContain('join(worktree, ".gb", "loop", "state.json")');
+		expect(template.match(/if \(!hasLoopState\(\)\) return/g)).toHaveLength(3);
+		expect(template).not.toContain("readFile(loopStatePath");
+		expect(template).not.toContain("JSON.parse");
+	});
+
 	it("scopes both observation seams to the event's session", () => {
 		const template = loopPluginTemplate();
 		expect(template).toContain(

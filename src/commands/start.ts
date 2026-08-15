@@ -109,8 +109,9 @@ export async function inspectStartReadiness(
 
 export function formatStartResult(
 	result: StartResult,
-	options: { verbose?: boolean } = {},
+	options: { verbose?: boolean; agent?: boolean } = {},
 ): string {
+	if (options.agent && result.ready) return "";
 	if (!options.verbose) {
 		return result.ready
 			? "Ghostbox ready."

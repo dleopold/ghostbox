@@ -3,10 +3,11 @@ export const LOOP_PLUGIN_MANAGED_MARKER = "<!-- ghostbox:managed loop -->";
 /**
  * The OpenCode plugin that drives charter-based Forbin loop mode (decision-2). It
  * is deliberately thin: it owns no state, makes no decisions, and never reads or
- * parses agent message text. Every decision comes from the `gb loop` CLI, which
- * reads and validates `.gb/loop/state.json`. The plugin only:
- *   - on session.idle, injects the code-generated continuation prompt the CLI
- *     returns (empty when there is no active charter or a stop condition holds);
+ * parses agent message text. It checks only whether `.gb/loop/state.json` exists;
+ * every decision comes from the `gb loop` CLI, which reads and validates it. The
+ * plugin only:
+ *   - on session.idle with a ledger, injects the code-generated continuation
+ *     prompt the CLI returns (empty when a stop condition holds);
  *   - on a permission ask-gate firing, records a park/stop signal via the CLI,
  *     never auto-approving;
  *   - on session compaction, injects the CLI's charter/checkpoint context so the
@@ -25,18 +26,27 @@ export const LOOP_PLUGIN_MANAGED_MARKER = "<!-- ghostbox:managed loop -->";
  * because `@opencode-ai/plugin` resolves only in the OpenCode runtime.
  */
 export function loopPluginTemplate(): string {
-	return `import type { Plugin } from "@opencode-ai/plugin"
+	return `import { existsSync } from "node:fs"
+import { join } from "node:path"
+import type { Plugin } from "@opencode-ai/plugin"
 
 // ${LOOP_PLUGIN_MANAGED_MARKER}
 
 // Ghostbox charter-loop plugin (decision-2). Thin observer/injector over the
-// gb loop CLI: it owns no state and never parses agent prose. All continuation
-// text and stop decisions are computed by \`gb loop\` from validated
-// .gb/loop/state.json; this plugin only shells out and injects the result.
+// gb loop CLI: it owns no state and never parses agent prose. It uses ledger
+// presence only as an activation gate; all continuation text and stop decisions
+// are computed by \`gb loop\` from validated state.
 
-export default (async ({ client, directory, $ }) => {
+export default (async ({ client, directory, worktree, $ }) => {
   // Latched so a persistently failing CLI reports once instead of spinning.
   let reportedFailure = false
+  const loopStatePath = join(worktree, ".gb", "loop", "state.json")
+
+  // Presence only activates the observer. The gb CLI still owns all parsing,
+  // validation, state transitions, and continuation decisions.
+  function hasLoopState(): boolean {
+    return existsSync(loopStatePath)
+  }
 
   async function gb(args: string[]): Promise<{ ok: boolean; stdout: string; stderr: string; code: number }> {
     try {
@@ -85,6 +95,7 @@ export default (async ({ client, directory, $ }) => {
       // verbatim. An empty response means no active charter, a stop condition, or
       // a session that is not this loop's driver.
       if (event.type === "session.idle") {
+        if (!hasLoopState()) return
         const sessionID = event.properties.sessionID
         const args = ["loop", "continuation", "--session", sessionID]
         const result = await gb(args)
@@ -103,6 +114,7 @@ export default (async ({ client, directory, $ }) => {
       // in unrelated sessions are not this loop's stop signal. gb loop park exits
       // non-zero when no task is active, so this is safe outside a loop.
       if (event.type === "permission.updated" || event.type === "permission.asked") {
+        if (!hasLoopState()) return
         const sessionID = (event.properties as { sessionID?: string })?.sessionID
         await gb([
           "loop",
@@ -118,6 +130,7 @@ export default (async ({ client, directory, $ }) => {
     // summarization. Experimental hook; verify the name against the installed
     // OpenCode version.
     "session.compacting": async (_input, output) => {
+      if (!hasLoopState()) return
       const context = (await gb(["loop", "compaction-context"])).stdout.trim()
       if (!context) return
       output.prompt = output.prompt ? \`\${output.prompt}\\n\\n\${context}\` : context

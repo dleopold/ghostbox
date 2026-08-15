@@ -525,6 +525,6 @@ export const LOOP_CLI_BASH_PERMISSIONS = `    "gb loop": deny
 export const ICCULUS_PLANNING_BASH_PERMISSIONS = `    "*": deny
 ${READ_ONLY_NON_BACKLOG_SHELL_COMMANDS}
     "gb start": allow
-    "gb start --json": allow
+    "gb start --agent": allow
 ${backlogWritePermissions("task-planning")}
 ${READ_ONLY_COMMAND_MUTATION_DENIES}`;

@@ -40,6 +40,7 @@ describe("gb start", () => {
 		});
 		expect(formatStartResult(result)).toBe("Ghostbox ready.");
 		expect(formatStartResult(result)).not.toContain("CodeGraph");
+		expect(formatStartResult(result, { agent: true })).toBe("");
 	});
 
 	it("reports uninitialized and partial repositories within the output budget", async () => {
@@ -51,6 +52,9 @@ describe("gb start", () => {
 		expect(uninitialized.repository.status).toBe("uninitialized");
 		expect(formatStartResult(uninitialized).split("\n")).toHaveLength(1);
 		expect(formatStartResult(uninitialized)).toContain("/gb-setup");
+		expect(formatStartResult(uninitialized, { agent: true })).toBe(
+			formatStartResult(uninitialized),
+		);
 
 		await mkdir(join(fixture.projectDir, ".backlog"));
 		const partial = await inspect(fixture, ["backlog"]);
@@ -155,6 +159,7 @@ describe("gb start", () => {
 		expect(verbose).toContain("Global profile: ready");
 		expect(start?.helpInformation()).toContain("--json");
 		expect(start?.helpInformation()).toContain("--verbose");
+		expect(start?.helpInformation()).toContain("--agent");
 	});
 });
 
