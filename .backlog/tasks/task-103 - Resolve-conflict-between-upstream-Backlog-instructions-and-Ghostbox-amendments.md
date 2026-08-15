@@ -1,11 +1,11 @@
 ---
 id: TASK-103
 title: Resolve conflict between upstream Backlog instructions and Ghostbox amendments
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-08-14 20:08'
-updated_date: '2026-08-15 16:14'
+updated_date: '2026-08-15 16:16'
 labels: []
 dependencies: []
 priority: medium
@@ -80,3 +80,9 @@ Contradiction inventory (AC#1) is the five-finding list in the Draft Plan above.
 
 Verified: pnpm typecheck, check, test (368 passed), build all green.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Resolved the upstream/Ghostbox task-creation contradiction by removing mandated upstream `backlog instructions` guide fetches and running agents on role-scoped Ghostbox doctrine, with `backlog <command> --help` for version-accurate mechanics and an explicit precedence rule keeping the upstream guides as optional reference. Edited src/features/backlog-guidance.ts, forbin.ts, icculus.ts, scribe.ts, AGENTS.md, and updated test/init.test.ts. Evidence: pnpm typecheck, check, test (368 passed), and build all pass; the updated expectBacklogContextLookup asserts no `backlog instructions task-` fetch remains in the shared block.
+<!-- SECTION:FINAL_SUMMARY:END -->
