@@ -61,13 +61,13 @@ Prevent a newly approved charter from parking during bootstrap when Forbin creat
 <!-- SECTION:PLAN:BEGIN -->
 Executable Implementation Plan
 
-1. Keep [?2004l`createLoopState` and atomic ledger persistence unchanged. In the [?2004l`gb loop init` orchestration, construct and validate the charter first, then establish the approved branch through argument-array Git calls, and only then write loop state.
+1. Keep `createLoopState` and atomic ledger persistence unchanged. In the `gb loop init` orchestration, construct and validate the charter first, then establish the approved branch through argument-array Git calls, and only then write loop state.
 2. Fail closed unless Git reports a valid attached branch context. Accept the exact target only when already current; reject an existing non-current target; otherwise create it from current HEAD with no upstream and verify the resulting branch identity. Wrap Git failures in clear loop-init errors.
-3. Update the managed [?2004l`gb-loop` skill so initialization is explicitly the sole branch-bootstrap step. Preserve static permissions and plugin ask-gate behavior unchanged.
-4. Update [?2004l`test/loop-cli.test.ts` to use real temporary Git repositories and cover fresh creation, retry, malformed/detached/non-Git contexts, existing non-current targets, bootstrap and ledger-write failure ordering, and force safety. Update [?2004l`test/init.test.ts` for skill and permission invariants.
+3. Update the managed `gb-loop` skill so initialization is explicitly the sole branch-bootstrap step. Preserve static permissions and plugin ask-gate behavior unchanged.
+4. Update `test/loop-cli.test.ts` to use real temporary Git repositories and cover fresh creation, retry, malformed/detached/non-Git contexts, existing non-current targets, bootstrap and ledger-write failure ordering, and force safety. Update `test/init.test.ts` for skill and permission invariants.
 5. Run focused suites, the required project checks, build, and the required real OpenCode startup smoke check.
 
-Rejected complexity: no state-schema changes, static [?2004l`git switch` permission, plugin exception, dirty-worktree classifier, or separate pre-init branch command; each would exceed this bug or weaken the permission stop signal.
+Rejected complexity: no state-schema changes, static `git switch` permission, plugin exception, dirty-worktree classifier, or separate pre-init branch command; each would exceed this bug or weaken the permission stop signal.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
