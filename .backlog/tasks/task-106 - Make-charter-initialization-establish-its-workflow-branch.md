@@ -1,7 +1,7 @@
 ---
 id: TASK-106
 title: Make charter initialization establish its workflow branch
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-08-15 20:32'
