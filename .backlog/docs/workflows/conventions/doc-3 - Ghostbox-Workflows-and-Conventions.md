@@ -18,4 +18,4 @@ tags:
 ---
 ## Development Commands
 
-Use pnpm 9.15.9 and Node >=20. Normal verification is [? maybe
+Use pnpm 9.15.9 and Node >=20. Normal verification is [?maybe
