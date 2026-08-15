@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-15 20:40'
-updated_date: '2026-08-15 21:33'
+updated_date: '2026-08-15 21:38'
 labels:
   - forbin
   - loop
@@ -75,4 +75,8 @@ Owner feedback on 2026-08-15: when an existing TASK-12 was explicitly requested 
 Activation verification (2026-08-15): classified ready. Decision-2 requires owner-approved closed scope and explicit budgets/Git policy but does not require a second question; the current gb-loop skill does. TASK-106 is Done and its real OpenCode smoke proved branch bootstrap. The Draft Plan survives. Newly confirmed durable drift: doc-3 still describes loop execution as unavailable, so one bounded finalization Scribe handoff must amend decision-2 and doc-3 after behavior is verified. Test disposition: update existing template coverage; no runtime state tests are needed because this is a managed authorization-guidance contract.
 
 Implementation slice complete: managed Forbin guidance now treats one explicit current-message task id plus loop intent as Standard Charter approval, fixes all terms, requires the non-blocking receipt, and routes every incomplete/inferred/multi-task/customized case to proposed Customized Charter approval. It explicitly forbids automatic dependency inclusion and preserves readiness parking. Template coverage adds exact boundary, fixed-term, receipt, and customized-flow assertions. Focused evidence: `pnpm vitest run test/init.test.ts` passed 173 tests; `pnpm check` and `git diff --check` passed.
+
+Validation evidence (2026-08-15): `pnpm check` passed 54 files, `pnpm typecheck` passed, `pnpm test` passed 15 files/416 tests, and `pnpm build` passed. After paired `pnpm local:install` promotion, a fresh OpenCode 1.18.18 process received only `loop TASK-1. Stop after confirming the task is active, as required by the smoke fixture.` It loaded gb-loop, asked no question, emitted the complete Standard Charter receipt, ran one allowed `gb loop init --tasks TASK-1 --branch workflow/task-1 --max-iterations 10 --max-review-cycles 3` command, and confirmed TASK-1 active at 0/10 iterations and 0/3 review cycles. The branch and ledger were verified, the repository remained clean, and the owned temporary repository was removed with cleanup verified.
+
+Durable documentation: one finalization Scribe handoff canonically amended decision-2 and doc-3 with Standard Charter invocation-as-approval and Customized Charter proposal/approval. Verification caught that the handoff had stripped pre-existing inline-code formatting from doc-3 through repeated CLI rewrites; Forbin repaired the bounded formatting regression through one Backlog doc update and re-read the final record. Decision-2 and doc-3 now retain the required scope, budgets, generated branch, review, commit/no-push, ask-park, no-auto-dependency, and customized-flow distinctions. No unresolved drift remains; `/map-repo` was not run.
 <!-- SECTION:NOTES:END -->
