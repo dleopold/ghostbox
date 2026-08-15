@@ -4,7 +4,7 @@ title: Resolve conflict between upstream Backlog instructions and Ghostbox amend
 status: To Do
 assignee: []
 created_date: '2026-08-14 20:08'
-updated_date: '2026-08-15 15:44'
+updated_date: '2026-08-15 15:52'
 labels: []
 dependencies: []
 priority: medium
@@ -27,30 +27,41 @@ The upstream 'backlog instructions task-creation' guide forbids implementation p
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Draft Plan (advisory — findings from the 2026-08-15 instruction-context review; verify against current code at activation).
+Draft Plan (advisory — findings from the 2026-08-15 instruction-context review, mechanism revised after owner discussion; verify against current code at activation).
 
 Findings — contradiction inventory (AC#1 groundwork):
 1. Direct conflict, plans at creation: upstream task-creation Step 4 says "do not add an implementation plan or speculative code approach during task creation" (sole exception: already-started work created in an active status), while the Ghostbox amendment directs an advisory Draft Plan at creation for research-shaped tasks.
 2. Direct conflict, backtick quoting: upstream task-creation "Shell Quoting for Literal Backticks" instructs single-quoted arguments carrying literal backticks; Ghostbox permission hygiene forbids literal backticks in any backlog command (the wrapped-command deny treats them as substitution) and requires ANSI-C \x60 encoding. An agent following the upstream advice hits a permission ask.
-3. Tension: task-execution Planning step 4 says "Do not rely on an implementation approach proposed when the task was created"; the amendment says verify Draft Plan assumptions at activation and promote what survives. Reconcilable in spirit (verify is not rely) but contradictory as literal instruction.
-4. Mild conflict: the overview ("Create a task when the work requires planning...") nudges every reader toward task creation; Ghostbox convention reserves creation for icculus and needs-split asks, and normal build workflows create no tasks by default.
-5. Charter-loop tension: task-execution Scope Changes ("stop and ask the user") and Subtasks ("ask before moving to the next") assume an interactive user; inside a charter the gb-loop skill park/advance rules govern. Covered by the skill, but no precedence statement exists.
+3. Tension: task-execution Planning step 4 says "Do not rely on an implementation approach proposed when the task was created"; the amendment says verify Draft Plan assumptions at activation and promote what survives.
+4. Mild conflict: the overview nudges every reader toward task creation; Ghostbox reserves creation for icculus and needs-split asks.
+5. Charter-loop tension: task-execution "stop and ask the user" steps assume an interactive user; inside a charter the gb-loop skill park/advance rules govern.
 
 Findings — mechanism constraints and seams:
-- Verified: Backlog.md offers no instruction customization. backlog instructions --help exposes only fixed built-in guides and backlog config list has no related key, so the "upstream configuration" option in the description is unavailable.
-- The amendment text is already single-sourced in src/features/backlog-guidance.ts and rendered into both forbin and icculus bodies via backlogContextGuidance(); AGENTS.md carries a third, independently worded copy. The upstream guides are fetched at runtime (forbin: overview + task-execution each interaction, finalization at the end; icculus: overview at start, task-creation before creating).
+- Verified: Backlog.md offers no instruction customization; guides are fixed built-ins shipped with the CLI, all-or-nothing per guide.
+- Verified: backlog <command> --help is version-accurate per-command mechanics (input schema, reads/writes, output shape, examples) and is already the templates' rule for unfamiliar operations — it, not the guides, is the right mechanics source.
+- The guides' unique doctrine content is small; agent bodies already restate most of it compressed. The single sharpest upstream rule to preserve at full strength: check acceptance criteria only from objective verification evidence, never from code presence, grep output, or implementation intent alone (task-finalization).
+- The amendment text is single-sourced in src/features/backlog-guidance.ts and rendered into forbin and icculus via backlogContextGuidance(); AGENTS.md carries a third, independently worded copy.
+- Current mandated fetches: forbin overview + task-execution every interaction (~930 words) and task-finalization at task end; icculus overview + task-creation (~1150 words) around creation; scribe overview (~360 words).
 
-Approach (AC#2 recommendation: option a):
-a. Precedence statement, minimal: extend the shared amendment in backlog-guidance.ts with one sentence stating that Ghostbox amendments supersede conflicting upstream guide statements, naming both known conflicts (Draft Plans at creation; backtick quoting/\x60 hygiene). Upstream guides stay fetched for procedure; the contradiction stops being an instruction conflict because precedence is explicit.
-b. Ruled out — narrow fetching: guides are all-or-nothing (no section granularity), so avoiding the conflicting sections means dropping task-creation entirely and maintaining a Ghostbox summary that drifts from upstream procedure.
-c. Ruled out — interposed Ghostbox-owned wrapper doc: adds a runtime fetch and duplicates upstream content that drifts; heaviest option for the same effect as (a).
-d. Ruled out — patching upstream guide text: guides ship inside the backlog binary.
+Chosen mechanism (AC#2): replace mandated upstream-guide fetches with role-scoped Ghostbox-owned doctrine in the shared guidance module, delegating CLI mechanics to backlog <command> --help. Contradictions are removed structurally because the conflicting text is no longer delivered; upstream guides remain a permitted optional reference with an explicit one-line precedence rule for agents that read them anyway.
 
 Steps:
-1. Extend the amendment constant in src/features/backlog-guidance.ts with the precedence sentence covering conflicts 1 and 2; consider one clause acknowledging conflict 3 (activation verification is the required form of not relying on creation-time plans).
-2. Regenerate affected templates (forbin, icculus render the shared block). Align the AGENTS.md amendment line with the precedence framing — exact stale-line edit only, or reduce it to a pointer at the shared template wording if the executor confirms AGENTS.md length matters (see context-review report).
-3. Decide whether conflict 5 needs a line in the gb-loop skill ("inside a charter, skill park/advance rules supersede the upstream ask-the-user steps") or is already unambiguous; record the decision either way.
-4. Update template-content assertions (test/init.test.ts, test/global-profile.test.ts reference amendment wording).
-5. Record the chosen mechanism and rationale in task notes (AC#2), citing the verified absence of upstream customization.
-6. Verify pnpm typecheck, check, test, build; promote with pnpm local:install and restart OpenCode.
+1. src/features/backlog-guidance.ts: build role-scoped doctrine blocks. Shared: search before creating or planning; CLI-only writes and no direct .backlog edits; use backlog <command> --help before unfamiliar operations and never hardcode flags or status names (discover statuses via --help, matching upstream placeholder discipline); existing permission hygiene and \x60 rule; existing Draft Plan amendment; one line stating upstream backlog instructions guides are optional reference and this guidance supersedes them where they differ.
+2. Forbin block (execution + finalization doctrine): mark in progress and record/replace the plan of record at activation; append notes per slice; scope-change stop; finalization sequence — objective verification before checking each acceptance criterion (never from code presence, grep, or intent alone), check-ac/check-dod, final summary naming evidence, terminal status, no archiving; comments vs notes vs final summary in one line.
+3. Icculus block (creation doctrine): search first; single-focused-PR scope test; subtasks for one goal in one subsystem vs dependencies for ordered independent work; AC quality bar (dedupe against the existing Task quality bar section rather than adding a second copy).
+4. Remove the mandated fetch lines from forbin (start-of-interaction overview + task-execution, follow-task-finalization, and the fetch-matching-topic line in Backlog context lookup), icculus (overview + task-creation), and scribe (overview). Keep the backlog instructions * allow permission unchanged.
+5. Resolve finding 5 in the same pass: one line in the gb-loop skill stating that inside a charter the skill park/advance rules replace ask-the-user steps.
+6. AGENTS.md: exact stale-line edits only — align the amendment line and any line mandating guide fetches with the new framing.
+7. Tests: update template assertions referencing backlog instructions strings and amendment wording (test/init.test.ts, test/global-profile.test.ts).
+8. Record the mechanism and rationale in task notes (AC#2): ownership chosen because upstream customization is unsupported, --help supplies version-accurate mechanics, and doctrine is short and role-scoped. Drift mitigations recorded: mechanics-free doctrine, retained --help rule, and skim the upstream guides for new doctrine when bumping the backlog CLI version.
+9. Verify pnpm typecheck, check, test, build; promote with pnpm local:install and restart OpenCode.
+
+Sequencing: land this before the instruction-diet task (scribe dedup, guardrail preamble, calibration additions) — both edit the same templates and this one changes the shared guidance module they build on.
+
+Ruled out:
+- Precedence-statement-only (previous recommendation): manages the contradiction but keeps delivering the conflicting text and the ~930-1150 words of fetched guide content per session.
+- Narrow fetching short of removal: guides have no section granularity.
+- Interposed Ghostbox-owned wrapper doc: adds a runtime fetch and duplicates upstream content that drifts.
+- Patching upstream guide text: guides ship inside the backlog binary.
+- Upstream configuration: verified unsupported.
 <!-- SECTION:PLAN:END -->
