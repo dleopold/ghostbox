@@ -488,6 +488,15 @@ ${backlogWritePermissions(writer)}`;
 // gate. Only forbin's charter loop mode receives these; the ordering assumes a
 // permissive `"*": allow` base and OpenCode last-matching-wildcard semantics, so
 // permission changes take effect only after restarting OpenCode.
+//
+// The wrapped-form denies glob against the raw text of each parsed command, so
+// they also match a metacharacter inside a quoted argument (verified against
+// OpenCode 1.18.16: the shell tool collects every tree-sitter `command` node and
+// matches rules against `node.text`). That is why checkpoint notes and park
+// reasons travel by `--note-file`/`--reason-file` instead of on the command line
+// — the denies stay intact for their real job, and note content can never trip
+// them. `resume` is deliberately absent from the allow list: unparking is the
+// user's decision, and a loop that could unpark itself would have no stop signal.
 export const LOOP_CLI_BASH_PERMISSIONS = `    "gb loop": deny
     "gb loop *": deny
     "gb loop status": allow

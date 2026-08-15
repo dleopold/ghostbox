@@ -12,6 +12,16 @@ import { dirname, join } from "node:path";
 export const LOOP_STATE_SCHEMA_VERSION = 1;
 export const LOOP_STATE_RELATIVE_PATH = ".gb/loop/state.json";
 
+/**
+ * How many continuation injections may be handed to a session before the loop
+ * parks itself. Budgets bound checkpoints, not injections: a session that goes
+ * idle repeatedly without recording any transition (model confusion, failing
+ * tools, denied commands) would otherwise be re-injected forever at no budget
+ * cost. Any transition resets the counter, so this only ever fires on a genuine
+ * no-progress spin.
+ */
+export const LOOP_MAX_IDLE_INJECTIONS = 3;
+
 /** Top-level task status persisted in the ledger. */
 export type TaskStatus = "pending" | "active" | "parked" | "done";
 /** Sub-state of the single current task on its finalized-to-reconciled journey. */
@@ -53,6 +63,12 @@ export interface CheckpointRecord {
 	iteration: number;
 	reviewCycle: number;
 	note?: string;
+	/**
+	 * Recorded on a review checkpoint whose review found nothing to fix. Only a
+	 * pass is worth recording structurally: it is what makes finalize the single
+	 * legal next step, including at an exhausted budget.
+	 */
+	reviewPassed?: true;
 }
 
 export interface TaskRecord {
@@ -72,6 +88,19 @@ export interface LoopState {
 	version: typeof LOOP_STATE_SCHEMA_VERSION;
 	charter: LoopCharter;
 	tasks: TaskRecord[];
+	/**
+	 * Continuation injections handed out since the last state transition. Absent
+	 * is 0; every transition resets it. Optional so a ledger written by an older
+	 * gb stays valid mid-charter — the loop's disposable state never migrates.
+	 */
+	injectionsSinceTransition?: number;
+	/**
+	 * OpenCode session bound to this loop on its first continuation injection.
+	 * Idle events from any other session in the repository are ignored, so a
+	 * second session opened in the same directory cannot be hijacked into the
+	 * loop. Cleared by an explicit user resume so a restarted session can rebind.
+	 */
+	driverSessionID?: string;
 }
 
 export interface LoopStateIssue {
@@ -192,6 +221,11 @@ export interface CheckpointInput {
 	review?: boolean;
 	/** Pass the mandatory review gate and finalize the current task. */
 	finalize?: boolean;
+	/**
+	 * Records the review verdict on a review checkpoint. A recorded pass is what
+	 * lets a resumed loop finalize at an exhausted budget instead of parking.
+	 */
+	reviewPassed?: boolean;
 	note?: string;
 }
 
@@ -209,7 +243,12 @@ export function checkpointLoop(
 			"checkpoint.mode.conflict",
 			"Choose either --finalize or --review, not both.",
 		);
-	const next = structuredClone(state);
+	if (input.reviewPassed !== undefined && !input.review)
+		throw new LoopStateError(
+			"checkpoint.review-pass.illegal",
+			"A review pass belongs to a review cycle; pass --review.",
+		);
+	const next = clearInjections(state);
 	const task = requireCurrentTask(next);
 
 	if (input.finalize) {
@@ -241,7 +280,9 @@ export function checkpointLoop(
 				`Review-cycle budget (${next.charter.budgets.maxReviewCycles}) is exhausted for ${task.id}. Park or stop.`,
 			);
 		task.reviewCycle += 1;
-		appendCheckpoint(task, "review", input.note);
+		appendCheckpoint(task, "review", input.note, {
+			reviewPassed: input.reviewPassed === true,
+		});
 		return validated(next);
 	}
 
@@ -264,7 +305,7 @@ export function reconcileLoop(
 	state: LoopState,
 	dependents: readonly DependentOutcome[],
 ): LoopState {
-	const next = structuredClone(state);
+	const next = clearInjections(state);
 	const index = currentIndex(next);
 	const task = next.tasks[index];
 	if (task.phase !== "finalized")
@@ -320,7 +361,7 @@ export function reconcileLoop(
  * until a reconciliation record exists for the finalized task.
  */
 export function advanceLoop(state: LoopState): LoopState {
-	const next = structuredClone(state);
+	const next = clearInjections(state);
 	const index = currentIndex(next);
 	const task = next.tasks[index];
 	if (task.phase !== "reconciled")
@@ -342,12 +383,89 @@ export function advanceLoop(state: LoopState): LoopState {
 
 /** Parks the current task, e.g. on an ask-gate or budget-exhaustion stop signal. */
 export function parkLoop(state: LoopState, reason?: string): LoopState {
-	const next = structuredClone(state);
+	const next = clearInjections(state);
 	const task = requireCurrentTask(next);
 	task.status = "parked";
 	const trimmed = reason?.trim();
 	if (trimmed) task.note = trimmed;
 	return validated(next);
+}
+
+/**
+ * Unparks the parked task, the sanctioned recovery from every park route
+ * (ask gate, needs-split, unsafe, budget exhaustion). Counters, checkpoints, and
+ * the reconciliation record survive untouched: resume is not a budget reset, it
+ * only reopens the task the user decided to continue. The park reason is kept and
+ * annotated rather than overwritten, so the recorded history stays readable.
+ *
+ * This is a user-only verb — it is deliberately absent from the loop agent's
+ * permission rules, because a loop that can unpark itself has no stop signal.
+ */
+export function resumeLoop(state: LoopState, note?: string): LoopState {
+	const next = clearInjections(state);
+	const index = next.tasks.findIndex((task) => task.status === "parked");
+	if (index === -1)
+		throw new LoopStateError(
+			"resume.no-parked-task",
+			"There is no parked task to resume.",
+		);
+	const task = next.tasks[index];
+	task.status = "active";
+	const trimmed = note?.trim();
+	if (trimmed)
+		task.note = task.note ? `${task.note} | resumed: ${trimmed}` : trimmed;
+	// A crashed or replaced session must be able to rebind on the next injection.
+	next.driverSessionID = undefined;
+	return validated(next);
+}
+
+/**
+ * Records that a continuation prompt was handed to the driver session. This is
+ * the one mutation that is bookkeeping rather than a task transition: the plugin
+ * calls `gb loop continuation` on every idle event, and without a counter an
+ * idle-spinning session re-injects forever at no budget cost.
+ */
+export function recordInjection(state: LoopState): LoopState {
+	const next = structuredClone(state);
+	next.injectionsSinceTransition = injectionCount(state) + 1;
+	return validated(next);
+}
+
+/** Injections handed out since the last transition; an absent counter is 0. */
+export function injectionCount(state: LoopState): number {
+	return state.injectionsSinceTransition ?? 0;
+}
+
+/**
+ * Binds the loop to the session that is driving it. The first continuation wins;
+ * later sessions in the same directory are not the driver and are left alone.
+ */
+export function bindDriverSession(
+	state: LoopState,
+	sessionID: string,
+): LoopState {
+	const trimmed = sessionID.trim();
+	if (!trimmed)
+		throw new LoopStateError(
+			"session.invalid",
+			"A driver session id must be non-empty.",
+		);
+	const next = structuredClone(state);
+	next.driverSessionID = trimmed;
+	return validated(next);
+}
+
+/**
+ * Whether an event from `sessionID` may drive the loop. An unbound loop accepts
+ * any session (the next one binds it); a bound loop accepts only its driver. A
+ * caller that cannot report a session id is treated as the user at a terminal.
+ */
+export function isDriverSession(
+	state: LoopState,
+	sessionID: string | undefined,
+): boolean {
+	if (!state.driverSessionID || !sessionID) return true;
+	return state.driverSessionID === sessionID;
 }
 
 // ---------------------------------------------------------------------------
@@ -368,13 +486,19 @@ export function formatLoopStatus(state: LoopState): string {
 					: task.status === "active"
 						? "▶"
 						: "·";
+		// Parked tasks show their counters too: resume preserves them, and seeing
+		// them is how a user confirms nothing was discarded.
 		const detail =
-			task.status === "active"
+			task.status === "active" || task.status === "parked"
 				? ` [${task.phase}] iter ${task.iteration}/${state.charter.budgets.maxIterations}, review ${task.reviewCycle}/${state.charter.budgets.maxReviewCycles}`
 				: "";
 		const note = task.note ? ` — ${task.note}` : "";
 		lines.push(`  ${marker} ${task.id} (${task.status})${detail}${note}`);
 	}
+	if (state.tasks.some((task) => task.status === "parked"))
+		lines.push(
+			'Parked. After deciding, resume it yourself with: gb loop resume --note "<decision>" (counters and checkpoints are preserved; the loop agent cannot run this).',
+		);
 	return lines.join("\n");
 }
 
@@ -446,6 +570,22 @@ export function validateLoopState(input: unknown): LoopStateValidation {
 				`Version must be ${LOOP_STATE_SCHEMA_VERSION}.`,
 			),
 		);
+
+	// Optional runtime bookkeeping: absent is the default on a ledger written by
+	// an older gb, so these are validated only when present.
+	if (
+		input.injectionsSinceTransition !== undefined &&
+		!isNonNegativeInteger(input.injectionsSinceTransition)
+	)
+		errors.push(
+			issue(
+				"injections.invalid",
+				"injectionsSinceTransition",
+				"injectionsSinceTransition must be a non-negative integer.",
+			),
+		);
+	if (input.driverSessionID !== undefined)
+		validateNonEmptyString(input.driverSessionID, "driverSessionID", errors);
 
 	const charter = validateCharter(input.charter, errors);
 	if (charter) validateTasks(input.tasks, charter, errors);
@@ -704,6 +844,25 @@ function validateCheckpoints(
 		}
 		if (entry.note !== undefined)
 			validateNonEmptyString(entry.note, `${entryPath}.note`, errors);
+		// Only a review cycle has a verdict to record, and only a pass.
+		if (entry.reviewPassed !== undefined) {
+			if (entry.reviewPassed !== true)
+				errors.push(
+					issue(
+						"checkpoint.reviewPassed.invalid",
+						`${entryPath}.reviewPassed`,
+						"reviewPassed may only be recorded as true.",
+					),
+				);
+			else if (entry.kind !== "review")
+				errors.push(
+					issue(
+						"checkpoint.reviewPassed.unexpected",
+						`${entryPath}.reviewPassed`,
+						"Only review checkpoints may record a review pass.",
+					),
+				);
+		}
 	});
 	// The latest checkpoint may not claim more progress than the task's counters.
 	if (
@@ -836,6 +995,7 @@ function appendCheckpoint(
 	task: TaskRecord,
 	kind: CheckpointKind,
 	note?: string,
+	extra?: { reviewPassed?: boolean },
 ): void {
 	const record: CheckpointRecord = {
 		kind,
@@ -844,7 +1004,15 @@ function appendCheckpoint(
 	};
 	const trimmed = note?.trim();
 	if (trimmed) record.note = trimmed;
+	if (extra?.reviewPassed) record.reviewPassed = true;
 	task.checkpoints.push(record);
+}
+
+/** Clones state for a transition; every transition clears the injection counter. */
+function clearInjections(state: LoopState): LoopState {
+	const next = structuredClone(state);
+	next.injectionsSinceTransition = 0;
+	return next;
 }
 
 function validated(state: LoopState): LoopState {

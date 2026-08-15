@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { intro, log, note, outro, spinner } from "@clack/prompts";
 import { Command } from "commander";
 import {
@@ -15,6 +16,8 @@ import { type InitOptions, initCommand } from "./commands/init.js";
 import {
 	buildCompactionContext,
 	buildContinuationPrompt,
+	buildFinalizePrompt,
+	buildInjectionCapNotice,
 	buildReportRequestPrompt,
 	deriveLoopDirective,
 	extractImplementationPlan,
@@ -24,12 +27,17 @@ import {
 	type DependentOutcome,
 	LoopStateError,
 	advanceLoop,
+	bindDriverSession,
 	checkpointLoop,
 	createLoopState,
 	formatLoopStatus,
+	injectionCount,
+	isDriverSession,
 	parkLoop,
 	readLoopState,
 	reconcileLoop,
+	recordInjection,
+	resumeLoop,
 	writeLoopState,
 } from "./commands/loop.js";
 import { discoverOpencodeModelOptions } from "./commands/model-discovery.js";
@@ -460,16 +468,44 @@ export function createProgram() {
 			"--finalize",
 			"pass the mandatory review gate and finalize the task",
 		)
-		.option("--note <text>", "optional checkpoint note")
+		.option("--passed", "with --review: the review found nothing to fix")
+		.option("--note <text>", "checkpoint note (prefer --note-file)")
+		.option(
+			"--note-file <path>",
+			"read the checkpoint note from a file, keeping note text off the command line",
+		)
 		.action(
 			async (options: {
 				review?: boolean;
 				finalize?: boolean;
+				passed?: boolean;
 				note?: string;
+				noteFile?: string;
 			}) => {
 				await runLoop(async (root) => {
+					const note = await resolveNoteText(
+						options.note,
+						options.noteFile,
+						"--note",
+						"--note-file",
+					);
+					// The continuation prompt quotes the newest checkpoint's note and
+					// nothing older, so a note-less progress checkpoint would silently
+					// blank the handoff. Finalize stays note-optional.
+					if (!options.finalize && !note)
+						throw new LoopStateError(
+							"checkpoint.note.required",
+							"A progress or review checkpoint needs a note; pass --note-file <path> (or --note).",
+						);
 					const state = await readLoopState(root);
-					const next = checkpointLoop(state, options);
+					const next = checkpointLoop(state, {
+						review: options.review,
+						finalize: options.finalize,
+						// Passed through even without --review so the mistake is reported
+						// rather than silently dropped.
+						reviewPassed: options.passed,
+						note,
+					});
 					await writeLoopState(root, next);
 					return formatLoopStatus(next);
 				});
@@ -513,11 +549,57 @@ export function createProgram() {
 	loop
 		.command("park")
 		.description("park the current task on an ask-gate or stop signal")
-		.option("--reason <text>", "why the task is parked")
-		.action(async (options: { reason?: string }) => {
+		.option("--reason <text>", "why the task is parked (prefer --reason-file)")
+		.option(
+			"--reason-file <path>",
+			"read the park reason from a file, keeping reason text off the command line",
+		)
+		.option(
+			"--session <id>",
+			"OpenCode session id of the caller; a bound loop only parks for its driver session",
+		)
+		.action(
+			async (options: {
+				reason?: string;
+				reasonFile?: string;
+				session?: string;
+			}) => {
+				await runLoop(async (root) => {
+					const reason = await resolveNoteText(
+						options.reason,
+						options.reasonFile,
+						"--reason",
+						"--reason-file",
+					);
+					const state = await readLoopState(root);
+					// An ask gate that fires in some other session in this repository is
+					// not this loop's stop signal; the driver's own gates still park it.
+					if (!isDriverSession(state, options.session))
+						return formatLoopStatus(state);
+					const next = parkLoop(state, reason);
+					await writeLoopState(root, next);
+					return formatLoopStatus(next);
+				});
+			},
+		);
+
+	loop
+		.command("resume")
+		.description(
+			"unpark the parked task, preserving counters, checkpoints, and history",
+		)
+		.option("--note <text>", "the decision that unparks the task")
+		.option("--note-file <path>", "read the resume note from a file")
+		.action(async (options: { note?: string; noteFile?: string }) => {
 			await runLoop(async (root) => {
+				const note = await resolveNoteText(
+					options.note,
+					options.noteFile,
+					"--note",
+					"--note-file",
+				);
 				const state = await readLoopState(root);
-				const next = parkLoop(state, options.reason);
+				const next = resumeLoop(state, note);
 				await writeLoopState(root, next);
 				return formatLoopStatus(next);
 			});
@@ -528,15 +610,52 @@ export function createProgram() {
 		.description(
 			"print the code-generated session.idle continuation prompt, or nothing when a stop condition holds",
 		)
-		.action(async () => {
+		.option(
+			"--session <id>",
+			"OpenCode session id of the caller; binds the loop to its driver session",
+		)
+		.action(async (options: { session?: string }) => {
 			await runLoopQuiet(async (root) => {
 				const state = await readOptionalLoopState(root);
 				if (!state) return "";
+				// Directory-scoped plugin events reach every session in the repo; only
+				// the session that first drove this loop gets continuations.
+				if (!isDriverSession(state, options.session)) return "";
+
 				const directive = deriveLoopDirective(state);
-				if (directive.kind === "stop") return "";
-				if (directive.kind === "report") return buildReportRequestPrompt(state);
-				const plan = await readImplementationPlan(root, directive.taskId);
-				return buildContinuationPrompt(state, plan);
+				if (directive.kind === "stop") {
+					if (directive.reason !== "injection-cap") return "";
+					// The cap is reached: park the loop and say so once, rather than
+					// injecting the same prompt into an idle spin forever.
+					const active = state.tasks.find((task) => task.status === "active");
+					const parked = parkLoop(
+						state,
+						`no state transition after ${injectionCount(state)} continuation injection(s)`,
+					);
+					await writeLoopState(root, parked);
+					return buildInjectionCapNotice(
+						parked,
+						active?.id ?? parked.charter.tasks[0],
+						injectionCount(state),
+					);
+				}
+
+				const prompt =
+					directive.kind === "report"
+						? buildReportRequestPrompt(state)
+						: directive.kind === "finalize"
+							? buildFinalizePrompt(state)
+							: buildContinuationPrompt(
+									state,
+									await readImplementationPlan(root, directive.taskId),
+								);
+
+				// Count the injection, and bind the driver on the first one.
+				let next = recordInjection(state);
+				if (options.session && !state.driverSessionID)
+					next = bindDriverSession(next, options.session);
+				await writeLoopState(root, next);
+				return prompt;
 			});
 		});
 
@@ -582,6 +701,44 @@ async function runLoopQuiet(
 		console.error(error instanceof Error ? error.message : String(error));
 		process.exitCode = 1;
 	}
+}
+
+/**
+ * Resolves note text from either an inline flag or a file. The file form exists
+ * because loop notes carry verification evidence, and OpenCode matches bash
+ * permission rules against the raw text of each parsed command — a note holding
+ * `&&`, `;`, `|`, or backticks can trip a wrapped-command deny (and backticks or
+ * `$(…)` inside a quoted argument are executed by the shell before gb ever sees
+ * them). Reading the note from a file keeps command text metacharacter-free.
+ */
+async function resolveNoteText(
+	inline: string | undefined,
+	file: string | undefined,
+	inlineFlag: string,
+	fileFlag: string,
+): Promise<string | undefined> {
+	if (inline !== undefined && file !== undefined)
+		throw new LoopStateError(
+			"note.source.conflict",
+			`Pass either ${inlineFlag} or ${fileFlag}, not both.`,
+		);
+	if (file === undefined) return inline?.trim() ? inline : undefined;
+	let content: string;
+	try {
+		content = await readFile(file, "utf8");
+	} catch {
+		throw new LoopStateError(
+			"note.file.unreadable",
+			`Cannot read ${fileFlag} ${file}.`,
+		);
+	}
+	const trimmed = content.trim();
+	if (!trimmed)
+		throw new LoopStateError(
+			"note.file.empty",
+			`${fileFlag} ${file} is empty.`,
+		);
+	return trimmed;
 }
 
 /** Reads loop state, treating a missing ledger as "no active loop" (null). */

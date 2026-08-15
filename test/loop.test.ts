@@ -7,12 +7,17 @@ import {
 	type LoopState,
 	LoopStateError,
 	advanceLoop,
+	bindDriverSession,
 	checkpointLoop,
 	createLoopState,
+	injectionCount,
+	isDriverSession,
 	loopStatePath,
 	parkLoop,
 	readLoopState,
 	reconcileLoop,
+	recordInjection,
+	resumeLoop,
 	validateLoopState,
 	writeLoopState,
 } from "../src/commands/loop.js";
@@ -227,6 +232,130 @@ describe("illegal transitions", () => {
 		});
 		expect(() => checkpointLoop(parked, {})).toThrow(/no active task/i);
 		expect(() => advanceLoop(parked)).toThrow(/no active task/i);
+	});
+});
+
+describe("resume", () => {
+	it("unparks the task with counters, checkpoints, and history intact", () => {
+		let state = checkpointLoop(charter(), { note: "slice 1 done" });
+		state = checkpointLoop(state, { review: true, note: "review 1" });
+		const parked = parkLoop(state, "ask gate fired");
+		const resumed = resumeLoop(parked, "user approved the write");
+
+		expect(resumed.tasks[0]).toMatchObject({
+			status: "active",
+			phase: "in-progress",
+			iteration: 1,
+			reviewCycle: 1,
+		});
+		expect(resumed.tasks[0].checkpoints).toEqual(parked.tasks[0].checkpoints);
+		// The park reason survives; the resume decision is appended to it.
+		expect(resumed.tasks[0].note).toBe(
+			"ask gate fired | resumed: user approved the write",
+		);
+		expect(validateLoopState(resumed).valid).toBe(true);
+	});
+
+	it("preserves a finalized or reconciled phase across park and resume", () => {
+		const finalized = finalizeCurrent(charter());
+		const reconciled = reconcileLoop(finalized, dependents(finalized));
+		const resumed = resumeLoop(parkLoop(reconciled, "stopped"));
+		expect(resumed.tasks[0]).toMatchObject({
+			status: "active",
+			phase: "reconciled",
+		});
+		// Reconciliation history is untouched, so advance still works.
+		expect(advanceLoop(resumed).tasks[0].status).toBe("done");
+	});
+
+	it("refuses to resume when nothing is parked", () => {
+		expect(() => resumeLoop(charter())).toThrow(/no parked task/i);
+	});
+
+	it("is not a budget reset", () => {
+		let state = charter();
+		for (let index = 0; index < 3; index += 1)
+			state = checkpointLoop(state, { note: `slice ${index}` });
+		const resumed = resumeLoop(parkLoop(state, "budget exhausted"));
+		expect(resumed.tasks[0].iteration).toBe(3);
+		expect(() => checkpointLoop(resumed, { note: "one more" })).toThrow(
+			/budget/i,
+		);
+	});
+});
+
+describe("injection accounting", () => {
+	it("counts injections and clears the count on every transition", () => {
+		let state = recordInjection(recordInjection(charter()));
+		expect(injectionCount(state)).toBe(2);
+
+		state = checkpointLoop(state, { note: "made progress" });
+		expect(injectionCount(state)).toBe(0);
+
+		state = recordInjection(state);
+		expect(injectionCount(parkLoop(state, "stopped"))).toBe(0);
+		expect(injectionCount(resumeLoop(parkLoop(state, "stopped")))).toBe(0);
+	});
+
+	it("treats an absent counter as zero and validates the field", () => {
+		const state = charter();
+		expect(injectionCount(state)).toBe(0);
+		const tampered = structuredClone(state);
+		tampered.injectionsSinceTransition = -1;
+		expect(validateLoopState(tampered).valid).toBe(false);
+	});
+});
+
+describe("driver session binding", () => {
+	it("accepts any session until one is bound, then only that one", () => {
+		const state = charter();
+		expect(isDriverSession(state, "ses_a")).toBe(true);
+
+		const bound = bindDriverSession(state, "ses_a");
+		expect(isDriverSession(bound, "ses_a")).toBe(true);
+		expect(isDriverSession(bound, "ses_b")).toBe(false);
+		// A caller with no session id is a user at a terminal, never blocked.
+		expect(isDriverSession(bound, undefined)).toBe(true);
+	});
+
+	it("clears the binding on resume so a restarted session can rebind", () => {
+		const bound = bindDriverSession(charter(), "ses_a");
+		const resumed = resumeLoop(parkLoop(bound, "crashed"));
+		expect(resumed.driverSessionID).toBeUndefined();
+		expect(isDriverSession(resumed, "ses_b")).toBe(true);
+	});
+
+	it("rejects an empty session id", () => {
+		expect(() => bindDriverSession(charter(), "  ")).toThrow(LoopStateError);
+	});
+});
+
+describe("review outcome", () => {
+	it("records a pass only on a review checkpoint", () => {
+		const state = checkpointLoop(charter(), {
+			review: true,
+			reviewPassed: true,
+			note: "no findings",
+		});
+		expect(state.tasks[0].checkpoints.at(-1)).toMatchObject({
+			kind: "review",
+			reviewPassed: true,
+		});
+		expect(() => checkpointLoop(charter(), { reviewPassed: true })).toThrow(
+			/review cycle/i,
+		);
+	});
+
+	it("omits the marker for a review that is not claimed as passed", () => {
+		const state = checkpointLoop(charter(), { review: true, note: "findings" });
+		expect(state.tasks[0].checkpoints.at(-1)?.reviewPassed).toBeUndefined();
+	});
+
+	it("rejects a persisted pass on a non-review checkpoint", () => {
+		const state = checkpointLoop(charter(), { note: "slice" });
+		const tampered = structuredClone(state);
+		tampered.tasks[0].checkpoints[0].reviewPassed = true;
+		expect(validateLoopState(tampered).valid).toBe(false);
 	});
 });
 

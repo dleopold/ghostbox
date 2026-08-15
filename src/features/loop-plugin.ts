@@ -12,6 +12,15 @@ export const LOOP_PLUGIN_MANAGED_MARKER = "<!-- ghostbox:managed loop -->";
  *   - on session compaction, injects the CLI's charter/checkpoint context so the
  *     loop protocol survives summarization.
  *
+ * Plugin events are directory-scoped, so every session opened in the repository
+ * sees them. The session id from each event is passed through to the CLI, which
+ * binds the loop to its driver session and ignores the rest; a second session
+ * opened in the same repo is therefore never hijacked into the loop.
+ *
+ * A `gb loop` failure is surfaced, not swallowed: a non-zero exit injects a
+ * code-built notice naming the command, exit code, and stderr, latched so a
+ * failing CLI cannot itself become an injection spin.
+ *
  * Shipped verbatim as a global-profile artifact; not type-checked in this repo
  * because `@opencode-ai/plugin` resolves only in the OpenCode runtime.
  */
@@ -26,12 +35,21 @@ export function loopPluginTemplate(): string {
 // .gb/loop/state.json; this plugin only shells out and injects the result.
 
 export default (async ({ client, directory, $ }) => {
-  async function gb(args: string[]): Promise<string> {
+  // Latched so a persistently failing CLI reports once instead of spinning.
+  let reportedFailure = false
+
+  async function gb(args: string[]): Promise<{ ok: boolean; stdout: string; stderr: string; code: number }> {
     try {
       const result = await $\`gb \${args}\`.cwd(directory).quiet().nothrow()
-      return result.exitCode === 0 ? result.stdout.toString() : ""
-    } catch {
-      return ""
+      const code = result.exitCode ?? 0
+      return {
+        ok: code === 0,
+        stdout: result.stdout.toString(),
+        stderr: result.stderr.toString(),
+        code,
+      }
+    } catch (error) {
+      return { ok: false, stdout: "", stderr: String(error), code: -1 }
     }
   }
 
@@ -44,19 +62,55 @@ export default (async ({ client, directory, $ }) => {
     })
   }
 
+  // A halted loop must not look like a finished one. The text is code-built from
+  // the failed invocation; nothing here interprets model output.
+  function failureNotice(args: string[], code: number, stderr: string): string {
+    return [
+      "# Loop halted — gb loop CLI failure",
+      "",
+      \`\\\`gb \${args.join(" ")}\\\` exited with code \${code}. The loop cannot continue and this is not a clean completion.\`,
+      "",
+      "stderr:",
+      "\`\`\`",
+      stderr.trim() || "(empty)",
+      "\`\`\`",
+      "",
+      "Stop and report this. Inspect \`.gb/loop/state.json\` and run \`gb loop status\` to see what the ledger holds.",
+    ].join("\\n")
+  }
+
   return {
     event: async ({ event }) => {
       // session.idle: ask the CLI for a code-generated continuation and inject it
-      // verbatim. An empty response means no active charter or a stop condition.
+      // verbatim. An empty response means no active charter, a stop condition, or
+      // a session that is not this loop's driver.
       if (event.type === "session.idle") {
-        await inject(event.properties.sessionID, await gb(["loop", "continuation"]))
+        const sessionID = event.properties.sessionID
+        const args = ["loop", "continuation", "--session", sessionID]
+        const result = await gb(args)
+        if (!result.ok) {
+          if (reportedFailure) return
+          reportedFailure = true
+          await inject(sessionID, failureNotice(args, result.code, result.stderr))
+          return
+        }
+        reportedFailure = false
+        await inject(sessionID, result.stdout)
         return
       }
       // A permission ask-gate firing during a charter is a park/stop signal and is
-      // never auto-approved. gb loop park no-ops (non-zero exit) when no task is
-      // active, so this is safe outside a loop.
+      // never auto-approved. The session id scopes it to the loop's driver: gates
+      // in unrelated sessions are not this loop's stop signal. gb loop park exits
+      // non-zero when no task is active, so this is safe outside a loop.
       if (event.type === "permission.updated" || event.type === "permission.asked") {
-        await gb(["loop", "park", "--reason", "permission ask-gate fired during loop"])
+        const sessionID = (event.properties as { sessionID?: string })?.sessionID
+        await gb([
+          "loop",
+          "park",
+          "--reason",
+          "permission ask-gate fired during loop",
+          ...(sessionID ? ["--session", sessionID] : []),
+        ])
       }
     },
 
@@ -64,7 +118,7 @@ export default (async ({ client, directory, $ }) => {
     // summarization. Experimental hook; verify the name against the installed
     // OpenCode version.
     "session.compacting": async (_input, output) => {
-      const context = (await gb(["loop", "compaction-context"])).trim()
+      const context = (await gb(["loop", "compaction-context"])).stdout.trim()
       if (!context) return
       output.prompt = output.prompt ? \`\${output.prompt}\\n\\n\${context}\` : context
     },

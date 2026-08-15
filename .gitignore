@@ -7,3 +7,6 @@ dist/
 .artifacts/
 # Claude Code local session settings
 .claude/settings.local.json
+
+# Disposable eval harnesses and their transcripts
+scratchpad/

@@ -609,14 +609,14 @@ Every worker prompt extends the standard sections with slice identity and a repo
 
 ## Checkpoint note contract
 
-At every slice boundary, author one four-field note and record it with \`gb loop checkpoint --note "<note>"\`. This is the note's single home: it enters the validated ledger the code-generated continuation prompt quotes verbatim on resume. Do not mirror per-slice notes into Backlog — the loop CLI reads the note from the ledger, never from Backlog prose, and Backlog receives the normal finalization summary (what was implemented and its validation) at task end, not a running slice log. The four fields, written as a shift-change log for a reader with zero prior context:
+At every slice boundary, author one four-field note, write it to \`.gb/loop/note.md\` with your file-write tool, and record it with \`gb loop checkpoint --note-file .gb/loop/note.md\`. Never put note text on the command line: notes carry verification evidence, and OpenCode matches bash permission rules against the raw text of each parsed command, so a note containing \`&&\`, \`;\`, \`|\`, or backticks trips the wrapped-command denies — and backticks or \`$(…)\` inside a quoted argument are executed by the shell before gb sees them. The file form keeps command text metacharacter-free. This is the note's single home: it enters the validated ledger the code-generated continuation prompt quotes verbatim on resume. Do not mirror per-slice notes into Backlog — the loop CLI reads the note from the ledger, never from Backlog prose, and Backlog receives the normal finalization summary (what was implemented and its validation) at task end, not a running slice log. The four fields, written as a shift-change log for a reader with zero prior context:
 
 - \`STATE\`: what is done, with verification evidence (commands run and their results).
 - \`SURPRISES\`: what contradicted the plan.
 - \`DEAD ENDS\`: approaches tried and abandoned, each with the reason — the highest-value field on resume, so nobody re-walks them.
 - \`NEXT\`: the single concrete next step.
 
-Use \`gb loop checkpoint\` (no flag) for a work iteration and \`--review\` for a review cycle; both accept \`--note\` and both are bounded by the charter budgets.
+Use \`gb loop checkpoint\` (no flag) for a work iteration and \`--review\` for a review cycle; both require a note and both are bounded by the charter budgets. Only \`--finalize\` may omit one. The continuation prompt quotes the newest checkpoint's note and never an older one, so a checkpoint without a fresh note would blank the handoff.
 
 ## Acting on worker results
 
@@ -626,8 +626,9 @@ Use \`gb loop checkpoint\` (no flag) for a work iteration and \`--review\` for a
 ## Review gate (mandatory)
 
 - Every task passes \`gb-reviewer\` before finalization; in loop mode this gate is not optional. Review the task's diff against its acceptance criteria.
-- Treat findings as claims and verify each against the diff. For every accepted must-fix/should-fix: remediate, then record \`gb loop checkpoint --review\`, and re-review. At least one review cycle must be recorded before finalize.
+- Treat findings as claims and verify each against the diff. For every accepted must-fix/should-fix: remediate, then record \`gb loop checkpoint --review --note-file .gb/loop/note.md\`, and re-review. At least one review cycle must be recorded before finalize.
 - Review cycles are bounded by the review-cycle budget. If it is exhausted with findings unresolved, park per the budget rule below.
+- When a review finds nothing to fix, record that cycle with \`--review --passed\`. The recorded pass is what lets a resumed loop finalize at an exhausted budget instead of parking, so never claim it for a review that had findings.
 - When review passes, \`gb loop checkpoint --finalize\`.
 
 ## Reconcile procedure
@@ -646,8 +647,13 @@ The final task still needs a reconciliation record even with no dependents: run 
 - \`needs-split\`: a task that cannot be made reliable in one execution even with internal slices or delegation. Never auto-split or create tasks. \`gb loop park --reason "needs-split: <boundary>"\`, report the split boundary, and stop for a user decision.
 - \`unsafe\`: risk to data, repository state, secrets, destructive operations, or uncontrolled scope. Stop immediately with \`gb loop park --reason "unsafe: <why>"\`.
 - Ungranted ask gate: any permission ask-gate firing is a stop signal and is never auto-approved. The loop plugin records a park automatically; if a gate fires while you act, \`gb loop park\` and stop.
-- Budget exhaustion: when the iteration or review-cycle budget is exhausted, do not continue implementing. Write a concise status report (complete, remaining, evidence, blockers) and \`gb loop park --reason "budget exhausted: <id>"\`.
-- A parked task ends the loop for that task; report what decision is needed to unpark it. Never work around a park by re-scoping.
+- Budget exhaustion: when the iteration or review-cycle budget is exhausted, do not continue implementing. Write a concise status report (complete, remaining, evidence, blockers) and \`gb loop park --reason "budget exhausted: <id>"\`. Use \`--reason-file <path>\` whenever the reason would carry shell metacharacters.
+- Idle spin: every continuation the plugin injects without an intervening recorded transition counts toward a small cap; at the cap the loop parks itself. If you see that notice, something is blocking progress — report what, and stop.
+- A parked task ends the loop for that task. Report what decision is needed and give the user the exact recovery command: \`gb loop resume --note "<decision>"\`. Resume preserves counters, checkpoints, and reconciliation history — it is not a budget reset. Never run it yourself: it is a user-only verb (the loop's permission rules deny it), because a loop that can unpark itself has no stop signal. Never work around a park by re-scoping.
+
+## Session scope
+
+One OpenCode session drives a charter. The loop binds itself to the session that receives the first continuation, and ignores idle events and ask gates from any other session in the repository — so a second session opened to inspect something is never pulled into the loop, and its ask gates do not park yours. A user resume clears the binding so a restarted session can take over. Concurrent drivers are out of scope: state writes are atomic, but two sessions deliberately driving one charter are not serialized.
 
 ## Scribe handoff and end-of-loop report
 

@@ -62,6 +62,7 @@ import {
 	gbCommitPusherTemplate,
 	gbCommitterTemplate,
 	gbLibrarianTemplate,
+	gbLoopSkillTemplate,
 	gbOracleTemplate,
 	gbParallelWavesSkillTemplate,
 	gbReviewerTemplate,
@@ -2854,6 +2855,22 @@ describe("forbin templates", () => {
 		expect(agent).toContain("it still never pushes");
 	});
 
+	it("gives the gb-loop skill a park recovery path and a note-file contract", () => {
+		const skill = gbLoopSkillTemplate();
+		// Park is recoverable, user-only, and never a budget reset.
+		expect(skill).toContain('gb loop resume --note "<decision>"');
+		expect(skill).toContain("it is not a budget reset");
+		expect(skill).toContain("Never run it yourself");
+		// Note text stays off the command line so it cannot trip permission rules.
+		expect(skill).toContain("gb loop checkpoint --note-file .gb/loop/note.md");
+		expect(skill).toContain("Never put note text on the command line");
+		// A recorded review pass is what unlocks finalize at an exhausted budget.
+		expect(skill).toContain("--review --passed");
+		// Bounded injections and single-driver scoping are stated, not implied.
+		expect(skill).toContain("counts toward a small cap");
+		expect(skill).toContain("One OpenCode session drives a charter");
+	});
+
 	it("permits gb loop CLI verbs under one-mutation-per-command hygiene", () => {
 		const bash = templateFrontmatter(forbinAgentTemplate());
 		// The base family is denied, then each verb re-allowed explicitly.
@@ -2875,6 +2892,9 @@ describe("forbin templates", () => {
 		// Wrapped/chained forms cannot smuggle multiple mutations.
 		expect(bash).toContain('"gb loop * | *": deny');
 		expect(bash).toContain('"gb loop * && *": deny');
+		// resume is user-only: a loop that can unpark itself has no stop signal,
+		// so the verb is never re-allowed and falls through to the family deny.
+		expect(bash).not.toContain("gb loop resume");
 	});
 
 	it("retains focused workers without task-spawning authority", () => {

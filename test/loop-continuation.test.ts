@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
 	buildCompactionContext,
 	buildContinuationPrompt,
+	buildFinalizePrompt,
+	buildInjectionCapNotice,
 	buildReportRequestPrompt,
 	deriveLoopDirective,
 	extractImplementationPlan,
@@ -9,12 +11,14 @@ import {
 } from "../src/commands/loop-continuation.js";
 import {
 	type DependentOutcome,
+	LOOP_MAX_IDLE_INJECTIONS,
 	type LoopState,
 	advanceLoop,
 	checkpointLoop,
 	createLoopState,
 	parkLoop,
 	reconcileLoop,
+	recordInjection,
 } from "../src/commands/loop.js";
 import { loopPluginTemplate } from "../src/features/loop-plugin.js";
 
@@ -87,6 +91,57 @@ describe("deriveLoopDirective", () => {
 		});
 	});
 
+	it("stops on the injection cap so an idle spin cannot re-inject forever", () => {
+		let state = charter();
+		for (let index = 0; index < LOOP_MAX_IDLE_INJECTIONS; index += 1) {
+			expect(deriveLoopDirective(state).kind).toBe("continue");
+			state = recordInjection(state);
+		}
+		expect(deriveLoopDirective(state)).toEqual({
+			kind: "stop",
+			reason: "injection-cap",
+		});
+		// A recorded transition clears the count and the loop continues.
+		expect(
+			deriveLoopDirective(checkpointLoop(state, { note: "progress" })).kind,
+		).toBe("continue");
+	});
+
+	it("asks for a finalize when the newest checkpoint is a passed review", () => {
+		let state = charter();
+		state = checkpointLoop(state, { note: "slice" });
+		state = checkpointLoop(state, { review: true, reviewPassed: true });
+		expect(deriveLoopDirective(state)).toMatchObject({
+			kind: "finalize",
+			taskId: "task-1",
+		});
+	});
+
+	it("finalizes rather than parks at an exhausted budget after a passed review", () => {
+		// The kill window: the last budgeted review passed, then the session died
+		// before --finalize. Resuming must not report budget exhaustion.
+		let state = charter();
+		for (let index = 0; index < 3; index += 1)
+			state = checkpointLoop(state, { note: `slice ${index}` });
+		state = checkpointLoop(state, { review: true });
+		state = checkpointLoop(state, { review: true, reviewPassed: true });
+		expect(deriveLoopDirective(state).kind).toBe("finalize");
+		expect(buildFinalizePrompt(state)).toContain(
+			"gb loop checkpoint --finalize",
+		);
+	});
+
+	it("reports budget exhaustion when the passed review is stale", () => {
+		// Work recorded after the verdict means the pass no longer covers the diff.
+		let state = charter();
+		state = checkpointLoop(state, { review: true, reviewPassed: true });
+		state = checkpointLoop(state, { review: true, note: "findings" });
+		expect(deriveLoopDirective(state)).toMatchObject({
+			kind: "report",
+			reason: "review-budget",
+		});
+	});
+
 	it("continues a finalized task even past the iteration budget", () => {
 		// A finalized task still needs reconcile/advance; budget no longer applies.
 		let state = charter();
@@ -102,14 +157,30 @@ describe("deriveLoopDirective", () => {
 });
 
 describe("latestCheckpointNote", () => {
-	it("returns the most recent note, skipping later note-less checkpoints", () => {
+	it("returns the newest checkpoint's note", () => {
+		let state = checkpointLoop(charter(), { note: "sliced the parser" });
+		state = checkpointLoop(state, { note: "wired the CLI" });
+		expect(latestCheckpointNote(state.tasks[0])).toBe("wired the CLI");
+	});
+
+	it("is null when the newest checkpoint has no note, never a stale older one", () => {
 		let state = checkpointLoop(charter(), { note: "sliced the parser" });
 		state = checkpointLoop(state, {});
-		expect(latestCheckpointNote(state.tasks[0])).toBe("sliced the parser");
+		expect(latestCheckpointNote(state.tasks[0])).toBeNull();
 	});
 
 	it("is null before any note is recorded", () => {
 		expect(latestCheckpointNote(charter().tasks[0])).toBeNull();
+	});
+});
+
+describe("buildInjectionCapNotice", () => {
+	it("names the parked task, the resume command, and the intact ledger", () => {
+		const notice = buildInjectionCapNotice(charter(), "task-1", 3);
+		expect(notice).toContain("task-1");
+		expect(notice).toContain("gb loop resume");
+		expect(notice).toContain(".gb/loop/state.json");
+		expect(notice).toContain("3 continuation prompt(s)");
 	});
 });
 
@@ -226,13 +297,34 @@ describe("loop plugin template", () => {
 		const template = loopPluginTemplate();
 		// Observation/injection seams are wired to the CLI.
 		expect(template).toContain("session.idle");
-		expect(template).toContain(`["loop", "continuation"]`);
-		expect(template).toContain(`["loop", "park"`);
+		expect(template).toContain(`["loop", "continuation"`);
+		expect(template).toContain(`"loop",\n          "park",`);
 		expect(template).toContain(`["loop", "compaction-context"]`);
 		expect(template).toContain("permission");
 		expect(template).toContain("session.compacting");
 		// It must not read or interpret agent message text.
 		expect(template).not.toMatch(/\.parts\b/);
 		expect(template).not.toMatch(/message\.(text|content)/);
+	});
+
+	it("scopes both observation seams to the event's session", () => {
+		const template = loopPluginTemplate();
+		expect(template).toContain(
+			`["loop", "continuation", "--session", sessionID]`,
+		);
+		expect(template).toContain(
+			`...(sessionID ? ["--session", sessionID] : [])`,
+		);
+	});
+
+	it("surfaces a CLI failure instead of swallowing it, and latches the report", () => {
+		const template = loopPluginTemplate();
+		// A non-zero exit is distinguishable from a clean empty continuation.
+		expect(template).toContain("Loop halted — gb loop CLI failure");
+		expect(template).toContain("result.stderr.toString()");
+		expect(template).toContain("if (reportedFailure) return");
+		expect(template).toContain("reportedFailure = false");
+		// The notice is code-built from the invocation, not from model output.
+		expect(template).toContain("exited with code ${code}");
 	});
 });

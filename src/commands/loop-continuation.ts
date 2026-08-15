@@ -1,4 +1,10 @@
-import type { LoopState, TaskPhase, TaskRecord } from "./loop.js";
+import {
+	LOOP_MAX_IDLE_INJECTIONS,
+	type LoopState,
+	type TaskPhase,
+	type TaskRecord,
+	injectionCount,
+} from "./loop.js";
 
 /**
  * Code-generated continuation and observation for charter-based Forbin loop mode
@@ -22,13 +28,19 @@ export type LoopDirective =
 			reviewCycle: number;
 	  }
 	| {
+			kind: "finalize";
+			taskId: string;
+			iteration: number;
+			reviewCycle: number;
+	  }
+	| {
 			kind: "report";
 			taskId: string;
 			reason: "iteration-budget" | "review-budget";
 			iteration: number;
 			reviewCycle: number;
 	  }
-	| { kind: "stop"; reason: "charter-complete" | "parked" };
+	| { kind: "stop"; reason: "charter-complete" | "parked" | "injection-cap" };
 
 /** Decides the next loop action from validated state alone. */
 export function deriveLoopDirective(state: LoopState): LoopDirective {
@@ -38,9 +50,24 @@ export function deriveLoopDirective(state: LoopState): LoopDirective {
 		return { kind: "stop", reason: parked ? "parked" : "charter-complete" };
 	}
 
+	// An idle session that keeps being re-injected without recording anything is
+	// not making progress; stop rather than spin. Callers park on this.
+	if (injectionCount(state) >= LOOP_MAX_IDLE_INJECTIONS)
+		return { kind: "stop", reason: "injection-cap" };
+
 	const phase: TaskPhase = active.phase ?? "in-progress";
 	const { maxIterations, maxReviewCycles } = state.charter.budgets;
 	if (phase === "in-progress") {
+		// A recorded review pass means the only remaining step is finalize, which
+		// stays legal at an exhausted budget: a kill in that window resumes to a
+		// finalize directive instead of a budget park.
+		if (latestReviewPassed(active))
+			return {
+				kind: "finalize",
+				taskId: active.id,
+				iteration: active.iteration,
+				reviewCycle: active.reviewCycle,
+			};
 		if (active.iteration >= maxIterations)
 			return {
 				kind: "report",
@@ -69,15 +96,24 @@ export function deriveLoopDirective(state: LoopState): LoopDirective {
 }
 
 /**
- * The active task's latest checkpoint note, verbatim. Returns the note of the most
- * recent checkpoint that carries one, or null when no note has been recorded yet.
+ * The active task's latest checkpoint note, verbatim, or null when the newest
+ * checkpoint carries none. It deliberately does not search backwards: an older
+ * note describes an older slice, and quoting it on resume would hand the session
+ * a confidently stale "NEXT" step.
  */
 export function latestCheckpointNote(task: TaskRecord): string | null {
-	for (let index = task.checkpoints.length - 1; index >= 0; index -= 1) {
-		const note = task.checkpoints[index].note;
-		if (note !== undefined) return note;
-	}
-	return null;
+	const latest = task.checkpoints[task.checkpoints.length - 1];
+	return latest?.note ?? null;
+}
+
+/**
+ * Whether the newest checkpoint is a review that passed — i.e. the task is one
+ * finalize away from done. Any later checkpoint means more work happened after
+ * the verdict, so the pass no longer describes the current diff.
+ */
+function latestReviewPassed(task: TaskRecord): boolean {
+	const latest = task.checkpoints[task.checkpoints.length - 1];
+	return latest?.kind === "review" && latest.reviewPassed === true;
 }
 
 /**
@@ -115,10 +151,56 @@ export function buildContinuationPrompt(
 			: `_No implementation plan recorded in Backlog for ${active.id}._`,
 		"",
 		"## Loop protocol",
-		'- Do one bounded slice, then record it with `gb loop checkpoint --note "<what changed>"`.',
-		"- Before finalizing, pass the review gate with `gb loop checkpoint --review`, then `gb loop checkpoint --finalize`.",
+		"- Do one bounded slice, then record it: write the note to `.gb/loop/note.md` with your file-write tool and run `gb loop checkpoint --note-file .gb/loop/note.md`. Note text never goes on the command line.",
+		"- Before finalizing, pass the review gate with `gb loop checkpoint --review --note-file .gb/loop/note.md`, adding `--passed` when the review found nothing to fix, then `gb loop checkpoint --finalize`.",
 		"- After finalizing, reconcile downstream tasks with `gb loop reconcile`, then `gb loop advance`.",
 		"- If an ask-gate fires or you hit a blocker, stop; never auto-approve.",
+		"- Every continuation without a recorded transition counts against a small injection cap; when it is reached the loop parks itself.",
+	].join("\n");
+}
+
+/**
+ * The finalize request for a task whose latest review passed. It is the resume
+ * path through the kill window between a passing final review and `--finalize`:
+ * the work is reviewed, so the loop asks for the transition, not for more work.
+ */
+export function buildFinalizePrompt(state: LoopState): string {
+	const directive = deriveLoopDirective(state);
+	if (directive.kind !== "finalize")
+		throw new Error(
+			"buildFinalizePrompt requires a finalize directive; check deriveLoopDirective first.",
+		);
+	const { maxIterations, maxReviewCycles } = state.charter.budgets;
+
+	return [
+		`# Loop review passed — finalize ${directive.taskId}`,
+		"",
+		`The newest recorded checkpoint for ${directive.taskId} is a review that passed (iteration ${directive.iteration}/${maxIterations}, review ${directive.reviewCycle}/${maxReviewCycles}). This is generated by code from validated loop state; do not start new work on this task.`,
+		"",
+		"Finalize the task: commit its changes to the charter branch, then run `gb loop checkpoint --finalize`, `gb loop reconcile`, and `gb loop advance`.",
+		"",
+		"If the diff has changed since that review, record a new review cycle instead of finalizing.",
+	].join("\n");
+}
+
+/**
+ * The notice injected when the injection cap parks the loop. The loop is already
+ * parked by the time this is delivered; it exists so the halt is visible in the
+ * session rather than looking like a clean finish.
+ */
+export function buildInjectionCapNotice(
+	state: LoopState,
+	taskId: string,
+	injections: number,
+): string {
+	return [
+		`# Loop parked — no progress recorded on ${taskId}`,
+		"",
+		`The loop handed this session ${injections} continuation prompt(s) without a single recorded state transition, so it parked ${taskId} instead of injecting again.`,
+		"",
+		"Nothing was discarded: counters, checkpoints, and reconciliation history are intact in `.gb/loop/state.json`.",
+		"",
+		`Report what blocked progress and stop. The user resumes with \`gb loop resume --note "<decision>"\` on ${state.charter.gitPolicy.branch} once they have decided.`,
 	].join("\n");
 }
 
