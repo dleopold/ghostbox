@@ -1,7 +1,7 @@
 ---
 id: TASK-107
 title: Treat explicit single-task loop requests as Standard Charter approval
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-08-15 20:40'
