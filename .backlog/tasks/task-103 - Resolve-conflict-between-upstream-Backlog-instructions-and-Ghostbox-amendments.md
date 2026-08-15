@@ -1,10 +1,11 @@
 ---
 id: TASK-103
 title: Resolve conflict between upstream Backlog instructions and Ghostbox amendments
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-08-14 20:08'
-updated_date: '2026-08-15 15:52'
+updated_date: '2026-08-15 16:09'
 labels: []
 dependencies: []
 priority: medium
