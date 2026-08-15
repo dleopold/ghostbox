@@ -447,6 +447,7 @@ export function createProgram() {
 							"--max-review-cycles",
 						),
 					});
+					await establishLoopBranch(root, state.charter.gitPolicy.branch);
 					await writeLoopState(root, state);
 					return formatLoopStatus(state);
 				});
@@ -687,6 +688,117 @@ async function runLoop(
 	} catch (error) {
 		console.error(error instanceof Error ? error.message : String(error));
 		process.exitCode = 1;
+	}
+}
+
+/** Establishes the approved charter branch before active loop state can exist. */
+async function establishLoopBranch(
+	root: string,
+	branch: string,
+): Promise<void> {
+	try {
+		await runCommand("git", ["check-ref-format", "--branch", branch], {
+			cwd: root,
+			stdio: "pipe",
+		});
+	} catch {
+		throw new LoopStateError(
+			"init.branch.invalid-ref",
+			`Loop branch "${branch}" is not a valid Git branch name; no loop state was written.`,
+		);
+	}
+
+	try {
+		await captureCommand("git", ["rev-parse", "--show-toplevel"], {
+			cwd: root,
+		});
+	} catch {
+		throw new LoopStateError(
+			"init.git.missing",
+			"Loop initialization requires a Git repository; no loop state was written.",
+		);
+	}
+
+	let currentBranch: string;
+	try {
+		currentBranch = (
+			await captureCommand(
+				"git",
+				["symbolic-ref", "--quiet", "--short", "HEAD"],
+				{
+					cwd: root,
+				},
+			)
+		).trim();
+	} catch {
+		throw new LoopStateError(
+			"init.git.detached",
+			"Loop initialization requires an attached Git branch; HEAD is detached and no loop state was written.",
+		);
+	}
+	if (currentBranch === branch) return;
+
+	let startHead: string;
+	try {
+		startHead = (
+			await captureCommand("git", ["rev-parse", "--verify", "HEAD"], {
+				cwd: root,
+			})
+		).trim();
+	} catch {
+		throw new LoopStateError(
+			"init.git.unborn",
+			"Loop initialization requires a committed Git HEAD; no loop state was written.",
+		);
+	}
+
+	let targetRef: string;
+	try {
+		targetRef = (
+			await captureCommand(
+				"git",
+				["for-each-ref", "--format=%(refname)", `refs/heads/${branch}`],
+				{ cwd: root },
+			)
+		).trim();
+	} catch {
+		throw new LoopStateError(
+			"init.git.inspect-failed",
+			`Could not inspect loop branch "${branch}"; no loop state was written.`,
+		);
+	}
+	if (targetRef === `refs/heads/${branch}`)
+		throw new LoopStateError(
+			"init.branch.exists",
+			`Loop branch "${branch}" already exists but is not current; switch to it explicitly or choose a new approved branch. No loop state was written.`,
+		);
+
+	try {
+		await runCommand("git", ["switch", "--no-track", "-c", branch], {
+			cwd: root,
+			stdio: "pipe",
+		});
+	} catch {
+		throw new LoopStateError(
+			"init.branch.create-failed",
+			`Could not create and switch to loop branch "${branch}"; no loop state was written.`,
+		);
+	}
+
+	try {
+		const [createdBranch, createdHead] = await Promise.all([
+			captureCommand("git", ["symbolic-ref", "--quiet", "--short", "HEAD"], {
+				cwd: root,
+			}),
+			captureCommand("git", ["rev-parse", "--verify", "HEAD"], { cwd: root }),
+		]);
+		if (createdBranch.trim() !== branch || createdHead.trim() !== startHead)
+			throw new Error("branch identity mismatch");
+	} catch {
+		throw new LoopStateError(
+			"init.branch.verify-failed",
+			`Git did not confirm loop branch "${branch}" at the pre-init HEAD; no loop state was written.`,
+		);
 	}
 }
 

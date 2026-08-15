@@ -591,7 +591,7 @@ Load this skill only after the user has approved a charter. It never authorizes 
 - A charter is a closed set of existing Backlog tasks. Resolve dependency ordering at charter time and present the ordered set.
 - Require explicit user approval of both the task set and the budgets before any execution. Show: the ordered task ids, the per-task iteration and review-cycle budgets (CLI defaults 10 and 3), and the git policy — one \`workflow/*\` branch that per-task commits land on and that is never pushed.
 - Refuse to start over a worktree carrying unrelated dirty changes. Report it and stop; do not stash, reset, or claim other work.
-- Create state once approved: \`gb loop init --tasks <ids-in-order> --branch workflow/<name> [--max-iterations N] [--max-review-cycles M]\`.
+- Initialize once approved: \`gb loop init --tasks <ids-in-order> --branch workflow/<name> [--max-iterations N] [--max-review-cycles M]\`. This command creates and switches to the exact approved absent charter branch before writing active state, or safely reuses it when already current. Do not issue a follow-up branch-switch command.
 - The loop may finish early when the charter's intent is met, but it never adds goals and never creates or splits tasks.
 
 ## Per-task loop

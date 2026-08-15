@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +7,7 @@ import {
 	loopStatePath,
 	readLoopState,
 } from "../src/commands/loop.js";
+import { captureCommand, runCommand } from "../src/lib/exec.js";
 import { runCli } from "../src/program.js";
 
 /**
@@ -32,9 +33,7 @@ afterEach(async () => {
 });
 
 async function loopRoot(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), "gb-loop-cli-"));
-	tempDirs.push(dir);
-	process.chdir(dir);
+	const dir = await gitRoot();
 	await gb(
 		"loop",
 		"init",
@@ -48,6 +47,40 @@ async function loopRoot(): Promise<string> {
 		"2",
 	);
 	return dir;
+}
+
+async function gitRoot(): Promise<string> {
+	const dir = await mkdtemp(join(tmpdir(), "gb-loop-cli-"));
+	tempDirs.push(dir);
+	process.chdir(dir);
+	await git(dir, "init", "--initial-branch=main");
+	await writeFile(join(dir, "README.md"), "initial\n", "utf8");
+	await git(dir, "add", "README.md");
+	await git(
+		dir,
+		"-c",
+		"user.name=Ghostbox Tests",
+		"-c",
+		"user.email=ghostbox@example.invalid",
+		"commit",
+		"-m",
+		"initial",
+	);
+	return dir;
+}
+
+async function git(root: string, ...args: string[]): Promise<void> {
+	await runCommand("git", args, { cwd: root, stdio: "pipe" });
+}
+
+async function gitOutput(root: string, ...args: string[]): Promise<string> {
+	return (await captureCommand("git", args, { cwd: root })).trim();
+}
+
+async function expectNoLoopState(root: string): Promise<void> {
+	await expect(readLoopState(root)).rejects.toMatchObject({
+		code: "state.missing",
+	});
 }
 
 /** Runs one gb invocation, returning its stdout, stderr, and exit code. */
@@ -77,6 +110,231 @@ async function gb(...args: string[]): Promise<{
 function activeTask(state: LoopState) {
 	return state.tasks.find((task) => task.status === "active");
 }
+
+describe("init branch bootstrap", () => {
+	it("creates the absent approved branch at pre-init HEAD with no upstream", async () => {
+		const root = await gitRoot();
+		const startHead = await gitOutput(root, "rev-parse", "HEAD");
+
+		const result = await gb(
+			"loop",
+			"init",
+			"--tasks",
+			"task-1,task-2",
+			"--branch",
+			"workflow/loop",
+		);
+
+		expect(result.code).toBeUndefined();
+		expect(await gitOutput(root, "branch", "--show-current")).toBe(
+			"workflow/loop",
+		);
+		expect(await gitOutput(root, "rev-parse", "HEAD")).toBe(startHead);
+		await expect(
+			gitOutput(root, "rev-parse", "--abbrev-ref", "@{upstream}"),
+		).rejects.toThrow();
+		expect((await readLoopState(root)).charter.gitPolicy.branch).toBe(
+			"workflow/loop",
+		);
+	});
+
+	it("initializes safely when the exact approved branch is already current", async () => {
+		const root = await gitRoot();
+		await git(root, "switch", "--no-track", "-c", "workflow/loop");
+
+		const result = await gb(
+			"loop",
+			"init",
+			"--tasks",
+			"task-1",
+			"--branch",
+			"workflow/loop",
+		);
+
+		expect(result.code).toBeUndefined();
+		expect(await gitOutput(root, "branch", "--show-current")).toBe(
+			"workflow/loop",
+		);
+		expect((await readLoopState(root)).tasks[0].id).toBe("task-1");
+	});
+
+	it("rejects an existing non-current target without writing state", async () => {
+		const root = await gitRoot();
+		await git(root, "branch", "workflow/loop");
+
+		const result = await gb(
+			"loop",
+			"init",
+			"--tasks",
+			"task-1",
+			"--branch",
+			"workflow/loop",
+		);
+
+		expect(result.stderr).toMatch(/already exists but is not current/i);
+		expect(await gitOutput(root, "branch", "--show-current")).toBe("main");
+		await expectNoLoopState(root);
+	});
+
+	it("rejects malformed refs and non-Git or detached contexts without state", async () => {
+		const malformedRoot = await gitRoot();
+		expect(
+			(
+				await gb(
+					"loop",
+					"init",
+					"--tasks",
+					"task-1",
+					"--branch",
+					"workflow/bad..ref",
+				)
+			).stderr,
+		).toMatch(/not a valid Git branch name/i);
+		await expectNoLoopState(malformedRoot);
+
+		const detachedRoot = await gitRoot();
+		await git(detachedRoot, "checkout", "--detach");
+		expect(
+			(
+				await gb(
+					"loop",
+					"init",
+					"--tasks",
+					"task-1",
+					"--branch",
+					"workflow/loop",
+				)
+			).stderr,
+		).toMatch(/HEAD is detached/i);
+		await expectNoLoopState(detachedRoot);
+
+		const nonGitRoot = await mkdtemp(join(tmpdir(), "gb-loop-cli-nongit-"));
+		tempDirs.push(nonGitRoot);
+		process.chdir(nonGitRoot);
+		expect(
+			(
+				await gb(
+					"loop",
+					"init",
+					"--tasks",
+					"task-1",
+					"--branch",
+					"workflow/loop",
+				)
+			).stderr,
+		).toMatch(/requires a Git repository/i);
+		await expectNoLoopState(nonGitRoot);
+	});
+
+	it("reports branch creation failure before writing state", async () => {
+		const root = await gitRoot();
+		const refs = join(root, ".git", "refs", "heads", "workflow");
+		await mkdir(refs, { recursive: true });
+		await writeFile(join(refs, "loop.lock"), "locked\n", "utf8");
+
+		const result = await gb(
+			"loop",
+			"init",
+			"--tasks",
+			"task-1",
+			"--branch",
+			"workflow/loop",
+		);
+
+		expect(result.stderr).toMatch(/Could not create and switch/i);
+		expect(await gitOutput(root, "branch", "--show-current")).toBe("main");
+		await expectNoLoopState(root);
+	});
+
+	it("can retry from the current branch after ledger persistence fails", async () => {
+		const root = await gitRoot();
+		await writeFile(join(root, ".gb"), "blocks directory creation\n", "utf8");
+
+		const failed = await gb(
+			"loop",
+			"init",
+			"--tasks",
+			"task-1",
+			"--branch",
+			"workflow/loop",
+		);
+		expect(failed.code).toBe(1);
+		expect(await gitOutput(root, "branch", "--show-current")).toBe(
+			"workflow/loop",
+		);
+		await expectNoLoopState(root);
+
+		await rm(join(root, ".gb"));
+		const retried = await gb(
+			"loop",
+			"init",
+			"--tasks",
+			"task-1",
+			"--branch",
+			"workflow/loop",
+		);
+		expect(retried.code).toBeUndefined();
+		expect((await readLoopState(root)).tasks[0].id).toBe("task-1");
+	});
+
+	it("lets force replace state without bypassing branch safety", async () => {
+		const root = await loopRoot();
+		const original = await readLoopState(root);
+		await git(root, "branch", "workflow/existing");
+
+		const malformed = await gb(
+			"loop",
+			"init",
+			"--tasks",
+			"replacement",
+			"--branch",
+			"workflow/bad..ref",
+			"--force",
+		);
+		expect(malformed.stderr).toMatch(/not a valid Git branch name/i);
+		expect(await readLoopState(root)).toEqual(original);
+
+		const rejected = await gb(
+			"loop",
+			"init",
+			"--tasks",
+			"replacement",
+			"--branch",
+			"workflow/existing",
+			"--force",
+		);
+		expect(rejected.stderr).toMatch(/already exists but is not current/i);
+		expect(await readLoopState(root)).toEqual(original);
+
+		await git(root, "checkout", "--detach");
+		const detached = await gb(
+			"loop",
+			"init",
+			"--tasks",
+			"replacement",
+			"--branch",
+			"workflow/loop",
+			"--force",
+		);
+		expect(detached.stderr).toMatch(/HEAD is detached/i);
+		expect(await readLoopState(root)).toEqual(original);
+		await git(root, "switch", "workflow/loop");
+
+		const replaced = await gb(
+			"loop",
+			"init",
+			"--tasks",
+			"replacement",
+			"--branch",
+			"workflow/loop",
+			"--force",
+		);
+		expect(replaced.code).toBeUndefined();
+		expect((await readLoopState(root)).tasks.map((task) => task.id)).toEqual([
+			"replacement",
+		]);
+	});
+});
 
 describe("observer commands without a ledger", () => {
 	it("treats a missing ledger as a clean empty continuation", async () => {

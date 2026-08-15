@@ -2864,6 +2864,12 @@ describe("forbin templates", () => {
 
 	it("gives the gb-loop skill a park recovery path and a note-file contract", () => {
 		const skill = gbLoopSkillTemplate();
+		// Init owns branch bootstrap; a follow-up git command would hit the ask gate.
+		expect(skill).toContain(
+			"creates and switches to the exact approved absent charter branch",
+		);
+		expect(skill).toContain("Do not issue a follow-up branch-switch command");
+		expect(skill).toContain("unrelated dirty changes");
 		// Park is recoverable, user-only, and never a budget reset.
 		expect(skill).toContain('gb loop resume --note "<decision>"');
 		expect(skill).toContain("it is not a budget reset");
@@ -2902,6 +2908,7 @@ describe("forbin templates", () => {
 		// resume is user-only: a loop that can unpark itself has no stop signal,
 		// so the verb is never re-allowed and falls through to the family deny.
 		expect(bash).not.toContain("gb loop resume");
+		expect(bash).not.toContain('"git switch*": allow');
 	});
 
 	it("retains focused workers without task-spawning authority", () => {
