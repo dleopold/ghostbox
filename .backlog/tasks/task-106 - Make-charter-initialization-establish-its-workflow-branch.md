@@ -39,16 +39,16 @@ Prevent a newly approved charter from parking during bootstrap when Forbin creat
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A fresh `gb loop init` creates and switches to the exact approved absent `workflow/*` branch before writing `.gb/loop/state.json`, and the branch starts at the pre-init HEAD without an upstream.
-- [ ] #2 Initialization succeeds without recreating the branch when the exact approved branch is already current, supporting safe retry after interruption.
-- [ ] #3 An existing non-current target branch, malformed branch ref, detached or non-Git context, and Git bootstrap failure produce a clear error without creating or overwriting loop state.
-- [ ] #4 A ledger-write failure after a successful branch switch leaves no invalid state and can be retried safely from the now-current approved branch.
-- [ ] #5 The `--force` option may replace existing loop state but does not bypass branch identity, ref, or Git-context safety.
-- [ ] #6 Branch bootstrap does not add a blanket rejection of task-owned Backlog changes. The skill continues to reject unrelated dirty work, and later commits remain scoped to charter task changes.
-- [ ] #7 Forbin static permissions do not gain a general `git switch` allowance, and the loop plugin continues treating a driver-session permission ask as a park signal.
-- [ ] #8 The managed loop skill states that `gb loop init` establishes the charter branch and does not issue a follow-up branch-switch command.
-- [ ] #9 Real-Git CLI tests cover fresh creation, already-current retry, existing non-current target, invalid contexts, failure ordering, and force behavior. A real OpenCode smoke test confirms fresh charter startup reaches the first active task without a branch-creation permission ask.
-- [ ] #10 Project verification passes with `pnpm check`, `pnpm typecheck`, `pnpm test`, and `pnpm build`.
+- [x] #1 A fresh `gb loop init` creates and switches to the exact approved absent `workflow/*` branch before writing `.gb/loop/state.json`, and the branch starts at the pre-init HEAD without an upstream.
+- [x] #2 Initialization succeeds without recreating the branch when the exact approved branch is already current, supporting safe retry after interruption.
+- [x] #3 An existing non-current target branch, malformed branch ref, detached or non-Git context, and Git bootstrap failure produce a clear error without creating or overwriting loop state.
+- [x] #4 A ledger-write failure after a successful branch switch leaves no invalid state and can be retried safely from the now-current approved branch.
+- [x] #5 The `--force` option may replace existing loop state but does not bypass branch identity, ref, or Git-context safety.
+- [x] #6 Branch bootstrap does not add a blanket rejection of task-owned Backlog changes. The skill continues to reject unrelated dirty work, and later commits remain scoped to charter task changes.
+- [x] #7 Forbin static permissions do not gain a general `git switch` allowance, and the loop plugin continues treating a driver-session permission ask as a park signal.
+- [x] #8 The managed loop skill states that `gb loop init` establishes the charter branch and does not issue a follow-up branch-switch command.
+- [x] #9 Real-Git CLI tests cover fresh creation, already-current retry, existing non-current target, invalid contexts, failure ordering, and force behavior. A real OpenCode smoke test confirms fresh charter startup reaches the first active task without a branch-creation permission ask.
+- [x] #10 Project verification passes with `pnpm check`, `pnpm typecheck`, `pnpm test`, and `pnpm build`.
 <!-- AC:END -->
 
 ## Definition of Done
