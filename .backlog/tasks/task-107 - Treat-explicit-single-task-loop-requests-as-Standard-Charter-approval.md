@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-15 20:40'
-updated_date: '2026-08-15 21:32'
+updated_date: '2026-08-15 21:33'
 labels:
   - forbin
   - loop
@@ -73,4 +73,6 @@ Rejected complexity: no CLI state-schema change, no parser or deterministic pros
 Owner feedback on 2026-08-15: when an existing TASK-12 was explicitly requested in loop mode, the separate one-task charter approval showed no apparent value. The owner accepted the Standard Charter recommendation and explicitly approved creation of this separate task. Keep TASK-107 distinct from TASK-106 and execute it second.
 
 Activation verification (2026-08-15): classified ready. Decision-2 requires owner-approved closed scope and explicit budgets/Git policy but does not require a second question; the current gb-loop skill does. TASK-106 is Done and its real OpenCode smoke proved branch bootstrap. The Draft Plan survives. Newly confirmed durable drift: doc-3 still describes loop execution as unavailable, so one bounded finalization Scribe handoff must amend decision-2 and doc-3 after behavior is verified. Test disposition: update existing template coverage; no runtime state tests are needed because this is a managed authorization-guidance contract.
+
+Implementation slice complete: managed Forbin guidance now treats one explicit current-message task id plus loop intent as Standard Charter approval, fixes all terms, requires the non-blocking receipt, and routes every incomplete/inferred/multi-task/customized case to proposed Customized Charter approval. It explicitly forbids automatic dependency inclusion and preserves readiness parking. Template coverage adds exact boundary, fixed-term, receipt, and customized-flow assertions. Focused evidence: `pnpm vitest run test/init.test.ts` passed 173 tests; `pnpm check` and `git diff --check` passed.
 <!-- SECTION:NOTES:END -->
