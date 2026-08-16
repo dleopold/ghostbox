@@ -1,11 +1,11 @@
 ---
 id: TASK-110
 title: Prove checklist-driven Harpua continuation end to end
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:14'
-updated_date: '2026-08-16 15:44'
+updated_date: '2026-08-16 15:45'
 labels:
   - workflow
   - agents
