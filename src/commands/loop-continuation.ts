@@ -133,6 +133,10 @@ export function buildContinuationPrompt(
 	const phase: TaskPhase = active.phase ?? "in-progress";
 	const { maxIterations, maxReviewCycles } = state.charter.budgets;
 	const note = latestCheckpointNote(active);
+	const permissionLine =
+		state.charter.autoApprove === true
+			? "- Ask-gated operations are auto-approved for this loop's bound driver and child-session tree; explicit denies remain enforced."
+			: "- Permission asks use OpenCode's normal once/always/reject flow; explicit denies remain enforced.";
 
 	return [
 		`# Loop continuation — ${active.id}`,
@@ -154,7 +158,8 @@ export function buildContinuationPrompt(
 		"- Do one bounded slice, then record it: write the note to `.gb/loop/note.md` with your file-write tool and run `gb loop checkpoint --note-file .gb/loop/note.md`. Note text never goes on the command line.",
 		"- Before finalizing, pass the review gate with `gb loop checkpoint --review --note-file .gb/loop/note.md`, adding `--passed` when the review found nothing to fix, then `gb loop checkpoint --finalize`.",
 		"- After finalizing, reconcile downstream tasks with `gb loop reconcile`, then `gb loop advance`.",
-		"- If an ask-gate fires or you hit a blocker, stop; never auto-approve.",
+		permissionLine,
+		"- If a rejected permission is required and no safe allowed alternative exists, record the concrete blocker and park.",
 		"- Every continuation without a recorded transition counts against a small injection cap; when it is reached the loop parks itself.",
 	].join("\n");
 }
@@ -248,7 +253,9 @@ export function buildCompactionContext(state: LoopState): string {
 	}
 
 	lines.push(
-		"- Continue only via the gb loop CLI; an ask-gate firing is a stop signal and is never auto-approved.",
+		state.charter.autoApprove === true
+			? "- Continue only via the gb loop CLI; ask-gated operations are auto-approved only for the bound loop session tree, while explicit denies remain enforced."
+			: "- Continue only via the gb loop CLI; permission asks use OpenCode's normal approval flow and do not themselves park the loop.",
 	);
 	return lines.join("\n");
 }

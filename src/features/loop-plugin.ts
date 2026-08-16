@@ -8,8 +8,8 @@ export const LOOP_PLUGIN_MANAGED_MARKER = "<!-- ghostbox:managed loop -->";
  * plugin only:
  *   - on session.idle with a ledger, injects the code-generated continuation
  *     prompt the CLI returns (empty when a stop condition holds);
- *   - on a permission ask-gate firing, records a park/stop signal via the CLI,
- *     never auto-approving;
+ *   - for an explicitly auto-approved charter, allows ask-gated operations only
+ *     in the bound driver session and its child-session tree;
  *   - on session compaction, injects the CLI's charter/checkpoint context so the
  *     loop protocol survives summarization.
  *
@@ -72,6 +72,26 @@ export default (async ({ client, directory, worktree, $ }) => {
     })
   }
 
+  async function rootSessionID(sessionID: string): Promise<string | null> {
+    let current = sessionID
+    for (let depth = 0; depth < 32; depth += 1) {
+      const result = await client.session.get({ path: { id: current } })
+      const session = result.data
+      if (!session) return null
+      if (!session.parentID) return session.id
+      current = session.parentID
+    }
+    return null
+  }
+
+  async function usesAutoApprove(sessionID: string): Promise<boolean> {
+    if (!hasLoopState()) return false
+    const rootSession = await rootSessionID(sessionID)
+    if (!rootSession) return false
+    const result = await gb(["loop", "permission-policy", "--session", rootSession])
+    return result.ok && result.stdout.trim() === "auto-approve"
+  }
+
   // A halted loop must not look like a finished one. The text is code-built from
   // the failed invocation; nothing here interprets model output.
   function failureNotice(args: string[], code: number, stderr: string): string {
@@ -90,6 +110,19 @@ export default (async ({ client, directory, worktree, $ }) => {
   }
 
   return {
+    // Bind the charter to its root driver as soon as the initializing tool
+    // returns. This closes the window before the first idle continuation.
+    "tool.execute.after": async (input) => {
+      await usesAutoApprove(input.sessionID)
+    },
+
+    // Preserve pre-resolved allow/deny outcomes. Only ask-gated operations in an
+    // explicitly opted-in charter session tree are promoted to allow.
+    "permission.ask": async (input, output) => {
+      if (output.status !== "ask") return
+      if (await usesAutoApprove(input.sessionID)) output.status = "allow"
+    },
+
     event: async ({ event }) => {
       // session.idle: ask the CLI for a code-generated continuation and inject it
       // verbatim. An empty response means no active charter, a stop condition, or
@@ -108,21 +141,6 @@ export default (async ({ client, directory, worktree, $ }) => {
         reportedFailure = false
         await inject(sessionID, result.stdout)
         return
-      }
-      // A permission ask-gate firing during a charter is a park/stop signal and is
-      // never auto-approved. The session id scopes it to the loop's driver: gates
-      // in unrelated sessions are not this loop's stop signal. gb loop park exits
-      // non-zero when no task is active, so this is safe outside a loop.
-      if (event.type === "permission.updated" || event.type === "permission.asked") {
-        if (!hasLoopState()) return
-        const sessionID = (event.properties as { sessionID?: string })?.sessionID
-        await gb([
-          "loop",
-          "park",
-          "--reason",
-          "permission ask-gate fired during loop",
-          ...(sessionID ? ["--session", sessionID] : []),
-        ])
       }
     },
 

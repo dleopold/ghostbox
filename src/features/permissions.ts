@@ -384,12 +384,16 @@ ${GIT_INSPECTION_AMBIGUOUS_ASK_PERMISSIONS}
     "perl -e*": ask
     "ruby -e*": ask`;
 
-export const BACKLOG_READ_BASH_PERMISSIONS = `    "backlog instructions *": allow
+export const BACKLOG_READ_BASH_PERMISSIONS = `    "backlog --help": allow
+    "backlog help *": allow
+    "backlog * --help": allow
+    "backlog instructions *": allow
     "backlog search *": allow
     "backlog task view *": allow
     "backlog task list*": allow
     "backlog doc view *": allow
     "backlog doc list*": allow
+    "backlog doc search *": allow
     "backlog decision view *": allow
     "backlog decision list*": allow
     "backlog milestone view *": allow
@@ -506,6 +510,7 @@ export const LOOP_CLI_BASH_PERMISSIONS = `    "gb loop": deny
     "gb loop status *": allow
     "gb loop continuation": allow
     "gb loop compaction-context": allow
+    "gb loop permission-policy *": allow
     "gb loop init *": allow
     "gb loop checkpoint": allow
     "gb loop checkpoint *": allow

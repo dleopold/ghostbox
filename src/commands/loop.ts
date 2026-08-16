@@ -46,6 +46,8 @@ export interface LoopCharter {
 	tasks: string[];
 	budgets: LoopBudgets;
 	gitPolicy: LoopGitPolicy;
+	/** Explicit charter authorization to allow ask-gated operations automatically. */
+	autoApprove?: true;
 }
 
 export interface DependentOutcome {
@@ -151,6 +153,7 @@ export interface CreateLoopStateInput {
 	branch: string;
 	maxIterations: number;
 	maxReviewCycles: number;
+	autoApprove?: boolean;
 }
 
 /** Builds the initial ledger from a closed charter; the first task starts active. */
@@ -197,6 +200,7 @@ export function createLoopState(input: CreateLoopStateInput): LoopState {
 				maxReviewCycles: input.maxReviewCycles,
 			},
 			gitPolicy: { branch, push: false },
+			...(input.autoApprove ? { autoApprove: true as const } : {}),
 		},
 		tasks: tasks.map((id, index) => ({
 			id,
@@ -381,7 +385,7 @@ export function advanceLoop(state: LoopState): LoopState {
 	return validated(next);
 }
 
-/** Parks the current task, e.g. on an ask-gate or budget-exhaustion stop signal. */
+/** Parks the current task, e.g. on a blocker or budget-exhaustion stop signal. */
 export function parkLoop(state: LoopState, reason?: string): LoopState {
 	const next = clearInjections(state);
 	const task = requireCurrentTask(next);
@@ -393,7 +397,7 @@ export function parkLoop(state: LoopState, reason?: string): LoopState {
 
 /**
  * Unparks the parked task, the sanctioned recovery from every park route
- * (ask gate, needs-split, unsafe, budget exhaustion). Counters, checkpoints, and
+ * (blocked, needs-split, unsafe, budget exhaustion). Counters, checkpoints, and
  * the reconciliation record survive untouched: resume is not a budget reset, it
  * only reopens the task the user decided to continue. The park reason is kept and
  * annotated rather than overwritten, so the recorded history stays readable.
@@ -476,6 +480,7 @@ export function formatLoopStatus(state: LoopState): string {
 	const lines = [
 		`Loop charter: ${state.tasks.length} task(s) on ${state.charter.gitPolicy.branch}`,
 		`Budgets: ${state.charter.budgets.maxIterations} iteration(s), ${state.charter.budgets.maxReviewCycles} review cycle(s) per task`,
+		`Permissions: ${state.charter.autoApprove === true ? "auto-approve asks" : "normal prompts"}`,
 	];
 	for (const task of state.tasks) {
 		const marker =
@@ -652,6 +657,14 @@ function validateCharter(
 				"charter.gitPolicy.invalid",
 				"charter.gitPolicy",
 				"charter.gitPolicy needs a workflow/* branch and push: false.",
+			),
+		);
+	if (value.autoApprove !== undefined && value.autoApprove !== true)
+		errors.push(
+			issue(
+				"charter.autoApprove.invalid",
+				"charter.autoApprove",
+				"charter.autoApprove may only be true when explicitly enabled.",
 			),
 		);
 

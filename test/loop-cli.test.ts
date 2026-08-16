@@ -336,6 +336,39 @@ describe("init branch bootstrap", () => {
 	});
 });
 
+describe("charter-scoped permission policy", () => {
+	it("binds and auto-approves only the opted-in driver session", async () => {
+		const root = await gitRoot();
+		const initialized = await gb(
+			"loop",
+			"init",
+			"--tasks",
+			"task-1",
+			"--branch",
+			"workflow/auto",
+			"--auto-approve",
+		);
+		expect(initialized.stdout).toContain("Permissions: auto-approve asks");
+		expect((await readLoopState(root)).charter.autoApprove).toBe(true);
+
+		expect(
+			(await gb("loop", "permission-policy", "--session", "ses_driver")).stdout,
+		).toBe("auto-approve");
+		expect((await readLoopState(root)).driverSessionID).toBe("ses_driver");
+		expect(
+			(await gb("loop", "permission-policy", "--session", "ses_other")).stdout,
+		).toBe("prompt");
+	});
+
+	it("keeps normal charters on prompts without binding the caller", async () => {
+		const root = await loopRoot();
+		expect(
+			(await gb("loop", "permission-policy", "--session", "ses_driver")).stdout,
+		).toBe("prompt");
+		expect((await readLoopState(root)).driverSessionID).toBeUndefined();
+	});
+});
+
 describe("observer commands without a ledger", () => {
 	it("treats a missing ledger as a clean empty continuation", async () => {
 		const root = await mkdtemp(join(tmpdir(), "gb-loop-cli-empty-"));
@@ -408,7 +441,7 @@ describe("resume", () => {
 	it("unparks a parked loop from the CLI with its counters intact", async () => {
 		const root = await loopRoot();
 		await gb("loop", "checkpoint", "--note", "slice 1");
-		await gb("loop", "park", "--reason", "ask gate fired");
+		await gb("loop", "park", "--reason", "required operation rejected");
 
 		const status = await gb("loop", "resume", "--note", "user approved");
 		expect(status.code).toBeUndefined();
@@ -416,7 +449,7 @@ describe("resume", () => {
 
 		const state = await readLoopState(root);
 		expect(activeTask(state)).toMatchObject({ iteration: 1 });
-		expect(activeTask(state)?.note).toContain("ask gate fired");
+		expect(activeTask(state)?.note).toContain("required operation rejected");
 	});
 
 	it("reports the resume command in the status of a parked loop", async () => {
@@ -441,14 +474,14 @@ describe("continuation session scoping", () => {
 		expect((await readLoopState(root)).injectionsSinceTransition).toBe(1);
 	});
 
-	it("ignores an ask-gate park from a session that is not the driver", async () => {
+	it("ignores a session-scoped park from a session that is not the driver", async () => {
 		const root = await loopRoot();
 		await gb("loop", "continuation", "--session", "ses_a");
 
-		await gb("loop", "park", "--reason", "ask gate", "--session", "ses_b");
+		await gb("loop", "park", "--reason", "blocker", "--session", "ses_b");
 		expect(activeTask(await readLoopState(root))?.status).toBe("active");
 
-		await gb("loop", "park", "--reason", "ask gate", "--session", "ses_a");
+		await gb("loop", "park", "--reason", "blocker", "--session", "ses_a");
 		expect((await readLoopState(root)).tasks[0].status).toBe("parked");
 	});
 });

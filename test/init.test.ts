@@ -2849,8 +2849,10 @@ describe("forbin templates", () => {
 		expect(agent).toContain(
 			"outside an approved charter you remain single-task",
 		);
-		// The ask gate is the stop signal, so auto-approve mode is forbidden.
-		expect(agent).toContain("never run it in OpenCode auto-approve mode");
+		// Auto approval is an explicit charter modifier, never an ambient process mode.
+		expect(agent).toContain("adding the `auto` modifier explicitly authorizes");
+		expect(agent).toContain("Explicit denies remain enforced");
+		expect(agent).not.toContain("permission ask gate as its stop signal");
 		// Review gate is mandatory (not ask-first) inside the loop.
 		expect(agent).toMatch(
 			/inside a charter loop the review gate is mandatory once per task and runs without asking/,
@@ -2864,7 +2866,7 @@ describe("forbin templates", () => {
 
 	it("gives the gb-loop skill a park recovery path and a note-file contract", () => {
 		const skill = gbLoopSkillTemplate();
-		// Init owns branch bootstrap; a follow-up git command would hit the ask gate.
+		// Init owns branch bootstrap; no follow-up git command is needed.
 		expect(skill).toContain(
 			"creates and switches to the exact approved absent charter branch",
 		);
@@ -2881,7 +2883,10 @@ describe("forbin templates", () => {
 		expect(skill).toContain("--review --passed");
 		// Bounded injections and single-driver scoping are stated, not implied.
 		expect(skill).toContain("counts toward a small cap");
-		expect(skill).toContain("One OpenCode session drives a charter");
+		expect(skill).toContain("One OpenCode root session drives a charter");
+		expect(skill).toContain(
+			"child sessions as part of the same permission scope",
+		);
 	});
 
 	it("defines the exact Standard Charter authorization boundary and receipt", () => {
@@ -2894,8 +2899,9 @@ describe("forbin templates", () => {
 		expect(skill).toContain(
 			"current user message both explicitly requests loop execution and names exactly one existing Backlog task id",
 		);
+		expect(skill).toContain("`loop auto <TASK-ID>`");
 		expect(skill).toContain(
-			"That invocation is the approval; do not ask a second approval question",
+			"Either explicit invocation is the approval; do not ask a second approval question",
 		);
 		for (const fixedTerm of [
 			"the named task is the complete task set",
@@ -2904,7 +2910,6 @@ describe("forbin templates", () => {
 			"workflow/<lowercase-task-id>",
 			"exactly one commit is authorized after that task is finalized",
 			"pushes are forbidden",
-			"any permission ask parks the loop",
 		]) {
 			expect(skill).toContain(fixedTerm);
 		}
@@ -2913,7 +2918,10 @@ describe("forbin templates", () => {
 		);
 		expect(skill).toContain("Branch: workflow/<lowercase-task-id> (generated)");
 		expect(skill).toContain("Commit: one after finalization; Push: forbidden");
-		expect(skill).toContain("Park: any permission ask");
+		expect(skill).toContain("Permissions: <normal prompts|auto-approve asks>");
+		expect(skill).toContain("[--auto-approve]");
+		expect(skill).not.toContain("Park: any permission ask");
+		expect(skill).toContain("normal once/always/reject flow");
 	});
 
 	it("keeps incomplete, inferred, expanded, and customized charters ask-gated", () => {
@@ -2926,6 +2934,7 @@ describe("forbin templates", () => {
 			"requests a custom branch",
 			"adds dependency tasks",
 			"changes task ordering",
+			"any permission policy other than the two Standard Charter modes",
 		]) {
 			expect(skill).toContain(boundary);
 		}
@@ -2948,6 +2957,7 @@ describe("forbin templates", () => {
 		expect(bash).toContain('"gb loop *": deny');
 		for (const verb of [
 			'"gb loop status": allow',
+			'"gb loop permission-policy *": allow',
 			'"gb loop init *": allow',
 			'"gb loop checkpoint": allow',
 			'"gb loop checkpoint *": allow',
@@ -2962,10 +2972,32 @@ describe("forbin templates", () => {
 		// Wrapped/chained forms cannot smuggle multiple mutations.
 		expect(bash).toContain('"gb loop * | *": deny');
 		expect(bash).toContain('"gb loop * && *": deny');
-		// resume is user-only: a loop that can unpark itself has no stop signal,
-		// so the verb is never re-allowed and falls through to the family deny.
+		// Resume is user-only because explicit parks carry user decisions, so the
+		// verb is never re-allowed and falls through to the family deny.
 		expect(bash).not.toContain("gb loop resume");
 		expect(bash).not.toContain('"git switch*": allow');
+	});
+
+	it("permits direct Backlog help and document search without opening mutations", () => {
+		const permissions = templateFrontmatter(forbinAgentTemplate());
+		for (const command of [
+			"backlog --help",
+			"backlog task --help",
+			"backlog document --help",
+			"backlog help document",
+			'backlog doc search "permission flow" --plain',
+		]) {
+			expect(resolveOpenCodeBashPermission(permissions, command)).toBe("allow");
+		}
+		expect(resolveOpenCodeBashPermission(permissions, "backlog cleanup")).toBe(
+			"deny",
+		);
+		expect(
+			resolveOpenCodeBashPermission(
+				permissions,
+				"backlog document --help && backlog cleanup",
+			),
+		).toBe("deny");
 	});
 
 	it("retains focused workers without task-spawning authority", () => {

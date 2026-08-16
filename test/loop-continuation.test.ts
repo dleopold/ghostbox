@@ -62,7 +62,7 @@ describe("deriveLoopDirective", () => {
 	});
 
 	it("stops on a parked task", () => {
-		const state = parkLoop(charter(), "ask gate fired");
+		const state = parkLoop(charter(), "required operation rejected");
 		expect(deriveLoopDirective(state)).toEqual({
 			kind: "stop",
 			reason: "parked",
@@ -186,7 +186,7 @@ describe("buildInjectionCapNotice", () => {
 
 describe("buildContinuationPrompt", () => {
 	it("quotes the latest checkpoint note and the plan verbatim", () => {
-		const note = "wired `gb loop` CLI; next: cover permission.asked park path";
+		const note = "wired `gb loop` CLI; next: cover normal permission flow";
 		const plan =
 			"Findings:\n- hook names confirmed\n\nRuled out:\n- prose parsing";
 		const state = checkpointLoop(charter(), { note });
@@ -210,6 +210,20 @@ describe("buildContinuationPrompt", () => {
 		const prompt = buildContinuationPrompt(charter(), null);
 		expect(prompt).toContain("No checkpoint note recorded yet");
 		expect(prompt).toContain("No implementation plan recorded in Backlog");
+	});
+
+	it("states the charter-scoped auto-approval boundary when enabled", () => {
+		const state = createLoopState({
+			tasks: ["task-1"],
+			branch: "workflow/auto",
+			maxIterations: 1,
+			maxReviewCycles: 1,
+			autoApprove: true,
+		});
+		const prompt = buildContinuationPrompt(state, null);
+		expect(prompt).toContain("auto-approved");
+		expect(prompt).toContain("driver and child-session tree");
+		expect(buildCompactionContext(state)).toContain("bound loop session tree");
 	});
 });
 
@@ -238,7 +252,8 @@ describe("buildCompactionContext", () => {
 		expect(context).toContain("workflow/loop");
 		expect(context).toContain("task-1");
 		expect(context).toContain("midway through slice 2");
-		expect(context).toContain("never auto-approved");
+		expect(context).toContain("normal approval flow");
+		expect(context).toContain("do not themselves park");
 	});
 
 	it("reports a completed loop without an active task", () => {
@@ -298,10 +313,16 @@ describe("loop plugin template", () => {
 		// Observation/injection seams are wired to the CLI.
 		expect(template).toContain("session.idle");
 		expect(template).toContain(`["loop", "continuation"`);
-		expect(template).toContain(`"loop",\n          "park",`);
 		expect(template).toContain(`["loop", "compaction-context"]`);
-		expect(template).toContain("permission");
 		expect(template).toContain("session.compacting");
+		// Explicitly opted-in charters allow asks through the synchronous hook.
+		expect(template).toContain('"permission.ask"');
+		expect(template).toContain('if (output.status !== "ask") return');
+		expect(template).toContain('output.status = "allow"');
+		expect(template).toContain('"loop", "permission-policy"');
+		expect(template).not.toContain("permission.asked");
+		expect(template).not.toContain("permission.updated");
+		expect(template).not.toContain("permission.replied");
 		// It must not read or interpret agent message text.
 		expect(template).not.toMatch(/\.parts\b/);
 		expect(template).not.toMatch(/message\.(text|content)/);
@@ -317,14 +338,19 @@ describe("loop plugin template", () => {
 		expect(template).not.toContain("JSON.parse");
 	});
 
-	it("scopes both observation seams to the event's session", () => {
+	it("scopes continuation observation to the event's session", () => {
 		const template = loopPluginTemplate();
 		expect(template).toContain(
 			`["loop", "continuation", "--session", sessionID]`,
 		);
-		expect(template).toContain(
-			`...(sessionID ? ["--session", sessionID] : [])`,
-		);
+	});
+
+	it("resolves child sessions to the bound root before auto approval", () => {
+		const template = loopPluginTemplate();
+		expect(template).toContain("client.session.get");
+		expect(template).toContain("session.parentID");
+		expect(template).toContain("usesAutoApprove(input.sessionID)");
+		expect(template).toContain('"tool.execute.after"');
 	});
 
 	it("surfaces a CLI failure instead of swallowing it, and latches the report", () => {

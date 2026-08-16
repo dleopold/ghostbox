@@ -75,6 +75,27 @@ describe("createLoopState", () => {
 			branch: "workflow/loop",
 			push: false,
 		});
+		expect(state.charter.autoApprove).toBeUndefined();
+	});
+
+	it("records explicit charter-scoped auto approval", () => {
+		const state = createLoopState({
+			tasks: ["task-1"],
+			branch: "workflow/auto",
+			maxIterations: 1,
+			maxReviewCycles: 1,
+			autoApprove: true,
+		});
+		expect(state.charter.autoApprove).toBe(true);
+		expect(validateLoopState(state).valid).toBe(true);
+
+		const invalid = structuredClone(state) as unknown as {
+			charter: { autoApprove: boolean };
+		};
+		invalid.charter.autoApprove = false;
+		expect(validateLoopState(invalid).errors).toContainEqual(
+			expect.objectContaining({ code: "charter.autoApprove.invalid" }),
+		);
 	});
 
 	it("rejects a non-workflow branch, duplicate tasks, and bad budgets", () => {
@@ -225,10 +246,10 @@ describe("illegal transitions", () => {
 	});
 
 	it("cannot checkpoint, reconcile, or advance a parked task", () => {
-		const parked = parkLoop(charter(), "ask gate fired");
+		const parked = parkLoop(charter(), "required operation rejected");
 		expect(parked.tasks[0]).toMatchObject({
 			status: "parked",
-			note: "ask gate fired",
+			note: "required operation rejected",
 		});
 		expect(() => checkpointLoop(parked, {})).toThrow(/no active task/i);
 		expect(() => advanceLoop(parked)).toThrow(/no active task/i);
@@ -239,7 +260,7 @@ describe("resume", () => {
 	it("unparks the task with counters, checkpoints, and history intact", () => {
 		let state = checkpointLoop(charter(), { note: "slice 1 done" });
 		state = checkpointLoop(state, { review: true, note: "review 1" });
-		const parked = parkLoop(state, "ask gate fired");
+		const parked = parkLoop(state, "required operation rejected");
 		const resumed = resumeLoop(parked, "user approved the write");
 
 		expect(resumed.tasks[0]).toMatchObject({
@@ -251,7 +272,7 @@ describe("resume", () => {
 		expect(resumed.tasks[0].checkpoints).toEqual(parked.tasks[0].checkpoints);
 		// The park reason survives; the resume decision is appended to it.
 		expect(resumed.tasks[0].note).toBe(
-			"ask gate fired | resumed: user approved the write",
+			"required operation rejected | resumed: user approved the write",
 		);
 		expect(validateLoopState(resumed).valid).toBe(true);
 	});

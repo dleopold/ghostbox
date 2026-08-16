@@ -407,6 +407,10 @@ export function createProgram() {
 		)
 		.option("--max-iterations <n>", "per-task iteration budget", "10")
 		.option("--max-review-cycles <n>", "per-task review-cycle budget", "3")
+		.option(
+			"--auto-approve",
+			"automatically allow ask-gated operations in the loop session tree",
+		)
 		.option("--force", "overwrite any existing loop state")
 		.action(
 			async (options: {
@@ -414,6 +418,7 @@ export function createProgram() {
 				branch: string;
 				maxIterations: string;
 				maxReviewCycles: string;
+				autoApprove?: boolean;
 				force?: boolean;
 			}) => {
 				await runLoop(async (root) => {
@@ -446,6 +451,7 @@ export function createProgram() {
 							options.maxReviewCycles,
 							"--max-review-cycles",
 						),
+						autoApprove: options.autoApprove,
 					});
 					await establishLoopBranch(root, state.charter.gitPolicy.branch);
 					await writeLoopState(root, state);
@@ -453,6 +459,24 @@ export function createProgram() {
 				});
 			},
 		);
+
+	loop
+		.command("permission-policy")
+		.description("report the active charter permission policy for a session")
+		.requiredOption("--session <id>", "root OpenCode session id")
+		.action(async (options: { session: string }) => {
+			await runLoop(async (root) => {
+				let state = await readLoopState(root);
+				const active = state.tasks.some((task) => task.status === "active");
+				if (!active || state.charter.autoApprove !== true) return "prompt";
+				if (!isDriverSession(state, options.session)) return "prompt";
+				if (!state.driverSessionID) {
+					state = bindDriverSession(state, options.session);
+					await writeLoopState(root, state);
+				}
+				return "auto-approve";
+			});
+		});
 
 	loop
 		.command("status")
@@ -553,7 +577,7 @@ export function createProgram() {
 
 	loop
 		.command("park")
-		.description("park the current task on an ask-gate or stop signal")
+		.description("park the current task on a blocker or stop signal")
 		.option("--reason <text>", "why the task is parked (prefer --reason-file)")
 		.option(
 			"--reason-file <path>",
@@ -577,8 +601,7 @@ export function createProgram() {
 						"--reason-file",
 					);
 					const state = await readLoopState(root);
-					// An ask gate that fires in some other session in this repository is
-					// not this loop's stop signal; the driver's own gates still park it.
+					// Session-scoped callers may park only the loop they drive.
 					if (!isDriverSession(state, options.session))
 						return formatLoopStatus(state);
 					const next = parkLoop(state, reason);
