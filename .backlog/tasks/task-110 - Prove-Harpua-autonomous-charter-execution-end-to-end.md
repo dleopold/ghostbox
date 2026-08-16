@@ -1,10 +1,11 @@
 ---
 id: TASK-110
 title: Prove checklist-driven Harpua continuation end to end
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-08-16 03:14'
-updated_date: '2026-08-16 03:57'
+updated_date: '2026-08-16 14:09'
 labels:
   - workflow
   - agents
@@ -49,25 +50,18 @@ Evaluate the checklist-driven Harpua workflow against realistic autonomous execu
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Draft Plan (advisory — verify TASK-109/TASK-112 implementation and installed OpenCode behavior at activation).
+Executable Implementation Plan
 
-Verified findings:
-- TASK-102 proved the former ledger's process-level handoff, but not a real fresh model session; this evaluation must exercise actual OpenCode checklist and session behavior rather than only CLI fixtures.
-- OpenCode checklist persistence is session-scoped. Backlog and Git must therefore carry all facts required for replacement-session reconstruction.
-- The reported production failures involved a large root orchestrator turn, direct implementation, review-budget parking, and terminal recovery. The replacement must directly test the absence of those behaviors.
+Classification: ready. TASK-112 is Done, decision-3 remains authoritative, the implementation commit is present, and the worktree is clean. OpenCode 1.18.18 exposes named-agent runs, explicit session continuation, session listing/export, and fresh-session invocation. The source-managed global profile is currently stale, so paired promotion is a verified prerequisite; fresh nested OpenCode processes will load the promoted profile even though this existing Forbin session retains its startup permissions.
 
-Evaluation shape:
-- Prepare a disposable repository with two reviewable Backlog tasks, automatic Backlog commits, a workflow branch, and one deliberate reviewer finding.
-- Start Harpua from explicit ordered task IDs and capture checklist, worker, reviewer, Backlog, Git, and committer evidence.
-- Interrupt once after a verified worker checkpoint and once with uncheckpointed partial worker output; continue in the same session and verify reconciliation before redispatch.
-- Reopen the same session and verify checklist persistence against repository truth.
-- Start a replacement Harpua session, provide only continue, and require reconstruction from the workflow receipt, task checkpoint, Backlog status, and Git.
-- Exercise ambiguous multiple-active-task or dirty-overlap evidence and confirm fail-closed owner clarification.
-- Confirm no custom loop runtime artifact participates, then run focused and full project verification.
+1. Run the declared paired local-install workflow, verify source and promoted readiness, and prepare isolated disposable Git/Backlog fixture repositories under /tmp/opencode. Never use or convert a real active charter and never read or write repository .gb/loop state.
+2. In the primary fixture, create exactly two existing reviewable Backlog tasks and a workflow branch. Design bounded acceptance and plans that require a substantive worker slice, an intentional review-visible gap, worker remediation, fresh review, gb-committer routing, Backlog checkpoints, one deliberate same-session stop, and remaining work for replacement-session reconstruction.
+3. Drive actual fresh OpenCode Harpua sessions with the explicit ordered fixture task IDs. Capture JSON/session exports plus fixture Backlog and Git evidence for checklist order, one in-progress item, worker/reviewer/committer provenance, same-session plain continue, process reopening, replacement-session reconstruction, automatic versus implementation commits, and absence of retired runtime participation. Interrupt only disposable execution and verify repository truth before redispatch.
+4. Exercise fail-closed scenarios in isolated fixture state for contradictory or missing receipt data, multiple active Harpua tasks, unrelated dirty overlap, stale review evidence, and checklist divergence. Distinguish owner-question stops from deterministic checklist correction and verify no mutation precedes ambiguous stops.
+5. Verify Forbin single-task limits and hash-verified global-profile retirement behavior with existing focused tests plus bounded disposable migration evidence. Add or update stable repository tests/fixtures only if runtime evaluation exposes an unprotected product defect; otherwise retain implementation and record evaluation evidence in TASK-110 notes.
+6. Run pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check. Obtain the task-required independent review if repository changes result, or record objective no-diff evaluation review disposition otherwise. Check criteria only from session exports, Backlog records, Git evidence, and command results; finalize with lost guarantees, remaining risks, and documentation drift.
 
-Ruled out:
-- Prompt/template assertions as the sole proof, because the original concern came from observed runtime behavior.
-- A CLI-only fixture that never uses OpenCode todos.
-- Treating successful same-session continuation as proof of replacement-session reconstruction.
-- Using a real active project or migrating an existing .gb/loop ledger as the evaluation target.
+Test disposition: retain existing tests unless the runtime evaluation proves a product defect or a stable missing regression contract. Evaluation artifacts remain disposable and are not committed.
+
+Rejected complexity: no real-charter conversion, custom harness runtime, ledger, plugin, hidden resumer, loop budget, terminal resume command, or synthetic claim based only on template assertions. OpenCode sessions, Backlog, and Git provide the evidence.
 <!-- SECTION:PLAN:END -->
