@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:13'
-updated_date: '2026-08-16 05:20'
+updated_date: '2026-08-16 05:30'
 labels:
   - workflow
   - agents
@@ -105,4 +105,12 @@ EVIDENCE: Primary verification passed 232 focused tests, 356 full tests, pnpm ty
 SURPRISES OR DEAD ENDS: The first updated active-state fixture was itself structurally invalid; primary inspection corrected it to model valid active, parked, pending, and completed v1 states before relying on the tests. Minimal state recognition remains rejected.
 REVIEW: The original changes-requested findings are addressed and objective checks pass. A fresh independent blocker-focused re-review is required before finalization.
 NEXT: Obtain fresh review, verify any claims, then record final criterion evidence and finalize.
+
+Second review checkpoint
+
+STATE: The second fresh review returned changes-requested with three blockers and one should-fix; all are remediated. Profile cutover now resolves nested invocation to the Git root, committer and commit-pusher have distinct authorization contracts, doc-3 uses safe pnpm syntax, and Icculus routes one task to Forbin versus exact ordered multi-task work to Harpua.
+EVIDENCE: A nested real-Git fixture proves root .gb/loop state blocks before manifest/plugin/skill mutation. Structural tests prove /commit-push cannot accept a Harpua handoff and retains explicit push permission. Icculus and durable doc routing/syntax have focused assertions. Final primary reruns passed 234 focused tests, 358 full tests, pnpm check, pnpm typecheck, pnpm build, sh -n scripts/install-local-dev.sh, and git diff --check.
+SURPRISES OR DEAD ENDS: Passing the raw current directory to state detection was insufficient because global-profile install is valid from repository subdirectories. Shared commit authorization prose was rejected because it incorrectly widened Harpua authority to the push agent.
+REVIEW: Second verdict changes-requested is fully addressed; a third fresh independent review is required.
+NEXT: Obtain final fresh review, verify its claims, then finalize only if no blockers remain.
 <!-- SECTION:NOTES:END -->
