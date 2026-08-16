@@ -50,7 +50,8 @@ const GIT_REQUEST_GUIDANCE = `Git workflow:
 
 const COMMIT_AGENT_GUIDANCE = `Git workflow:
 
-- Start with \`git status\` and \`git diff\`. If there are no changes to commit, report that and stop.
+- Start with \`git status --short --branch\`, \`git diff\`, and \`git log --oneline -10\`. These establish worktree state, branch/upstream, the actual diff, and repository commit style without combining Git branch modes. If there are no changes to commit, report that and stop.
+- If the configured upstream remains unclear, use \`git rev-parse --abbrev-ref --symbolic-full-name @{upstream}\`; do not invent alternate \`git branch\` flag combinations.
 - Stage only intended files. Never include unrelated user or agent changes.
 - Use the user-provided commit message when present; otherwise write a concise imperative message from the actual diff.
 - Do not run verification unless the user asks, a commit hook fails, or a read-only command is needed to understand what should be staged.

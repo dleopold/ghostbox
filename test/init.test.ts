@@ -3067,6 +3067,15 @@ describe("forbin templates", () => {
 			resolveOpenCodeBashPermission(committerPermissions, "git commit -m test"),
 		).toBe("allow");
 		expect(
+			resolveOpenCodeBashPermission(
+				committerPermissions,
+				"git branch -vv --show-current",
+			),
+		).toBe("allow");
+		expect(
+			resolveOpenCodeBashPermission(committerPermissions, "git branch -D old"),
+		).toBe("ask");
+		expect(
 			resolveOpenCodeBashPermission(committerPermissions, "git push"),
 		).toBe("deny");
 
@@ -3080,6 +3089,12 @@ describe("forbin templates", () => {
 		expect(resolveOpenCodeBashPermission(pusherPermissions, "git push")).toBe(
 			"allow",
 		);
+		expect(
+			resolveOpenCodeBashPermission(
+				pusherPermissions,
+				"git branch -vv --show-current",
+			),
+		).toBe("allow");
 	});
 
 	it("keeps paired-promotion documentation safe", async () => {
@@ -3165,6 +3180,15 @@ describe("forbin templates", () => {
 		expect(gbCommitterTemplate()).toContain(
 			"Return only the requested git report",
 		);
+		for (const agent of [gbCommitterTemplate(), gbCommitPusherTemplate()]) {
+			expect(agent).toContain("git status --short --branch");
+			expect(agent).toContain(
+				"git rev-parse --abbrev-ref --symbolic-full-name @{upstream}",
+			);
+			expect(agent).toContain(
+				"do not invent alternate `git branch` flag combinations",
+			);
+		}
 		expect(gbCommitPusherTemplate()).toContain("configured upstream");
 	});
 

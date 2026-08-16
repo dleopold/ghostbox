@@ -106,6 +106,7 @@ const SAFE_GIT_INSPECTION_CATEGORIES = [
 			"git branch --list",
 			"git branch --list *",
 			"git branch -vv",
+			"git branch -vv --show-current",
 			"git tag --list",
 			"git tag --list *",
 		],
