@@ -2897,6 +2897,125 @@ describe("forbin templates", () => {
 		expect(harpuaCommandTemplate()).toContain("agent: harpua");
 	});
 
+	it("gives Harpua bounded checkpoints and a durable workflow receipt", () => {
+		const agent = harpuaAgentTemplate();
+		expect(agent).toContain("Backlog checkpoint contract:");
+		expect(agent).toContain("assign Harpua and mark the task In Progress");
+		expect(agent).toContain("verify every existing plan against current code");
+		expect(agent).toContain("replace any stale plan");
+		expect(agent).toContain(
+			"promote a surviving Draft Plan to an executable Implementation Plan",
+		);
+		expect(agent).toContain("--append-notes <checkpoint> --plain");
+		expect(agent).toContain("Preserve all existing implementation notes");
+		expect(agent).toContain("`WORKFLOW POSITION`");
+		expect(agent).toContain("`RECEIPT TASK`");
+		expect(agent).toContain("after every meaningful boundary");
+		expect(agent).toContain("exactly one concise checkpoint");
+		expect(agent).toContain(
+			"a worker slice and its named checks are independently verified",
+		);
+		expect(agent).toContain("Never checkpoint per tool call");
+		expect(agent).toContain(
+			"cross-check every claim against child provenance, command exit status",
+		);
+		expect(agent).toContain("current Git branch, status, and diff");
+		expect(agent).toContain("Backlog automatic commit");
+		const checkpointContract = agent.slice(
+			agent.indexOf("Backlog checkpoint contract:"),
+			agent.indexOf("Ordered workflow receipt:"),
+		);
+		let previousHeading = -1;
+		for (const heading of [
+			"`STATE`",
+			"`EVIDENCE`",
+			"`SURPRISES OR DEAD ENDS`",
+			"`REVIEW`",
+			"`NEXT`",
+		]) {
+			const headingIndex = checkpointContract.indexOf(heading);
+			expect(headingIndex).toBeGreaterThan(previousHeading);
+			expect(checkpointContract.match(new RegExp(heading, "g"))).toHaveLength(
+				1,
+			);
+			previousHeading = headingIndex;
+		}
+		expect(agent).toContain("WORKFLOW RECEIPT");
+		for (const field of [
+			"ORDERED TASKS",
+			"BRANCH",
+			"PUSH",
+			"REVIEW",
+			"COMMIT",
+		]) {
+			expect(agent).toContain(`\`${field}\``);
+		}
+		expect(agent).toContain("first task's existing implementation notes");
+		expect(agent).toContain("Preserve it unchanged");
+		expect(agent).toContain("not a state machine");
+	});
+
+	it("gives Harpua same-session and replacement-session continuation", () => {
+		const agent = harpuaAgentTemplate();
+		expect(agent).toContain(
+			"plain current-user `continue` as authorization to resume",
+		);
+		expect(agent).toContain("In the same OpenCode session");
+		expect(agent).toContain("No extra approval, slash command");
+		expect(agent).toContain("In a replacement session with no checklist");
+		expect(agent).toContain("find the one Harpua-assigned In Progress task");
+		expect(agent).toContain("latest checkpoint, and `RECEIPT TASK` reference");
+		expect(agent).toContain(
+			"If no task is In Progress at a verified inter-task boundary",
+		);
+		expect(agent).toContain("exactly one receipt on the current branch");
+		expect(agent).toContain("task statuses and commits prove work remains");
+		expect(agent).toContain("workflow receipt from its first task");
+		expect(agent).toContain(
+			"rebuild one checklist item per exact receipt task in receipt order",
+		);
+		expect(agent).toContain("activate the first remaining task");
+		expect(agent).toContain(
+			"Stop before mutation and ask one precise owner question",
+		);
+		for (const ambiguity of [
+			"multiple Harpua tasks are active",
+			"receipt or order is missing or contradictory",
+			"ownership conflicts",
+			"dirty paths overlap unrelated work",
+			"Backlog and Git cannot be reconciled unambiguously",
+		]) {
+			expect(agent).toContain(ambiguity);
+		}
+		expect(agent).toContain("correct checklist divergence before dispatch");
+		expect(agent).toContain(
+			"require fresh review whenever implementation changed",
+		);
+	});
+
+	it("keeps Harpua continuation free of retired runtime machinery", () => {
+		const agent = harpuaAgentTemplate();
+		expect(agent).toContain("Never read or write `.gb/loop` state");
+		expect(agent).toContain("invoke a `gb loop` transition");
+		expect(agent).toContain("introduce `/loop-resume`");
+		expect(agent).toContain("hidden resumer");
+		expect(agent).toContain("driver-handoff machinery");
+		expect(agent).toContain("Do not reset history");
+		expect(agent).toContain("repeat a recorded dead end without new evidence");
+		expect(agent).toContain("continuation never extends it");
+	});
+
+	it("documents Harpua continuation without reviving loop state", async () => {
+		for (const path of ["README.md", "AGENTS.md"]) {
+			const content = await readFile(join(process.cwd(), path), "utf8");
+			expect(content).toContain("plain current-user `continue`");
+			expect(content).toContain("replacement session");
+			expect(content).toContain("receipt");
+			expect(content).toContain("before mutation");
+			expect(content).toContain("does not read or write `.gb/loop` state");
+		}
+	});
+
 	it("separates committer and commit-pusher authorization routes", () => {
 		const committer = gbCommitterTemplate();
 		const committerPermissions = templateFrontmatter(committer);

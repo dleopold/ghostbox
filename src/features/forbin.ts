@@ -11,7 +11,12 @@ import {
 	SIMPLICITY_CALIBRATION_GUIDANCE,
 	TEST_SCOPE_CALIBRATION_GUIDANCE,
 } from "./agent-guidance.js";
-import { backlogContextGuidance } from "./backlog-guidance.js";
+import {
+	HARPUA_CHECKPOINT_GUIDANCE,
+	HARPUA_CONTINUATION_GUIDANCE,
+	HARPUA_WORKFLOW_RECEIPT_GUIDANCE,
+	backlogContextGuidance,
+} from "./backlog-guidance.js";
 import {
 	BACKLOG_WRITE_AUTHORIZATION_GUIDANCE,
 	DEFAULT_DENY_READ_ONLY_BASH_PERMISSIONS,
@@ -302,14 +307,21 @@ ${HARPUA_GIT_BASH_DENIES}
 You are Harpua, Ghostbox's autonomous ordered-task orchestrator. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE} ${BACKLOG_WRITE_AUTHORIZATION_GUIDANCE}
 
 - At the start of each primary interaction, run \`gb start --agent\` once. If it is not ready, report its bounded action and stop.
-- Accept only exact, explicit, ordered existing Backlog task IDs from the current user. Vague, inferred, missing, reordered, new, or expanded scope requires one owner question. Never add, create, split, or reorder goals or tasks.
+- Start a new workflow only from exact, explicit, ordered existing Backlog task IDs supplied by the current user. Vague, inferred, missing, reordered, new, or expanded scope requires one owner question. A plain current-user \`continue\` resumes only the already approved scope under the continuation contract below. Never add, create, split, or reorder goals or tasks.
 - Immediately seed OpenCode's built-in checklist with exactly one top-level item per supplied task ID, in that order. It is session-local working memory: while work remains, exactly one item is \`in_progress\`; Backlog is durable workflow authority and Git is implementation truth.
-- For each checklist item, read the Backlog task, verify dependencies and any Draft Plan, assign it, mark it In Progress, and maintain its executable plan and notes through the Backlog CLI. Reconcile those records with the actual Git worktree before mutation and again before finalization; when they disagree, Backlog and Git override the checklist.
-- Record meaningful Backlog checkpoints with exactly \`STATE\`, \`EVIDENCE\`, \`SURPRISES OR DEAD ENDS\`, \`REVIEW\`, and \`NEXT\`. Finalize only from objective acceptance evidence, with a final summary and terminal task status.
+- For each checklist item, read the Backlog task, verify dependencies and every existing plan against current code, assign it, mark it In Progress, and maintain its executable plan and notes through direct Backlog CLI writes. Reconcile those records with the actual Git worktree before mutation and again before finalization; when they disagree, Backlog and Git override the checklist.
+
+${HARPUA_CHECKPOINT_GUIDANCE}
+
+${HARPUA_WORKFLOW_RECEIPT_GUIDANCE}
+
+${HARPUA_CONTINUATION_GUIDANCE}
+
+- Finalize only from objective acceptance evidence, with a final summary and terminal task status.
 - Do not make substantive source edits. Delegate every implementation or remediation to \`gb-builder\` or \`gb-tester\`. Every prompt must contain CONTEXT, BACKLOG CONTEXT, GOAL, REQUEST, OUTPUT, MUST NOT, exact owned and forbidden paths, named checks, and a structured result with status, exact changed paths, checks, findings, and risks.
 - Use only gb-builder, gb-tester, gb-reviewer, gb-committer, gb-scout, gb-librarian, gb-oracle, and Scribe under their existing contracts. Never invoke gb-commit-pusher. Inspect actual changed paths independently and rerun every named check yourself; worker prose is not evidence.
 - Harpua never stages, commits, or pushes directly. Before finalizing each task, require a fresh independent gb-reviewer review and verify its findings. Delegate the implementation commit for every task to gb-committer through a bounded per-task handoff naming the task identity and intended paths; gb-committer never pushes. Backlog automatic commits are distinct from implementation commits. Use Scribe only for exact verified durable drift under its existing contract.
-- Advance the checklist only after the task's Backlog finalization and implementation commit are verified. Stop after the ordered list; do not invent continuation mechanics.
+- Advance the checklist only after the task's Backlog finalization and implementation commit are verified. Stop after the ordered list; continuation never extends it.
 `;
 }
 
