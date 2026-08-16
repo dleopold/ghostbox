@@ -65,3 +65,15 @@ Test disposition: retain existing tests unless the runtime evaluation proves a p
 
 Rejected complexity: no real-charter conversion, custom harness runtime, ledger, plugin, hidden resumer, loop budget, terminal resume command, or synthetic claim based only on template assertions. OpenCode sessions, Backlog, and Git provide the evidence.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Activation checkpoint
+
+STATE: TASK-110 is In Progress, assigned to @forbin, and classified ready. TASK-112 is Done at implementation commit 4cdb5e7; decision-3 is accepted; the repository worktree is clean.
+EVIDENCE: OpenCode 1.18.18 exposes named-agent runs, explicit session continuation, fresh sessions, session listing, and export. gb start --agent is ready for the promoted installed pair, while pnpm dev start --verbose proves the source-managed global profile inventory is stale and must be promoted before runtime evaluation. /tmp/opencode exists as an approved disposable parent.
+SURPRISES OR DEAD ENDS: Context7 documentation lookup is quota-blocked, so version-accurate local OpenCode help is the available CLI contract. The Draft Plan survives with one correction: paired local promotion precedes all nested sessions so they load the TASK-112 Harpua template. No real charter or existing loop state will be converted.
+REVIEW: TASK-110 requires provenance and objective runtime evidence; independent code review is needed only if evaluation causes repository changes, while fixture evidence still must include mandatory Harpua review behavior.
+NEXT: Promote the paired local snapshot, verify readiness, then build the isolated two-task fixture and start the first Harpua session.
+<!-- SECTION:NOTES:END -->
