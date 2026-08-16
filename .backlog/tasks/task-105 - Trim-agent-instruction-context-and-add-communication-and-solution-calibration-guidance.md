@@ -72,3 +72,9 @@ Closure decision (2026-08-16): The owner accepted the measured 14.0 percent net 
 
 Fresh closure verification (2026-08-16): `pnpm typecheck`, `pnpm check`, `pnpm test`, and `pnpm build` all pass. The full test run passed 366 tests across 12 files, including the previously flaky process-group test.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Removed the audited duplication from Scribe while preserving every policy, reducing its template body by 14.0 percent net. Condensed shared Bash guardrail prose, added primary-agent communication guidance, and added simplicity and risk-calibrated test-scope guidance with template assertions. The owner accepted the evidence-based reduction instead of adding a new managed skill solely to reach the original percentage target. Fresh verification passes: `pnpm typecheck`, `pnpm check`, `pnpm test` (366 tests), and `pnpm build`. To promote these global-profile templates, run `pnpm local:install` and restart OpenCode.
+<!-- SECTION:FINAL_SUMMARY:END -->
