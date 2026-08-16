@@ -4,7 +4,7 @@ title: Define Harpua as the exclusive charter-loop authority
 status: To Do
 assignee: []
 created_date: '2026-08-16 03:13'
-updated_date: '2026-08-16 03:13'
+updated_date: '2026-08-16 03:19'
 labels:
   - workflow
   - agents
@@ -37,6 +37,7 @@ Establish the binding authority and migration contract for a new primary autonom
 - [ ] #6 The concurrency policy states whether an active charter requires exclusive repository use or a dedicated worktree, and defines how Forbin responds when a charter is active.
 - [ ] #7 No in-flight Forbin charter is migrated implicitly; cutover requires completion or an explicitly recorded park at a clean ownership boundary.
 - [ ] #8 The final summary records the approved authority model, rejected alternatives, migration consequences, verification evidence, and one documentation-drift line.
+- [ ] #9 The authority contract treats session-native resume as an explicit current-user capability: Harpua cannot unpark itself, while a narrowly scoped OpenCode command may resume a parked charter or hand an interrupted active charter to the invoking root session without resetting history.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -60,4 +61,7 @@ Ruled out:
 - Keeping Forbin and Harpua both loop-capable, because loop state writes are atomic but concurrent drivers are not serialized.
 - Making Harpua a cosmetic alias over unchanged Forbin behavior, because it would not address implementation/orchestration separation.
 - Requiring all Forbin work to use builders, because interactive light tasks and small direct work remain useful.
+
+Additional verified recovery constraint:
+- TASK-104 intentionally made gb loop resume user-only and terminal-driven so Forbin could not erase its own park. The Harpua design must preserve that authority boundary while replacing terminal-only interaction with an explicit session-native command. Parked recovery and active interrupted-driver handoff are distinct state cases and must both be specified.
 <!-- SECTION:PLAN:END -->
