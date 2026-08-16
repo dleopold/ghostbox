@@ -4,14 +4,14 @@ title: Prove Harpua autonomous charter execution end to end
 status: To Do
 assignee: []
 created_date: '2026-08-16 03:14'
-updated_date: '2026-08-16 03:14'
+updated_date: '2026-08-16 03:19'
 labels:
   - workflow
   - agents
   - loop
   - evaluation
 dependencies:
-  - TASK-109
+  - TASK-112
 references:
   - TASK-102
   - decision-2
@@ -40,6 +40,7 @@ Evaluate the transferred Harpua workflow under realistic autonomous execution be
 - [ ] #8 The evaluation covers successful completion plus at least interruption, malformed worker report, worker verification failure, review remediation, and commit failure paths.
 - [ ] #9 Any discovered contract defect is fixed and re-evaluated within this task only when bounded; architecture-invalidating findings park the task for owner review.
 - [ ] #10 Final evidence reports worker provenance, transitions, commands and exit statuses, commit provenance, remaining limitations, and one documentation-drift line; milestone verification includes pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check.
+- [ ] #11 The evaluation resumes both a parked charter and an active interrupted-driver charter through /loop-resume inside OpenCode, without any external terminal command, and proves continuation returns to the invoking root session.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -65,4 +66,7 @@ Ruled out:
 - Treating prompt assertions alone as end-to-end proof, because the reported defect was observed behavior despite existing guidance.
 - Using a real active project charter as the destructive evaluation target.
 - Declaring success from model-authored checkpoint claims without diff, exit-code, child-session, and commit evidence.
+
+Additional evaluation seam:
+- TASK-112 adds session-native parked resume and active-driver handoff after the Harpua transfer. Replace any terminal-driven recovery step in this evaluation with /loop-resume, capture the invoking root and hidden resumer provenance, and prove the former driver and unrelated sessions cannot receive or advance the resumed continuation.
 <!-- SECTION:PLAN:END -->
