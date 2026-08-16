@@ -4,6 +4,7 @@ title: Add Harpua and transfer exclusive charter-loop ownership
 status: To Do
 assignee: []
 created_date: '2026-08-16 03:13'
+updated_date: '2026-08-16 03:13'
 labels:
   - workflow
   - agents
@@ -47,3 +48,29 @@ Implement the authority model accepted by TASK-108. Add Harpua as the managed pr
 - [ ] #9 Source templates, global-profile artifacts, model management, readiness guidance, README, AGENTS guidance, and focused tests use Harpua and Forbin terminology consistently.
 - [ ] #10 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization includes independent review and a documentation-drift line.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Draft Plan (advisory — verify findings and TASK-108 decisions at activation).
+
+Verified findings:
+- Forbin is currently a managed primary template in src/features/forbin.ts; its task permissions allow gb-builder, gb-tester, gb-reviewer, and commit children, and its Bash block receives LOOP_CLI_BASH_PERMISSIONS.
+- gbLoopSkillTemplate in src/features/forbin.ts owns the model side of decision-2 and currently allows direct or worker implementation.
+- buildContinuationPrompt in src/commands/loop-continuation.ts says to continue the task yourself; buildFinalizePrompt says to commit changes but does not explicitly name /commit.
+- The loop plugin is a thin global-profile observer that binds a root driver session and child permission tree; it should remain role-neutral unless TASK-108 proves a role identity must enter validated state.
+- Global-profile artifact registration and compatibility live in src/commands/global-profile.ts; model defaults live in src/features/model-policy.ts.
+- InitTarget currently has no Harpua target. Since workflow agents are globally installed, first prefer a global-profile Harpua artifact over adding a repository init target unless migration requirements prove otherwise.
+
+Implementation seams:
+- Extract shared worker, review, Git, and communication guidance rather than duplicating the full Forbin template.
+- Create a Harpua template and move gb-loop ownership and LOOP_CLI_BASH_PERMISSIONS to it.
+- Remove Forbin charter exceptions and restore an unambiguous one-task interactive contract.
+- Update generated continuation/finalize language and focused structural tests.
+- Update global artifact counts, model rows, install/remove/hash safety coverage, and exact stale guidance only.
+
+Ruled out:
+- Giving both primaries loop permissions, because there is no concurrent-driver serialization.
+- Forking a second loop state machine for Harpua, because the existing gb loop CLI already owns validated state transitions.
+- A separate Harpua-specific builder agent initially; gb-builder and gb-tester already provide focused owned-slice execution and should be reused until evidence shows a missing contract.
+<!-- SECTION:PLAN:END -->
