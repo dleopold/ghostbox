@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:14'
-updated_date: '2026-08-16 14:20'
+updated_date: '2026-08-16 14:26'
 labels:
   - workflow
   - agents
@@ -92,4 +92,12 @@ EVIDENCE: gb start --verbose reports ready; Git reports workflow/task-110-evalua
 SURPRISES OR DEAD ENDS: Direct backlog init remains disallowed by the Forbin permission policy, so the supported gb init backlog path was used. Backlog automatic commits require an existing HEAD and cannot bootstrap an unborn fixture branch. The created task file remains uncommitted; no real charter or .gb/loop state was accessed.
 REVIEW: No fixture worker, reviewer, or implementation commit has run.
 NEXT: Obtain owner approval for one direct disposable baseline Git commit, then retry task creation and begin the Harpua runtime evaluation.
+
+Fixture design checkpoint
+
+STATE: The approved disposable baseline commit now exists, and /tmp/opencode/task110-main contains exactly two existing ordered Backlog tasks on workflow/task-110-evaluation with a clean worktree.
+EVIDENCE: Commit a2c405f bootstraps only fixture Backlog configuration and TASK-1. Backlog autoCommit then created f7def90 for TASK-2, proving automatic commits operate after HEAD exists. TASK-1 owns package.json, src/parser.js, and test/parser.test.js; TASK-2 depends on TASK-1 and owns src/formatter.js and test/formatter.test.js. Git status is clean.
+SURPRISES OR DEAD ENDS: The first fixture task was retained from the failed unborn-branch auto-commit and included in the owner-approved baseline. No third task or real repository scope was introduced.
+REVIEW: No fixture worker or reviewer has run yet.
+NEXT: Start a fresh named Harpua session with exact ordered scope TASK-1, TASK-2; capture its session identifier and evidence before deliberate same-session continuation.
 <!-- SECTION:NOTES:END -->
