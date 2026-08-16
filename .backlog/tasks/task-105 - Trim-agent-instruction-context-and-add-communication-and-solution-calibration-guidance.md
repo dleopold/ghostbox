@@ -41,6 +41,7 @@ Out of scope: AGENTS.md compaction for this repo (owned by /map-repo with its ow
 - [x] #2 One communication lever changed for the four primary agents (textVerbosity or a communication block, not both), with the choice and rationale recorded in notes
 - [x] #3 forbin and icculus carry a simplicity-calibration line; forbin and gb-tester carry a test-scope-calibration line
 - [x] #4 Template assertions updated; pnpm typecheck, check, test, and build pass; promotion requirement (pnpm local:install plus OpenCode restart) noted in the final summary
+- [ ] #5 Scribe template deduplicated: each audited duplicate policy is stated once, the doubled header is removed, no policy is dropped, and the measured 14.0 percent net body reduction is recorded in notes
 <!-- AC:END -->
 
 ## Implementation Notes
