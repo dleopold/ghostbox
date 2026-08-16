@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:18'
-updated_date: '2026-08-16 05:38'
+updated_date: '2026-08-16 05:39'
 labels:
   - workflow
   - loop
@@ -63,3 +63,15 @@ Test disposition: update existing generated-template and global-profile suites; 
 
 Rejected complexity: no ledger, parser, plugin, budget, hidden resumer, terminal resume command, two-way checklist synchronization, or new runtime file. Backlog prose remains durable evidence that Harpua reconciles against Git, not a replacement state machine.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Activation checkpoint
+
+STATE: TASK-112 is In Progress, assigned to @forbin, and classified ready. TASK-109 is Done and decision-3 is accepted. The worktree has no pre-existing changes.
+EVIDENCE: Current Harpua source already defines exact ordered checklist scope, one in-progress item, worker delegation, mandatory review, and no-push committer routing. The installed Backlog CLI supports direct plan replacement and bounded note append; Git status reports only the branch as ahead with no dirty paths.
+SURPRISES OR DEAD ENDS: The Draft Plan survives. Checkpoints will use direct bounded note appends so prior notes remain intact; a lightweight receipt will live in task context rather than a new file or parser. The first plan write accidentally included terminal formatting escapes and was immediately replaced with clean Markdown; no scope or repository implementation file was affected.
+REVIEW: Independent blocker-focused review is required by acceptance criterion 12 after full verification.
+NEXT: Implement shared checkpoint/receipt guidance and Harpua continuation behavior, then update focused template tests.
+<!-- SECTION:NOTES:END -->
