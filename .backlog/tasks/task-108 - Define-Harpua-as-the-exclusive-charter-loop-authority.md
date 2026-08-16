@@ -1,10 +1,10 @@
 ---
 id: TASK-108
-title: Define Harpua as the exclusive charter-loop authority
+title: Define Harpua checklist and Backlog workflow authority
 status: To Do
 assignee: []
 created_date: '2026-08-16 03:13'
-updated_date: '2026-08-16 03:26'
+updated_date: '2026-08-16 03:55'
 labels:
   - workflow
   - agents
@@ -15,7 +15,10 @@ references:
   - decision-2
   - TASK-99
   - TASK-100
+  - TASK-104
   - src/features/forbin.ts
+  - src/commands/loop.ts
+  - src/features/loop-plugin.ts
 priority: high
 type: enhancement
 ordinal: 166000
@@ -24,22 +27,23 @@ ordinal: 166000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Establish the binding authority and migration contract for a new primary autonomous workflow agent, Harpua. Forbin remains the interactive executor for one existing Backlog task and small direct non-task work; Harpua becomes the sole driver of approved charter loops and delegates substantive implementation to focused workers. Resolve the exact commit/finalize transaction, active-charter cutover behavior, shared-worktree concurrency policy, worker ownership, and direct-edit exceptions before implementation. Use Scribe for the durable decision update because decision-2 currently assigns loop ownership to Forbin.
+Establish the binding authority model for Harpua as Ghostbox's autonomous workflow orchestrator without a custom charter state machine. OpenCode's built-in checklist owns the live session plan, Backlog tasks own durable plans and recovery checkpoints, and Git owns implementation truth. Forbin remains the interactive executor for one existing task and small direct non-task work. Supersede decision-2's custom ledger, transition, budget, park, resume, and continuation-plugin commitments while preserving explicit user scope, focused workers, mandatory review, committer routing, unrelated-change safety, and conservative cutover.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The accepted durable decision names Harpua as the exclusive charter-loop driver and removes charter-loop authority from Forbin.
-- [ ] #2 Forbin remains the interactive single-task executor and may handle small direct non-task work without gaining multi-task or autonomous-loop authority.
-- [ ] #3 Harpua is builder-first: substantive implementation and remediation slices go to gb-builder or gb-tester, while Harpua owns dispatch, verification, checkpoints, Backlog state, review, reconciliation, advancement, and reporting.
-- [ ] #4 The contract defines any narrow Harpua direct-edit exceptions and prevents those exceptions from becoming the normal implementation path.
-- [ ] #5 The commit transaction is explicit and recoverable, including review evidence, unchanged-diff verification, hidden gb-committer invocation, machine finalization, reconciliation, advancement, and commit-failure behavior.
-- [ ] #6 The concurrency policy states whether an active charter requires exclusive repository use or a dedicated worktree, and defines how Forbin responds when a charter is active.
-- [ ] #7 No in-flight Forbin charter is migrated implicitly; cutover requires completion or an explicitly recorded park at a clean ownership boundary.
-- [ ] #8 The final summary records the approved authority model, rejected alternatives, migration consequences, verification evidence, and one documentation-drift line.
-- [ ] #9 The authority contract treats session-native resume as an explicit current-user capability: Harpua cannot unpark itself, while a narrowly scoped OpenCode command may resume a parked charter or hand an interrupted active charter to the invoking root session without resetting history.
-- [ ] #10 The Standard Charter default is 20 implementation iterations and 6 review cycles per task; counters remain independent per task.
-- [ ] #11 An explicit current-user instruction to continue is sufficient authority for interrupted-driver recovery or a one-unit extension of an exhausted implementation or review budget, but it does not bypass unsafe, invalidated, needs-split, rejected-permission, or other decision-bearing parks.
+- [ ] #1 The accepted durable decision names Harpua as the exclusive autonomous multi-task workflow orchestrator and keeps Forbin as the interactive single-task executor.
+- [ ] #2 OpenCode's built-in checklist is explicitly session-local working state for ordered task and action tracking; it is not treated as durable authority or synchronized bidirectionally with Backlog.
+- [ ] #3 Backlog is the durable source for each task's status, assignee, verified executable plan, latest meaningful execution checkpoint, review state, and final summary.
+- [ ] #4 Git is the source of truth for branch, dirty paths, implementation state, verification-relevant diff, and commits; Harpua cross-checks checklist and Backlog claims against Git.
+- [ ] #5 A standard execution checkpoint records STATE, EVIDENCE, SURPRISES or DEAD ENDS, REVIEW, and NEXT at meaningful worker, review, remediation, or stop boundaries rather than after every tool call.
+- [ ] #6 A current-user continue instruction resumes from the existing checklist when available or reconstructs a new checklist from Backlog and Git; ambiguity about active tasks, ordering, ownership, or dirty overlap stops for one owner decision.
+- [ ] #7 The custom charter ledger, per-task iteration and review budgets, park/resume state machine, driver binding, idle-injection counter, and code-generated continuation protocol are no longer product requirements.
+- [ ] #8 Harpua delegates substantive implementation and remediation to gb-builder or gb-tester, independently verifies results, requires gb-reviewer before finalization, and routes commits through gb-committer without pushing.
+- [ ] #9 Multi-task scope remains the explicit ordered set named by the user or recorded in a lightweight workflow receipt; Harpua never adds goals, creates tasks, or silently changes order.
+- [ ] #10 Decision-2 is superseded or amended through Scribe with the rationale that repository-level deterministic loop recovery is intentionally traded for a simpler user-resumable checklist workflow.
+- [ ] #11 No active charter is converted implicitly; cutover requires completion, explicit abandonment, or an owner-approved reconstruction into the new workflow.
+- [ ] #12 The final summary records the accepted source-of-truth split, lost guarantees, rejected alternatives, migration consequences, verification evidence, and one documentation-drift line.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -48,27 +52,22 @@ Establish the binding authority and migration contract for a new primary autonom
 Draft Plan (advisory — verify findings at activation).
 
 Verified findings:
-- decision-2 currently assigns charter-loop ownership to Forbin and binds code-owned state, model-owned behavior, mandatory review, bounded budgets, per-task commits, and no pushes.
-- src/features/forbin.ts currently combines interactive execution and charter orchestration; its loop skill permits direct implementation or optional worker delegation.
-- The loop ledger binds one root driver session but does not serialize concurrent drivers, so leaving both Forbin and Harpua loop-capable would create unsafe duplicate authority.
-- TASK-95 restored /commit and /commit-push as hidden child-subtask workflows; TASK-100 requires loop commits through the hidden committer.
-- Current finalize guidance is inconsistent about whether commit occurs before or after the finalize transition and must be made canonical before transfer.
+- OpenCode todos are persisted per session as ordered content, status, and priority fields; transitions and the one-in-progress convention are model-guidance rather than enforced workflow invariants.
+- Backlog already carries durable task status, assignee, Implementation Plan, Implementation Notes, comments, acceptance criteria, and final summary, with CLI-owned writes and optional automatic Git commits.
+- Git already provides the authoritative branch, diff, and commit history needed to verify implementation state after interruption.
+- decision-2 adopted the custom ledger after prompt-only handoff failures, but the resulting resume, driver, budget, park, and continuation machinery is the complexity the owner now chooses to retire.
+- Recent defects were role, interaction, and recovery-policy defects; the replacement intentionally accepts softer workflow enforcement in exchange for simpler continuation.
 
-Planning seams:
-- Amend or supersede decision-2 through one Scribe handoff after owner choices are explicit.
-- Treat this as an authority migration, not a persona addition: one loop driver, one active-charter ownership rule, and no in-flight implicit migration.
-- Decide direct-edit exceptions using observable categories such as operational ledger notes or tiny integration fixes, not subjective convenience.
+Decision seams:
+- Use OpenCode checklist only for current-session orchestration.
+- Write one structured Backlog checkpoint at meaningful boundaries so a replacement session can reconstruct current work without parsing a custom ledger.
+- Let a same-session continue use the persisted checklist; let a replacement session rebuild from Backlog and Git and ask when evidence is ambiguous.
+- Preserve hard safety through agent permissions, explicit user scope, worker ownership, review, committer routing, and Git inspection rather than a loop transition machine.
+- Record a lightweight ordered workflow receipt only when multiple tasks must survive session replacement; keep it in Backlog context rather than a new runtime file.
 
 Ruled out:
-- Keeping Forbin and Harpua both loop-capable, because loop state writes are atomic but concurrent drivers are not serialized.
-- Making Harpua a cosmetic alias over unchanged Forbin behavior, because it would not address implementation/orchestration separation.
-- Requiring all Forbin work to use builders, because interactive light tasks and small direct work remain useful.
-
-Additional verified recovery constraint:
-- TASK-104 intentionally made gb loop resume user-only and terminal-driven so Forbin could not erase its own park. The Harpua design must preserve that authority boundary while replacing terminal-only interaction with an explicit session-native command. Parked recovery and active interrupted-driver handoff are distinct state cases and must both be specified.
-
-Approved owner decisions:
-- Standard Charter budgets are 20 implementation iterations and 6 review cycles per task.
-- A current-user instruction to continue authorizes session-native recovery from an interrupted driver and, for budget exhaustion, adds one unit to the exhausted per-task budget without resetting counters or history.
-- Bare continue is not authorization to override parks that require a substantive safety, scope, permission, split, or invalidation decision.
+- Checklist as a second authority synchronized with a ledger, because dual state creates more complexity.
+- Retaining custom budgets and resume grants, because user-driven continue replaces those controls.
+- Promising exact recovery after session deletion when no ordered workflow receipt exists; Harpua must ask rather than infer.
+- Migrating an active .gb/loop ledger automatically.
 <!-- SECTION:PLAN:END -->
