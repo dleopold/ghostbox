@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - forbin
 created_date: '2026-08-16 03:14'
-updated_date: '2026-08-16 15:49'
+updated_date: '2026-08-16 15:52'
 labels:
   - backlog
   - init
@@ -16,6 +16,14 @@ references:
   - src/commands/init.ts
   - src/program.ts
   - src/features/setup.ts
+  - test/init.test.ts
+modified_files:
+  - AGENTS.md
+  - README.md
+  - src/features/backlog.ts
+  - src/features/setup.ts
+  - src/program.ts
+  - test/global-profile.test.ts
   - test/init.test.ts
 priority: medium
 type: enhancement
@@ -67,4 +75,15 @@ Rejected complexity:
 
 <!-- SECTION:NOTES:BEGIN -->
 Activation evidence: gb start --agent passed silently; TASK-111 is ready and bounded. The Draft Plan matches the current init flow, Commander wiring, setup template, and tests. Backlog CLI help confirms config set owns configuration writes; init help does not expose an autoCommit initializer. Context7 documentation lookup was unavailable due service quota, so Commander 12.1.0 behavior was verified from the installed package source and typings. Initial git status was clean.
+
+Implementation completed within the planned scope. Fresh Backlog initialization now configures autoCommit explicitly through the Backlog CLI: true by default and false for --no-backlog-auto-commit. Existing .backlog repositories receive no autoCommit configuration write. The retired positive spelling is accepted as a hidden compatibility alias, while generated help exposes only the opt-out.
+
+Criterion evidence:
+- Focused tests assert fresh default true, fresh opt-out false, existing true and false file preservation, repeated initialization with one configuration write, configuration-command failure propagation, option parsing, hidden alias compatibility, Commander help, and /gb-setup guidance.
+- README and project AGENTS guidance now state the fresh default, opt-out, and existing-setting preservation rule. Source help output from pnpm dev init --help showed only --no-backlog-auto-commit with the preservation text.
+- Production configuration remains a backlog config set invocation; no production code reads or edits config.yml.
+
+Verification passed: focused Vitest selection (15 passed), pnpm check, pnpm typecheck, pnpm test (366 passed), pnpm build, and git diff --check. The initial full test run exposed one stale force-test call-count assertion; it was updated for the intentional fresh-project configuration command, and the full suite then passed.
+
+Documentation drift: README, /gb-setup, and exact project AGENTS guidance were synchronized; durable Backlog docs contain only generic workflow-record semantics and require no update or decision record.
 <!-- SECTION:NOTES:END -->
