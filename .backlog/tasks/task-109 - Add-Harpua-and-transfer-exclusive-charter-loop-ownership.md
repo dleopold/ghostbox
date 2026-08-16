@@ -4,7 +4,7 @@ title: Add Harpua and transfer exclusive charter-loop ownership
 status: To Do
 assignee: []
 created_date: '2026-08-16 03:13'
-updated_date: '2026-08-16 03:13'
+updated_date: '2026-08-16 03:26'
 labels:
   - workflow
   - agents
@@ -47,6 +47,7 @@ Implement the authority model accepted by TASK-108. Add Harpua as the managed pr
 - [ ] #8 Managed migration retires only recognized obsolete Forbin loop artifacts or guidance, preserves unmanaged files and repository overrides, and does not take over an in-flight charter.
 - [ ] #9 Source templates, global-profile artifacts, model management, readiness guidance, README, AGENTS guidance, and focused tests use Harpua and Forbin terminology consistently.
 - [ ] #10 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization includes independent review and a documentation-drift line.
+- [ ] #11 Standard Charter receipts, CLI defaults, generated guidance, and tests consistently use 20 implementation iterations and 6 review cycles per task while customized charters retain explicit bounded overrides.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -73,4 +74,7 @@ Ruled out:
 - Giving both primaries loop permissions, because there is no concurrent-driver serialization.
 - Forking a second loop state machine for Harpua, because the existing gb loop CLI already owns validated state transitions.
 - A separate Harpua-specific builder agent initially; gb-builder and gb-tester already provide focused owned-slice execution and should be reused until evidence shows a missing contract.
+
+Approved default-budget change:
+- Replace every Standard Charter 10-iteration/3-review default and receipt with 20 iterations/6 reviews per task across the loop CLI, Harpua skill, user-facing guidance, and structural tests. Keep the values centralized where practical and do not alter explicitly configured customized-charter budgets.
 <!-- SECTION:PLAN:END -->
