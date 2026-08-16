@@ -1,10 +1,11 @@
 ---
 id: TASK-111
 title: Default fresh Ghostbox Backlog initialization to automatic commits
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - forbin
 created_date: '2026-08-16 03:14'
-updated_date: '2026-08-16 03:15'
+updated_date: '2026-08-16 15:47'
 labels:
   - backlog
   - init
