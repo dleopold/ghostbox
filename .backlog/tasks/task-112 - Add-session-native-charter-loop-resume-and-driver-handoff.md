@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:18'
-updated_date: '2026-08-16 05:39'
+updated_date: '2026-08-16 05:42'
 labels:
   - workflow
   - loop
@@ -74,4 +74,12 @@ EVIDENCE: Current Harpua source already defines exact ordered checklist scope, o
 SURPRISES OR DEAD ENDS: The Draft Plan survives. Checkpoints will use direct bounded note appends so prior notes remain intact; a lightweight receipt will live in task context rather than a new file or parser. The first plan write accidentally included terminal formatting escapes and was immediately replaced with clean Markdown; no scope or repository implementation file was affected.
 REVIEW: Independent blocker-focused review is required by acceptance criterion 12 after full verification.
 NEXT: Implement shared checkpoint/receipt guidance and Harpua continuation behavior, then update focused template tests.
+
+Implementation checkpoint
+
+STATE: The managed Harpua checkpoint, ordered receipt, same-session continuation, replacement-session reconstruction, ambiguity, and retired-runtime exclusion contracts are implemented in source guidance with focused regression coverage and aligned README/AGENTS text.
+EVIDENCE: The actual diff is limited to AGENTS.md, README.md, src/features/backlog-guidance.ts, src/features/forbin.ts, and test/init.test.ts. The 230 focused init/global-profile tests passed; pnpm check and git diff --check passed after one formatting-only test correction. Git log distinguishes Backlog automatic task commits through d9f2f46 from the still-uncommitted implementation diff.
+SURPRISES OR DEAD ENDS: Replacement reconstruction initially assumed the active task contained the first-task receipt. Inspection corrected the contract so every activation records WORKFLOW POSITION and RECEIPT TASK, and a replacement session follows that reference before rebuilding the checklist. No parser or synchronization mechanism was added.
+REVIEW: Full verification and the required independent review remain pending.
+NEXT: Run typecheck, full tests, and build; reconcile durable doc-3 through a bounded Scribe handoff if exact drift remains; then obtain independent review.
 <!-- SECTION:NOTES:END -->
