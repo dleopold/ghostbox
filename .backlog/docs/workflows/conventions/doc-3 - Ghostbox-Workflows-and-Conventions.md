@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-08-16 05:52'
+updated_date: '2026-08-16 16:30'
 tags:
   - ghostbox
   - workflows
@@ -56,7 +56,7 @@ Direct UI checks remain opt-in through `gb-ui-check`; visible frontend relevance
 
 ## Documentation
 
-Scribe curates compact non-derivable durable context. Source templates, generated artifacts, README, and tests remain implementation-owned. A bounded Scribe handoff is appropriate only when verified implementation establishes exact durable documentation or decision drift. `/map-repo` is explicit-request-only.
+Scribe curates compact non-derivable durable context. Source templates, generated artifacts, README, and tests remain implementation-owned. During task execution, Forbin and Harpua may invoke Scribe at most once per task and only in the task-completion phase, after implementation, verification, and any review or remediation are complete. They never invoke Scribe during task activation, planning, implementation slices, checkpoints, remediation, or review; direct non-task work and tasks without exact verified durable documentation or decision drift skip Scribe. `/map-repo` is explicit-request-only.
 
 ## Evidence And History
 
