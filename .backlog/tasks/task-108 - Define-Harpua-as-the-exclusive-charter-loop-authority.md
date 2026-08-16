@@ -61,3 +61,15 @@ Classification: ready. This task accepts the durable authority contract only; TA
 
 Test disposition: none. This task changes Backlog decision/documentation contracts only; generated templates, runtime code, structural tests, and full build verification belong to TASK-109 and later proof tasks.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Activation checkpoint
+
+STATE: TASK-108 is ready and bounded to the durable authority decision and exact durable guidance drift. TASK-109 owns Harpua/profile/runtime implementation, TASK-112 owns checkpointed continuation mechanics, and TASK-110 owns end-to-end proof.
+EVIDENCE: decision-2 currently requires the ledger, budgets, park/resume, driver binding, and continuation plugin; doc-3 currently presents that charter workflow as active; doc-4 still presents single-task Forbin and the prior loop as retired. Current code confirms no Harpua agent exists and the custom loop remains shipped.
+SURPRISES OR DEAD ENDS: The acceptance criteria overlap downstream behavior by design, but dependent task descriptions prove TASK-108 is the binding contract rather than the code cutover. Expanding into their code is rejected. The Draft Plan otherwise survives.
+REVIEW: No independent review is required by this decision-only task. A blocker-focused self-review will compare the durable records with all twelve criteria.
+NEXT: Use one fresh Scribe handoff to create the accepted replacement decision, supersede decision-2, and reconcile doc-3/doc-4 without editing generated or runtime files.
+<!-- SECTION:NOTES:END -->
