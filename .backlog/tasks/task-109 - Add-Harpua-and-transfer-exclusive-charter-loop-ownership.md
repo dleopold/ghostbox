@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:13'
-updated_date: '2026-08-16 05:01'
+updated_date: '2026-08-16 05:20'
 labels:
   - workflow
   - agents
@@ -97,4 +97,12 @@ EVIDENCE: Reviewer identified: incomplete v1 schema validation can misclassify m
 SURPRISES OR DEAD ENDS: Minimal completed-state recognition was rejected as insufficiently fail-closed. The documented pnpm separator form is unsafe for this package script and must be corrected despite predating TASK-109 because it directly affected cutover help verification.
 REVIEW: Verdict changes-requested. All five findings are accepted as blockers for criteria 5, 8, 9, 10, 11, and 12.
 NEXT: Implement exact legacy-v1 completion validation, residue reporting, Harpua git/committer boundaries, paired promotion acknowledgement forwarding, safe source-command documentation, and focused regression tests; then rerun all checks and obtain fresh review.
+
+Remediation checkpoint
+
+STATE: All five accepted review blockers are remediated. Legacy completion now requires the full retired v1 schema and invariants; preserved unrecorded/foreign loop residue is reported; Harpua has terminal direct staging/commit/push denies and gb-committer accepts only explicit /commit or a bounded identified Harpua handoff; paired promotion forwards an allowlisted abandon/reconstruct environment acknowledgement; unsafe pnpm dev separator guidance is removed. Durable docs were reconciled through the existing Scribe handoff.
+EVIDENCE: Primary verification passed 232 focused tests, 356 full tests, pnpm typecheck, pnpm build, sh -n scripts/install-local-dev.sh, pnpm check after one formatting correction, and git diff --check. Tests cover valid versus malformed all-done ledgers, residue preservation/reporting, Harpua Git denies and committer contract, both acknowledgement values with and without a config directory, invalid pre-mutation rejection, and safe docs.
+SURPRISES OR DEAD ENDS: The first updated active-state fixture was itself structurally invalid; primary inspection corrected it to model valid active, parked, pending, and completed v1 states before relying on the tests. Minimal state recognition remains rejected.
+REVIEW: The original changes-requested findings are addressed and objective checks pass. A fresh independent blocker-focused re-review is required before finalization.
+NEXT: Obtain fresh review, verify any claims, then record final criterion evidence and finalize.
 <!-- SECTION:NOTES:END -->
