@@ -4,6 +4,7 @@ title: Prove Harpua autonomous charter execution end to end
 status: To Do
 assignee: []
 created_date: '2026-08-16 03:14'
+updated_date: '2026-08-16 03:14'
 labels:
   - workflow
   - agents
@@ -40,3 +41,28 @@ Evaluate the transferred Harpua workflow under realistic autonomous execution be
 - [ ] #9 Any discovered contract defect is fixed and re-evaluated within this task only when bounded; architecture-invalidating findings park the task for owner review.
 - [ ] #10 Final evidence reports worker provenance, transitions, commands and exit statuses, commit provenance, remaining limitations, and one documentation-drift line; milestone verification includes pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Draft Plan (advisory — verify TASK-109 implementation and available OpenCode harnesses at activation).
+
+Verified findings:
+- TASK-102 is the prior viability precedent for kill-and-resume and charter evaluation; this task should extend that evidence to the new role boundary rather than repeat only unit tests.
+- The durable seams are .gb/loop/state.json, code-generated continuation and compaction prompts, root-session binding, bounded injection counts, mandatory review checkpoints, and user-only resume.
+- Worker provenance is not currently recorded in the loop ledger, so the evaluation must use observable OpenCode child-session/tool evidence or add the minimum deterministic evidence required by TASK-108; do not infer provenance from checkpoint prose.
+- Backlog automatic commits are expected and are distinct from the reviewed implementation commit produced by gb-committer.
+
+Evaluation shape:
+- Establish a disposable representative task with a clearly substantive owned implementation slice and named verification.
+- Capture baseline Harpua, builder/tester, reviewer, and committer session/tool evidence.
+- Interrupt at a checkpoint boundary and verify state-driven resume into a fresh root session.
+- Exercise malformed report and verification-failure stops, one review-remediation cycle, commit failure, successful commit, reconciliation, and completion.
+- Verify Forbin and unrelated-session isolation in both normal and auto permission modes.
+- Run focused tests after each bounded remediation and the full project checks at completion.
+
+Ruled out:
+- Treating prompt assertions alone as end-to-end proof, because the reported defect was observed behavior despite existing guidance.
+- Using a real active project charter as the destructive evaluation target.
+- Declaring success from model-authored checkpoint claims without diff, exit-code, child-session, and commit evidence.
+<!-- SECTION:PLAN:END -->
