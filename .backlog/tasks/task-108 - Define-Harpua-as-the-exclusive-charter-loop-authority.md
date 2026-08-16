@@ -33,17 +33,17 @@ Establish the binding authority model for Harpua as Ghostbox's autonomous workfl
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The accepted durable decision names Harpua as the exclusive autonomous multi-task workflow orchestrator and keeps Forbin as the interactive single-task executor.
-- [ ] #2 OpenCode's built-in checklist is explicitly session-local working state for ordered task and action tracking; it is not treated as durable authority or synchronized bidirectionally with Backlog.
-- [ ] #3 Backlog is the durable source for each task's status, assignee, verified executable plan, latest meaningful execution checkpoint, review state, and final summary.
-- [ ] #4 Git is the source of truth for branch, dirty paths, implementation state, verification-relevant diff, and commits; Harpua cross-checks checklist and Backlog claims against Git.
-- [ ] #5 A standard execution checkpoint records STATE, EVIDENCE, SURPRISES or DEAD ENDS, REVIEW, and NEXT at meaningful worker, review, remediation, or stop boundaries rather than after every tool call.
-- [ ] #6 A current-user continue instruction resumes from the existing checklist when available or reconstructs a new checklist from Backlog and Git; ambiguity about active tasks, ordering, ownership, or dirty overlap stops for one owner decision.
-- [ ] #7 The custom charter ledger, per-task iteration and review budgets, park/resume state machine, driver binding, idle-injection counter, and code-generated continuation protocol are no longer product requirements.
-- [ ] #8 Harpua delegates substantive implementation and remediation to gb-builder or gb-tester, independently verifies results, requires gb-reviewer before finalization, and routes commits through gb-committer without pushing.
-- [ ] #9 Multi-task scope remains the explicit ordered set named by the user or recorded in a lightweight workflow receipt; Harpua never adds goals, creates tasks, or silently changes order.
-- [ ] #10 Decision-2 is superseded or amended through Scribe with the rationale that repository-level deterministic loop recovery is intentionally traded for a simpler user-resumable checklist workflow.
-- [ ] #11 No active charter is converted implicitly; cutover requires completion, explicit abandonment, or an owner-approved reconstruction into the new workflow.
+- [x] #1 The accepted durable decision names Harpua as the exclusive autonomous multi-task workflow orchestrator and keeps Forbin as the interactive single-task executor.
+- [x] #2 OpenCode's built-in checklist is explicitly session-local working state for ordered task and action tracking; it is not treated as durable authority or synchronized bidirectionally with Backlog.
+- [x] #3 Backlog is the durable source for each task's status, assignee, verified executable plan, latest meaningful execution checkpoint, review state, and final summary.
+- [x] #4 Git is the source of truth for branch, dirty paths, implementation state, verification-relevant diff, and commits; Harpua cross-checks checklist and Backlog claims against Git.
+- [x] #5 A standard execution checkpoint records STATE, EVIDENCE, SURPRISES or DEAD ENDS, REVIEW, and NEXT at meaningful worker, review, remediation, or stop boundaries rather than after every tool call.
+- [x] #6 A current-user continue instruction resumes from the existing checklist when available or reconstructs a new checklist from Backlog and Git; ambiguity about active tasks, ordering, ownership, or dirty overlap stops for one owner decision.
+- [x] #7 The custom charter ledger, per-task iteration and review budgets, park/resume state machine, driver binding, idle-injection counter, and code-generated continuation protocol are no longer product requirements.
+- [x] #8 Harpua delegates substantive implementation and remediation to gb-builder or gb-tester, independently verifies results, requires gb-reviewer before finalization, and routes commits through gb-committer without pushing.
+- [x] #9 Multi-task scope remains the explicit ordered set named by the user or recorded in a lightweight workflow receipt; Harpua never adds goals, creates tasks, or silently changes order.
+- [x] #10 Decision-2 is superseded or amended through Scribe with the rationale that repository-level deterministic loop recovery is intentionally traded for a simpler user-resumable checklist workflow.
+- [x] #11 No active charter is converted implicitly; cutover requires completion, explicit abandonment, or an owner-approved reconstruction into the new workflow.
 - [ ] #12 The final summary records the accepted source-of-truth split, lost guarantees, rejected alternatives, migration consequences, verification evidence, and one documentation-drift line.
 <!-- AC:END -->
 
