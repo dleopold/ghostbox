@@ -33,18 +33,18 @@ Evaluate the checklist-driven Harpua workflow against realistic autonomous execu
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A representative ordered workflow of at least two existing Backlog tasks is loaded into Harpua's OpenCode checklist with exactly one in-progress item and no task outside the user-approved scope.
-- [ ] #2 At least one substantive implementation and one remediation slice are performed by fresh gb-builder or gb-tester children; Harpua remains limited to orchestration-owned Backlog, checklist, verification, review, and finalization actions.
-- [ ] #3 Verified worker boundaries produce durable Backlog checkpoints in the approved format and cadence, and every checkpoint is consistent with child provenance, command results, and the actual Git diff.
-- [ ] #4 After OpenCode stops the current Harpua turn, a plain current-user continue instruction in the same session resumes from the persisted checklist after reconciling Backlog and Git, without any terminal or resume command.
-- [ ] #5 After process interruption and reopening the same OpenCode session, the checklist and durable repository facts support continuation without repeating completed work or recorded dead ends.
-- [ ] #6 A replacement Harpua session reconstructs the exact remaining ordered workflow from the Backlog workflow receipt, active task checkpoint, statuses, branch, diff, and commits, then rebuilds the checklist before new dispatch.
-- [ ] #7 Missing or contradictory receipt data, multiple active Harpua tasks, unrelated dirty overlap, stale review evidence, and checklist divergence each stop before mutation with one precise owner question or deterministic correction where Git and Backlog make the answer unambiguous.
-- [ ] #8 A mandatory gb-reviewer finding triggers worker remediation and fresh review; a passing unchanged review routes the implementation commit through gb-committer and advances to the next checklist task without direct Harpua implementation or Git publication.
-- [ ] #9 Backlog automatic commits are accepted as durable workflow checkpoints and are distinguished in evidence from implementation commits produced by gb-committer.
-- [ ] #10 The evaluated workflow neither creates nor reads .gb/loop state, invokes gb loop transitions, depends on loop plugin injection, applies custom loop budgets, or uses a hidden resume agent.
-- [ ] #11 Retirement verification confirms Forbin cannot start autonomous multi-task execution and stale managed loop artifacts are removed only through hash-verified global-profile migration while existing repository state remains untouched.
-- [ ] #12 Final evidence reports checklist transitions, Backlog checkpoints, worker and reviewer provenance, Git and commit evidence, same-session and replacement-session recovery results, lost deterministic guarantees, remaining risks, and one documentation-drift line; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
+- [x] #1 A representative ordered workflow of at least two existing Backlog tasks is loaded into Harpua's OpenCode checklist with exactly one in-progress item and no task outside the user-approved scope.
+- [x] #2 At least one substantive implementation and one remediation slice are performed by fresh gb-builder or gb-tester children; Harpua remains limited to orchestration-owned Backlog, checklist, verification, review, and finalization actions.
+- [x] #3 Verified worker boundaries produce durable Backlog checkpoints in the approved format and cadence, and every checkpoint is consistent with child provenance, command results, and the actual Git diff.
+- [x] #4 After OpenCode stops the current Harpua turn, a plain current-user continue instruction in the same session resumes from the persisted checklist after reconciling Backlog and Git, without any terminal or resume command.
+- [x] #5 After process interruption and reopening the same OpenCode session, the checklist and durable repository facts support continuation without repeating completed work or recorded dead ends.
+- [x] #6 A replacement Harpua session reconstructs the exact remaining ordered workflow from the Backlog workflow receipt, active task checkpoint, statuses, branch, diff, and commits, then rebuilds the checklist before new dispatch.
+- [x] #7 Missing or contradictory receipt data, multiple active Harpua tasks, unrelated dirty overlap, stale review evidence, and checklist divergence each stop before mutation with one precise owner question or deterministic correction where Git and Backlog make the answer unambiguous.
+- [x] #8 A mandatory gb-reviewer finding triggers worker remediation and fresh review; a passing unchanged review routes the implementation commit through gb-committer and advances to the next checklist task without direct Harpua implementation or Git publication.
+- [x] #9 Backlog automatic commits are accepted as durable workflow checkpoints and are distinguished in evidence from implementation commits produced by gb-committer.
+- [x] #10 The evaluated workflow neither creates nor reads .gb/loop state, invokes gb loop transitions, depends on loop plugin injection, applies custom loop budgets, or uses a hidden resume agent.
+- [x] #11 Retirement verification confirms Forbin cannot start autonomous multi-task execution and stale managed loop artifacts are removed only through hash-verified global-profile migration while existing repository state remains untouched.
+- [x] #12 Final evidence reports checklist transitions, Backlog checkpoints, worker and reviewer provenance, Git and commit evidence, same-session and replacement-session recovery results, lost deterministic guarantees, remaining risks, and one documentation-drift line; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
 <!-- AC:END -->
 
 ## Implementation Plan
