@@ -1,7 +1,7 @@
 ---
 id: TASK-108
 title: Define Harpua checklist and Backlog workflow authority
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:13'
