@@ -1,10 +1,11 @@
 ---
 id: TASK-109
 title: Add checklist-driven Harpua and retire the charter runtime
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-08-16 03:13'
-updated_date: '2026-08-16 03:55'
+updated_date: '2026-08-16 04:13'
 labels:
   - workflow
   - agents
