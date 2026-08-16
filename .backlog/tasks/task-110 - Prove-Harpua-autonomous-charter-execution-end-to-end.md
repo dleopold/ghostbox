@@ -1,0 +1,42 @@
+---
+id: TASK-110
+title: Prove Harpua autonomous charter execution end to end
+status: To Do
+assignee: []
+created_date: '2026-08-16 03:14'
+labels:
+  - workflow
+  - agents
+  - loop
+  - evaluation
+dependencies:
+  - TASK-109
+references:
+  - TASK-102
+  - decision-2
+  - test/loop-continuation.test.ts
+  - test/loop-cli.test.ts
+priority: high
+type: task
+ordinal: 168000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Evaluate the transferred Harpua workflow under realistic autonomous execution before treating the cutover as complete. Prove that Harpua remains an orchestrator while fresh focused workers perform substantive implementation, that deterministic loop state survives interruption, and that review, remediation, hidden committing, reconciliation, parking, and completion preserve their authority boundaries. Use disposable or fixture repositories and never migrate an active real charter during the evaluation.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 An evaluation charter demonstrates at least one substantive implementation slice performed by a fresh gb-builder or gb-tester child, with Harpua limited to orchestration-owned actions and objective fan-in verification.
+- [ ] #2 Kill-and-resume during an implementation boundary restores the exact active task, latest structured checkpoint, budgets, branch, and next worker-dispatch action without relying on session prose.
+- [ ] #3 A reviewer finding triggers bounded worker remediation and independent re-review; Harpua does not implement the remediation itself.
+- [ ] #4 A passing review routes the task commit through gb-committer, never direct Harpua Git mutation, and the committed file set matches the reviewed and verified diff.
+- [ ] #5 Commit failure leaves the task recoverable without recording a false finalize, reconciliation, or advance transition.
+- [ ] #6 Normal and auto permission modes preserve explicit denies, child-session scoping, user-only resume, no-push behavior, and visible park conditions.
+- [ ] #7 A competing Forbin or unrelated session cannot advance the active charter or inherit Harpua charter permissions.
+- [ ] #8 The evaluation covers successful completion plus at least interruption, malformed worker report, worker verification failure, review remediation, and commit failure paths.
+- [ ] #9 Any discovered contract defect is fixed and re-evaluated within this task only when bounded; architecture-invalidating findings park the task for owner review.
+- [ ] #10 Final evidence reports worker provenance, transitions, commands and exit statuses, commit provenance, remaining limitations, and one documentation-drift line; milestone verification includes pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check.
+<!-- AC:END -->
