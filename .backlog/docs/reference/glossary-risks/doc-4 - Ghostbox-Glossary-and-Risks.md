@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-08-16 04:36'
+updated_date: '2026-08-16 05:20'
 tags:
   - ghostbox
   - glossary
@@ -33,11 +33,11 @@ tags:
 
 ### Managed Artifact Safety
 
-A migration or global-profile upgrade can destroy user state if ownership recognition is too broad. Mitigation: require byte identity or manifest hash evidence as applicable, preserve unmanaged and foreign-managed files, fail closed on conflicts and symlinks, and retire old plugin and skill artifacts only when they are unchanged and manifest-recorded. Never delete the profile manifest to bypass a conflict. Existing `.gb/loop` state, unmanaged or changed artifacts, repository overrides, and existing ignore rules remain preserved, not deleted or migrated.
+A migration or global-profile upgrade can destroy user state if ownership recognition is too broad. Mitigation: require byte identity or manifest hash evidence as applicable, preserve unmanaged and foreign-managed files, fail closed on conflicts and symlinks, and retire old plugin and skill artifacts only when they are unchanged and manifest-recorded. Changed recorded artifacts fail closed with their path. Unrecorded, unmanaged, foreign, or non-empty retired loop residue remains preserved and is visibly reported by install. Never delete the profile manifest to bypass a conflict. Existing `.gb/loop` state, unmanaged or changed artifacts, repository overrides, and existing ignore rules remain preserved, not deleted or migrated.
 
 ### Cutover And Recovery Limits
 
-The retired charter runtime can be mistaken for active authority, or a partially evidenced checklist can be mistaken for exact recovery. Mitigation: decision-3 makes Harpua the active contract. A current-repository non-complete or unreadable `.gb/loop/state.json` blocks profile retirement until its owner finishes under the old promoted runtime or explicitly acknowledges abandonment or Harpua reconstruction; acknowledgement preserves the state. A current-user continue uses the existing checklist when available; otherwise Harpua rebuilds from Backlog, Git, and a lightweight receipt when needed. Ambiguous active tasks, order, ownership, receipt data, or dirty overlap stop before mutation for one owner decision. The deliberate tradeoff is loss of repository-level deterministic transition enforcement and exact recovery guarantees.
+The retired charter runtime can be mistaken for active authority, or a partially evidenced checklist can be mistaken for exact recovery. Mitigation: decision-3 makes Harpua the active contract. Only a schema-valid completed v1 legacy ledger bypasses the profile cutover gate; malformed JSON and structurally or invariant-invalid all-done-looking `.gb/loop/state.json` remain blocked. Otherwise, a current-repository non-complete or unreadable state blocks profile retirement until its owner finishes under the old promoted runtime or explicitly acknowledges abandonment or Harpua reconstruction; acknowledgement preserves the state. Safe paired promotion forwards that acknowledgement through `GHOSTBOX_RETIRE_LOOP_STATE=abandon pnpm local:install` or `GHOSTBOX_RETIRE_LOOP_STATE=reconstruct pnpm local:install`; direct source-profile installation remains discouraged. A current-user continue uses the existing checklist when available; otherwise Harpua rebuilds from Backlog, Git, and a lightweight receipt when needed. Ambiguous active tasks, order, ownership, receipt data, or dirty overlap stop before mutation for one owner decision. The deliberate tradeoff is loss of repository-level deterministic transition enforcement and exact recovery guarantees.
 
 ### Authority And Scope Drift
 
