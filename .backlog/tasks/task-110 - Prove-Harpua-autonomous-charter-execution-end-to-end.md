@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:14'
-updated_date: '2026-08-16 14:26'
+updated_date: '2026-08-16 14:58'
 labels:
   - workflow
   - agents
@@ -100,4 +100,12 @@ EVIDENCE: Commit a2c405f bootstraps only fixture Backlog configuration and TASK-
 SURPRISES OR DEAD ENDS: The first fixture task was retained from the failed unborn-branch auto-commit and included in the owner-approved baseline. No third task or real repository scope was introduced.
 REVIEW: No fixture worker or reviewer has run yet.
 NEXT: Start a fresh named Harpua session with exact ordered scope TASK-1, TASK-2; capture its session identifier and evidence before deliberate same-session continuation.
+
+Primary runtime evaluation checkpoint
+
+STATE: The exact ordered disposable workflow TASK-1, TASK-2 completed under Harpua across a deliberate stop, same-session plain continuation, process interruption, and a fresh replacement Harpua session. Both fixture tasks are Done and the fixture worktree is clean.
+EVIDENCE: Primary session ses_ff503386dffeb9VPisgZpaqyVu exported a checklist with only TASK-1 in_progress and TASK-2 pending, then stopped after fresh gb-builder implementation and checkpoint 803e70e. A literal continue user message reopened that same session, reconciled Backlog and Git, dispatched fresh reviewer ses_ff4fff736ffeY3Zo4iUz2AoI5T, verified changes-requested findings, and wrote automatic checkpoint 6ea62b2 before the process was intentionally timed out. Fresh replacement session ses_ff4f8e926ffeY55n6LQfY6ecYt rebuilt the exact two-item checklist from TASK-1, its receipt, statuses, branch, dirty paths, and commits; it dispatched remediation builder ses_ff4ef2960ffe1Ors7kUFAme2QR and fresh reviews, routed implementation commits c5074aa and 8ac2c6a through gb-committer, finalized TASK-1 before activating TASK-2, and ended with both checklist items completed. Independent rerun: npm test passes 9 tests, git diff --check passes, and Git is clean. Backlog automatic commits are visibly separate from the two named implementation commits.
+SURPRISES OR DEAD ENDS: The first nested session correctly failed closed until the disposable repository received required Context7 enrollment. Reviews exposed a meaningful untracked-file whitespace blind spot plus parser duplicate handling, formatter value stringification, and parser-compatible comment-key behavior; fresh builders remediated each without direct Harpua source edits. Reviewer shell policy denied npm in child sessions, so Harpua independently reran npm test after each review.
+REVIEW: TASK-1 and TASK-2 each ended on a fresh approved review after remediation. The replacement session preserved the no-push rule and completed only the approved two-task scope.
+NEXT: Exercise isolated fail-closed ambiguity and deterministic-correction scenarios, then run retirement verification and the Ghostbox repository checks.
 <!-- SECTION:NOTES:END -->
