@@ -3,11 +3,11 @@ id: TASK-105
 title: >-
   Trim agent instruction context and add communication and solution-calibration
   guidance
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-08-15 15:53'
-updated_date: '2026-08-16 16:24'
+updated_date: '2026-08-16 16:25'
 labels: []
 dependencies:
   - TASK-103
