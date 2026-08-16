@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:13'
-updated_date: '2026-08-16 04:05'
+updated_date: '2026-08-16 04:10'
 labels:
   - workflow
   - agents
@@ -72,4 +72,12 @@ EVIDENCE: decision-2 currently requires the ledger, budgets, park/resume, driver
 SURPRISES OR DEAD ENDS: The acceptance criteria overlap downstream behavior by design, but dependent task descriptions prove TASK-108 is the binding contract rather than the code cutover. Expanding into their code is rejected. The Draft Plan otherwise survives.
 REVIEW: No independent review is required by this decision-only task. A blocker-focused self-review will compare the durable records with all twelve criteria.
 NEXT: Use one fresh Scribe handoff to create the accepted replacement decision, supersede decision-2, and reconcile doc-3/doc-4 without editing generated or runtime files.
+
+Validation checkpoint
+
+STATE: The binding authority contract is accepted as decision-3; decision-2 is superseded; doc-3 and doc-4 now identify decision-3 as active authority and preserve the old runtime as historical pending safe cutover.
+EVIDENCE: Backlog CLI views show decision-3 accepted with the Harpua/Forbin split, checklist/Backlog/Git authority, exact checkpoint headings and cadence, continuation ambiguity stop, retired product requirements, delegation/review/committer rules, closed ordered scope, cutover choices, lost guarantees, rejected alternatives, and downstream task boundaries. The decision-2 view shows superseded. The Scribe handoff reports creating decision-3 and updating decision-2/doc-3/doc-4. Git status is clean; git diff --check passes; the execution diff from the activation boundary touches only decision-2, decision-3, doc-3, doc-4, and TASK-108.
+SURPRISES OR DEAD ENDS: Backlog automatic commit history contains two successive doc-3 updates, but the final CLI view is coherent and the cumulative diff is bounded. No runtime or generated-template change was attempted because TASK-109 owns that cutover.
+REVIEW: Blocker-focused self-review found all contract criteria represented in accepted decision-3 and no unrelated dirty state. Test disposition remains none because this task changes durable decisions and guides only; implementation tests belong to TASK-109/TASK-112/TASK-110.
+NEXT: Check criteria 1-11, write and verify the required final summary, check criterion 12, and mark TASK-108 Done.
 <!-- SECTION:NOTES:END -->
