@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:18'
-updated_date: '2026-08-16 05:52'
+updated_date: '2026-08-16 05:55'
 labels:
   - workflow
   - loop
@@ -90,4 +90,14 @@ EVIDENCE: Activation now verifies every existing plan against current code and r
 SURPRISES OR DEAD ENDS: The active-task-only recovery algorithm was rejected because finalization and next-task activation are not atomic across process interruption. The bounded fallback uses existing receipt, status, branch, and commit evidence and still asks on ambiguity; it does not add persistent runtime state.
 REVIEW: First verdict was changes-requested. All must-fix claims were verified and addressed; a fresh blocker-focused re-review is required.
 NEXT: Obtain fresh independent review, verify its claims, then finalize only if no blockers remain.
+
+Validation checkpoint
+
+STATE: TASK-112 is implementation-complete and blocker-free after fresh independent re-review. The implementation diff remains limited to the five intended files, and durable doc drift is reconciled separately through Backlog automatic commits.
+EVIDENCE: Criteria 1-5 are proven by generated-template assertions for assignment/In Progress activation, current-code plan verification, WORKFLOW POSITION and RECEIPT TASK, exact ordered checkpoint headings and mandatory cadence, direct append-notes preservation, evidence cross-checking, automatic-commit distinction, and all receipt fields. Criteria 6-9 are proven by assertions for plain same-session continue, replacement reconstruction from active-task reference or unique inter-task receipt, deterministic checklist correction, one-question ambiguity stops, stale-review invalidation, no repeated work or dead ends, and no scope expansion. Criterion 10 is proven by generated exclusions for .gb/loop, gb loop, /loop-resume, hidden resumer, plugin, budgets, driver handoff, parser, and state machine. Criterion 11 is proven by 230 focused template/profile tests. Criterion 12 is proven by 362 full tests, pnpm check, pnpm typecheck, pnpm build, git diff --check, and a fresh gb-reviewer pass with no findings. Git status confirms only AGENTS.md, README.md, src/features/backlog-guidance.ts, src/features/forbin.ts, and test/init.test.ts are dirty; Backlog task/doc commits remain separate from the uncommitted implementation.
+SURPRISES OR DEAD ENDS: The first review exposed stale-plan, cadence, inter-task recovery, and test-strength gaps; all were remediated without introducing runtime machinery. No unresolved finding remains.
+REVIEW: Final fresh verdict pass; no must-fix, should-fix, or nit findings.
+NEXT: Check all acceptance criteria, write the final summary, move TASK-112 to Done, and stop.
+
+Documentation drift: resolved in README.md, AGENTS.md, and doc-3; decision-3 remains accurate and historical records remain unchanged.
 <!-- SECTION:NOTES:END -->
