@@ -4,6 +4,7 @@ title: Define Harpua as the exclusive charter-loop authority
 status: To Do
 assignee: []
 created_date: '2026-08-16 03:13'
+updated_date: '2026-08-16 03:13'
 labels:
   - workflow
   - agents
@@ -37,3 +38,26 @@ Establish the binding authority and migration contract for a new primary autonom
 - [ ] #7 No in-flight Forbin charter is migrated implicitly; cutover requires completion or an explicitly recorded park at a clean ownership boundary.
 - [ ] #8 The final summary records the approved authority model, rejected alternatives, migration consequences, verification evidence, and one documentation-drift line.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Draft Plan (advisory — verify findings at activation).
+
+Verified findings:
+- decision-2 currently assigns charter-loop ownership to Forbin and binds code-owned state, model-owned behavior, mandatory review, bounded budgets, per-task commits, and no pushes.
+- src/features/forbin.ts currently combines interactive execution and charter orchestration; its loop skill permits direct implementation or optional worker delegation.
+- The loop ledger binds one root driver session but does not serialize concurrent drivers, so leaving both Forbin and Harpua loop-capable would create unsafe duplicate authority.
+- TASK-95 restored /commit and /commit-push as hidden child-subtask workflows; TASK-100 requires loop commits through the hidden committer.
+- Current finalize guidance is inconsistent about whether commit occurs before or after the finalize transition and must be made canonical before transfer.
+
+Planning seams:
+- Amend or supersede decision-2 through one Scribe handoff after owner choices are explicit.
+- Treat this as an authority migration, not a persona addition: one loop driver, one active-charter ownership rule, and no in-flight implicit migration.
+- Decide direct-edit exceptions using observable categories such as operational ledger notes or tiny integration fixes, not subjective convenience.
+
+Ruled out:
+- Keeping Forbin and Harpua both loop-capable, because loop state writes are atomic but concurrent drivers are not serialized.
+- Making Harpua a cosmetic alias over unchanged Forbin behavior, because it would not address implementation/orchestration separation.
+- Requiring all Forbin work to use builders, because interactive light tasks and small direct work remain useful.
+<!-- SECTION:PLAN:END -->
