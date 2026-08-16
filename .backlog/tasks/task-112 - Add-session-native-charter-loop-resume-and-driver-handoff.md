@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:18'
-updated_date: '2026-08-16 05:42'
+updated_date: '2026-08-16 05:52'
 labels:
   - workflow
   - loop
@@ -82,4 +82,12 @@ EVIDENCE: The actual diff is limited to AGENTS.md, README.md, src/features/backl
 SURPRISES OR DEAD ENDS: Replacement reconstruction initially assumed the active task contained the first-task receipt. Inspection corrected the contract so every activation records WORKFLOW POSITION and RECEIPT TASK, and a replacement session follows that reference before rebuilding the checklist. No parser or synchronization mechanism was added.
 REVIEW: Full verification and the required independent review remain pending.
 NEXT: Run typecheck, full tests, and build; reconcile durable doc-3 through a bounded Scribe handoff if exact drift remains; then obtain independent review.
+
+Review remediation checkpoint
+
+STATE: All four verified findings from the first independent review are remediated and the full project verification suite passes.
+EVIDENCE: Activation now verifies every existing plan against current code and replaces stale plans; checkpoint policy requires exactly one append after every meaningful boundary; replacement recovery can reconstruct from a unique current-branch receipt at a verified inter-task boundary with no active task; focused tests assert activation fields, mandatory cadence, exact heading order, and inter-task recovery. Primary reruns passed 230 focused tests, 362 full tests, pnpm check, pnpm typecheck, pnpm build, and git diff --check. The resumed Scribe handoff aligned doc-3 and Backlog search confirms the inter-task boundary text.
+SURPRISES OR DEAD ENDS: The active-task-only recovery algorithm was rejected because finalization and next-task activation are not atomic across process interruption. The bounded fallback uses existing receipt, status, branch, and commit evidence and still asks on ambiguity; it does not add persistent runtime state.
+REVIEW: First verdict was changes-requested. All must-fix claims were verified and addressed; a fresh blocker-focused re-review is required.
+NEXT: Obtain fresh independent review, verify its claims, then finalize only if no blockers remain.
 <!-- SECTION:NOTES:END -->
