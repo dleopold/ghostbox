@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-08-16 04:08'
+updated_date: '2026-08-16 04:35'
 tags:
   - ghostbox
   - workflows
@@ -26,11 +26,11 @@ The operational `gb` executable is a promoted stable snapshot paired with the in
 
 After the reusable global profile is installed, `gb init` performs conservative repository enrollment and migration. Defaults remain `codegraph`, `backlog`, `tools`, `frontend`, `icculus`, `forbin`, and `scribe`. CodeGraph is optional; Backlog is the only selected feature with external-command preflight.
 
-Normal migration retires current managed workflow artifacts only when byte-identical to current templates. `--force` may retire matching Ghostbox-managed artifacts despite content drift, but never unmanaged or foreign-managed files. Structured `.opencode/opencode.json` updates preserve unrelated configuration and fail closed on conflicting Ghostbox entries or incomplete recognizable policies. The tools and Forbin targets safely retire their obsolete managed runtime, model-router, loop, worker, skill, and `.gb/forbin/` ignore artifacts.
+Normal migration retires current managed workflow artifacts only when byte-identical to current templates. `--force` may retire matching Ghostbox-managed artifacts despite content drift, but never unmanaged or foreign-managed files. Structured `.opencode/opencode.json` updates preserve unrelated configuration and fail closed on conflicting Ghostbox entries or incomplete recognizable policies. The tools and Forbin targets safely retire their obsolete managed runtime, model-router, worker, skill, and `.gb/forbin/` ignore artifacts. Forbin migration does not add `.gb/loop/`; an existing loop ignore rule and state remain untouched.
 
 ## Global Profile And Models
 
-`gb global-profile install`, `diagnose`, and `remove` manage reusable user-level OpenCode workflows. `.ghostbox/global-profile.json` records exact artifact paths and hashes plus only configuration fields Ghostbox added. Install, upgrade, and removal refuse changed, missing, unmanaged, ambiguous, invalid-ownership, or symlink-traversing artifacts. Upgrades may remove unchanged manifest-owned retired artifacts and unchanged retired model fields. Restart OpenCode after every profile or persistent model change.
+`gb global-profile install`, `diagnose`, and `remove` manage reusable user-level OpenCode workflows. The managed profile ships primary Harpua and `/harpua` alongside its explicit model policy. `.ghostbox/global-profile.json` records exact artifact paths and hashes plus only configuration fields Ghostbox added. Install, upgrade, and removal refuse changed, missing, unmanaged, ambiguous, invalid-ownership, or symlink-traversing artifacts. Profile upgrades retire only unchanged manifest-recorded old plugin and skill artifacts; unchanged retired model fields may also be removed. Restart OpenCode after every profile or persistent model change.
 
 Supported global and project JSON/JSONC sources merge with later project sources winning. `gb model` writes visible repository overrides only to `.opencode/opencode.json` and refuses writes shadowed by later JSONC or same-name agent frontmatter. Listings report configured provenance, not proven runtime selection. Paired explicit `--server-url` and `--session` inputs add bounded credential-free read-only session evidence without ambient discovery, persistence, redirects, or an exact OpenCode-version dependency; malformed, unhealthy, unreachable, mismatched, or incomplete evidence remains unavailable.
 
@@ -38,7 +38,7 @@ Supported global and project JSON/JSONC sources merge with later project sources
 
 Stable `gb start` is the operational strictly read-only probe. Ready requires Git-root execution, a compatible paired global profile, initialized Backlog, and the managed-equivalent Context7 entry. Source-level `pnpm dev -- start` may intentionally report the promoted profile stale while changes await promotion. CodeGraph remains optional unless an existing index creates an expectation. `/gb-setup` reads `gb start --json`, proposes exact init targets, requires current-user approval, and invokes `gb init` at most once. It never adds `--force` without explicit approval and may suggest but never invoke `/map-repo`.
 
-Only complete primary Tela, icculus, and Forbin templates automatically run one readiness probe. Scribe, workers, commands, and skills remain probe-free unless their explicit workflow requires fresh state.
+Only complete primary Tela, icculus, Forbin, and Harpua templates automatically run one readiness probe. Scribe, workers, commands, and skills remain probe-free unless their explicit workflow requires fresh state.
 
 ## Forbin And Harpua
 
@@ -48,7 +48,7 @@ Decision-3 makes Harpua the exclusive autonomous multi-task orchestrator. Its sc
 
 Harpua records checkpoints only at verified worker, review, remediation, commit/finalization, or deliberate-stop boundaries, with STATE, EVIDENCE, SURPRISES OR DEAD ENDS, REVIEW, and NEXT headings. A current-user continue uses an existing checklist when available; otherwise Harpua reconstructs from Backlog, Git, and a lightweight receipt when needed. Ambiguous active tasks, order, ownership, receipt data, or dirty overlap stop before mutation for one owner decision.
 
-Harpua assigns bounded substantive implementation or remediation slices to gb-builder or gb-tester, verifies actual diffs and named checks, requires independent gb-reviewer before every task finalization, and routes implementation commits through gb-committer without pushing. Backlog automatic commits remain distinct durable workflow records. No active charter converts implicitly: it must finish under the old promoted runtime, be explicitly abandoned, or be reconstructed under Harpua with owner approval. Existing `.gb/loop` state and unmanaged or changed artifacts are preserved. The old deterministic ledger, budgets, park/resume state machine, driver binding, idle injection, generated continuation, and compaction plugin are no longer requirements; the deliberate tradeoff is weaker repository-level transition enforcement and exact recovery for simpler user-resumable workflow.
+Harpua assigns bounded substantive implementation or remediation slices to gb-builder or gb-tester, verifies actual diffs and named checks, requires independent gb-reviewer before every task finalization, and routes implementation commits through gb-committer without pushing. Backlog automatic commits remain distinct durable workflow records. The `gb loop` CLI, ledger source, continuation and compaction plugin, loop skill, loop-specific permissions and budgets, park/resume protocol, and generated guidance are retired from supported behavior. A current-repository non-complete or unreadable `.gb/loop/state.json` blocks profile retirement: the owner must finish under the old promoted runtime or explicitly acknowledge abandonment or Harpua reconstruction. That acknowledgement preserves the state; existing state, unmanaged or changed artifacts, repository overrides, and existing ignore rules are neither deleted nor migrated. The old deterministic ledger, budgets, park/resume state machine, driver binding, idle injection, generated continuation, and compaction plugin remain historical rationale rather than current requirements; the deliberate tradeoff is weaker repository-level transition enforcement and exact recovery for simpler user-resumable workflow.
 
 Direct UI checks remain opt-in through `gb-ui-check`; visible frontend relevance and stored configuration never imply authorization. `/curate-tests` remains the explicit user-visible whole-suite curation mode. Commit and push operations remain explicit and delegated through `/commit` and `/commit-push`.
 
@@ -58,4 +58,4 @@ Scribe curates compact non-derivable durable context. Source templates, generate
 
 ## Evidence And History
 
-Decision-3 is the active workflow authority; decision-2 is superseded historical rationale for the charter-loop runtime. TASK-108 accepts the durable contract, TASK-109 owns profile/runtime cutover, TASK-112 owns checkpoint and continue behavior, and TASK-110 owns end-to-end proof. Current sources, including `src/features/forbin.ts` and `src/commands/loop.ts`, remain implementation history until that cutover. Completed TASK-88, TASK-90, TASK-91, and TASK-94 records remain historical evidence for the retired controller experiment, not active workflow authority.
+Decision-3 is the active workflow authority; decision-2 is superseded historical rationale for the charter-loop runtime. TASK-108 accepts the durable contract, TASK-109 implements the completed profile/runtime cutover, TASK-112 owns checkpoint and continue behavior, and TASK-110 owns end-to-end proof. Current behavior is derivable from `src/features/forbin.ts`, `src/commands/global-profile.ts`, profile and model-policy sources, generated guidance, and focused tests. Completed TASK-88, TASK-90, TASK-91, and TASK-94 records remain historical evidence for the retired controller experiment, not active workflow authority.
