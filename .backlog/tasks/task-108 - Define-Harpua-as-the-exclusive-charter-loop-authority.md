@@ -81,3 +81,17 @@ SURPRISES OR DEAD ENDS: Backlog automatic commit history contains two successive
 REVIEW: Blocker-focused self-review found all contract criteria represented in accepted decision-3 and no unrelated dirty state. Test disposition remains none because this task changes durable decisions and guides only; implementation tests belong to TASK-109/TASK-112/TASK-110.
 NEXT: Check criteria 1-11, write and verify the required final summary, check criterion 12, and mark TASK-108 Done.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Accepted decision-3 as Ghostbox's binding Harpua authority contract and superseded decision-2 through a fresh Scribe handoff. Harpua is now the exclusive autonomous multi-task orchestrator; Forbin remains interactive and single-task. OpenCode's checklist is session-local working state, Backlog durably owns task workflow records and meaningful checkpoints, and Git owns branch, dirty paths, implementation state, verification-relevant diffs, and commits.
+
+Lost guarantees: Ghostbox intentionally gives up repository-level deterministic transition enforcement, custom budget/park/resume controls, driver and idle-injection state, code-generated continuation, and exact recovery without a durable ordered receipt in exchange for simpler current-user continuation. Rejected alternatives were two-way checklist/Backlog synchronization, porting the ledger/plugin/budgets to Harpua, automatic in-flight ledger translation, and claiming exact replacement-session recovery from incomplete evidence.
+
+Migration consequences: no active charter converts implicitly; it must finish under the old promoted runtime, be explicitly abandoned, or receive owner-approved Harpua reconstruction. Existing .gb/loop state and unmanaged or changed artifacts remain preserved. TASK-109 owns profile/runtime cutover, TASK-112 owns checkpointed continuation, and TASK-110 owns end-to-end proof.
+
+Verification evidence: Backlog CLI views confirmed decision-3 accepted, decision-2 superseded, and doc-3/doc-4 aligned to the new authority. Git status was clean, git diff --check passed, and the activation-to-finalization diff was limited to the two decisions, two durable docs, and TASK-108. Test disposition was none because no source, generated artifact, or runtime code changed.
+
+Documentation drift: resolved for durable decision, workflow, glossary, and risk records; README, AGENTS guidance, generated templates, and runtime documentation remain deliberately pending TASK-109.
+<!-- SECTION:FINAL_SUMMARY:END -->
