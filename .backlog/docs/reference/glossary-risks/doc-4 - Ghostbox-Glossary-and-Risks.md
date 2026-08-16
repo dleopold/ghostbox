@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-08-16 04:09'
+updated_date: '2026-08-16 04:36'
 tags:
   - ghostbox
   - glossary
@@ -19,25 +19,25 @@ tags:
 
 - **gb:** shipped CLI built from `src/main.ts` into `dist/main.js`.
 - **Global profile:** reusable user-level OpenCode workflow installation managed by `gb global-profile`; its manifest binds exact managed artifacts and only configuration fields Ghostbox added.
-- **Repository enrollment:** conservative `gb init` migration of project-specific state. Normal mode retires only byte-identical current managed copies; `--force` may retire matching Ghostbox-managed copies despite content drift.
+- **Repository enrollment:** conservative `gb init` migration of project-specific state. Normal mode retires only byte-identical current managed copies; `--force` may retire matching Ghostbox-managed copies despite content drift. Forbin migration does not add `.gb/loop/` and preserves any existing loop ignore rule and state.
 - **Readiness result:** strictly read-only `gb start` result covering Git root, compatible global profile, Backlog, Context7, and any existing CodeGraph expectation.
 - **Configured model provenance:** merged configuration source reported by CLI/TUI; it is not runtime or active-session proof.
 - **Observed session evidence:** optional bounded read-only evidence from paired explicit server URL and session ID; it is separate from configured provenance and never persists a model choice.
 - **Forbin:** interactive executor for exactly one existing Backlog task per explicit request and small direct non-task work. It may coordinate focused workers but is not an autonomous multi-task orchestrator.
-- **Harpua:** the exclusive autonomous multi-task orchestrator established by decision-3. It uses OpenCode's checklist as session-local ordered working state; Backlog and Git remain durable authority.
+- **Harpua:** the exclusive autonomous multi-task orchestrator established by decision-3 and shipped with the managed global profile and explicit model policy. It uses OpenCode's checklist as session-local ordered working state; Backlog and Git remain durable authority.
 - **Workflow receipt:** lightweight durable record of the exact ordered task IDs and the workflow facts needed to reconstruct a checklist. It is not a ledger, runtime state machine, or a synchronization channel.
 - **Checkpoint:** a meaningful verified worker, review, remediation, commit/finalization, or deliberate-stop record in Backlog with exactly STATE, EVIDENCE, SURPRISES OR DEAD ENDS, REVIEW, and NEXT headings.
-- **Superseded charter-loop runtime:** the decision-2 ledger, budgets, park/resume state machine, driver binding, idle injection, generated continuation, and compaction plugin requirements. The runtime remains historical until TASK-109 performs safe cutover; it is not active workflow authority.
+- **Retired charter-loop runtime:** the `gb loop` CLI, ledger source, continuation and compaction plugin, loop skill, loop-specific permissions and budgets, park/resume protocol, generated guidance, and the decision-2 runtime requirements. They are historical rationale, not supported or current behavior.
 
 ## Risk Register
 
 ### Managed Artifact Safety
 
-A migration or global-profile upgrade can destroy user state if ownership recognition is too broad. Mitigation: require byte identity or manifest hash evidence as applicable, preserve unmanaged and foreign-managed files, fail closed on conflicts and symlinks, and remove retired artifacts only through their existing ownership records. Never delete the profile manifest to bypass a conflict. Existing `.gb/loop` state and unmanaged or changed artifacts remain preserved, not deleted or migrated.
+A migration or global-profile upgrade can destroy user state if ownership recognition is too broad. Mitigation: require byte identity or manifest hash evidence as applicable, preserve unmanaged and foreign-managed files, fail closed on conflicts and symlinks, and retire old plugin and skill artifacts only when they are unchanged and manifest-recorded. Never delete the profile manifest to bypass a conflict. Existing `.gb/loop` state, unmanaged or changed artifacts, repository overrides, and existing ignore rules remain preserved, not deleted or migrated.
 
 ### Cutover And Recovery Limits
 
-The superseded charter runtime can be mistaken for active authority, or a partially evidenced checklist can be mistaken for exact recovery. Mitigation: decision-3 makes Harpua the active contract, but no active charter is implicitly converted. It must finish under the old promoted runtime, be explicitly abandoned, or receive owner-approved Harpua reconstruction. A current-user continue uses the existing checklist when available; otherwise Harpua rebuilds from Backlog, Git, and a lightweight receipt when needed. Ambiguous active tasks, order, ownership, receipt data, or dirty overlap stop before mutation for one owner decision. The deliberate tradeoff is loss of repository-level deterministic transition enforcement and exact recovery guarantees.
+The retired charter runtime can be mistaken for active authority, or a partially evidenced checklist can be mistaken for exact recovery. Mitigation: decision-3 makes Harpua the active contract. A current-repository non-complete or unreadable `.gb/loop/state.json` blocks profile retirement until its owner finishes under the old promoted runtime or explicitly acknowledges abandonment or Harpua reconstruction; acknowledgement preserves the state. A current-user continue uses the existing checklist when available; otherwise Harpua rebuilds from Backlog, Git, and a lightweight receipt when needed. Ambiguous active tasks, order, ownership, receipt data, or dirty overlap stop before mutation for one owner decision. The deliberate tradeoff is loss of repository-level deterministic transition enforcement and exact recovery guarantees.
 
 ### Authority And Scope Drift
 
@@ -57,8 +57,8 @@ Frontend relevance or persisted defaults can be mistaken for permission to opera
 
 ### Documentation Drift
 
-Generated workflow behavior and durable guidance can diverge. Mitigation: synchronize source templates, generated artifacts, README, tests, and exact stale AGENTS guidance during implementation. Use Scribe only for established bounded durable drift; historical task narratives are not active contracts. TASK-108 accepts the contract; TASK-109 owns profile/runtime cutover; TASK-112 owns checkpoint and continue behavior; TASK-110 owns end-to-end proof.
+Generated workflow behavior and durable guidance can diverge. Mitigation: synchronize source templates, generated artifacts, README, tests, and exact stale AGENTS guidance during implementation. Use Scribe only for established bounded durable drift; historical task narratives are not active contracts. TASK-108 accepts the contract; TASK-109 implements the completed profile/runtime cutover; TASK-112 owns checkpoint and continue behavior; TASK-110 owns end-to-end proof.
 
 ## Evidence
 
-Decision-3 is active authority and decision-2 is superseded historical rationale. TASK-108, TASK-109, TASK-112, and TASK-110 bound the contract, implementation, continuation, and proof respectively. Current behavior remains derivable from `src/features/forbin.ts`, `src/features/tools.ts`, `src/commands/loop.ts`, `src/commands/global-profile.ts`, `src/commands/model-session-evidence.ts`, `src/program.ts`, README, AGENTS guidance, and focused tests. TASK-88, TASK-90, TASK-91, and TASK-94 retain historical details of the superseded architecture.
+Decision-3 is active authority and decision-2 is superseded historical rationale. TASK-108, TASK-109, TASK-112, and TASK-110 bound the contract, completed runtime cutover, continuation behavior, and proof respectively. Current behavior remains derivable from `src/features/forbin.ts`, `src/features/tools.ts`, `src/commands/global-profile.ts`, model-policy sources, `src/commands/model-session-evidence.ts`, `src/program.ts`, README, AGENTS guidance, and focused tests. TASK-88, TASK-90, TASK-91, and TASK-94 retain historical details of the superseded architecture.
