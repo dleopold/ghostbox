@@ -4,7 +4,7 @@ title: Add session-native charter-loop resume and driver handoff
 status: To Do
 assignee: []
 created_date: '2026-08-16 03:18'
-updated_date: '2026-08-16 03:19'
+updated_date: '2026-08-16 03:26'
 labels:
   - workflow
   - loop
@@ -32,7 +32,7 @@ ordinal: 170000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Let the current user resume a parked or interrupted charter directly from the OpenCode session without opening an external terminal. Add an explicit managed /loop-resume command backed by narrowly scoped authority that can inspect loop status and perform exactly one validated resume or driver-handoff transition. Harpua must not gain ambient permission to unpark itself. Preserve all task history and return continuation ownership to the current OpenCode root session.
+Let the current user resume a parked or interrupted charter directly from the OpenCode session without opening an external terminal. Harpua must recognize an explicit current-user instruction such as continue the loop and route it through narrowly scoped recovery authority; /loop-resume remains the explicit command form. Recovery can inspect status and perform exactly one validated resume, driver handoff, or one-unit exhausted-budget extension. Harpua must not resume autonomously. Preserve all task history and return continuation ownership to the current OpenCode root session.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -47,6 +47,9 @@ Let the current user resume a parked or interrupted charter directly from the Op
 - [ ] #8 Managed global-profile install, remove, hash verification, collision safety, and restart guidance cover the command and its narrowly scoped agent artifact.
 - [ ] #9 Focused tests cover parked resume, active interrupted handoff, optional decision recording, stale-session exclusion, repeat invocation, invalid states, permission isolation, and continuation delivery to the current session.
 - [ ] #10 pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization includes independent review and one documentation-drift line.
+- [ ] #11 An explicit current-user instruction such as continue the loop is sufficient in Harpua to invoke the same narrowly scoped session-native recovery path as /loop-resume; no duplicate terminal command or approval question is required.
+- [ ] #12 For a budget-exhaustion park, continue adds exactly one implementation iteration or one review cycle to the exhausted per-task allowance, records the authorization, preserves the consumed counter and all history, and resumes the task.
+- [ ] #13 Bare continue does not resume unsafe, invalidated, needs-split, rejected-permission, or other decision-bearing parks; Harpua reports the specific decision still required.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -73,4 +76,9 @@ Ruled out:
 - Requiring users to copy a terminal command, because the accepted outcome is session-native recovery.
 - Resetting counters or reinitializing state, because that launders budgets and loses checkpoint history.
 - Clearing driverSessionID and letting arbitrary idle sessions race to claim it without testing current-session rebinding; the invoking OpenCode root must be the intended successor.
+
+Approved interaction and extension semantics:
+- Harpua recognizes an explicit current-user continue instruction and invokes the narrow resumer; /loop-resume remains the deterministic explicit command form and recovery implementation seam.
+- Budget exhaustion receives a one-unit extension only for the exhausted dimension: one additional implementation iteration or one additional review cycle. The stored allowance increases; consumed counters and checkpoints do not reset. Repeated extensions require repeated current-user instructions.
+- Interruption recovery changes only driver ownership. Non-budget parks continue to require the concrete decision named by the park reason; bare continue cannot bypass them.
 <!-- SECTION:PLAN:END -->
