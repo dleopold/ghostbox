@@ -449,6 +449,8 @@ subtask: true
 ${MANAGED_FRONTMATTER}
 ---
 
+Authorization: explicit current-user \`/commit\` invocation.
+
 Commit the current repository changes.
 
 Request: $ARGUMENTS
@@ -462,6 +464,8 @@ agent: gb-commit-pusher
 subtask: true
 ${MANAGED_FRONTMATTER}
 ---
+
+Authorization: explicit current-user \`/commit-push\` invocation.
 
 Commit the current repository changes and push the current branch.
 

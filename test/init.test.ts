@@ -3150,12 +3150,18 @@ describe("forbin templates", () => {
 	});
 
 	it("keeps commit commands delegated and self-contained", () => {
-		for (const command of [
-			commitCommandTemplate(),
-			commitPushCommandTemplate(),
-		]) {
+		const commit = commitCommandTemplate();
+		const commitPush = commitPushCommandTemplate();
+		for (const command of [commit, commitPush]) {
 			expect(templateFrontmatter(command)).toContain("subtask: true");
 		}
+		expect(commit).toContain(
+			"Authorization: explicit current-user `/commit` invocation.",
+		);
+		expect(commit).not.toContain("current-user `/commit-push` invocation");
+		expect(commitPush).toContain(
+			"Authorization: explicit current-user `/commit-push` invocation.",
+		);
 		expect(gbCommitterTemplate()).toContain(
 			"Return only the requested git report",
 		);
