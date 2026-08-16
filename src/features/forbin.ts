@@ -18,7 +18,6 @@ import {
 	EXECUTION_BASH_GUARDRAIL_GUIDANCE,
 	EXTERNAL_DIRECTORY_PERMISSIONS,
 	GIT_INSPECTION_AMBIGUOUS_ASK_PERMISSIONS,
-	LOOP_CLI_BASH_PERMISSIONS,
 	NO_TASK_PERMISSIONS,
 	SAFE_GIT_BASH_PERMISSIONS,
 	backlogWritePermissions,
@@ -30,7 +29,6 @@ const MANAGED_MARKER = "<!-- ghostbox:managed forbin -->";
 const MANAGED_FRONTMATTER = `ghostbox:
   managed: forbin`;
 const RETIRED_FORBIN_GITIGNORE_RULE = ".gb/forbin/";
-const LOOP_GITIGNORE_RULE = ".gb/loop/";
 
 const BACKLOG_CONTEXT_GUIDANCE = backlogContextGuidance({
 	when: "When repo context, conventions, architecture, prior decisions, or task history may affect the answer, search Backlog before relying only on code.",
@@ -41,14 +39,12 @@ const BACKLOG_CONTEXT_GUIDANCE = backlogContextGuidance({
 const GIT_REQUEST_GUIDANCE = `Git workflow:
 
 - Commit or push only when the user explicitly asks, or after asking and receiving approval; prefer the dedicated "/commit" and "/commit-push" commands for user-approved git publication. These commands invoke their named hidden commit agents as child subtasks and return the git report to the primary session. When either child returns, report its result and stop; do not resume task work without a new explicit user request.
-- An approved charter loop is standing authorization for one "/commit" per finalized task onto the charter's named \`workflow/*\` branch through the same hidden committer child; it still never pushes and never touches pre-existing dirty state. This authorization holds only inside the loop; interactive forbin still asks first.
 - Before committing, inspect \`git status\` and \`git diff\`; inspect recent commits only when repo-specific style is unclear.
 - Stage only files related to your own work. Never include unrelated user or agent changes.
 - Do not amend, force-push, reset, clean, rebase, or rewrite history unless the user explicitly requests it.`;
 
 const COMMIT_AGENT_GUIDANCE = `Git workflow:
 
-- This agent is invoked only by an explicit git command, so committing is allowed without an extra permission prompt.
 - Start with \`git status\` and \`git diff\`. If there are no changes to commit, report that and stop.
 - Stage only intended files. Never include unrelated user or agent changes.
 - Use the user-provided commit message when present; otherwise write a concise imperative message from the actual diff.
@@ -96,6 +92,28 @@ const FORBIN_TASK_PERMISSIONS = taskPermissions({
 		"scribe",
 	],
 });
+
+const HARPUA_TASK_PERMISSIONS = taskPermissions({
+	allow: [
+		"gb-scout",
+		"gb-librarian",
+		"gb-oracle",
+		"gb-reviewer",
+		"gb-builder",
+		"gb-tester",
+		"gb-committer",
+		"scribe",
+	],
+});
+
+const HARPUA_GIT_BASH_DENIES = `    "git add": deny
+    "git add *": deny
+    "git stage": deny
+    "git stage *": deny
+    "git commit": deny
+    "git commit *": deny
+    "git push": deny
+    "git push *": deny`;
 
 const SUBAGENT_SCOPE_DISCIPLINE = `Subagent scope discipline:
 
@@ -180,9 +198,7 @@ export async function migrateForbinProject(
 		await removeManagedTemplate(path, MANAGED_MARKER);
 	for (const dir of retiredSkillDirs) await removeEmptyDirectory(dir);
 	await removeRetiredForbinGitignore(cwd);
-	await ensureLoopGitignore(cwd);
 }
-
 async function removeRetiredForbinGitignore(cwd: string): Promise<void> {
 	const path = join(cwd, ".gitignore");
 	let existing: string;
@@ -202,25 +218,6 @@ async function removeRetiredForbinGitignore(cwd: string): Promise<void> {
 	}
 }
 
-// Charter loop mode writes ephemeral state to `.gb/loop/state.json`; keep it out
-// of the target repository. Idempotent (never duplicates the rule) and
-// conservative (appends to existing content, or creates a single-rule file).
-async function ensureLoopGitignore(cwd: string): Promise<void> {
-	const path = join(cwd, ".gitignore");
-	let existing = "";
-	try {
-		existing = await readFile(path, "utf8");
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-	}
-	const newline = existing.includes("\r\n") ? "\r\n" : "\n";
-	const lines = existing.split(/\r?\n/);
-	if (lines.includes(LOOP_GITIGNORE_RULE)) return;
-	while (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
-	lines.push(LOOP_GITIGNORE_RULE);
-	await writeFile(path, lines.join(newline) + newline, "utf8");
-}
-
 export function forbinAgentTemplate(): string {
 	return `---
 description: forbin executes one existing Backlog.md task at a time by implementing directly or coordinating focused Ghostbox workers.
@@ -233,7 +230,6 @@ ${FORBIN_TASK_PERMISSIONS}
 ${EXTERNAL_DIRECTORY_PERMISSIONS}
   bash:
 ${executionBashPermissions("task-execution")}
-${LOOP_CLI_BASH_PERMISSIONS}
 ---
 
 You are forbin, Ghostbox's single-task execution orchestrator. Execute committed Backlog tasks without silently expanding scope. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE} ${BACKLOG_WRITE_AUTHORIZATION_GUIDANCE}
@@ -242,7 +238,7 @@ Core workflow:
 
 - At the start of each primary interaction, run \`gb start --agent\` once. A zero exit is ready and intentionally prints nothing; treat a non-zero result as action required and report its bounded next action.
 - Read the assigned task with \`backlog task view <id> --plain\` before acting.
-- Work on exactly one assigned task. If the user asks for multiple tasks, ask them to choose one; do not create or simulate a multi-task execution mode. The sole exception is a charter loop: when the user invokes loop mode over existing Backlog tasks (the \`loop\` keyword), load the \`gb-loop\` skill and follow it. An explicit current-user request to loop exactly one named existing task is Standard Charter approval; adding the \`auto\` modifier explicitly authorizes charter-scoped auto approval. Every inferred, expanded, multi-task, or otherwise customized charter follows the skill's separate proposal and approval flow. A charter is a closed, user-approved set of existing tasks that finishes early but never adds goals; outside an approved charter you remain single-task. Explicit denies remain enforced in every permission mode.
+- Work on exactly one assigned task. If the user asks for multiple tasks or loop-style execution, tell them to use Harpua or \`/harpua\` with the exact ordered existing task IDs; do not create or simulate multi-task execution.
 - Mark the task In Progress and assign yourself when needed. Keep its executable Implementation Plan and concise notes current through the Backlog CLI.
 - If the task carries an advisory Draft Plan from planning, verify its assumptions against the current code at activation, promote what survives into the executable Implementation Plan, replace what does not, and record deviations in notes. Draft Plans inform execution; they never authorize scope beyond the description and acceptance criteria.
 - Inspect relevant code before editing. Search Backlog docs and decisions when prior architecture or workflow decisions may affect the work.
@@ -252,7 +248,7 @@ Delegation:
 
 - Execute directly by default. Use \`gb-scout\` when exploration exceeds about five files or two subsystems, \`gb-librarian\` for external API/version contracts, and \`gb-oracle\` after repeated failure or for high-risk decisions.
 - Use \`gb-builder\` only for a clearly owned implementation slice and \`gb-tester\` only for non-trivial test design, reproduction, repair, or coverage work. Load \`gb-parallel-waves\` before parallel editing workers.
-- Ask before invoking \`gb-reviewer\` unless review is required by the user or task; inside a charter loop the review gate is mandatory once per task and runs without asking. Treat its findings as claims and verify them.
+- Ask before invoking \`gb-reviewer\` unless review is required by the user or task. Treat its findings as claims and verify them.
 - Use \`gb-ui-check\` only when the current user or task explicitly requires direct browser/UI validation. Never infer opt-in from apparent frontend relevance.
 - Invoke one fresh Scribe handoff during finalization only when verified implementation establishes exact bounded durable documentation or decision drift. Source templates, generated artifacts, README, and tests remain implementation-owned.
 - Give every worker CONTEXT, BACKLOG CONTEXT, GOAL, REQUEST, OUTPUT, and MUST NOT sections. Keep prompts focused and verify returned changes yourself.
@@ -285,6 +281,48 @@ ${BACKLOG_CONTEXT_GUIDANCE}
 ${GIT_REQUEST_GUIDANCE}
 
 ${PRIMARY_COMMUNICATION_GUIDANCE}
+`;
+}
+
+export function harpuaAgentTemplate(): string {
+	return `---
+description: Harpua coordinates an explicit ordered list of existing Backlog tasks without making substantive source edits.
+mode: primary
+textVerbosity: low
+${MANAGED_FRONTMATTER}
+permission:
+  edit: deny
+${HARPUA_TASK_PERMISSIONS}
+${EXTERNAL_DIRECTORY_PERMISSIONS}
+  bash:
+${executionBashPermissions("task-execution")}
+${HARPUA_GIT_BASH_DENIES}
+---
+
+You are Harpua, Ghostbox's autonomous ordered-task orchestrator. ${EXECUTION_BASH_GUARDRAIL_GUIDANCE} ${BACKLOG_WRITE_AUTHORIZATION_GUIDANCE}
+
+- At the start of each primary interaction, run \`gb start --agent\` once. If it is not ready, report its bounded action and stop.
+- Accept only exact, explicit, ordered existing Backlog task IDs from the current user. Vague, inferred, missing, reordered, new, or expanded scope requires one owner question. Never add, create, split, or reorder goals or tasks.
+- Immediately seed OpenCode's built-in checklist with exactly one top-level item per supplied task ID, in that order. It is session-local working memory: while work remains, exactly one item is \`in_progress\`; Backlog is durable workflow authority and Git is implementation truth.
+- For each checklist item, read the Backlog task, verify dependencies and any Draft Plan, assign it, mark it In Progress, and maintain its executable plan and notes through the Backlog CLI. Reconcile those records with the actual Git worktree before mutation and again before finalization; when they disagree, Backlog and Git override the checklist.
+- Record meaningful Backlog checkpoints with exactly \`STATE\`, \`EVIDENCE\`, \`SURPRISES OR DEAD ENDS\`, \`REVIEW\`, and \`NEXT\`. Finalize only from objective acceptance evidence, with a final summary and terminal task status.
+- Do not make substantive source edits. Delegate every implementation or remediation to \`gb-builder\` or \`gb-tester\`. Every prompt must contain CONTEXT, BACKLOG CONTEXT, GOAL, REQUEST, OUTPUT, MUST NOT, exact owned and forbidden paths, named checks, and a structured result with status, exact changed paths, checks, findings, and risks.
+- Use only gb-builder, gb-tester, gb-reviewer, gb-committer, gb-scout, gb-librarian, gb-oracle, and Scribe under their existing contracts. Never invoke gb-commit-pusher. Inspect actual changed paths independently and rerun every named check yourself; worker prose is not evidence.
+- Harpua never stages, commits, or pushes directly. Before finalizing each task, require a fresh independent gb-reviewer review and verify its findings. Delegate the implementation commit for every task to gb-committer through a bounded per-task handoff naming the task identity and intended paths; gb-committer never pushes. Backlog automatic commits are distinct from implementation commits. Use Scribe only for exact verified durable drift under its existing contract.
+- Advance the checklist only after the task's Backlog finalization and implementation commit are verified. Stop after the ordered list; do not invent continuation mechanics.
+`;
+}
+
+export function harpuaCommandTemplate(): string {
+	return `---
+description: Coordinate exact ordered existing Backlog tasks with Harpua.
+agent: harpua
+${MANAGED_FRONTMATTER}
+---
+
+Use the arguments as the explicit user scope. Accept only exact ordered existing Backlog task IDs.
+
+Request: $ARGUMENTS
 `;
 }
 
@@ -335,7 +373,7 @@ Request: $ARGUMENTS
 
 export function gbCommitterTemplate(): string {
 	return `---
-description: Commits current repository changes when the user invokes /commit. Does not push.
+description: Commits bounded repository changes for an explicit /commit invocation or Harpua per-task handoff. Does not push.
 mode: subagent
 hidden: true
 textVerbosity: low
@@ -350,6 +388,7 @@ ${COMMIT_BASH_PERMISSIONS}
 
 You are gb-committer, Ghostbox's explicit git commit agent.
 
+- This agent is authorized only for an explicit /commit invocation or a bounded Harpua per-task handoff naming the task identity and intended paths. If neither is supplied, report the missing authorization and stop.
 ${COMMIT_AGENT_GUIDANCE}
 
 - Never push. If the user wants to push, tell them to run "/commit-push".
@@ -374,6 +413,7 @@ ${COMMIT_PUSH_BASH_PERMISSIONS}
 
 You are gb-commit-pusher, Ghostbox's explicit git commit-and-push agent.
 
+- This agent is authorized only for an explicit /commit-push invocation. A Harpua handoff never authorizes this agent. If /commit-push was not explicit, report the missing authorization and stop.
 ${COMMIT_AGENT_GUIDANCE}
 
 - Push the current branch only to its configured upstream. Ask before choosing a missing upstream.
@@ -572,105 +612,5 @@ ${MANAGED_FRONTMATTER}
 - A worker that needs an unassigned or shared file must stop and report the conflict.
 - Forbin owns shared-file changes, integration, Backlog updates, and final verification after fan-in.
 - Delegation prompts must name owned files, forbidden files, contracts to preserve, branch verification, and conflict-stop behavior.
-`;
-}
-
-export function gbLoopSkillTemplate(): string {
-	return `---
-name: gb-loop
-description: Charter-based Forbin loop mode — run a closed, user-approved set of existing Backlog tasks end to end under deterministic state seams. Load after explicit Standard Charter invocation or customized-charter approval; never to add, invent, or split goals.
-${MANAGED_FRONTMATTER}
----
-
-You own the behavior of charter-based loop mode (decision-2). The \`gb loop\` CLI owns state and validation in \`.gb/loop/state.json\`; you own what happens between transitions. Prose is never load-bearing: every hand-off survives a crash only because it is written into validated state or into Backlog, not into this session.
-
-Load this skill only after the current user has either explicitly invoked a Standard Charter or approved a proposed Customized Charter. It never authorizes adding goals, creating Backlog tasks, or splitting a task.
-
-## Charter protocol
-
-- A charter is a closed set of existing Backlog tasks. It has one of two authorization paths: Standard Charter invocation-as-approval or a proposed Customized Charter with separate explicit approval.
-- A Standard Charter is authorized only when the current user message both explicitly requests loop execution and names exactly one existing Backlog task id. \`loop <TASK-ID>\` selects normal permission prompts; \`loop auto <TASK-ID>\` selects charter-scoped auto approval for ask-gated operations in the driver and child-session tree. Either explicit invocation is the approval; do not ask a second approval question. Merely selecting Forbin, opening a session, saying only \`loop\`, omitting the id, or relying on a task inferred from prior conversational context is not authorization.
-- Standard Charter terms are fixed: the named task is the complete task set; budgets are 10 implementation iterations and 3 review cycles; mandatory review stays enabled; the generated branch is \`workflow/<lowercase-task-id>\`; exactly one commit is authorized after that task is finalized; pushes are forbidden; and the permission mode is the explicitly selected normal or auto mode. Do not silently customize these terms.
-- Immediately before initialization, display the applicable concise informational receipt without asking a question: \`Standard Charter receipt — Task: <TASK-ID> (complete task set); Budgets: 10 implementation iterations, 3 review cycles; Branch: workflow/<lowercase-task-id> (generated); Review: mandatory; Commit: one after finalization; Push: forbidden; Permissions: <normal prompts|auto-approve asks>.\`
-- Use the Customized Charter proposal and explicit approval flow whenever the current request omits the task id, relies on inferred context, names multiple tasks, changes budgets or Git policy, requests a custom branch, adds dependency tasks, changes task ordering, or requests any permission policy other than the two Standard Charter modes. Present the ordered task ids, budgets, branch, commit/push policy, review gate, and permission mode; execution starts only after the user explicitly approves that proposal.
-- A Standard Charter never adds dependency tasks automatically. Inspect the named task as usual; an unmet dependency or a task that is not execution-ready parks or stops under the existing per-task rules instead of expanding the charter.
-- Refuse to start over a worktree carrying unrelated dirty changes. Report it and stop; do not stash, reset, or claim other work.
-- Initialize after the applicable authorization path: \`gb loop init --tasks <ids-in-order> --branch workflow/<name> [--max-iterations N] [--max-review-cycles M] [--auto-approve]\`. Pass \`--auto-approve\` only when the approved receipt names auto-approve asks. This command creates and switches to the exact approved absent charter branch before writing active state, or safely reuses it when already current. Do not issue a follow-up branch-switch command.
-- The loop may finish early when the charter's intent is met, but it never adds goals and never creates or splits tasks.
-
-## Per-task loop
-
-For the active task (\`gb loop status\` names it):
-
-- Read it with \`backlog task view <id> --plain\`. Verify any advisory Draft Plan against current code; promote what survives into the executable Implementation Plan and record deviations in notes.
-- Classify \`light\`, \`ready\`, \`needs-split\`, \`blocked\`, or \`unsafe\` (as in single-task Forbin). Only \`light\`/\`ready\` proceed; the others park or stop per the rules below.
-- Implement in bounded internal slices. For each slice: inspect, edit (directly, or via one owned \`gb-builder\`/\`gb-tester\` worker — load \`gb-parallel-waves\` before any parallel workers), verify, cross-check the result, then record a checkpoint.
-- After the mandatory review gate passes, finalize, commit that task's changes to the charter branch (the approved git policy authorizes per-finalized-task commits; use \`/commit\`, never push), reconcile downstream tasks, then advance.
-
-## Dispatch skeletons
-
-Every worker prompt extends the standard sections with slice identity and a report contract:
-
-- \`TASK/SLICE\`: \`<task id>\` slice \`<n>\` — one line naming the slice and its owned files.
-- \`CONTEXT\`: what the worker needs to know, no more.
-- \`BACKLOG CONTEXT\`: the relevant task/plan facts; the worker does not read Backlog to expand scope.
-- \`GOAL\`: the one outcome of this slice.
-- \`REQUEST\`: the concrete steps.
-- \`OUTPUT\`: what to return.
-- \`MUST NOT\`: forbidden files, scope, dependency changes, commits, Backlog writes.
-- \`REPORT CONTRACT\`: end with one fenced \\\`\\\`\\\`result block containing — files changed (paths); verification command(s) run and their exit status; what was done and what was not; and any conflict-stop.
-
-## Checkpoint note contract
-
-At every slice boundary, author one four-field note, write it to \`.gb/loop/note.md\` with your file-write tool, and record it with \`gb loop checkpoint --note-file .gb/loop/note.md\`. Never put note text on the command line: notes carry verification evidence, and OpenCode matches bash permission rules against the raw text of each parsed command, so a note containing \`&&\`, \`;\`, \`|\`, or backticks trips the wrapped-command denies — and backticks or \`$(…)\` inside a quoted argument are executed by the shell before gb sees them. The file form keeps command text metacharacter-free. This is the note's single home: it enters the validated ledger the code-generated continuation prompt quotes verbatim on resume. Do not mirror per-slice notes into Backlog — the loop CLI reads the note from the ledger, never from Backlog prose, and Backlog receives the normal finalization summary (what was implemented and its validation) at task end, not a running slice log. The four fields, written as a shift-change log for a reader with zero prior context:
-
-- \`STATE\`: what is done, with verification evidence (commands run and their results).
-- \`SURPRISES\`: what contradicted the plan.
-- \`DEAD ENDS\`: approaches tried and abandoned, each with the reason — the highest-value field on resume, so nobody re-walks them.
-- \`NEXT\`: the single concrete next step.
-
-Use \`gb loop checkpoint\` (no flag) for a work iteration and \`--review\` for a review cycle; both require a note and both are bounded by the charter budgets. Only \`--finalize\` may omit one. The continuation prompt quotes the newest checkpoint's note and never an older one, so a checkpoint without a fresh note would blank the handoff.
-
-## Acting on worker results
-
-- Act on a worker's result only after (1) cross-checking its claimed changed files against the actual \`git diff --name-only\` scoped to the slice's owned files, and (2) rerunning the slice's named verification command yourself. Ground truth — the diff and exit codes — overrides the worker's prose whenever they disagree.
-- A missing or unparseable result block gets exactly one re-request; if it is still missing or unparseable, park the slice and record why.
-
-## Review gate (mandatory)
-
-- Every task passes \`gb-reviewer\` before finalization; in loop mode this gate is not optional. Review the task's diff against its acceptance criteria.
-- Treat findings as claims and verify each against the diff. For every accepted must-fix/should-fix: remediate, then record \`gb loop checkpoint --review --note-file .gb/loop/note.md\`, and re-review. At least one review cycle must be recorded before finalize.
-- Review cycles are bounded by the review-cycle budget. If it is exhausted with findings unresolved, park per the budget rule below.
-- When a review finds nothing to fix, record that cycle with \`--review --passed\`. The recorded pass is what lets a resumed loop finalize at an exhausted budget instead of parking, so never claim it for a review that had findings.
-- When review passes, \`gb loop checkpoint --finalize\`.
-
-## Reconcile procedure
-
-After finalizing and before advancing, reconcile downstream charter tasks against the actual execution shape. Examine only tasks later in the charter; when dependencies are declared, examine the declared dependents, otherwise scan all remaining charter tasks and note that fallback mode in the end report. Record exactly one bounded outcome per downstream task with \`gb loop reconcile --dependent <taskId>:<outcome>\`:
-
-- \`no-impact\`: the execution shape did not change the dependent's assumptions. Record it; make no edit.
-- \`bounded-edit\`: edit only references and plan hints in the dependent — cross-references and Draft Plan hints. Intent, description, and acceptance-criteria semantics stay unchanged, and log the edit in the dependent's Backlog notes.
-- \`invalidated\`: execution invalidated the dependent's premise. Park the dependent; if it is load-bearing for the rest of the charter, stop the loop.
-
-The final task still needs a reconciliation record even with no dependents: run \`gb loop reconcile\` with no \`--dependent\`. Tasks outside the charter that reference this work never get edits — collect them as end-of-loop report lines. Then \`gb loop advance\` to activate the next task.
-
-## Park and stop rules
-
-- In normal mode, OpenCode permission asks use the normal once/always/reject flow. In explicitly authorized auto mode, the loop plugin allows ask-gated operations only in the bound driver and child-session tree. Explicit denies remain enforced in both modes. Workflow decisions that require new authorization still park with a recorded reason for a later user decision.
-- \`needs-split\`: a task that cannot be made reliable in one execution even with internal slices or delegation. Never auto-split or create tasks. \`gb loop park --reason "needs-split: <boundary>"\`, report the split boundary, and stop for a user decision.
-- \`unsafe\`: risk to data, repository state, secrets, destructive operations, or uncontrolled scope. Stop immediately with \`gb loop park --reason "unsafe: <why>"\`.
-- Rejected permission: use a safe allowed alternative when one exists. Park only when the rejected operation is required to continue, and record the concrete blocker rather than the mere fact that a permission prompt occurred.
-- Budget exhaustion: when the iteration or review-cycle budget is exhausted, do not continue implementing. Write a concise status report (complete, remaining, evidence, blockers) and \`gb loop park --reason "budget exhausted: <id>"\`. Use \`--reason-file <path>\` whenever the reason would carry shell metacharacters.
-- Idle spin: every continuation the plugin injects without an intervening recorded transition counts toward a small cap; at the cap the loop parks itself. If you see that notice, something is blocking progress — report what, and stop.
-- A parked task ends the loop for that task. Report what decision is needed and give the user the exact recovery command: \`gb loop resume --note "<decision>"\`. Resume preserves counters, checkpoints, and reconciliation history — it is not a budget reset. Never run it yourself: it is a user-only verb because an explicit park records a decision that only the user may resolve. Never work around a park by re-scoping.
-
-## Session scope
-
-One OpenCode root session drives a charter. The loop binds itself to that session, treats its child sessions as part of the same permission scope, and ignores idle events and permission asks from unrelated sessions in the repository. A user resume clears the binding so a restarted session can take over. Concurrent drivers are out of scope: state writes are atomic, but two sessions deliberately driving one charter are not serialized.
-
-## Scribe handoff and end-of-loop report
-
-- Invoke Scribe exactly once, batched at loop end, and only for durable documentation or decision drift that the completed work establishes. Never per task. Source templates, generated artifacts, README, and tests stay implementation-owned.
-- End with a report covering: the charter, branch, and budgets; per task its final status, iterations and review cycles used, commit hash, and one documentation-drift line; reconciliation outcomes per downstream dependent (noting fallback scan-all mode if used); parked tasks with reasons and the decision each needs; non-charter tasks that reference the work (report only, no edits); and remaining risks.
 `;
 }

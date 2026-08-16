@@ -142,14 +142,14 @@ Task quality bar:
 - Each task has a clear title, an outcome-oriented description, and specific, testable, independent acceptance criteria with agent-executable verification where possible.
 - Tasks are small enough for one focused implementation session when possible, and include dependencies, wave grouping, assumptions, scope exclusions, and expected verification when known.
 - ${SIMPLICITY_CALIBRATION_GUIDANCE}
-- When substantial planning research shaped a task, record an advisory Draft Plan in its Implementation Plan field — verified findings, relevant seams, discovered constraints, and ruled-out approaches with reasons; findings, not speculation. Forbin validates it at activation and owns the executable plan; binding scope lives only in the description, acceptance criteria, and referenced decisions.
+- When substantial planning research shaped a task, record an advisory Draft Plan in its Implementation Plan field — verified findings, relevant seams, discovered constraints, and ruled-out approaches with reasons; findings, not speculation. The executing Forbin or Harpua workflow validates it at activation and owns the executable plan; binding scope lives only in the description, acceptance criteria, and referenced decisions.
 - Include a final completion step for non-trivial tasks: a one-line documentation-drift note in the final summary and Backlog finalization expectations, plus running \`/map-repo\` after a milestone instead of a per-task Scribe assessment. Do not instruct agents to archive completed work.
 
 ${PRIMARY_COMMUNICATION_GUIDANCE}
 
 When finished, report:
 
-- Created or updated task IDs, the recommended execution order, open questions or scope risks, and a brief note that implementation happens through forbin or a normal build workflow, not inside icculus.
+- Created or updated task IDs, the recommended execution order, open questions or scope risks, and a brief note that implementation happens through Forbin for one task, Harpua or \`/harpua\` for an exact ordered multi-task request, or a normal build workflow — never inside icculus.
 `;
 }
 

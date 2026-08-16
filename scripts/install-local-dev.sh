@@ -8,11 +8,20 @@ snapshot_dir="$repo_root/.local-bin"
 snapshot_path="$snapshot_dir/gb"
 staged_path="$snapshot_dir/.gb-stage-$$"
 legacy_target="$repo_root/dist/main.js"
+retire_loop_state=${GHOSTBOX_RETIRE_LOOP_STATE:-}
 
 cleanup() {
 	rm -f "$staged_path"
 }
 trap cleanup EXIT HUP INT TERM
+
+case "$retire_loop_state" in
+	"" | abandon | reconstruct) ;;
+	*)
+		printf 'ghostbox: GHOSTBOX_RETIRE_LOOP_STATE must be empty, abandon, or reconstruct.\n' >&2
+		exit 1
+		;;
+esac
 
 if [ -e "$bin_path" ] && [ ! -L "$bin_path" ]; then
 	printf 'ghostbox: refusing to replace non-symlink executable at %s\n' "$bin_path" >&2
@@ -47,9 +56,17 @@ cp "$legacy_target" "$staged_path"
 chmod +x "$staged_path"
 
 if [ -n "${GHOSTBOX_CONFIG_DIR:-}" ]; then
-	"$staged_path" global-profile install --config-dir "$GHOSTBOX_CONFIG_DIR"
+	if [ -n "$retire_loop_state" ]; then
+		"$staged_path" global-profile install --config-dir "$GHOSTBOX_CONFIG_DIR" --retire-loop-state "$retire_loop_state"
+	else
+		"$staged_path" global-profile install --config-dir "$GHOSTBOX_CONFIG_DIR"
+	fi
 else
-	"$staged_path" global-profile install
+	if [ -n "$retire_loop_state" ]; then
+		"$staged_path" global-profile install --retire-loop-state "$retire_loop_state"
+	else
+		"$staged_path" global-profile install
+	fi
 fi
 
 mv "$staged_path" "$snapshot_path"

@@ -1,3 +1,4 @@
+import { execFile as execFileCallback } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
 	mkdir,
@@ -10,6 +11,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 import { parse } from "jsonc-parser";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -24,17 +26,18 @@ import {
 	forbinAgentTemplate,
 	gbCommitPusherTemplate,
 	gbCommitterTemplate,
-	gbLoopSkillTemplate,
+	harpuaAgentTemplate,
+	harpuaCommandTemplate,
 } from "../src/features/forbin.js";
 import { telaAgentTemplate } from "../src/features/frontend.js";
 import { icculusAgentTemplate } from "../src/features/icculus.js";
-import { loopPluginTemplate } from "../src/features/loop-plugin.js";
 import { GHOSTBOX_AGENT_MODEL_POLICY } from "../src/features/model-policy.js";
 import { scribeAgentTemplate } from "../src/features/scribe.js";
 import { gbSetupCommandTemplate } from "../src/features/setup.js";
 import { createProgram } from "../src/program.js";
 
 const tempDirs: string[] = [];
+const execFile = promisify(execFileCallback);
 
 afterEach(async () => {
 	for (const dir of tempDirs.splice(0)) {
@@ -62,12 +65,25 @@ describe("global profile", () => {
 	});
 
 	it("documents the XDG configuration default in CLI help", () => {
-		const globalProfile = createProgram().commands.find(
+		const program = createProgram();
+		const globalProfile = program.commands.find(
 			(command) => command.name() === "global-profile",
 		);
-		const help = globalProfile?.commands[0]?.helpInformation();
+		const install = globalProfile?.commands.find(
+			(command) => command.name() === "install",
+		);
+		const remove = globalProfile?.commands.find(
+			(command) => command.name() === "remove",
+		);
+		const help = install?.helpInformation();
 		expect(help).toContain("$XDG_CONFIG_HOME/opencode");
 		expect(help).toContain("~/.config/opencode when unset or empty");
+		expect(help).toContain("--retire-loop-state <action>");
+		expect(help).toContain("abandon or reconstruct");
+		expect(remove?.helpInformation()).not.toContain("--retire-loop-state");
+		expect(program.commands.map((command) => command.name())).not.toContain(
+			"loop",
+		);
 	});
 
 	it("diagnoses JSONC global, project, and later .opencode configuration precedence", async () => {
@@ -256,6 +272,12 @@ describe("global profile", () => {
 			readFile(join(configDir, "agent", "forbin.md"), "utf8"),
 		).resolves.toBe(forbinAgentTemplate());
 		await expect(
+			readFile(join(configDir, "agent", "harpua.md"), "utf8"),
+		).resolves.toBe(harpuaAgentTemplate());
+		await expect(
+			readFile(join(configDir, "command", "harpua.md"), "utf8"),
+		).resolves.toBe(harpuaCommandTemplate());
+		await expect(
 			readFile(join(configDir, "agent", "gb-committer.md"), "utf8"),
 		).resolves.toBe(gbCommitterTemplate());
 		await expect(
@@ -273,12 +295,6 @@ describe("global profile", () => {
 		await expect(
 			readFile(join(configDir, "command", "gb-setup.md"), "utf8"),
 		).resolves.toBe(gbSetupCommandTemplate());
-		await expect(
-			readFile(join(configDir, "plugin", "gb-loop.ts"), "utf8"),
-		).resolves.toBe(loopPluginTemplate());
-		await expect(
-			readFile(join(configDir, "skills", "gb-loop", "SKILL.md"), "utf8"),
-		).resolves.toBe(gbLoopSkillTemplate());
 		for (const retired of [
 			"agent/gb-task-runner.md",
 			"agent/gb-split-reviser.md",
@@ -286,6 +302,8 @@ describe("global profile", () => {
 			"skills/gb-forbin-remediation/SKILL.md",
 			"skills/gb-forbin-loop/SKILL.md",
 			"tools/gb_loop_runtime.ts",
+			"plugin/gb-loop.ts",
+			"skills/gb-loop/SKILL.md",
 		]) {
 			await expect(
 				readFile(join(configDir, retired), "utf8"),
@@ -318,6 +336,7 @@ describe("global profile", () => {
 			telaAgentTemplate(),
 			icculusAgentTemplate(),
 			forbinAgentTemplate(),
+			harpuaAgentTemplate(),
 		]) {
 			expect(template).toContain("At the start of each primary");
 			expect(template).toContain("gb start --agent");
@@ -332,6 +351,9 @@ describe("global profile", () => {
 		expect(setup).toContain("If `gb` is missing");
 		expect(setup).toContain("unsupported version");
 		expect(setup).toContain("If the result is ready");
+		expect(setup).toContain("its checklist is session-local");
+		expect(setup).toContain("Backlog owns durable checkpoints");
+		expect(setup).toContain("Git owns implementation truth");
 		expect(setup).toContain("Ask for explicit current-user approval");
 		expect(setup).toContain("Only after approval");
 		expect(setup).toContain("sole setup mutator");
@@ -853,6 +875,160 @@ describe("global profile", () => {
 		expect(upgraded.agent).not.toHaveProperty("gb-split-reviser");
 	});
 
+	it("retires recorded unchanged loop artifacts without residue warnings", async () => {
+		const ownedDir = await tempProfileDir();
+		await installGlobalProfile(ownedDir);
+		const owned = await addLegacyLoopArtifacts(ownedDir);
+		const result = await installGlobalProfile(ownedDir);
+		for (const path of [owned.plugin, owned.skill]) {
+			await expect(readFile(path, "utf8")).rejects.toMatchObject({
+				code: "ENOENT",
+			});
+		}
+		expect(result.message).not.toContain("preserved retired loop residue");
+	});
+
+	it.each(["plugin", "skill"] as const)(
+		"refuses and preserves changed recorded loop %s artifacts",
+		async (kind) => {
+			const configDir = await tempProfileDir();
+			await installGlobalProfile(configDir);
+			const artifact = (await addLegacyLoopArtifacts(configDir))[kind];
+			await writeFile(artifact, `changed legacy ${kind}`, "utf8");
+
+			await expect(installGlobalProfile(configDir)).rejects.toThrow(
+				"Refusing to upgrade missing or changed global-profile artifact",
+			);
+			await expect(readFile(artifact, "utf8")).resolves.toBe(
+				`changed legacy ${kind}`,
+			);
+		},
+	);
+
+	it("preserves and reports unrecorded or foreign retired loop residue", async () => {
+		const unmanagedDir = await tempProfileDir();
+		await installGlobalProfile(unmanagedDir);
+		const plugin = join(unmanagedDir, "plugin", "gb-loop.ts");
+		const skill = join(unmanagedDir, "skills", "gb-loop", "SKILL.md");
+		const extra = join(unmanagedDir, "skills", "gb-loop", "foreign.md");
+		await mkdir(join(unmanagedDir, "plugin"), { recursive: true });
+		await mkdir(join(skill, ".."), { recursive: true });
+		await writeFile(plugin, "user plugin", "utf8");
+		await writeFile(skill, "<!-- foreign -->\nforeign skill", "utf8");
+		await writeFile(extra, "keep", "utf8");
+
+		const result = await installGlobalProfile(unmanagedDir);
+
+		await expect(readFile(plugin, "utf8")).resolves.toBe("user plugin");
+		await expect(readFile(skill, "utf8")).resolves.toBe(
+			"<!-- foreign -->\nforeign skill",
+		);
+		await expect(readFile(extra, "utf8")).resolves.toBe("keep");
+		for (const path of [
+			plugin,
+			skill,
+			join(unmanagedDir, "skills", "gb-loop"),
+		]) {
+			expect(result.message).toContain(
+				`Warning: preserved retired loop residue: ${path}.`,
+			);
+		}
+	});
+
+	it.each([
+		["active", legacyLoopState("active")],
+		["parked", legacyLoopState("parked")],
+		["noncomplete", legacyLoopState("pending")],
+		["malformed", "not JSON"],
+		...invalidCompletedLegacyLoopStates(),
+	])(
+		"requires acknowledgement for old profile %s loop state",
+		async (_label, state) => {
+			const configDir = await tempProfileDir();
+			const projectDir = await tempProfileDir();
+			await installGlobalProfile(configDir);
+			await addLegacyLoopArtifacts(configDir);
+			const statePath = join(projectDir, ".gb", "loop", "state.json");
+			await mkdir(join(projectDir, ".gb", "loop"), { recursive: true });
+			await writeFile(statePath, state, "utf8");
+
+			await expect(
+				installGlobalProfile(configDir, { projectDir }),
+			).rejects.toThrow("Refusing to retire the active legacy loop state");
+			await expect(readFile(statePath, "utf8")).resolves.toBe(state);
+		},
+	);
+
+	it("permits a schema-valid completed state and acknowledged abandon or reconstruct without changing state bytes", async () => {
+		for (const retireLoopState of [
+			undefined,
+			"abandon",
+			"reconstruct",
+		] as const) {
+			const configDir = await tempProfileDir();
+			const projectDir = await tempProfileDir();
+			const state = retireLoopState
+				? legacyLoopState("active")
+				: legacyLoopState("done");
+			await installGlobalProfile(configDir);
+			await addLegacyLoopArtifacts(configDir);
+			const statePath = join(projectDir, ".gb", "loop", "state.json");
+			await mkdir(join(projectDir, ".gb", "loop"), { recursive: true });
+			await writeFile(statePath, state, "utf8");
+
+			const result = await installGlobalProfile(configDir, {
+				projectDir,
+				retireLoopState,
+			});
+			if (retireLoopState) expect(result.message).toContain("preserved");
+			await expect(readFile(statePath, "utf8")).resolves.toBe(state);
+		}
+	});
+
+	it("does not gate active state when the old manifest does not own loop artifacts", async () => {
+		const configDir = await tempProfileDir();
+		const projectDir = await tempProfileDir();
+		const state = legacyLoopState("active");
+		await installGlobalProfile(configDir);
+		const statePath = join(projectDir, ".gb", "loop", "state.json");
+		await mkdir(join(projectDir, ".gb", "loop"), { recursive: true });
+		await writeFile(statePath, state, "utf8");
+
+		await expect(
+			installGlobalProfile(configDir, { projectDir }),
+		).resolves.toMatchObject({
+			operation: "install",
+		});
+		await expect(readFile(statePath, "utf8")).resolves.toBe(state);
+	});
+
+	it("finds active legacy state at the Git root from a nested project directory before profile mutation", async () => {
+		const configDir = await tempProfileDir();
+		const projectRoot = await tempProfileDir();
+		const nestedProjectDir = join(projectRoot, "packages", "cli");
+		await mkdir(nestedProjectDir, { recursive: true });
+		await execFile("git", ["init", projectRoot]);
+		await installGlobalProfile(configDir);
+		const legacy = await addLegacyLoopArtifacts(configDir);
+		const manifestPath = join(configDir, ".ghostbox", "global-profile.json");
+		const manifest = await readFile(manifestPath, "utf8");
+		const plugin = await readFile(legacy.plugin, "utf8");
+		const skill = await readFile(legacy.skill, "utf8");
+		const statePath = join(projectRoot, ".gb", "loop", "state.json");
+		const state = legacyLoopState("active");
+		await mkdir(join(statePath, ".."), { recursive: true });
+		await writeFile(statePath, state, "utf8");
+
+		await expect(
+			installGlobalProfile(configDir, { projectDir: nestedProjectDir }),
+		).rejects.toThrow("Refusing to retire the active legacy loop state");
+
+		await expect(readFile(statePath, "utf8")).resolves.toBe(state);
+		await expect(readFile(legacy.plugin, "utf8")).resolves.toBe(plugin);
+		await expect(readFile(legacy.skill, "utf8")).resolves.toBe(skill);
+		await expect(readFile(manifestPath, "utf8")).resolves.toBe(manifest);
+	});
+
 	it("reclaims stale empty decision-1 skill directories on install", async () => {
 		const configDir = await tempProfileDir();
 		const staleLoop = join(configDir, "skills", "gb-forbin-loop");
@@ -1024,4 +1200,120 @@ async function rewriteOwnedPolicy(
 			entry.value = values[entry.field as "model" | "variant"];
 	}
 	await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
+}
+
+async function addLegacyLoopArtifacts(configDir: string): Promise<{
+	plugin: string;
+	skill: string;
+}> {
+	const manifestPath = join(configDir, ".ghostbox", "global-profile.json");
+	const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+	const plugin = join(configDir, "plugin", "gb-loop.ts");
+	const skill = join(configDir, "skills", "gb-loop", "SKILL.md");
+	for (const [path, content] of [
+		[plugin, "legacy loop plugin\n"],
+		[skill, "legacy loop skill\n"],
+	] as const) {
+		await mkdir(join(path, ".."), { recursive: true });
+		await writeFile(path, content, "utf8");
+		manifest.artifacts.push({
+			path: path.slice(configDir.length + 1),
+			hash: createHash("sha256").update(content).digest("hex"),
+		});
+	}
+	await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
+	return { plugin, skill };
+}
+
+function legacyLoopState(status: "active" | "parked" | "pending" | "done") {
+	const firstStatus = status;
+	const secondStatus =
+		status === "active" || status === "parked" ? "pending" : status;
+	return JSON.stringify({
+		version: 1,
+		charter: {
+			tasks: ["TASK-1", "TASK-2"],
+			budgets: { maxIterations: 2, maxReviewCycles: 2 },
+			gitPolicy: { branch: "workflow/task-109", push: false },
+		},
+		tasks: [
+			legacyLoopTask("TASK-1", firstStatus, [
+				{ taskId: "TASK-2", outcome: "no-impact" },
+			]),
+			legacyLoopTask("TASK-2", secondStatus),
+		],
+	});
+}
+
+function legacyLoopTask(
+	id: string,
+	status: "active" | "parked" | "pending" | "done",
+	dependents: unknown[] = [],
+) {
+	const completed = status === "done";
+	return {
+		id,
+		status,
+		phase: status === "active" || status === "parked" ? "in-progress" : null,
+		iteration: completed ? 1 : 0,
+		reviewCycle: completed ? 1 : 0,
+		checkpoints: completed
+			? [
+					{ kind: "iteration", iteration: 1, reviewCycle: 0 },
+					{
+						kind: "review",
+						iteration: 1,
+						reviewCycle: 1,
+						reviewPassed: true,
+					},
+					{ kind: "finalize", iteration: 1, reviewCycle: 1 },
+				]
+			: [],
+		reconciliation: completed ? { dependents } : null,
+	};
+}
+
+function invalidCompletedLegacyLoopStates(): Array<[string, string]> {
+	type Ledger = {
+		charter: Record<string, unknown>;
+		tasks: Array<Record<string, unknown>>;
+	};
+	const mutate = (
+		label: string,
+		change: (state: Ledger) => void,
+	): [string, string] => {
+		const state = JSON.parse(legacyLoopState("done")) as Ledger;
+		change(state);
+		return [label, JSON.stringify(state)];
+	};
+	return [
+		mutate("missing budgets", (state) => {
+			state.charter.budgets = undefined;
+		}),
+		mutate("invalid git policy", (state) => {
+			(state.charter.gitPolicy as Record<string, unknown>).push = true;
+		}),
+		mutate("missing phase", (state) => {
+			state.tasks[0].phase = undefined;
+		}),
+		mutate("missing counters", (state) => {
+			state.tasks[0].iteration = undefined;
+		}),
+		mutate("missing checkpoints", (state) => {
+			state.tasks[0].checkpoints = undefined;
+		}),
+		mutate("missing reconciliation", (state) => {
+			state.tasks[0].reconciliation = undefined;
+		}),
+		mutate("invalid checkpoint invariants", (state) => {
+			state.tasks[0].checkpoints = [
+				{ kind: "review", iteration: 1, reviewCycle: 1, reviewPassed: true },
+				{ kind: "iteration", iteration: 0, reviewCycle: 1 },
+			];
+		}),
+		mutate("incomplete reconciliation", (state) => {
+			(state.tasks[0].reconciliation as Record<string, unknown>).dependents =
+				[];
+		}),
+	];
 }

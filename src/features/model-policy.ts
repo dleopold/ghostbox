@@ -13,6 +13,7 @@ export const GHOSTBOX_AGENT_MODEL_POLICY = Object.freeze([
 	{ name: "tela", model: "openai/gpt-5.6-sol", variant: "high" },
 	{ name: "icculus", model: "openai/gpt-5.6-sol", variant: "high" },
 	{ name: "forbin", model: "openai/gpt-5.6-sol", variant: "high" },
+	{ name: "harpua", model: "openai/gpt-5.6-sol", variant: "high" },
 	{ name: "gb-builder", model: "openai/gpt-5.6-terra", variant: "medium" },
 	{ name: "gb-commit-pusher", model: "openai/gpt-5.6-luna", variant: "low" },
 	{ name: "gb-committer", model: "openai/gpt-5.6-luna", variant: "low" },

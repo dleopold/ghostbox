@@ -17,13 +17,14 @@ import {
 	gbCommitPusherTemplate,
 	gbCommitterTemplate,
 	gbLibrarianTemplate,
-	gbLoopSkillTemplate,
 	gbOracleTemplate,
 	gbParallelWavesSkillTemplate,
 	gbReviewerTemplate,
 	gbScoutTemplate,
 	gbTesterTemplate,
 	gbUiCheckSkillTemplate,
+	harpuaAgentTemplate,
+	harpuaCommandTemplate,
 } from "../features/forbin.js";
 import {
 	gbFrontendDesignSkillTemplate,
@@ -33,16 +34,13 @@ import {
 	icculusAgentTemplate,
 	interrogateCommandTemplate,
 } from "../features/icculus.js";
-import {
-	LOOP_PLUGIN_MANAGED_MARKER,
-	loopPluginTemplate,
-} from "../features/loop-plugin.js";
 import { GHOSTBOX_AGENT_MODEL_POLICY } from "../features/model-policy.js";
 import {
 	mapRepoCommandTemplate,
 	scribeAgentTemplate,
 } from "../features/scribe.js";
 import { gbSetupCommandTemplate } from "../features/setup.js";
+import { getGitRoot } from "../lib/git.js";
 import {
 	isManagedTemplate,
 	removeEmptyDirectory,
@@ -58,13 +56,21 @@ const RETIRED_GLOBAL_PROFILE_ARTIFACT_PATHS = new Set([
 	"skills/gb-forbin-remediation/SKILL.md",
 	"skills/gb-forbin-loop/SKILL.md",
 	"tools/gb_loop_runtime.ts",
+	"plugin/gb-loop.ts",
+	"skills/gb-loop/SKILL.md",
 ]);
+const RETIRED_LOOP_PROFILE_ARTIFACT_PATHS = new Set([
+	"plugin/gb-loop.ts",
+	"skills/gb-loop/SKILL.md",
+]);
+const RETIRED_LOOP_PROFILE_SKILL_DIR = join("skills", "gb-loop");
 const RETIRED_AGENT_NAMES = new Set(["gb-task-runner", "gb-split-reviser"]);
 // Skill directories left behind (empty) once their retired SKILL.md is removed,
 // including decision-1 teardown remnants that predate the current manifest.
 const RETIRED_GLOBAL_PROFILE_SKILL_DIRS = [
 	join("skills", "gb-forbin-loop"),
 	join("skills", "gb-forbin-remediation"),
+	join("skills", "gb-loop"),
 ];
 
 export interface GlobalProfileResult {
@@ -73,6 +79,11 @@ export interface GlobalProfileResult {
 	artifacts: number;
 	restartRequired: true;
 	message: string;
+}
+
+export interface GlobalProfileInstallOptions {
+	projectDir?: string;
+	retireLoopState?: "abandon" | "reconstruct";
 }
 
 export interface GlobalProfilePrecedenceResult {
@@ -138,6 +149,7 @@ const GHOSTBOX_TASK_RULES = ["gb-*", "scribe"] as const;
 /** Installs only Ghostbox's reusable OpenCode workflow artifacts globally. */
 export async function installGlobalProfile(
 	configDir: string,
+	options: GlobalProfileInstallOptions = {},
 ): Promise<GlobalProfileResult> {
 	const root = resolve(configDir);
 	const artifacts = globalProfileArtifacts();
@@ -148,6 +160,19 @@ export async function installGlobalProfile(
 		...artifacts.map(({ path }) => path),
 	]);
 	const existingManifest = await readManifest(root);
+	const requestedProjectDir = resolve(options.projectDir ?? process.cwd());
+	const projectDir =
+		(await getGitRoot(requestedProjectDir)) ?? requestedProjectDir;
+	const preservedLoopState = await assertRetirableLoopState(
+		existingManifest,
+		projectDir,
+		options.retireLoopState,
+	);
+	const preservedLoopResidue = await inspectPreservedRetiredLoopResidue(
+		root,
+		existingManifest,
+		false,
+	);
 	if (existingManifest) {
 		await assertNoManagedPathSymlinks(root, [
 			...existingManifest.artifacts.map(({ path }) => path),
@@ -169,6 +194,9 @@ export async function installGlobalProfile(
 	for (const dir of RETIRED_GLOBAL_PROFILE_SKILL_DIRS) {
 		await removeEmptyDirectory(join(root, dir));
 	}
+	preservedLoopResidue.push(
+		...(await inspectPreservedRetiredLoopResidue(root, existingManifest, true)),
+	);
 
 	for (const artifact of artifacts) {
 		await writeManagedTemplate(
@@ -180,7 +208,20 @@ export async function installGlobalProfile(
 	await mkdir(dirname(configuration.path), { recursive: true });
 	await writeFile(configuration.path, configuration.content, "utf8");
 	await writeManifest(root, artifacts, configuration.ownership);
-	return result("install", root, artifacts.length);
+	const installed = result("install", root, artifacts.length);
+	const preserved = [...new Set(preservedLoopResidue)].sort();
+	const message = [
+		installed.message,
+		...(preservedLoopState
+			? [
+					`Existing .gb/loop/state.json was preserved (${options.retireLoopState} acknowledged).`,
+				]
+			: []),
+		...preserved.map(
+			(path) => `Warning: preserved retired loop residue: ${path}.`,
+		),
+	].join(" ");
+	return { ...installed, message };
 }
 
 /** Removes only unchanged artifacts recorded by this profile's manifest. */
@@ -449,6 +490,7 @@ function globalProfileArtifacts(): ProfileArtifact[] {
 		]),
 		...agentArtifacts("<!-- ghostbox:managed forbin -->", [
 			["forbin.md", forbinAgentTemplate],
+			["harpua.md", harpuaAgentTemplate],
 			["gb-committer.md", gbCommitterTemplate],
 			["gb-commit-pusher.md", gbCommitPusherTemplate],
 			["gb-scout.md", gbScoutTemplate],
@@ -465,6 +507,7 @@ function globalProfileArtifacts(): ProfileArtifact[] {
 			["map-repo.md", mapRepoCommandTemplate],
 		]),
 		...commandArtifacts("<!-- ghostbox:managed forbin -->", [
+			["harpua.md", harpuaCommandTemplate],
 			["gb-setup.md", gbSetupCommandTemplate],
 			["curate-tests.md", curateTestsCommandTemplate],
 			["commit.md", commitCommandTemplate],
@@ -478,14 +521,179 @@ function globalProfileArtifacts(): ProfileArtifact[] {
 		...skillArtifacts("<!-- ghostbox:managed forbin -->", [
 			["gb-ui-check", gbUiCheckSkillTemplate],
 			["gb-parallel-waves", gbParallelWavesSkillTemplate],
-			["gb-loop", gbLoopSkillTemplate],
 		]),
-		{
-			path: "plugin/gb-loop.ts",
-			content: loopPluginTemplate(),
-			marker: LOOP_PLUGIN_MANAGED_MARKER,
-		},
 	];
+}
+
+async function assertRetirableLoopState(
+	manifest: GlobalProfileManifest | null,
+	projectDir: string,
+	acknowledgement: GlobalProfileInstallOptions["retireLoopState"],
+): Promise<boolean> {
+	if (
+		!manifest?.artifacts.some((entry) =>
+			RETIRED_LOOP_PROFILE_ARTIFACT_PATHS.has(entry.path),
+		)
+	)
+		return false;
+	const path = join(projectDir, ".gb", "loop", "state.json");
+	const content = await readOptionalFile(path);
+	if (content === null) return false;
+	try {
+		if (isValidCompletedLegacyLoopRetirementLedger(JSON.parse(content)))
+			return false;
+	} catch {
+		// An unreadable or malformed ledger needs the same explicit acknowledgement.
+	}
+	if (acknowledgement) return true;
+	throw new Error(
+		`Refusing to retire the active legacy loop state at ${path}. Finish it using the old promoted runtime and rerun install, pass --retire-loop-state abandon to preserve it while abandoning it, or pass --retire-loop-state reconstruct after owner approval to preserve it for Harpua reconstruction.`,
+	);
+}
+
+function isValidCompletedLegacyLoopRetirementLedger(value: unknown): boolean {
+	if (!isPlainObject(value) || value.version !== 1) return false;
+	if (
+		(value.injectionsSinceTransition !== undefined &&
+			!isNonNegativeInteger(value.injectionsSinceTransition)) ||
+		(value.driverSessionID !== undefined &&
+			!isNonEmptyString(value.driverSessionID))
+	)
+		return false;
+	if (!isPlainObject(value.charter) || !Array.isArray(value.charter.tasks))
+		return false;
+	const charterTasks = value.charter.tasks;
+	if (
+		charterTasks.length === 0 ||
+		charterTasks.some((task) => !isNonEmptyString(task)) ||
+		new Set(charterTasks).size !== charterTasks.length ||
+		!isPlainObject(value.charter.budgets) ||
+		!isPositiveInteger(value.charter.budgets.maxIterations) ||
+		!isPositiveInteger(value.charter.budgets.maxReviewCycles) ||
+		!isPlainObject(value.charter.gitPolicy) ||
+		typeof value.charter.gitPolicy.branch !== "string" ||
+		!value.charter.gitPolicy.branch.startsWith("workflow/") ||
+		value.charter.gitPolicy.push !== false ||
+		(value.charter.autoApprove !== undefined &&
+			value.charter.autoApprove !== true) ||
+		!Array.isArray(value.tasks) ||
+		value.tasks.length !== charterTasks.length
+	)
+		return false;
+	const { maxIterations, maxReviewCycles } = value.charter.budgets;
+
+	return value.tasks.every((task, index) =>
+		isValidCompletedLegacyLoopRetirementTask(
+			task,
+			charterTasks,
+			index,
+			maxIterations,
+			maxReviewCycles,
+		),
+	);
+}
+
+function isValidCompletedLegacyLoopRetirementTask(
+	value: unknown,
+	charterTasks: unknown[],
+	index: number,
+	maxIterations: number,
+	maxReviewCycles: number,
+): boolean {
+	if (
+		!isPlainObject(value) ||
+		value.id !== charterTasks[index] ||
+		value.status !== "done" ||
+		value.phase !== null ||
+		!isCounter(value.iteration, maxIterations) ||
+		!isCounter(value.reviewCycle, maxReviewCycles) ||
+		!Array.isArray(value.checkpoints) ||
+		(value.note !== undefined && !isNonEmptyString(value.note))
+	)
+		return false;
+	if (
+		!hasValidLegacyLoopRetirementCheckpoints(
+			value.checkpoints,
+			value.iteration,
+			value.reviewCycle,
+		)
+	)
+		return false;
+	return hasValidLegacyLoopRetirementReconciliation(
+		value.reconciliation,
+		charterTasks.slice(index + 1),
+	);
+}
+
+function hasValidLegacyLoopRetirementCheckpoints(
+	checkpoints: unknown[],
+	iteration: number,
+	reviewCycle: number,
+): boolean {
+	let previousIteration = 0;
+	let previousReviewCycle = 0;
+	for (const checkpoint of checkpoints) {
+		if (
+			!isPlainObject(checkpoint) ||
+			!isOneOf(checkpoint.kind, ["iteration", "review", "finalize"] as const) ||
+			!isNonNegativeInteger(checkpoint.iteration) ||
+			!isNonNegativeInteger(checkpoint.reviewCycle) ||
+			checkpoint.iteration < previousIteration ||
+			checkpoint.reviewCycle < previousReviewCycle ||
+			checkpoint.iteration > iteration ||
+			checkpoint.reviewCycle > reviewCycle ||
+			(checkpoint.note !== undefined && !isNonEmptyString(checkpoint.note)) ||
+			(checkpoint.reviewPassed !== undefined &&
+				(checkpoint.reviewPassed !== true || checkpoint.kind !== "review"))
+		)
+			return false;
+		previousIteration = checkpoint.iteration;
+		previousReviewCycle = checkpoint.reviewCycle;
+	}
+	return true;
+}
+
+function hasValidLegacyLoopRetirementReconciliation(
+	value: unknown,
+	downstreamTasks: unknown[],
+): boolean {
+	if (!isPlainObject(value) || !Array.isArray(value.dependents)) return false;
+	if (value.dependents.length !== downstreamTasks.length) return false;
+	const remaining = new Set(downstreamTasks);
+	for (const dependent of value.dependents) {
+		if (
+			!isPlainObject(dependent) ||
+			typeof dependent.taskId !== "string" ||
+			!remaining.delete(dependent.taskId) ||
+			!isOneOf(dependent.outcome, [
+				"no-impact",
+				"bounded-edit",
+				"invalidated",
+			] as const) ||
+			(dependent.note !== undefined && !isNonEmptyString(dependent.note))
+		)
+			return false;
+	}
+	return remaining.size === 0;
+}
+
+async function inspectPreservedRetiredLoopResidue(
+	root: string,
+	manifest: GlobalProfileManifest | null,
+	includeSkillDirectory: boolean,
+): Promise<string[]> {
+	const recorded = new Set(manifest?.artifacts.map((entry) => entry.path));
+	const preserved: string[] = [];
+	for (const path of RETIRED_LOOP_PROFILE_ARTIFACT_PATHS) {
+		if (!recorded.has(path) && (await pathExists(join(root, path))))
+			preserved.push(join(root, path));
+	}
+	if (
+		includeSkillDirectory &&
+		(await pathExists(join(root, RETIRED_LOOP_PROFILE_SKILL_DIR)))
+	)
+		preserved.push(join(root, RETIRED_LOOP_PROFILE_SKILL_DIR));
+	return preserved;
 }
 
 function assertCompleteAgentModelPolicy(
@@ -1459,6 +1667,39 @@ async function hasArtifactAtAnyPath(
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isPositiveInteger(value: unknown): value is number {
+	return typeof value === "number" && Number.isInteger(value) && value > 0;
+}
+
+function isNonNegativeInteger(value: unknown): value is number {
+	return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function isCounter(value: unknown, maximum: number): value is number {
+	return isNonNegativeInteger(value) && value <= maximum;
+}
+
+function isNonEmptyString(value: unknown): value is string {
+	return typeof value === "string" && value.trim() !== "";
+}
+
+function isOneOf<T extends string>(
+	value: unknown,
+	options: readonly T[],
+): value is T {
+	return typeof value === "string" && options.includes(value as T);
+}
+
+async function pathExists(path: string): Promise<boolean> {
+	try {
+		await lstat(path);
+		return true;
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+		throw error;
+	}
 }
 
 async function readRequiredFile(path: string): Promise<string> {

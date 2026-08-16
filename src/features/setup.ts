@@ -15,6 +15,7 @@ Request: $ARGUMENTS
 Setup workflow:
 
 - This command means environment and repository enrollment only. It is not OpenCode "/init", the retired "/init-gb" or "gb-init" workflow, task execution, or repository documentation mapping.
+- Use \`/harpua\` only for exact ordered multi-task work; its checklist is session-local, Backlog owns durable checkpoints, and Git owns implementation truth. Forbin remains interactive one-task and small direct work. Setup itself is not a Harpua task run.
 - Run exactly \`gb start --json\` first and retain its complete output. This probe is read-only. A non-zero exit with one parseable version-1 result is an expected action-required state, not permission to mutate.
 - If \`gb\` is missing, report that the Ghostbox CLI must be installed and available on PATH. If output is missing, malformed, or has an unsupported version, stop as incompatible; do not infer state or run initialization.
 - If the result is ready, report that setup is already complete and stop without invoking \`gb init\`.

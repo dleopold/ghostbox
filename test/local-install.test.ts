@@ -80,6 +80,47 @@ describe("local Ghostbox promotion", () => {
 		expect(await readdir(snapshotDir)).toEqual(["gb"]);
 	});
 
+	it.each(["abandon", "reconstruct"] as const)(
+		"forwards the %s acknowledgement once with or without a configured profile directory",
+		async (acknowledgement) => {
+			for (const configured of [true, false]) {
+				const fixture = await promotionFixture();
+				await runPromotion(fixture, {
+					GHOSTBOX_CONFIG_DIR: configured ? fixture.configDir : "",
+					GHOSTBOX_RETIRE_LOOP_STATE: acknowledgement,
+				});
+				const expected = configured
+					? `global-profile install --config-dir ${fixture.configDir} --retire-loop-state ${acknowledgement}\n`
+					: `global-profile install --retire-loop-state ${acknowledgement}\n`;
+				expect(await readFile(fixture.profileLog, "utf8")).toBe(expected);
+			}
+		},
+	);
+
+	it("rejects invalid acknowledgement before building or replacing a stable snapshot", async () => {
+		const fixture = await promotionFixture();
+		const snapshotDir = join(fixture.root, ".local-bin");
+		const snapshotPath = join(snapshotDir, "gb");
+		await mkdir(snapshotDir);
+		await writeFile(snapshotPath, "stable build", "utf8");
+		await symlink(snapshotPath, fixture.binPath);
+
+		await expect(
+			runPromotion(fixture, { GHOSTBOX_RETIRE_LOOP_STATE: "invalid" }),
+		).rejects.toThrow(
+			"GHOSTBOX_RETIRE_LOOP_STATE must be empty, abandon, or reconstruct",
+		);
+
+		expect(await readFile(snapshotPath, "utf8")).toBe("stable build");
+		expect(await readlink(fixture.binPath)).toBe(snapshotPath);
+		await expect(readFile(fixture.buildLog, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		await expect(readFile(fixture.profileLog, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+	});
+
 	it("keeps post-commit builds separate from promotion", async () => {
 		const root = await mkdtemp(join(tmpdir(), "ghostbox-post-commit-"));
 		tempDirs.push(root);

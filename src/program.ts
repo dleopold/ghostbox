@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { intro, log, note, outro, spinner } from "@clack/prompts";
 import { Command } from "commander";
 import {
@@ -13,33 +12,6 @@ import {
 	removeGlobalProfile,
 } from "./commands/global-profile.js";
 import { type InitOptions, initCommand } from "./commands/init.js";
-import {
-	buildCompactionContext,
-	buildContinuationPrompt,
-	buildFinalizePrompt,
-	buildInjectionCapNotice,
-	buildReportRequestPrompt,
-	deriveLoopDirective,
-	extractImplementationPlan,
-} from "./commands/loop-continuation.js";
-import {
-	type DependentImpact,
-	type DependentOutcome,
-	LoopStateError,
-	advanceLoop,
-	bindDriverSession,
-	checkpointLoop,
-	createLoopState,
-	formatLoopStatus,
-	injectionCount,
-	isDriverSession,
-	parkLoop,
-	readLoopState,
-	reconcileLoop,
-	recordInjection,
-	resumeLoop,
-	writeLoopState,
-} from "./commands/loop.js";
 import { discoverOpencodeModelOptions } from "./commands/model-discovery.js";
 import {
 	formatModelSessionEvidence,
@@ -209,7 +181,7 @@ export function createProgram() {
 		);
 
 	for (const operation of ["install", "remove"] as const) {
-		globalProfile
+		const operationCommand = globalProfile
 			.command(operation)
 			.description(
 				`${operation} only Ghostbox-managed global workflow artifacts`,
@@ -217,20 +189,41 @@ export function createProgram() {
 			.option(
 				"--config-dir <path>",
 				"OpenCode global configuration directory (defaults to absolute $XDG_CONFIG_HOME/opencode, or ~/.config/opencode when unset or empty)",
-			)
-			.action(async (options: { configDir?: string }) => {
+			);
+		if (operation === "install")
+			operationCommand.option(
+				"--retire-loop-state <action>",
+				"acknowledge preserved active legacy loop state: abandon or reconstruct",
+			);
+		operationCommand.action(
+			async (options: {
+				configDir?: string;
+				retireLoopState?: "abandon" | "reconstruct";
+			}) => {
 				try {
+					if (
+						options.retireLoopState !== undefined &&
+						options.retireLoopState !== "abandon" &&
+						options.retireLoopState !== "reconstruct"
+					)
+						throw new Error(
+							"--retire-loop-state must be either abandon or reconstruct.",
+						);
 					const configDir = options.configDir ?? defaultGlobalProfileDir();
 					const result =
 						operation === "install"
-							? await installGlobalProfile(configDir)
+							? await installGlobalProfile(configDir, {
+									projectDir: process.cwd(),
+									retireLoopState: options.retireLoopState,
+								})
 							: await removeGlobalProfile(configDir);
 					log.success(result.message);
 				} catch (error) {
 					log.error(error instanceof Error ? error.message : String(error));
 					process.exitCode = 1;
 				}
-			});
+			},
+		);
 	}
 
 	globalProfile
@@ -386,562 +379,7 @@ export function createProgram() {
 			if (!validation.valid) process.exitCode = 1;
 		});
 
-	const loop = program
-		.command("loop")
-		.description(
-			"record and validate charter-based Forbin loop state in .gb/loop/state.json",
-		);
-
-	loop
-		.command("init")
-		.description(
-			"create loop state from a closed charter of existing Backlog tasks",
-		)
-		.requiredOption(
-			"--tasks <ids>",
-			"comma-separated Backlog task ids in dependency order",
-		)
-		.requiredOption(
-			"--branch <name>",
-			"workflow/* branch that per-task commits land on",
-		)
-		.option("--max-iterations <n>", "per-task iteration budget", "10")
-		.option("--max-review-cycles <n>", "per-task review-cycle budget", "3")
-		.option(
-			"--auto-approve",
-			"automatically allow ask-gated operations in the loop session tree",
-		)
-		.option("--force", "overwrite any existing loop state")
-		.action(
-			async (options: {
-				tasks: string;
-				branch: string;
-				maxIterations: string;
-				maxReviewCycles: string;
-				autoApprove?: boolean;
-				force?: boolean;
-			}) => {
-				await runLoop(async (root) => {
-					if (!options.force) {
-						try {
-							await readLoopState(root);
-							throw new LoopStateError(
-								"init.exists",
-								"Loop state already exists. Pass --force to overwrite.",
-							);
-						} catch (error) {
-							if (
-								error instanceof LoopStateError &&
-								error.code !== "state.missing"
-							)
-								throw error;
-						}
-					}
-					const state = createLoopState({
-						tasks: options.tasks
-							.split(",")
-							.map((task) => task.trim())
-							.filter((task) => task !== ""),
-						branch: options.branch,
-						maxIterations: parsePositiveInt(
-							options.maxIterations,
-							"--max-iterations",
-						),
-						maxReviewCycles: parsePositiveInt(
-							options.maxReviewCycles,
-							"--max-review-cycles",
-						),
-						autoApprove: options.autoApprove,
-					});
-					await establishLoopBranch(root, state.charter.gitPolicy.branch);
-					await writeLoopState(root, state);
-					return formatLoopStatus(state);
-				});
-			},
-		);
-
-	loop
-		.command("permission-policy")
-		.description("report the active charter permission policy for a session")
-		.requiredOption("--session <id>", "root OpenCode session id")
-		.action(async (options: { session: string }) => {
-			await runLoop(async (root) => {
-				let state = await readLoopState(root);
-				const active = state.tasks.some((task) => task.status === "active");
-				if (!active || state.charter.autoApprove !== true) return "prompt";
-				if (!isDriverSession(state, options.session)) return "prompt";
-				if (!state.driverSessionID) {
-					state = bindDriverSession(state, options.session);
-					await writeLoopState(root, state);
-				}
-				return "auto-approve";
-			});
-		});
-
-	loop
-		.command("status")
-		.description("print the validated loop state")
-		.option("--json", "print the versioned state as JSON")
-		.action(async (options: { json?: boolean }) => {
-			await runLoop(async (root) => {
-				const state = await readLoopState(root);
-				return options.json ? JSON.stringify(state) : formatLoopStatus(state);
-			});
-		});
-
-	loop
-		.command("checkpoint")
-		.description("record a forward step on the current task")
-		.option("--review", "record a review cycle instead of a work iteration")
-		.option(
-			"--finalize",
-			"pass the mandatory review gate and finalize the task",
-		)
-		.option("--passed", "with --review: the review found nothing to fix")
-		.option("--note <text>", "checkpoint note (prefer --note-file)")
-		.option(
-			"--note-file <path>",
-			"read the checkpoint note from a file, keeping note text off the command line",
-		)
-		.action(
-			async (options: {
-				review?: boolean;
-				finalize?: boolean;
-				passed?: boolean;
-				note?: string;
-				noteFile?: string;
-			}) => {
-				await runLoop(async (root) => {
-					const note = await resolveNoteText(
-						options.note,
-						options.noteFile,
-						"--note",
-						"--note-file",
-					);
-					// The continuation prompt quotes the newest checkpoint's note and
-					// nothing older, so a note-less progress checkpoint would silently
-					// blank the handoff. Finalize stays note-optional.
-					if (!options.finalize && !note)
-						throw new LoopStateError(
-							"checkpoint.note.required",
-							"A progress or review checkpoint needs a note; pass --note-file <path> (or --note).",
-						);
-					const state = await readLoopState(root);
-					const next = checkpointLoop(state, {
-						review: options.review,
-						finalize: options.finalize,
-						// Passed through even without --review so the mistake is reported
-						// rather than silently dropped.
-						reviewPassed: options.passed,
-						note,
-					});
-					await writeLoopState(root, next);
-					return formatLoopStatus(next);
-				});
-			},
-		);
-
-	loop
-		.command("reconcile")
-		.description(
-			"record per-dependent reconciliation for a finalized task before advancing",
-		)
-		.option(
-			"--dependent <taskId:outcome>",
-			"downstream task outcome: no-impact | bounded-edit | invalidated (repeatable)",
-			collectDependent,
-			[] as DependentOutcome[],
-		)
-		.action(async (options: { dependent: DependentOutcome[] }) => {
-			await runLoop(async (root) => {
-				const state = await readLoopState(root);
-				const next = reconcileLoop(state, options.dependent);
-				await writeLoopState(root, next);
-				return formatLoopStatus(next);
-			});
-		});
-
-	loop
-		.command("advance")
-		.description(
-			"complete the reconciled current task and activate the next one",
-		)
-		.action(async () => {
-			await runLoop(async (root) => {
-				const state = await readLoopState(root);
-				const next = advanceLoop(state);
-				await writeLoopState(root, next);
-				return formatLoopStatus(next);
-			});
-		});
-
-	loop
-		.command("park")
-		.description("park the current task on a blocker or stop signal")
-		.option("--reason <text>", "why the task is parked (prefer --reason-file)")
-		.option(
-			"--reason-file <path>",
-			"read the park reason from a file, keeping reason text off the command line",
-		)
-		.option(
-			"--session <id>",
-			"OpenCode session id of the caller; a bound loop only parks for its driver session",
-		)
-		.action(
-			async (options: {
-				reason?: string;
-				reasonFile?: string;
-				session?: string;
-			}) => {
-				await runLoop(async (root) => {
-					const reason = await resolveNoteText(
-						options.reason,
-						options.reasonFile,
-						"--reason",
-						"--reason-file",
-					);
-					const state = await readLoopState(root);
-					// Session-scoped callers may park only the loop they drive.
-					if (!isDriverSession(state, options.session))
-						return formatLoopStatus(state);
-					const next = parkLoop(state, reason);
-					await writeLoopState(root, next);
-					return formatLoopStatus(next);
-				});
-			},
-		);
-
-	loop
-		.command("resume")
-		.description(
-			"unpark the parked task, preserving counters, checkpoints, and history",
-		)
-		.option("--note <text>", "the decision that unparks the task")
-		.option("--note-file <path>", "read the resume note from a file")
-		.action(async (options: { note?: string; noteFile?: string }) => {
-			await runLoop(async (root) => {
-				const note = await resolveNoteText(
-					options.note,
-					options.noteFile,
-					"--note",
-					"--note-file",
-				);
-				const state = await readLoopState(root);
-				const next = resumeLoop(state, note);
-				await writeLoopState(root, next);
-				return formatLoopStatus(next);
-			});
-		});
-
-	loop
-		.command("continuation")
-		.description(
-			"print the code-generated session.idle continuation prompt, or nothing when a stop condition holds",
-		)
-		.option(
-			"--session <id>",
-			"OpenCode session id of the caller; binds the loop to its driver session",
-		)
-		.action(async (options: { session?: string }) => {
-			await runLoopQuiet(async (root) => {
-				const state = await readOptionalLoopState(root);
-				if (!state) return "";
-				// Directory-scoped plugin events reach every session in the repo; only
-				// the session that first drove this loop gets continuations.
-				if (!isDriverSession(state, options.session)) return "";
-
-				const directive = deriveLoopDirective(state);
-				if (directive.kind === "stop") {
-					if (directive.reason !== "injection-cap") return "";
-					// The cap is reached: park the loop and say so once, rather than
-					// injecting the same prompt into an idle spin forever.
-					const active = state.tasks.find((task) => task.status === "active");
-					const parked = parkLoop(
-						state,
-						`no state transition after ${injectionCount(state)} continuation injection(s)`,
-					);
-					await writeLoopState(root, parked);
-					return buildInjectionCapNotice(
-						parked,
-						active?.id ?? parked.charter.tasks[0],
-						injectionCount(state),
-					);
-				}
-
-				const prompt =
-					directive.kind === "report"
-						? buildReportRequestPrompt(state)
-						: directive.kind === "finalize"
-							? buildFinalizePrompt(state)
-							: buildContinuationPrompt(
-									state,
-									await readImplementationPlan(root, directive.taskId),
-								);
-
-				// Count the injection, and bind the driver on the first one.
-				let next = recordInjection(state);
-				if (options.session && !state.driverSessionID)
-					next = bindDriverSession(next, options.session);
-				await writeLoopState(root, next);
-				return prompt;
-			});
-		});
-
-	loop
-		.command("compaction-context")
-		.description(
-			"print charter and active-checkpoint context to preserve across session compaction",
-		)
-		.action(async () => {
-			await runLoopQuiet(async (root) => {
-				const state = await readOptionalLoopState(root);
-				return state ? buildCompactionContext(state) : "";
-			});
-		});
-
 	return program;
-}
-
-async function runLoop(
-	action: (root: string) => Promise<string>,
-): Promise<void> {
-	try {
-		const root = (await getGitRoot(process.cwd())) ?? process.cwd();
-		console.log(await action(root));
-	} catch (error) {
-		console.error(error instanceof Error ? error.message : String(error));
-		process.exitCode = 1;
-	}
-}
-
-/** Establishes the approved charter branch before active loop state can exist. */
-async function establishLoopBranch(
-	root: string,
-	branch: string,
-): Promise<void> {
-	try {
-		await runCommand("git", ["check-ref-format", "--branch", branch], {
-			cwd: root,
-			stdio: "pipe",
-		});
-	} catch {
-		throw new LoopStateError(
-			"init.branch.invalid-ref",
-			`Loop branch "${branch}" is not a valid Git branch name; no loop state was written.`,
-		);
-	}
-
-	try {
-		await captureCommand("git", ["rev-parse", "--show-toplevel"], {
-			cwd: root,
-		});
-	} catch {
-		throw new LoopStateError(
-			"init.git.missing",
-			"Loop initialization requires a Git repository; no loop state was written.",
-		);
-	}
-
-	let currentBranch: string;
-	try {
-		currentBranch = (
-			await captureCommand(
-				"git",
-				["symbolic-ref", "--quiet", "--short", "HEAD"],
-				{
-					cwd: root,
-				},
-			)
-		).trim();
-	} catch {
-		throw new LoopStateError(
-			"init.git.detached",
-			"Loop initialization requires an attached Git branch; HEAD is detached and no loop state was written.",
-		);
-	}
-	if (currentBranch === branch) return;
-
-	let startHead: string;
-	try {
-		startHead = (
-			await captureCommand("git", ["rev-parse", "--verify", "HEAD"], {
-				cwd: root,
-			})
-		).trim();
-	} catch {
-		throw new LoopStateError(
-			"init.git.unborn",
-			"Loop initialization requires a committed Git HEAD; no loop state was written.",
-		);
-	}
-
-	let targetRef: string;
-	try {
-		targetRef = (
-			await captureCommand(
-				"git",
-				["for-each-ref", "--format=%(refname)", `refs/heads/${branch}`],
-				{ cwd: root },
-			)
-		).trim();
-	} catch {
-		throw new LoopStateError(
-			"init.git.inspect-failed",
-			`Could not inspect loop branch "${branch}"; no loop state was written.`,
-		);
-	}
-	if (targetRef === `refs/heads/${branch}`)
-		throw new LoopStateError(
-			"init.branch.exists",
-			`Loop branch "${branch}" already exists but is not current; switch to it explicitly or choose a new approved branch. No loop state was written.`,
-		);
-
-	try {
-		await runCommand("git", ["switch", "--no-track", "-c", branch], {
-			cwd: root,
-			stdio: "pipe",
-		});
-	} catch {
-		throw new LoopStateError(
-			"init.branch.create-failed",
-			`Could not create and switch to loop branch "${branch}"; no loop state was written.`,
-		);
-	}
-
-	try {
-		const [createdBranch, createdHead] = await Promise.all([
-			captureCommand("git", ["symbolic-ref", "--quiet", "--short", "HEAD"], {
-				cwd: root,
-			}),
-			captureCommand("git", ["rev-parse", "--verify", "HEAD"], { cwd: root }),
-		]);
-		if (createdBranch.trim() !== branch || createdHead.trim() !== startHead)
-			throw new Error("branch identity mismatch");
-	} catch {
-		throw new LoopStateError(
-			"init.branch.verify-failed",
-			`Git did not confirm loop branch "${branch}" at the pre-init HEAD; no loop state was written.`,
-		);
-	}
-}
-
-/**
- * Loop output for machine consumers (the OpenCode plugin): prints only non-empty
- * results so "nothing to do" is a clean empty stdout the plugin can trim and skip.
- */
-async function runLoopQuiet(
-	action: (root: string) => Promise<string>,
-): Promise<void> {
-	try {
-		const root = (await getGitRoot(process.cwd())) ?? process.cwd();
-		const output = await action(root);
-		if (output.trim() !== "") console.log(output);
-	} catch (error) {
-		console.error(error instanceof Error ? error.message : String(error));
-		process.exitCode = 1;
-	}
-}
-
-/**
- * Resolves note text from either an inline flag or a file. The file form exists
- * because loop notes carry verification evidence, and OpenCode matches bash
- * permission rules against the raw text of each parsed command — a note holding
- * `&&`, `;`, `|`, or backticks can trip a wrapped-command deny (and backticks or
- * `$(…)` inside a quoted argument are executed by the shell before gb ever sees
- * them). Reading the note from a file keeps command text metacharacter-free.
- */
-async function resolveNoteText(
-	inline: string | undefined,
-	file: string | undefined,
-	inlineFlag: string,
-	fileFlag: string,
-): Promise<string | undefined> {
-	if (inline !== undefined && file !== undefined)
-		throw new LoopStateError(
-			"note.source.conflict",
-			`Pass either ${inlineFlag} or ${fileFlag}, not both.`,
-		);
-	if (file === undefined) return inline?.trim() ? inline : undefined;
-	let content: string;
-	try {
-		content = await readFile(file, "utf8");
-	} catch {
-		throw new LoopStateError(
-			"note.file.unreadable",
-			`Cannot read ${fileFlag} ${file}.`,
-		);
-	}
-	const trimmed = content.trim();
-	if (!trimmed)
-		throw new LoopStateError(
-			"note.file.empty",
-			`${fileFlag} ${file} is empty.`,
-		);
-	return trimmed;
-}
-
-/** Reads loop state, treating a missing ledger as "no active loop" (null). */
-async function readOptionalLoopState(root: string) {
-	try {
-		return await readLoopState(root);
-	} catch (error) {
-		if (error instanceof LoopStateError && error.code === "state.missing")
-			return null;
-		throw error;
-	}
-}
-
-/**
- * Best-effort verbatim Implementation Plan for a charter task, read from Backlog.
- * Returns null when the Backlog CLI or the section is unavailable; the continuation
- * still carries the ledger's checkpoint note, which is the load-bearing handoff.
- */
-async function readImplementationPlan(
-	root: string,
-	taskId: string,
-): Promise<string | null> {
-	if (!(await commandExists("backlog"))) return null;
-	try {
-		const output = await captureCommand(
-			"backlog",
-			["task", taskId, "--plain"],
-			{
-				cwd: root,
-			},
-		);
-		return extractImplementationPlan(output);
-	} catch {
-		return null;
-	}
-}
-
-function collectDependent(
-	spec: string,
-	previous: DependentOutcome[],
-): DependentOutcome[] {
-	const separator = spec.lastIndexOf(":");
-	if (separator <= 0)
-		throw new LoopStateError(
-			"reconcile.dependent.format",
-			`Dependent "${spec}" must be formatted as <taskId>:<outcome>.`,
-		);
-	return [
-		...previous,
-		{
-			taskId: spec.slice(0, separator).trim(),
-			outcome: spec.slice(separator + 1).trim() as DependentImpact,
-		},
-	];
-}
-
-function parsePositiveInt(value: string, flag: string): number {
-	const parsed = Number(value);
-	if (!Number.isInteger(parsed) || parsed <= 0)
-		throw new LoopStateError(
-			"flag.invalid",
-			`${flag} must be a positive integer.`,
-		);
-	return parsed;
 }
 
 export async function runCli(argv: string[]) {

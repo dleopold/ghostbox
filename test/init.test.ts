@@ -67,13 +67,14 @@ import {
 	gbCommitPusherTemplate,
 	gbCommitterTemplate,
 	gbLibrarianTemplate,
-	gbLoopSkillTemplate,
 	gbOracleTemplate,
 	gbParallelWavesSkillTemplate,
 	gbReviewerTemplate,
 	gbScoutTemplate,
 	gbTesterTemplate,
 	gbUiCheckSkillTemplate,
+	harpuaAgentTemplate,
+	harpuaCommandTemplate,
 	migrateForbinProject,
 } from "../src/features/forbin.js";
 import {
@@ -2835,147 +2836,130 @@ describe("forbin templates", () => {
 	it("keeps Forbin single-task and removes retired execution routes", () => {
 		const agent = forbinAgentTemplate();
 		expect(agent).toContain("Work on exactly one assigned task");
-		expect(agent).toContain("ask them to choose one");
+		expect(agent).toContain("use Harpua or `/harpua`");
+		expect(agent).toContain("do not create or simulate multi-task execution");
 		expect(agent).not.toMatch(
-			/production-v2|gb_loop_runtime|gb-task-runner|gb-split-reviser|named-resume/,
+			/production-v2|gb_loop_runtime|gb-task-runner|gb-split-reviser|gb-loop|loop permission/,
 		);
 	});
 
-	it("sanctions charter loop mode as the single-task exception", () => {
-		const agent = forbinAgentTemplate();
-		// Loop keyword loads the gb-loop skill; the exception is charter-scoped.
-		expect(agent).toContain("load the `gb-loop` skill");
-		expect(agent).toMatch(/sole exception is a charter loop/);
+	it("gives Harpua its ordered delegation and finalization contract", () => {
+		const agent = harpuaAgentTemplate();
+		const frontmatter = templateFrontmatter(agent);
+		expectManagedFrontmatter(agent, "forbin");
+		expect(frontmatter).toContain("edit: deny");
 		expect(agent).toContain(
-			"outside an approved charter you remain single-task",
+			"exact, explicit, ordered existing Backlog task IDs",
 		);
-		// Auto approval is an explicit charter modifier, never an ambient process mode.
-		expect(agent).toContain("adding the `auto` modifier explicitly authorizes");
-		expect(agent).toContain("Explicit denies remain enforced");
-		expect(agent).not.toContain("permission ask gate as its stop signal");
-		// Review gate is mandatory (not ask-first) inside the loop.
-		expect(agent).toMatch(
-			/inside a charter loop the review gate is mandatory once per task and runs without asking/,
-		);
-		// Per-task commit onto the workflow/* branch through the committer, never push.
-		expect(agent).toMatch(
-			/one "\/commit" per finalized task onto the charter's named `workflow\/\*` branch/,
-		);
-		expect(agent).toContain("it still never pushes");
-	});
-
-	it("gives the gb-loop skill a park recovery path and a note-file contract", () => {
-		const skill = gbLoopSkillTemplate();
-		// Init owns branch bootstrap; no follow-up git command is needed.
-		expect(skill).toContain(
-			"creates and switches to the exact approved absent charter branch",
-		);
-		expect(skill).toContain("Do not issue a follow-up branch-switch command");
-		expect(skill).toContain("unrelated dirty changes");
-		// Park is recoverable, user-only, and never a budget reset.
-		expect(skill).toContain('gb loop resume --note "<decision>"');
-		expect(skill).toContain("it is not a budget reset");
-		expect(skill).toContain("Never run it yourself");
-		// Note text stays off the command line so it cannot trip permission rules.
-		expect(skill).toContain("gb loop checkpoint --note-file .gb/loop/note.md");
-		expect(skill).toContain("Never put note text on the command line");
-		// A recorded review pass is what unlocks finalize at an exhausted budget.
-		expect(skill).toContain("--review --passed");
-		// Bounded injections and single-driver scoping are stated, not implied.
-		expect(skill).toContain("counts toward a small cap");
-		expect(skill).toContain("One OpenCode root session drives a charter");
-		expect(skill).toContain(
-			"child sessions as part of the same permission scope",
-		);
-	});
-
-	it("defines the exact Standard Charter authorization boundary and receipt", () => {
-		const agent = forbinAgentTemplate();
-		const skill = gbLoopSkillTemplate();
-
 		expect(agent).toContain(
-			"explicit current-user request to loop exactly one named existing task is Standard Charter approval",
+			"exactly one top-level item per supplied task ID, in that order",
 		);
-		expect(skill).toContain(
-			"current user message both explicitly requests loop execution and names exactly one existing Backlog task id",
+		expect(agent).toContain("exactly one item is `in_progress`");
+		expect(agent).toContain(
+			"Backlog is durable workflow authority and Git is implementation truth",
 		);
-		expect(skill).toContain("`loop auto <TASK-ID>`");
-		expect(skill).toContain(
-			"Either explicit invocation is the approval; do not ask a second approval question",
-		);
-		for (const fixedTerm of [
-			"the named task is the complete task set",
-			"10 implementation iterations and 3 review cycles",
-			"mandatory review stays enabled",
-			"workflow/<lowercase-task-id>",
-			"exactly one commit is authorized after that task is finalized",
-			"pushes are forbidden",
+		expect(agent).toContain("Backlog and Git override the checklist");
+		for (const heading of [
+			"`STATE`",
+			"`EVIDENCE`",
+			"`SURPRISES OR DEAD ENDS`",
+			"`REVIEW`",
+			"`NEXT`",
 		]) {
-			expect(skill).toContain(fixedTerm);
+			expect(agent).toContain(heading);
 		}
-		expect(skill).toContain(
-			"Standard Charter receipt — Task: <TASK-ID> (complete task set)",
+		expect(agent).toContain(
+			"Delegate every implementation or remediation to `gb-builder` or `gb-tester`",
 		);
-		expect(skill).toContain("Branch: workflow/<lowercase-task-id> (generated)");
-		expect(skill).toContain("Commit: one after finalization; Push: forbidden");
-		expect(skill).toContain("Permissions: <normal prompts|auto-approve asks>");
-		expect(skill).toContain("[--auto-approve]");
-		expect(skill).not.toContain("Park: any permission ask");
-		expect(skill).toContain("normal once/always/reject flow");
+		expect(agent).toContain(
+			"CONTEXT, BACKLOG CONTEXT, GOAL, REQUEST, OUTPUT, MUST NOT",
+		);
+		expect(agent).toContain(
+			"Inspect actual changed paths independently and rerun every named check yourself",
+		);
+		expect(agent).toContain("fresh independent gb-reviewer review");
+		expect(agent).toContain("gb-committer");
+		expect(agent).toContain("never pushes");
+		expect(agent).toContain("Harpua never stages, commits, or pushes directly");
+		const executionPermissions = frontmatter.indexOf('"git status *": allow');
+		for (const command of [
+			'"git add": deny',
+			'"git stage": deny',
+			'"git commit": deny',
+			'"git push": deny',
+		]) {
+			expect(frontmatter.indexOf(command)).toBeGreaterThan(
+				executionPermissions,
+			);
+		}
+		expect(frontmatter).not.toContain("gb-commit-pusher: allow");
+		expect(frontmatter).not.toContain('"gb loop');
+		expect(harpuaCommandTemplate()).toContain("agent: harpua");
 	});
 
-	it("keeps incomplete, inferred, expanded, and customized charters ask-gated", () => {
-		const skill = gbLoopSkillTemplate();
-		for (const boundary of [
-			"omits the task id",
-			"relies on inferred context",
-			"names multiple tasks",
-			"changes budgets or Git policy",
-			"requests a custom branch",
-			"adds dependency tasks",
-			"changes task ordering",
-			"any permission policy other than the two Standard Charter modes",
-		]) {
-			expect(skill).toContain(boundary);
-		}
-		expect(skill).toContain(
-			"execution starts only after the user explicitly approves that proposal",
+	it("separates committer and commit-pusher authorization routes", () => {
+		const committer = gbCommitterTemplate();
+		const committerPermissions = templateFrontmatter(committer);
+		expect(committer).toContain("explicit /commit invocation");
+		expect(committer).toContain("bounded Harpua per-task handoff");
+		expect(committer).toContain("task identity and intended paths");
+		expect(committer).toContain("Never push");
+		expect(
+			resolveOpenCodeBashPermission(committerPermissions, "git add file.ts"),
+		).toBe("allow");
+		expect(
+			resolveOpenCodeBashPermission(committerPermissions, "git commit -m test"),
+		).toBe("allow");
+		expect(
+			resolveOpenCodeBashPermission(committerPermissions, "git push"),
+		).toBe("deny");
+
+		const commitPusher = gbCommitPusherTemplate();
+		const pusherPermissions = templateFrontmatter(commitPusher);
+		expect(commitPusher).toContain("explicit /commit-push invocation");
+		expect(commitPusher).toContain(
+			"A Harpua handoff never authorizes this agent",
 		);
-		expect(skill).toContain("saying only `loop`");
-		expect(skill).toContain(
-			"A Standard Charter never adds dependency tasks automatically",
-		);
-		expect(skill).toContain(
-			"an unmet dependency or a task that is not execution-ready parks or stops",
+		expect(commitPusher).not.toContain("bounded Harpua per-task handoff");
+		expect(resolveOpenCodeBashPermission(pusherPermissions, "git push")).toBe(
+			"allow",
 		);
 	});
 
-	it("permits gb loop CLI verbs under one-mutation-per-command hygiene", () => {
-		const bash = templateFrontmatter(forbinAgentTemplate());
-		// The base family is denied, then each verb re-allowed explicitly.
-		expect(bash).toContain('"gb loop": deny');
-		expect(bash).toContain('"gb loop *": deny');
-		for (const verb of [
-			'"gb loop status": allow',
-			'"gb loop permission-policy *": allow',
-			'"gb loop init *": allow',
-			'"gb loop checkpoint": allow',
-			'"gb loop checkpoint *": allow',
-			'"gb loop reconcile": allow',
-			'"gb loop advance": allow',
-			'"gb loop park": allow',
-		]) {
-			expect(bash).toContain(verb);
+	it("keeps paired-promotion documentation safe", async () => {
+		for (const path of ["README.md", "AGENTS.md"]) {
+			const content = await readFile(join(process.cwd(), path), "utf8");
+			expect(content).not.toContain("pnpm dev --");
+			expect(content).toContain(
+				"GHOSTBOX_RETIRE_LOOP_STATE=abandon pnpm local:install",
+			);
+			expect(content).toContain(
+				"GHOSTBOX_RETIRE_LOOP_STATE=reconstruct pnpm local:install",
+			);
 		}
-		// init requires arguments; the bare form stays denied.
-		expect(bash).toContain('"gb loop init": deny');
-		// Wrapped/chained forms cannot smuggle multiple mutations.
-		expect(bash).toContain('"gb loop * | *": deny');
-		expect(bash).toContain('"gb loop * && *": deny');
-		// Resume is user-only because explicit parks carry user decisions, so the
-		// verb is never re-allowed and falls through to the family deny.
-		expect(bash).not.toContain("gb loop resume");
-		expect(bash).not.toContain('"git switch*": allow');
+		const doc3 = await readFile(
+			join(
+				process.cwd(),
+				".backlog",
+				"docs",
+				"workflows",
+				"conventions",
+				"doc-3 - Ghostbox-Workflows-and-Conventions.md",
+			),
+			"utf8",
+		);
+		expect(doc3).not.toContain("pnpm dev --");
+		expect(doc3).toContain("pnpm dev start");
+	});
+
+	it("routes Icculus output to Forbin for one task and Harpua for ordered multi-task work", () => {
+		const agent = icculusAgentTemplate();
+		expect(agent).toContain(
+			"implementation happens through Forbin for one task",
+		);
+		expect(agent).toContain(
+			"Harpua or `/harpua` for an exact ordered multi-task request",
+		);
 	});
 
 	it("permits direct Backlog help and document search without opening mutations", () => {
@@ -3029,7 +3013,7 @@ describe("forbin templates", () => {
 		expect(skill).toContain("verified cleanup");
 	});
 
-	it("retires managed local execution artifacts and the obsolete ignore rule", async () => {
+	it("retires only managed local execution artifacts and preserves loop state and ignore rules", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const retained = join(cwd, ".opencode", "agent", "forbin.md");
@@ -3044,9 +3028,12 @@ describe("forbin templates", () => {
 		);
 		await writeFile(
 			join(cwd, ".gitignore"),
-			"node_modules/\n.gb/forbin/\nuser-owned/\n",
+			"node_modules/\n.gb/forbin/\n.gb/loop/\nuser-owned/\n",
 			"utf8",
 		);
+		const statePath = join(cwd, ".gb", "loop", "state.json");
+		await mkdir(dirname(statePath), { recursive: true });
+		await writeFile(statePath, "legacy state", "utf8");
 
 		await migrateForbinProject(cwd);
 
@@ -3057,11 +3044,12 @@ describe("forbin templates", () => {
 			code: "ENOENT",
 		});
 		await expect(readFile(join(cwd, ".gitignore"), "utf8")).resolves.toBe(
-			"node_modules/\nuser-owned/\n.gb/loop/\n",
+			"node_modules/\n.gb/loop/\nuser-owned/\n",
 		);
+		await expect(readFile(statePath, "utf8")).resolves.toBe("legacy state");
 	});
 
-	it("ensures the .gb/loop ignore rule idempotently and preserves content", async () => {
+	it("preserves an existing .gb/loop ignore rule without adding one", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const gitignore = join(cwd, ".gitignore");
@@ -3078,15 +3066,17 @@ describe("forbin templates", () => {
 		);
 	});
 
-	it("creates a .gitignore with the .gb/loop rule when none exists", async () => {
+	it("does not create a .gitignore solely for the retired loop runtime", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 
 		await migrateForbinProject(cwd);
 
-		await expect(readFile(join(cwd, ".gitignore"), "utf8")).resolves.toBe(
-			".gb/loop/\n",
-		);
+		await expect(
+			readFile(join(cwd, ".gitignore"), "utf8"),
+		).rejects.toMatchObject({
+			code: "ENOENT",
+		});
 	});
 
 	it("reclaims empty retired skill directories but keeps non-empty ones", async () => {
