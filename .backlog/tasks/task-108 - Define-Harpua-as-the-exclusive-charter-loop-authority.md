@@ -4,7 +4,7 @@ title: Define Harpua as the exclusive charter-loop authority
 status: To Do
 assignee: []
 created_date: '2026-08-16 03:13'
-updated_date: '2026-08-16 03:19'
+updated_date: '2026-08-16 03:26'
 labels:
   - workflow
   - agents
@@ -38,6 +38,8 @@ Establish the binding authority and migration contract for a new primary autonom
 - [ ] #7 No in-flight Forbin charter is migrated implicitly; cutover requires completion or an explicitly recorded park at a clean ownership boundary.
 - [ ] #8 The final summary records the approved authority model, rejected alternatives, migration consequences, verification evidence, and one documentation-drift line.
 - [ ] #9 The authority contract treats session-native resume as an explicit current-user capability: Harpua cannot unpark itself, while a narrowly scoped OpenCode command may resume a parked charter or hand an interrupted active charter to the invoking root session without resetting history.
+- [ ] #10 The Standard Charter default is 20 implementation iterations and 6 review cycles per task; counters remain independent per task.
+- [ ] #11 An explicit current-user instruction to continue is sufficient authority for interrupted-driver recovery or a one-unit extension of an exhausted implementation or review budget, but it does not bypass unsafe, invalidated, needs-split, rejected-permission, or other decision-bearing parks.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -64,4 +66,9 @@ Ruled out:
 
 Additional verified recovery constraint:
 - TASK-104 intentionally made gb loop resume user-only and terminal-driven so Forbin could not erase its own park. The Harpua design must preserve that authority boundary while replacing terminal-only interaction with an explicit session-native command. Parked recovery and active interrupted-driver handoff are distinct state cases and must both be specified.
+
+Approved owner decisions:
+- Standard Charter budgets are 20 implementation iterations and 6 review cycles per task.
+- A current-user instruction to continue authorizes session-native recovery from an interrupted driver and, for budget exhaustion, adds one unit to the exhausted per-task budget without resetting counters or history.
+- Bare continue is not authorization to override parks that require a substantive safety, scope, permission, split, or invalidation decision.
 <!-- SECTION:PLAN:END -->
