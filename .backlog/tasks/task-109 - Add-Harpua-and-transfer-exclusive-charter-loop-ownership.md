@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:13'
-updated_date: '2026-08-16 04:13'
+updated_date: '2026-08-16 04:15'
 labels:
   - workflow
   - agents
@@ -55,26 +55,30 @@ Implement the authority model accepted by TASK-108. Add Harpua as the managed pr
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Draft Plan (advisory — verify TASK-108 decisions and current generated artifacts at activation).
+Executable Implementation Plan
 
-Verified findings:
-- Global-profile agents, commands, skills, plugins, and model defaults are assembled in src/commands/global-profile.ts and src/features/model-policy.ts with hash-verified ownership and collision checks.
-- Forbin's current template and gbLoopSkillTemplate live in src/features/forbin.ts; loop state and transitions live in src/commands/loop.ts and src/program.ts; continuation injection lives in src/features/loop-plugin.ts and src/commands/loop-continuation.ts.
-- The current plugin and ledger are not needed for checklist-driven same-session continuation and Backlog/Git reconstruction.
-- Existing managed-file safety requires retiring only recognized Ghostbox artifacts and preserving unknown or changed user files.
+Classification: ready. TASK-108 and decision-3 fix the authority model; this task performs one bounded profile and runtime cutover. TASK-112 still owns richer checkpoint/continue mechanics and TASK-110 owns end-to-end proof.
 
-Implementation seams:
-- Add Harpua as a global primary agent and model-policy row; prefer shared guidance helpers over copying the full Forbin template.
-- Add or retarget a lightweight user entry that supplies task IDs to Harpua; the model creates the built-in checklist instead of initializing a ledger.
-- Move no gb loop permissions to Harpua. Remove Forbin's charter exception and restore its one-task workflow.
-- Remove loop plugin and skill artifacts from future global-profile installs and safely retire only managed installed copies during profile update.
-- Remove or deprecate gb loop CLI wiring according to TASK-108's compatibility decision; do not delete .gb/loop from target repositories.
-- Update artifact counts, model management, readiness compatibility, docs, source/generated synchronization, and focused tests together.
-- Keep Backlog automatic commits and implementation commits semantically distinct in Harpua guidance.
+1. Add a managed primary Harpua template and lightweight /harpua command, an exact model-policy row, and bounded permissions. Encode exact ordered checklist scope, one live in-progress item, mandatory builder/tester delegation, independent review, no-push committer routing, Backlog/Git authority, and worker/result contracts.
+2. Restore Forbin to interactive single-task execution and route every explicit multi-task or loop-style request to Harpua. Remove loop skill and loop-only permissions from generated guidance.
+3. Remove gb loop CLI wiring, ledger and continuation source, plugin template, loop skill, custom budgets/park/resume protocol, and obsolete runtime tests. Retire only manifest-recorded hash-verified managed plugin/skill artifacts. Preserve existing .gb/loop state and unmanaged files.
+4. Gate global-profile cutover when the current repository has a non-complete or unreadable legacy charter. Report finish, explicit abandon, or owner-approved Harpua reconstruction choices; explicit cutover preserves the state file. Do not add the old loop gitignore rule to new repositories and do not remove an existing rule or state.
+5. Update profile/model/readiness inventories, /gb-setup, README, AGENTS guidance, command help, and focused structural and safety tests. After verified implementation, hand exact durable workflow/glossary drift to Scribe.
+6. Run focused tests, pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check. Obtain mandatory independent blocker-focused review, remediate verified findings, record criterion evidence, and finalize.
 
-Ruled out:
-- Porting the ledger or plugin to Harpua, because TASK-108 intentionally retires that architecture.
-- Implementing two-way checklist/Backlog synchronization.
-- Giving Harpua direct implementation as its default, because the new role exists to orchestrate focused workers.
-- Automatically translating an in-flight ledger into checklist items, because model-owned checklist state cannot prove equivalent transition history.
+Test disposition: update profile/init/model/program coverage, add active-charter cutover safety cases, and remove tests dedicated only to the retired ledger/continuation/CLI runtime.
+
+Rejected complexity: no ledger port, two-way checklist synchronization, automatic state translation, replacement state machine, direct Harpua implementation default, or deletion/migration of legacy state.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Activation checkpoint
+
+STATE: TASK-109 is In Progress and classified ready. Its dependency TASK-108 is Done and decision-3 is accepted. The worktree was clean at activation.
+EVIDENCE: Current source confirms Forbin still carries the charter exception and loop permissions; the global profile still ships skills/gb-loop/SKILL.md and plugin/gb-loop.ts; program.ts still exposes gb loop; model policy has no Harpua row. Global-profile upgrades already remove only unchanged manifest-recorded paths listed as retired.
+SURPRISES OR DEAD ENDS: The Draft Plan survives. The safest cutover seam is global-profile installation in the current repository: block non-complete or unreadable legacy state before profile mutation and require explicit abandon or reconstruction acknowledgement, while completion means retaining the old promoted runtime until the charter ends. Existing state and its ignore rule remain untouched. A lightweight /harpua command gives explicit routing without inventing a replacement runtime.
+REVIEW: Independent review is mandatory after implementation and full verification.
+NEXT: Implement the managed Harpua/profile/runtime cutover, then update tests and user-facing guidance.
+<!-- SECTION:NOTES:END -->
