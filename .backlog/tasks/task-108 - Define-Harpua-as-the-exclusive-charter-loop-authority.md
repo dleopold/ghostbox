@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:13'
-updated_date: '2026-08-16 04:03'
+updated_date: '2026-08-16 04:05'
 labels:
   - workflow
   - agents
@@ -50,25 +50,14 @@ Establish the binding authority model for Harpua as Ghostbox's autonomous workfl
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Draft Plan (advisory — verify findings at activation).
+Executable Implementation Plan
 
-Verified findings:
-- OpenCode todos are persisted per session as ordered content, status, and priority fields; transitions and the one-in-progress convention are model-guidance rather than enforced workflow invariants.
-- Backlog already carries durable task status, assignee, Implementation Plan, Implementation Notes, comments, acceptance criteria, and final summary, with CLI-owned writes and optional automatic Git commits.
-- Git already provides the authoritative branch, diff, and commit history needed to verify implementation state after interruption.
-- decision-2 adopted the custom ledger after prompt-only handoff failures, but the resulting resume, driver, budget, park, and continuation machinery is the complexity the owner now chooses to retire.
-- Recent defects were role, interaction, and recovery-policy defects; the replacement intentionally accepts softer workflow enforcement in exchange for simpler continuation.
+Classification: ready. This task accepts the durable authority contract only; TASK-109 implements Harpua and retires the loop runtime, TASK-112 implements checkpointed continuation, and TASK-110 proves the workflow end to end. Pulling those code changes into TASK-108 is rejected as duplicate scope.
 
-Decision seams:
-- Use OpenCode checklist only for current-session orchestration.
-- Write one structured Backlog checkpoint at meaningful boundaries so a replacement session can reconstruct current work without parsing a custom ledger.
-- Let a same-session continue use the persisted checklist; let a replacement session rebuild from Backlog and Git and ask when evidence is ambiguous.
-- Preserve hard safety through agent permissions, explicit user scope, worker ownership, review, committer routing, and Git inspection rather than a loop transition machine.
-- Record a lightweight ordered workflow receipt only when multiple tasks must survive session replacement; keep it in Backlog context rather than a new runtime file.
+1. Record the verified source-of-truth split, checkpoint schema and cadence, continuation/reconstruction rule, closed ordered scope, worker/reviewer/committer obligations, lost guarantees, and conservative active-charter cutover in an accepted durable decision.
+2. Supersede decision-2 through one fresh Scribe handoff and update only durable workflow/glossary guidance whose current charter-loop language conflicts with the accepted contract. Preserve decision-2 as historical rationale.
+3. Verify the decision and documentation through Backlog CLI reads, cross-check the dependent TASK-109/TASK-112/TASK-110 boundaries, and inspect the resulting Git diff for unrelated changes.
+4. Record criterion evidence and finalize TASK-108.
 
-Ruled out:
-- Checklist as a second authority synchronized with a ledger, because dual state creates more complexity.
-- Retaining custom budgets and resume grants, because user-driven continue replaces those controls.
-- Promising exact recovery after session deletion when no ordered workflow receipt exists; Harpua must ask rather than infer.
-- Migrating an active .gb/loop ledger automatically.
+Test disposition: none. This task changes Backlog decision/documentation contracts only; generated templates, runtime code, structural tests, and full build verification belong to TASK-109 and later proof tasks.
 <!-- SECTION:PLAN:END -->
