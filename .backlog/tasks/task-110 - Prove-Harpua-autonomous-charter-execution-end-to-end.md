@@ -127,3 +127,19 @@ NEXT: Check all acceptance criteria, write the final summary with lost guarantee
 
 Documentation drift: none; decision-3, doc-3, README, AGENTS, source templates, and existing tests already describe the evaluated behavior accurately.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Proved checklist-driven Harpua execution end to end in disposable repositories. A fresh primary session loaded exactly TASK-1 then TASK-2 with one in-progress item, delegated substantive implementation, stopped deliberately, resumed from a literal same-session continue, survived process interruption, and left durable Backlog/Git evidence. A fresh replacement Harpua session reconstructed the exact remaining order, remediated mandatory review findings through fresh builders, obtained fresh passing reviews, routed implementation commits c5074aa and 8ac2c6a through gb-committer, finalized each task in order, and never pushed. Backlog automatic Update task commits remained visibly distinct from implementation commits.
+
+Isolated scenarios proved that missing or contradictory receipts, multiple active tasks, and unrelated dirty overlap stop with one precise owner question before mutation. Stale review was invalidated and re-reviewed; deterministic checklist/status divergence was corrected from Backlog and Git without repeating implementation. Runtime Forbin refused ordered multi-task execution and directed the user to /harpua. Focused migration tests proved only unchanged manifest-recorded loop artifacts are retired; changed, unmanaged, or foreign residue remains preserved. No fixture created .gb/loop state or used gb loop, a plugin, budgets, park/resume, driver handoff, or a hidden resumer.
+
+Verification: pnpm check passed; pnpm typecheck passed; all 362 tests passed; pnpm build passed; git diff --check passed; Ghostbox git status is clean. No Ghostbox implementation files changed; evaluation artifacts remain under /tmp/opencode.
+
+Lost deterministic guarantees: the checklist is session-local and can diverge; Backlog checkpoints and receipts are human-readable evidence rather than a parsed state machine; interruption can occur between boundaries; and replacement recovery is exact only when Backlog and Git evidence is unique and consistent. Ambiguity deliberately requires an owner decision instead of automatic transition enforcement.
+
+Remaining risks: OpenCode session/export behavior is version-sensitive; fixture readiness requires repository Context7 enrollment; Backlog autoCommit cannot bootstrap an unborn branch; assignee spelling can defeat narrow filtering; untracked implementation files require inclusive checks because ordinary git diff omits them; and reviewer command permissions may require the orchestrator to rerun declared tests independently.
+
+Documentation drift: none; decision-3, doc-3, README, AGENTS, templates, and tests already match the verified workflow.
+<!-- SECTION:FINAL_SUMMARY:END -->
