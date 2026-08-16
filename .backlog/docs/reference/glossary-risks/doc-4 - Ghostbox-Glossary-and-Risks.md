@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-08-14 15:49'
+updated_date: '2026-08-16 04:09'
 tags:
   - ghostbox
   - glossary
@@ -23,22 +23,29 @@ tags:
 - **Readiness result:** strictly read-only `gb start` result covering Git root, compatible global profile, Backlog, Context7, and any existing CodeGraph expectation.
 - **Configured model provenance:** merged configuration source reported by CLI/TUI; it is not runtime or active-session proof.
 - **Observed session evidence:** optional bounded read-only evidence from paired explicit server URL and session ID; it is separate from configured provenance and never persists a model choice.
-- **Single-task Forbin:** execution orchestrator for exactly one existing Backlog task per explicit request. It may coordinate focused workers but has no multi-task loop mode.
-- **Retired loop architecture:** the removed `gb loop` controller, production protocol, dispatch hosts, journals, runtime identity tool, loop workers, and loop-only skills. Historical task records describe experiments, not available behavior.
+- **Forbin:** interactive executor for exactly one existing Backlog task per explicit request and small direct non-task work. It may coordinate focused workers but is not an autonomous multi-task orchestrator.
+- **Harpua:** the exclusive autonomous multi-task orchestrator established by decision-3. It uses OpenCode's checklist as session-local ordered working state; Backlog and Git remain durable authority.
+- **Workflow receipt:** lightweight durable record of the exact ordered task IDs and the workflow facts needed to reconstruct a checklist. It is not a ledger, runtime state machine, or a synchronization channel.
+- **Checkpoint:** a meaningful verified worker, review, remediation, commit/finalization, or deliberate-stop record in Backlog with exactly STATE, EVIDENCE, SURPRISES OR DEAD ENDS, REVIEW, and NEXT headings.
+- **Superseded charter-loop runtime:** the decision-2 ledger, budgets, park/resume state machine, driver binding, idle injection, generated continuation, and compaction plugin requirements. The runtime remains historical until TASK-109 performs safe cutover; it is not active workflow authority.
 
 ## Risk Register
 
 ### Managed Artifact Safety
 
-A migration or global-profile upgrade can destroy user state if ownership recognition is too broad. Mitigation: require byte identity or manifest hash evidence as applicable, preserve unmanaged and foreign-managed files, fail closed on conflicts and symlinks, and remove retired artifacts only through their existing ownership records. Never delete the profile manifest to bypass a conflict.
+A migration or global-profile upgrade can destroy user state if ownership recognition is too broad. Mitigation: require byte identity or manifest hash evidence as applicable, preserve unmanaged and foreign-managed files, fail closed on conflicts and symlinks, and remove retired artifacts only through their existing ownership records. Never delete the profile manifest to bypass a conflict. Existing `.gb/loop` state and unmanaged or changed artifacts remain preserved, not deleted or migrated.
 
-### Stale Loop Guidance
+### Cutover And Recovery Limits
 
-Historical controller guidance can falsely imply that multi-task execution, resume, inspection, or journal recovery still exists. Mitigation: active source templates, README, AGENTS guidance, durable docs, CLI help, and model policy describe only single-task Forbin. Completed loop-development tasks remain historical records. Decision-1 is superseded. A replacement multi-task design requires a new explicit decision and proof rather than compatibility with the retired protocol.
+The superseded charter runtime can be mistaken for active authority, or a partially evidenced checklist can be mistaken for exact recovery. Mitigation: decision-3 makes Harpua the active contract, but no active charter is implicitly converted. It must finish under the old promoted runtime, be explicitly abandoned, or receive owner-approved Harpua reconstruction. A current-user continue uses the existing checklist when available; otherwise Harpua rebuilds from Backlog, Git, and a lightweight receipt when needed. Ambiguous active tasks, order, ownership, receipt data, or dirty overlap stop before mutation for one owner decision. The deliberate tradeoff is loss of repository-level deterministic transition enforcement and exact recovery guarantees.
+
+### Authority And Scope Drift
+
+Treating the checklist as durable authority, synchronizing it with Backlog, or inferring unrecorded scope can cause false progress and unsafe work. Mitigation: Backlog owns task status, assignee, verified executable plan, latest meaningful checkpoint, review state, and final summary; Git owns branch, dirty paths, implementation state, verification-relevant diff, and commits. Harpua reconciles checklist and Backlog claims against Git before mutation or finalization. Its multi-task scope is only the exact ordered set explicitly named by the user or recorded in a workflow receipt; it never adds goals, creates tasks, or silently changes order.
 
 ### Worktree And Task Scope
 
-An executor can overwrite unrelated concurrent work or silently expand one task into broader changes. Mitigation: Forbin preserves unrelated changes, avoids destructive Git operations, executes one selected task, delegates only bounded slices, and stops for conflicting acceptance, expanded ownership, unsafe operations, or material uncertainty.
+An executor can overwrite unrelated concurrent work or silently expand one task into broader changes. Mitigation: Forbin preserves unrelated changes, avoids destructive Git operations, executes one selected task, delegates only bounded slices, and stops for conflicting acceptance, expanded ownership, unsafe operations, or material uncertainty. Harpua delegates substantive implementation and remediation only to gb-builder or gb-tester with bounded ownership, verifies actual diffs and named checks, requires independent gb-reviewer before finalization, and sends implementation commits through gb-committer without pushing. Backlog automatic commits are distinct durable workflow records.
 
 ### Model Evidence Confusion
 
@@ -50,8 +57,8 @@ Frontend relevance or persisted defaults can be mistaken for permission to opera
 
 ### Documentation Drift
 
-Generated workflow behavior and durable guidance can diverge. Mitigation: synchronize source templates, generated artifacts, README, tests, and exact stale AGENTS guidance during implementation. Use Scribe only for established bounded durable drift; historical task narratives are not active contracts.
+Generated workflow behavior and durable guidance can diverge. Mitigation: synchronize source templates, generated artifacts, README, tests, and exact stale AGENTS guidance during implementation. Use Scribe only for established bounded durable drift; historical task narratives are not active contracts. TASK-108 accepts the contract; TASK-109 owns profile/runtime cutover; TASK-112 owns checkpoint and continue behavior; TASK-110 owns end-to-end proof.
 
 ## Evidence
 
-Current behavior is derived from `src/features/forbin.ts`, `src/features/tools.ts`, `src/commands/global-profile.ts`, `src/commands/model-session-evidence.ts`, `src/program.ts`, README, AGENTS guidance, and focused tests. TASK-88, TASK-90, TASK-91, and TASK-94 retain historical details of the retired architecture.
+Decision-3 is active authority and decision-2 is superseded historical rationale. TASK-108, TASK-109, TASK-112, and TASK-110 bound the contract, implementation, continuation, and proof respectively. Current behavior remains derivable from `src/features/forbin.ts`, `src/features/tools.ts`, `src/commands/loop.ts`, `src/commands/global-profile.ts`, `src/commands/model-session-evidence.ts`, `src/program.ts`, README, AGENTS guidance, and focused tests. TASK-88, TASK-90, TASK-91, and TASK-94 retain historical details of the superseded architecture.
