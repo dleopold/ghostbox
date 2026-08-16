@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:14'
-updated_date: '2026-08-16 14:09'
+updated_date: '2026-08-16 14:12'
 labels:
   - workflow
   - agents
@@ -76,4 +76,12 @@ EVIDENCE: OpenCode 1.18.18 exposes named-agent runs, explicit session continuati
 SURPRISES OR DEAD ENDS: Context7 documentation lookup is quota-blocked, so version-accurate local OpenCode help is the available CLI contract. The Draft Plan survives with one correction: paired local promotion precedes all nested sessions so they load the TASK-112 Harpua template. No real charter or existing loop state will be converted.
 REVIEW: TASK-110 requires provenance and objective runtime evidence; independent code review is needed only if evaluation causes repository changes, while fixture evidence still must include mandatory Harpua review behavior.
 NEXT: Promote the paired local snapshot, verify readiness, then build the isolated two-task fixture and start the first Harpua session.
+
+Promotion checkpoint
+
+STATE: The paired local Ghostbox snapshot and global profile are promoted successfully, and both installed and source readiness probes now report ready. TASK-110 is deliberately stopped before fixture initialization because this existing OpenCode session retains its startup permission set.
+EVIDENCE: pnpm local:install built the CLI, updated 23 managed global artifacts, configured hooks, and explicitly required an OpenCode restart. Subsequent pnpm dev start --verbose and gb start --verbose both report the global profile ready. Git remains clean. The disposable Git repository /tmp/opencode/task110-main was initialized on workflow/task-110-evaluation, but its Backlog initialization was rejected by the current session permission guard before mutation.
+SURPRISES OR DEAD ENDS: Global profile promotion cannot alter permissions in a running OpenCode session. Attempting to proceed would either bypass the role boundary or invalidate the installed-profile evaluation, so no workaround is permitted.
+REVIEW: No implementation diff exists and no fixture worker has run.
+NEXT: The owner restarts OpenCode and sends continue. The fresh Forbin session must reconcile TASK-110, confirm the clean project worktree and partial disposable fixture, then initialize fixture Backlog and run fresh nested Harpua sessions.
 <!-- SECTION:NOTES:END -->
