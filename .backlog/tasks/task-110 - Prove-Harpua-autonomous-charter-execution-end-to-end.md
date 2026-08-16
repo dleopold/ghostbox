@@ -1,10 +1,10 @@
 ---
 id: TASK-110
-title: Prove Harpua autonomous charter execution end to end
+title: Prove checklist-driven Harpua continuation end to end
 status: To Do
 assignee: []
 created_date: '2026-08-16 03:14'
-updated_date: '2026-08-16 03:26'
+updated_date: '2026-08-16 03:57'
 labels:
   - workflow
   - agents
@@ -15,8 +15,10 @@ dependencies:
 references:
   - TASK-102
   - decision-2
-  - test/loop-continuation.test.ts
-  - test/loop-cli.test.ts
+  - src/features/forbin.ts
+  - src/commands/global-profile.ts
+  - test/init.test.ts
+  - test/global-profile.test.ts
 priority: high
 type: task
 ordinal: 168000
@@ -25,54 +27,47 @@ ordinal: 168000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Evaluate the transferred Harpua workflow under realistic autonomous execution before treating the cutover as complete. Prove that Harpua remains an orchestrator while fresh focused workers perform substantive implementation, that deterministic loop state survives interruption, and that review, remediation, hidden committing, reconciliation, parking, and completion preserve their authority boundaries. Use disposable or fixture repositories and never migrate an active real charter during the evaluation.
+Evaluate the checklist-driven Harpua workflow against realistic autonomous execution and interruption before completing the cutover. Prove that focused workers perform substantive implementation, the OpenCode checklist keeps live order within a session, Backlog checkpoints plus Git reconstruct work in a replacement session, and plain current-user continue resumes without custom ledger, plugin, budget, park, or driver-handoff machinery. Use disposable or fixture repositories and never convert an active real charter during evaluation.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An evaluation charter demonstrates at least one substantive implementation slice performed by a fresh gb-builder or gb-tester child, with Harpua limited to orchestration-owned actions and objective fan-in verification.
-- [ ] #2 Kill-and-resume during an implementation boundary restores the exact active task, latest structured checkpoint, budgets, branch, and next worker-dispatch action without relying on session prose.
-- [ ] #3 A reviewer finding triggers bounded worker remediation and independent re-review; Harpua does not implement the remediation itself.
-- [ ] #4 A passing review routes the task commit through gb-committer, never direct Harpua Git mutation, and the committed file set matches the reviewed and verified diff.
-- [ ] #5 Commit failure leaves the task recoverable without recording a false finalize, reconciliation, or advance transition.
-- [ ] #6 Normal and auto permission modes preserve explicit denies, child-session scoping, user-only resume, no-push behavior, and visible park conditions.
-- [ ] #7 A competing Forbin or unrelated session cannot advance the active charter or inherit Harpua charter permissions.
-- [ ] #8 The evaluation covers successful completion plus at least interruption, malformed worker report, worker verification failure, review remediation, and commit failure paths.
-- [ ] #9 Any discovered contract defect is fixed and re-evaluated within this task only when bounded; architecture-invalidating findings park the task for owner review.
-- [ ] #10 Final evidence reports worker provenance, transitions, commands and exit statuses, commit provenance, remaining limitations, and one documentation-drift line; milestone verification includes pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check.
-- [ ] #11 The evaluation resumes both a parked charter and an active interrupted-driver charter through /loop-resume inside OpenCode, without any external terminal command, and proves continuation returns to the invoking root session.
-- [ ] #12 The Standard Charter evaluation uses 20 implementation iterations and 6 review cycles per task and proves each new task starts with independent zero-valued counters.
-- [ ] #13 After deliberate budget exhaustion, a plain current-user continue instruction in Harpua grants exactly one applicable budget unit, resumes without a terminal command or counter reset, and does not authorize a decision-bearing park.
+- [ ] #1 A representative ordered workflow of at least two existing Backlog tasks is loaded into Harpua's OpenCode checklist with exactly one in-progress item and no task outside the user-approved scope.
+- [ ] #2 At least one substantive implementation and one remediation slice are performed by fresh gb-builder or gb-tester children; Harpua remains limited to orchestration-owned Backlog, checklist, verification, review, and finalization actions.
+- [ ] #3 Verified worker boundaries produce durable Backlog checkpoints in the approved format and cadence, and every checkpoint is consistent with child provenance, command results, and the actual Git diff.
+- [ ] #4 After OpenCode stops the current Harpua turn, a plain current-user continue instruction in the same session resumes from the persisted checklist after reconciling Backlog and Git, without any terminal or resume command.
+- [ ] #5 After process interruption and reopening the same OpenCode session, the checklist and durable repository facts support continuation without repeating completed work or recorded dead ends.
+- [ ] #6 A replacement Harpua session reconstructs the exact remaining ordered workflow from the Backlog workflow receipt, active task checkpoint, statuses, branch, diff, and commits, then rebuilds the checklist before new dispatch.
+- [ ] #7 Missing or contradictory receipt data, multiple active Harpua tasks, unrelated dirty overlap, stale review evidence, and checklist divergence each stop before mutation with one precise owner question or deterministic correction where Git and Backlog make the answer unambiguous.
+- [ ] #8 A mandatory gb-reviewer finding triggers worker remediation and fresh review; a passing unchanged review routes the implementation commit through gb-committer and advances to the next checklist task without direct Harpua implementation or Git publication.
+- [ ] #9 Backlog automatic commits are accepted as durable workflow checkpoints and are distinguished in evidence from implementation commits produced by gb-committer.
+- [ ] #10 The evaluated workflow neither creates nor reads .gb/loop state, invokes gb loop transitions, depends on loop plugin injection, applies custom loop budgets, or uses a hidden resume agent.
+- [ ] #11 Retirement verification confirms Forbin cannot start autonomous multi-task execution and stale managed loop artifacts are removed only through hash-verified global-profile migration while existing repository state remains untouched.
+- [ ] #12 Final evidence reports checklist transitions, Backlog checkpoints, worker and reviewer provenance, Git and commit evidence, same-session and replacement-session recovery results, lost deterministic guarantees, remaining risks, and one documentation-drift line; pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass.
 <!-- AC:END -->
 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Draft Plan (advisory — verify TASK-109 implementation and available OpenCode harnesses at activation).
+Draft Plan (advisory — verify TASK-109/TASK-112 implementation and installed OpenCode behavior at activation).
 
 Verified findings:
-- TASK-102 is the prior viability precedent for kill-and-resume and charter evaluation; this task should extend that evidence to the new role boundary rather than repeat only unit tests.
-- The durable seams are .gb/loop/state.json, code-generated continuation and compaction prompts, root-session binding, bounded injection counts, mandatory review checkpoints, and user-only resume.
-- Worker provenance is not currently recorded in the loop ledger, so the evaluation must use observable OpenCode child-session/tool evidence or add the minimum deterministic evidence required by TASK-108; do not infer provenance from checkpoint prose.
-- Backlog automatic commits are expected and are distinct from the reviewed implementation commit produced by gb-committer.
+- TASK-102 proved the former ledger's process-level handoff, but not a real fresh model session; this evaluation must exercise actual OpenCode checklist and session behavior rather than only CLI fixtures.
+- OpenCode checklist persistence is session-scoped. Backlog and Git must therefore carry all facts required for replacement-session reconstruction.
+- The reported production failures involved a large root orchestrator turn, direct implementation, review-budget parking, and terminal recovery. The replacement must directly test the absence of those behaviors.
 
 Evaluation shape:
-- Establish a disposable representative task with a clearly substantive owned implementation slice and named verification.
-- Capture baseline Harpua, builder/tester, reviewer, and committer session/tool evidence.
-- Interrupt at a checkpoint boundary and verify state-driven resume into a fresh root session.
-- Exercise malformed report and verification-failure stops, one review-remediation cycle, commit failure, successful commit, reconciliation, and completion.
-- Verify Forbin and unrelated-session isolation in both normal and auto permission modes.
-- Run focused tests after each bounded remediation and the full project checks at completion.
+- Prepare a disposable repository with two reviewable Backlog tasks, automatic Backlog commits, a workflow branch, and one deliberate reviewer finding.
+- Start Harpua from explicit ordered task IDs and capture checklist, worker, reviewer, Backlog, Git, and committer evidence.
+- Interrupt once after a verified worker checkpoint and once with uncheckpointed partial worker output; continue in the same session and verify reconciliation before redispatch.
+- Reopen the same session and verify checklist persistence against repository truth.
+- Start a replacement Harpua session, provide only continue, and require reconstruction from the workflow receipt, task checkpoint, Backlog status, and Git.
+- Exercise ambiguous multiple-active-task or dirty-overlap evidence and confirm fail-closed owner clarification.
+- Confirm no custom loop runtime artifact participates, then run focused and full project verification.
 
 Ruled out:
-- Treating prompt assertions alone as end-to-end proof, because the reported defect was observed behavior despite existing guidance.
-- Using a real active project charter as the destructive evaluation target.
-- Declaring success from model-authored checkpoint claims without diff, exit-code, child-session, and commit evidence.
-
-Additional evaluation seam:
-- TASK-112 adds session-native parked resume and active-driver handoff after the Harpua transfer. Replace any terminal-driven recovery step in this evaluation with /loop-resume, capture the invoking root and hidden resumer provenance, and prove the former driver and unrelated sessions cannot receive or advance the resumed continuation.
-
-Approved budget evaluation:
-- Run the representative Standard Charter with 20 implementation iterations and 6 review cycles per task and assert that advancement activates each new task at iteration 0 and review cycle 0.
-- Deliberately exhaust one bounded fixture budget, issue a plain current-user continue instruction to Harpua, and verify a one-unit allowance increase, preserved consumed counters/history, hidden recovery provenance, and resumed continuation in the same root session. Also prove the same phrase cannot bypass a non-budget decision-bearing park.
+- Prompt/template assertions as the sole proof, because the original concern came from observed runtime behavior.
+- A CLI-only fixture that never uses OpenCode todos.
+- Treating successful same-session continuation as proof of replacement-session reconstruction.
+- Using a real active project or migrating an existing .gb/loop ledger as the evaluation target.
 <!-- SECTION:PLAN:END -->
