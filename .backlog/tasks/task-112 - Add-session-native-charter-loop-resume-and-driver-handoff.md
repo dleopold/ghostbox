@@ -33,18 +33,18 @@ Implement simple user-resumable Harpua execution without a custom resume command
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 When Harpua activates a task, it assigns and marks it In Progress when needed, verifies or updates the executable Implementation Plan, and records its place in the approved ordered workflow.
-- [ ] #2 At every meaningful worker-slice, review, remediation, or deliberate-stop boundary, Harpua records one concise Backlog checkpoint with STATE, EVIDENCE, SURPRISES or DEAD ENDS, REVIEW, and NEXT.
-- [ ] #3 Checkpoint cadence excludes per-tool and speculative updates; every recorded claim is cross-checked against worker provenance, command exit status, and the current Git diff before the Backlog write.
-- [ ] #4 Backlog writes use only approved direct CLI forms, preserve existing notes and task semantics, contain no secrets or oversized logs, and remain compatible with Backlog automatic commits.
-- [ ] #5 For multi-task work, a lightweight workflow receipt records the exact ordered task IDs, workflow branch, no-push rule, mandatory review, and committer routing in durable Backlog context without creating a new runtime file or task.
-- [ ] #6 A current-user continue instruction in the same OpenCode session resumes from the checklist after reconciling it with the active Backlog task and Git; no extra slash command, terminal command, or approval question is required.
-- [ ] #7 In a replacement session, continue finds the relevant Harpua-assigned In Progress task, reads its plan and latest checkpoint plus any workflow receipt, inspects branch and Git state, and rebuilds the checklist before dispatching new work.
-- [ ] #8 If multiple candidate tasks, missing workflow order, ownership conflicts, unexpected dirty paths, stale review evidence, or inconsistent Backlog and Git state make reconstruction ambiguous, Harpua asks one precise owner question and performs no mutation first.
-- [ ] #9 Continuation never resets history, invents completed work, repeats recorded dead ends without new evidence, expands scope, or treats a checklist entry as proof of implementation or review.
-- [ ] #10 No /loop-resume command, hidden resumer agent, driver handoff transition, budget-extension mechanism, .gb/loop write, or custom continuation plugin is introduced.
-- [ ] #11 Focused generated-template and workflow tests cover checkpoint format and cadence, same-session continue, replacement-session reconstruction, ambiguity stops, workflow receipt preservation, Backlog auto-commit compatibility, and absence of retired resume machinery.
-- [ ] #12 pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization includes independent review and one documentation-drift line.
+- [x] #1 When Harpua activates a task, it assigns and marks it In Progress when needed, verifies or updates the executable Implementation Plan, and records its place in the approved ordered workflow.
+- [x] #2 At every meaningful worker-slice, review, remediation, or deliberate-stop boundary, Harpua records one concise Backlog checkpoint with STATE, EVIDENCE, SURPRISES or DEAD ENDS, REVIEW, and NEXT.
+- [x] #3 Checkpoint cadence excludes per-tool and speculative updates; every recorded claim is cross-checked against worker provenance, command exit status, and the current Git diff before the Backlog write.
+- [x] #4 Backlog writes use only approved direct CLI forms, preserve existing notes and task semantics, contain no secrets or oversized logs, and remain compatible with Backlog automatic commits.
+- [x] #5 For multi-task work, a lightweight workflow receipt records the exact ordered task IDs, workflow branch, no-push rule, mandatory review, and committer routing in durable Backlog context without creating a new runtime file or task.
+- [x] #6 A current-user continue instruction in the same OpenCode session resumes from the checklist after reconciling it with the active Backlog task and Git; no extra slash command, terminal command, or approval question is required.
+- [x] #7 In a replacement session, continue finds the relevant Harpua-assigned In Progress task, reads its plan and latest checkpoint plus any workflow receipt, inspects branch and Git state, and rebuilds the checklist before dispatching new work.
+- [x] #8 If multiple candidate tasks, missing workflow order, ownership conflicts, unexpected dirty paths, stale review evidence, or inconsistent Backlog and Git state make reconstruction ambiguous, Harpua asks one precise owner question and performs no mutation first.
+- [x] #9 Continuation never resets history, invents completed work, repeats recorded dead ends without new evidence, expands scope, or treats a checklist entry as proof of implementation or review.
+- [x] #10 No /loop-resume command, hidden resumer agent, driver handoff transition, budget-extension mechanism, .gb/loop write, or custom continuation plugin is introduced.
+- [x] #11 Focused generated-template and workflow tests cover checkpoint format and cadence, same-session continue, replacement-session reconstruction, ambiguity stops, workflow receipt preservation, Backlog auto-commit compatibility, and absence of retired resume machinery.
+- [x] #12 pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization includes independent review and one documentation-drift line.
 <!-- AC:END -->
 
 ## Implementation Plan
