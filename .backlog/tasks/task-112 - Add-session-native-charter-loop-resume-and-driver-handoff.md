@@ -54,10 +54,10 @@ Executable Implementation Plan
 
 Classification: ready. TASK-109 and decision-3 establish the Harpua authority and retired-runtime baseline. The current worktree is clean, the generated Harpua template already owns ordered checklists, delegation, review, and committer routing, and this task adds the bounded continuation/checkpoint contract without a runtime state machine.
 
-1. Add reusable Harpua checkpoint and workflow-receipt guidance in [1msrc/features/backlog-guidance.ts[0m, then compose it into [1msrc/features/forbin.ts[0m. Specify activation, direct Backlog writes, bounded append-only checkpoints, meaningful cadence, evidence verification, exact receipt fields, and Backlog automatic-commit handling.
+1. Add reusable Harpua checkpoint and workflow-receipt guidance in `src/features/backlog-guidance.ts`, then compose it into `src/features/forbin.ts`. Specify activation, direct Backlog writes, bounded append-only checkpoints, meaningful cadence, evidence verification, exact receipt fields, and Backlog automatic-commit handling.
 2. Expand the managed Harpua template with same-session continue reconciliation; replacement-session discovery and checklist reconstruction from Backlog plus Git; fail-closed ambiguity handling; and prohibitions on custom resume commands, hidden agents, loop state, history rewriting, invented evidence, repeated dead ends, or scope expansion.
 3. Update existing focused template/profile tests to prove checkpoint headings and cadence, note preservation, workflow receipt fields, same-session and replacement-session behavior, ambiguity stops, automatic-commit compatibility, and absence of retired machinery. Update only exact stale README or AGENTS workflow guidance if the generated contract creates user-facing drift.
-4. Run focused init/global-profile tests, then [1mpnpm check[0m, [1mpnpm typecheck[0m, [1mpnpm test[0m, [1mpnpm build[0m, and [1mgit diff --check[0m. Obtain independent blocker-focused review because the task requires it, remediate verified findings, record criterion evidence, and finalize.
+4. Run focused init/global-profile tests, then `pnpm check`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `git diff --check`. Obtain independent blocker-focused review because the task requires it, remediate verified findings, record criterion evidence, and finalize.
 
 Test disposition: update existing generated-template and global-profile suites; do not add a new suite unless implementation introduces executable logic beyond templates.
 
