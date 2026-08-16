@@ -67,4 +67,8 @@ Structure: the three calibration strings live in the new src/features/agent-guid
 Verification: pnpm typecheck, pnpm check, and pnpm build all pass. pnpm test is 404 passed / 1 failed; the failure is test/agent-browser-application.test.ts "rejects bounded shutdown while an owned process-group descendant survives", which fails identically on the parent commit with the branch stashed and reproduces on three consecutive runs. It is a pre-existing, unrelated 500 ms process-group readiness timeout on this machine. test/init.test.ts is 171 passed / 0 failed. Test budgets moved with the templates: scribe's body-line budget tightened from 160 to 130, icculus's rose from 81 to 90 for the two added calibration lines.
 
 Promotion: these templates ship in the global profile, and .opencode/agent and .opencode/command are empty in this repo, so nothing regenerates locally. The changes reach running agents only after `pnpm local:install` promotes the CLI snapshot and its global profile together, followed by an OpenCode restart.
+
+Closure decision (2026-08-16): The owner accepted the measured 14.0 percent net reduction after all audited duplication was removed. The original 25 percent threshold was revised because meeting it would require extracting distinct UI style-guide policy into a new managed skill, adding profile, manifest, registration, migration, and test surface beyond this task. The smaller implementation preserves all policy and directly satisfies the audit findings.
+
+Fresh closure verification (2026-08-16): `pnpm typecheck`, `pnpm check`, `pnpm test`, and `pnpm build` all pass. The full test run passed 366 tests across 12 files, including the previously flaky process-group test.
 <!-- SECTION:NOTES:END -->
