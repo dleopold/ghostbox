@@ -50,25 +50,16 @@ Implement simple user-resumable Harpua execution without a custom resume command
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Draft Plan (advisory — verify TASK-108/TASK-109 output and Backlog CLI mechanics at activation).
+Executable Implementation Plan
 
-Verified findings:
-- Backlog task fields already provide durable status, assignee, executable plan, implementation notes or comments, acceptance evidence, and final summary.
-- OpenCode todos persist with one session and are appropriate for live working order, but replacement sessions need reconstruction from repository-owned facts.
-- Git status, diff, branch, and commits can objectively confirm or reject checkpoint claims.
-- The former terminal-only resume problem disappears when continuation is a normal Harpua user turn rather than a loop state transition.
+Classification: ready. TASK-109 and decision-3 establish the Harpua authority and retired-runtime baseline. The current worktree is clean, the generated Harpua template already owns ordered checklists, delegation, review, and committer routing, and this task adds the bounded continuation/checkpoint contract without a runtime state machine.
 
-Implementation seams:
-- Add a concise checkpoint contract to the Harpua source template and shared Backlog execution guidance. Prefer one replaceable latest checkpoint or a bounded append form that preserves pre-existing notes; verify the installed Backlog CLI before choosing exact flags.
-- Define meaningful boundaries mechanically: worker result verified, review verdict verified, remediation verified, commit/finalization boundary, or deliberate stop.
-- Define same-session continue as checklist reconciliation, not blind continuation.
-- Define replacement-session reconstruction order: Backlog task and receipt, Git branch/status/diff/commits, then rebuilt checklist.
-- Keep the workflow receipt minimal and durable; do not parse it into a new state machine or synchronize it continuously with the checklist.
-- Add tests to the generated Harpua/global-profile templates and exact stale guidance.
+1. Add reusable Harpua checkpoint and workflow-receipt guidance in [1msrc/features/backlog-guidance.ts[0m, then compose it into [1msrc/features/forbin.ts[0m. Specify activation, direct Backlog writes, bounded append-only checkpoints, meaningful cadence, evidence verification, exact receipt fields, and Backlog automatic-commit handling.
+2. Expand the managed Harpua template with same-session continue reconciliation; replacement-session discovery and checklist reconstruction from Backlog plus Git; fail-closed ambiguity handling; and prohibitions on custom resume commands, hidden agents, loop state, history rewriting, invented evidence, repeated dead ends, or scope expansion.
+3. Update existing focused template/profile tests to prove checkpoint headings and cadence, note preservation, workflow receipt fields, same-session and replacement-session behavior, ambiguity stops, automatic-commit compatibility, and absence of retired machinery. Update only exact stale README or AGENTS workflow guidance if the generated contract creates user-facing drift.
+4. Run focused init/global-profile tests, then [1mpnpm check[0m, [1mpnpm typecheck[0m, [1mpnpm test[0m, [1mpnpm build[0m, and [1mgit diff --check[0m. Obtain independent blocker-focused review because the task requires it, remediate verified findings, record criterion evidence, and finalize.
 
-Ruled out:
-- A dedicated resume agent or CLI transition, because the user instruction itself starts a normal Harpua turn.
-- Per-slice ledger files or custom counters.
-- Treating Backlog prose as machine-enforced lifecycle state; Harpua verifies it against Git and asks on ambiguity.
-- Writing every checklist update to Backlog, because that recreates synchronization complexity and noisy commits.
+Test disposition: update existing generated-template and global-profile suites; do not add a new suite unless implementation introduces executable logic beyond templates.
+
+Rejected complexity: no ledger, parser, plugin, budget, hidden resumer, terminal resume command, two-way checklist synchronization, or new runtime file. Backlog prose remains durable evidence that Harpua reconciles against Git, not a replacement state machine.
 <!-- SECTION:PLAN:END -->
