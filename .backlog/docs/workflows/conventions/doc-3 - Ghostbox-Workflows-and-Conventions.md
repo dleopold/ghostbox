@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflows and Conventions
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-08-16 05:19'
+updated_date: '2026-08-16 05:27'
 tags:
   - ghostbox
   - workflows
@@ -36,7 +36,7 @@ Supported global and project JSON/JSONC sources merge with later project sources
 
 ## Readiness And Setup
 
-Stable `gb start` is the operational strictly read-only probe. Ready requires Git-root execution, a compatible paired global profile, initialized Backlog, and the managed-equivalent Context7 entry. Source-level `pnpm dev -- start` may intentionally report the promoted profile stale while changes await promotion. CodeGraph remains optional unless an existing index creates an expectation. `/gb-setup` reads `gb start --json`, proposes exact init targets, requires current-user approval, and invokes `gb init` at most once. It never adds `--force` without explicit approval and may suggest but never invoke `/map-repo`.
+Stable `gb start` is the operational strictly read-only probe. Ready requires Git-root execution, a compatible paired global profile, initialized Backlog, and the managed-equivalent Context7 entry. Source-level `pnpm dev start` may intentionally report the promoted profile stale while changes await promotion. CodeGraph remains optional unless an existing index creates an expectation. `/gb-setup` reads `gb start --json`, proposes exact init targets, requires current-user approval, and invokes `gb init` at most once. It never adds `--force` without explicit approval and may suggest but never invoke `/map-repo`.
 
 Only complete primary Tela, icculus, Forbin, and Harpua templates automatically run one readiness probe. Scribe, workers, commands, and skills remain probe-free unless their explicit workflow requires fresh state.
 
