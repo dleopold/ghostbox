@@ -1,10 +1,11 @@
 ---
 id: TASK-112
 title: Add Backlog-checkpointed Harpua continuation
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@forbin'
 created_date: '2026-08-16 03:18'
-updated_date: '2026-08-16 03:56'
+updated_date: '2026-08-16 05:38'
 labels:
   - workflow
   - loop
