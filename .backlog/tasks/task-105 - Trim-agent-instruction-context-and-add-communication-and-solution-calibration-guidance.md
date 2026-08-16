@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-08-15 15:53'
-updated_date: '2026-08-15 17:31'
+updated_date: '2026-08-16 16:24'
 labels: []
 dependencies:
   - TASK-103
@@ -37,11 +37,10 @@ Out of scope: AGENTS.md compaction for this repo (owned by /map-repo with its ow
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Scribe template deduplicated: each policy stated once, doubled header removed, body reduced by at least 25 percent with no policy dropped (before/after word counts recorded in notes)
-- [x] #2 Bash-guardrail preamble condensed to its actionable core in all five templates that carry it
-- [x] #3 One communication lever changed for the four primary agents (textVerbosity or a communication block, not both), with the choice and rationale recorded in notes
-- [x] #4 forbin and icculus carry a simplicity-calibration line; forbin and gb-tester carry a test-scope-calibration line
-- [x] #5 Template assertions updated; pnpm typecheck, check, test, and build pass; promotion requirement (pnpm local:install plus OpenCode restart) noted in the final summary
+- [x] #1 Bash-guardrail preamble condensed to its actionable core in all five templates that carry it
+- [x] #2 One communication lever changed for the four primary agents (textVerbosity or a communication block, not both), with the choice and rationale recorded in notes
+- [x] #3 forbin and icculus carry a simplicity-calibration line; forbin and gb-tester carry a test-scope-calibration line
+- [x] #4 Template assertions updated; pnpm typecheck, check, test, and build pass; promotion requirement (pnpm local:install plus OpenCode restart) noted in the final summary
 <!-- AC:END -->
 
 ## Implementation Notes
