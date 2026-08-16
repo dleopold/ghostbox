@@ -4,6 +4,7 @@ title: Add session-native charter-loop resume and driver handoff
 status: To Do
 assignee: []
 created_date: '2026-08-16 03:18'
+updated_date: '2026-08-16 03:19'
 labels:
   - workflow
   - loop
@@ -47,3 +48,29 @@ Let the current user resume a parked or interrupted charter directly from the Op
 - [ ] #9 Focused tests cover parked resume, active interrupted handoff, optional decision recording, stale-session exclusion, repeat invocation, invalid states, permission isolation, and continuation delivery to the current session.
 - [ ] #10 pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization includes independent review and one documentation-drift line.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Draft Plan (advisory — verify TASK-108/TASK-109 decisions and installed OpenCode command semantics at activation).
+
+Verified findings:
+- gb loop resume already unparks one parked task, preserves phase, counters, checkpoints, reconciliation, and history, appends an optional note, clears driverSessionID, and rejects when no task is parked.
+- Resume is deliberately absent from LOOP_CLI_BASH_PERMISSIONS so the loop orchestrator cannot erase its own stop signal.
+- The loop plugin binds continuation to one root driver session; a new session cannot resume an active interrupted charter while the stale driverSessionID remains set.
+- Existing /commit and /commit-push commands prove the managed hidden-agent child-subtask pattern, global-profile installation, and stop-after-report behavior.
+- Resume notes already support --note-file, avoiding shell metacharacter and command-substitution hazards.
+
+Implementation seams:
+- Add a managed /loop-resume command and a hidden gb-loop-resumer agent with default-deny permissions allowing only loop status and the exact resume or handoff forms required by the accepted contract. Harpua must not be able to invoke this hidden agent through ordinary task delegation.
+- Extend the validated CLI with an explicit active-driver handoff transition or a carefully specified resume mode; do not overload parked resume ambiguously without tests and status-specific messages.
+- Preserve parked-state semantics while making active interruption recovery clear: no checkpoint, budget, phase, review, reconciliation, or Backlog mutation.
+- Ensure the command result returns to the invoking root session and the plugin continuation binds that root rather than the temporary child. If OpenCode does not expose enough parent identity, use the smallest plugin-assisted handoff rather than inferring session ownership from prose.
+- Register the command/agent as global-profile artifacts and cover installation, collision, removal, model policy only if needed, and restart behavior.
+
+Ruled out:
+- Adding resume to Harpua LOOP_CLI_BASH_PERMISSIONS, because Harpua could then undo its own deliberate park.
+- Requiring users to copy a terminal command, because the accepted outcome is session-native recovery.
+- Resetting counters or reinitializing state, because that launders budgets and loses checkpoint history.
+- Clearing driverSessionID and letting arbitrary idle sessions race to claim it without testing current-session rebinding; the invoking OpenCode root must be the intended successor.
+<!-- SECTION:PLAN:END -->
