@@ -39,17 +39,17 @@ Let the current user resume a parked or interrupted charter directly from the Op
 <!-- AC:BEGIN -->
 - [ ] #1 A current user can invoke /loop-resume from an OpenCode session to resume a parked charter without running a terminal command manually.
 - [ ] #2 The same session-native path can reclaim an active charter whose prior driver session was interrupted, without fabricating a checkpoint, resetting a budget, or changing task phase.
-- [ ] #3 The command runs through a dedicated narrowly scoped hidden resumer or an equivalently enforced user-authority seam; Harpua cannot invoke that role and retains no ambient permission for gb loop resume.
-- [ ] #4 A parked resume preserves the park reason, task status history, phase, iteration and review counters, checkpoints, reconciliation records, branch, permission mode, and charter task order; an optional user decision is recorded safely through file-based input.
-- [ ] #5 An interrupted-driver handoff invalidates or replaces the stale driver binding so the current OpenCode root session receives the next code-generated continuation, while unrelated sessions remain excluded.
-- [ ] #6 The resume path fails closed for no ledger, completed charter, malformed state, ambiguous multiple drivers, or a state that cannot be safely reclaimed, and reports a bounded actionable error in the invoking session.
-- [ ] #7 The command cannot initialize, checkpoint, park, reconcile, advance, edit Backlog, modify project files, commit, push, or expand charter scope.
-- [ ] #8 Managed global-profile install, remove, hash verification, collision safety, and restart guidance cover the command and its narrowly scoped agent artifact.
-- [ ] #9 Focused tests cover parked resume, active interrupted handoff, optional decision recording, stale-session exclusion, repeat invocation, invalid states, permission isolation, and continuation delivery to the current session.
-- [ ] #10 pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization includes independent review and one documentation-drift line.
-- [ ] #11 An explicit current-user instruction such as continue the loop is sufficient in Harpua to invoke the same narrowly scoped session-native recovery path as /loop-resume; no duplicate terminal command or approval question is required.
-- [ ] #12 For a budget-exhaustion park, continue adds exactly one implementation iteration or one review cycle to the exhausted per-task allowance, records the authorization, preserves the consumed counter and all history, and resumes the task.
-- [ ] #13 Bare continue does not resume unsafe, invalidated, needs-split, rejected-permission, or other decision-bearing parks; Harpua reports the specific decision still required.
+- [ ] #3 A parked resume preserves the park reason, task status history, phase, iteration and review counters, checkpoints, reconciliation records, branch, permission mode, and charter task order; an optional user decision is recorded safely through file-based input.
+- [ ] #4 An interrupted-driver handoff invalidates or replaces the stale driver binding so the current OpenCode root session receives the next code-generated continuation, while unrelated sessions remain excluded.
+- [ ] #5 The resume path fails closed for no ledger, completed charter, malformed state, ambiguous multiple drivers, or a state that cannot be safely reclaimed, and reports a bounded actionable error in the invoking session.
+- [ ] #6 The command cannot initialize, checkpoint, park, reconcile, advance, edit Backlog, modify project files, commit, push, or expand charter scope.
+- [ ] #7 Managed global-profile install, remove, hash verification, collision safety, and restart guidance cover the command and its narrowly scoped agent artifact.
+- [ ] #8 Focused tests cover parked resume, active interrupted handoff, optional decision recording, stale-session exclusion, repeat invocation, invalid states, permission isolation, and continuation delivery to the current session.
+- [ ] #9 pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization includes independent review and one documentation-drift line.
+- [ ] #10 An explicit current-user instruction such as continue the loop is sufficient in Harpua to invoke the same narrowly scoped session-native recovery path as /loop-resume; no duplicate terminal command or approval question is required.
+- [ ] #11 For a budget-exhaustion park, continue adds exactly one implementation iteration or one review cycle to the exhausted per-task allowance, records the authorization, preserves the consumed counter and all history, and resumes the task.
+- [ ] #12 Bare continue does not resume unsafe, invalidated, needs-split, rejected-permission, or other decision-bearing parks; Harpua reports the specific decision still required.
+- [ ] #13 The recovery path uses a dedicated narrowly scoped hidden resumer or equivalently enforced authority seam; Harpua may invoke it only in direct response to an explicit current-user continue instruction and cannot invoke gb loop resume through ordinary autonomous loop execution.
 <!-- AC:END -->
 
 ## Implementation Plan
