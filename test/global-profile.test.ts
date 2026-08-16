@@ -358,6 +358,14 @@ describe("global profile", () => {
 		expect(setup).toContain("Only after approval");
 		expect(setup).toContain("sole setup mutator");
 		expect(setup).toContain(
+			"fresh Backlog projects enable automatic Backlog commits by default",
+		);
+		expect(setup).toContain(
+			"repositories that already contain `.backlog/` preserve their current setting",
+		);
+		expect(setup).toContain("`--no-backlog-auto-commit`");
+		expect(setup).not.toContain("`--backlog-auto-commit`");
+		expect(setup).toContain(
 			"retiring matching Ghostbox-managed local artifacts even when their contents changed",
 		);
 		expect(setup).toContain(

@@ -102,9 +102,9 @@ When `.backlog/` already exists, Ghostbox treats the repository as an existing B
 backlog init <project-name> --defaults --integration-mode cli --agent-instructions none
 ```
 
-By default, Ghostbox preserves Backlog.md's existing `autoCommit` setting and does not run `backlog config set autoCommit true`. This keeps Backlog task, document, and decision edits visible in `.backlog` diffs for normal agent review, finalization, and commit workflows.
+For a fresh Backlog project, Ghostbox enables automatic Backlog commits by running `backlog config set autoCommit true` after successful initialization. Pass `--no-backlog-auto-commit` to initialize a fresh project with automatic commits disabled; Ghostbox then runs `backlog config set autoCommit false` instead.
 
-Pass `--backlog-auto-commit` to explicitly opt in to Backlog.md auto-commit behavior. Ghostbox then runs `backlog config set autoCommit true` after `backlog init`. Initialization does not seed or refresh repository model policy; use `gb model` for explicit project overrides. Ghostbox does not add operational Backlog, Forbin, or Scribe guidance to `AGENTS.md`; selected legacy targets remove only their exact retired Ghostbox-managed blocks and unwrap the former project block while preserving its repo-native content.
+When `.backlog/` already exists, ordinary and repeated initialization preserves its current `autoCommit` value and performs no auto-commit configuration write. The retired `--backlog-auto-commit` spelling remains accepted as a hidden compatibility alias for the fresh-project default, but only `--no-backlog-auto-commit` is shown as a user control. Initialization does not seed or refresh repository model policy; use `gb model` for explicit project overrides. Ghostbox does not add operational Backlog, Forbin, or Scribe guidance to `AGENTS.md`; selected legacy targets remove only their exact retired Ghostbox-managed blocks and unwrap the former project block while preserving its repo-native content.
 
 ## Installed Workflow
 
@@ -157,7 +157,7 @@ Run the CLI from source with:
 
 ```sh
 pnpm dev init --help
-pnpm dev init [targets...] [--force] [--backlog-auto-commit]
+pnpm dev init [targets...] [--force] [--no-backlog-auto-commit]
 pnpm dev start [--json|--verbose]
 pnpm dev model
 pnpm dev model list

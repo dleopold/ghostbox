@@ -28,8 +28,8 @@ export function backlogInitArgs(
 	return args;
 }
 
-export function backlogAutoCommitArgs(): string[] {
-	return ["config", "set", "autoCommit", "true"];
+export function backlogAutoCommitArgs(enabled = true): string[] {
+	return ["config", "set", "autoCommit", String(enabled)];
 }
 
 export const backlogFeature: InitFeature = {
@@ -49,11 +49,15 @@ export const backlogFeature: InitFeature = {
 				stdio: "inherit",
 			},
 		);
-		if (options.backlogAutoCommit === true) {
-			await runCommand("backlog", backlogAutoCommitArgs(), {
-				cwd,
-				stdio: "inherit",
-			});
+		if (!isExistingProject) {
+			await runCommand(
+				"backlog",
+				backlogAutoCommitArgs(options.backlogAutoCommit !== false),
+				{
+					cwd,
+					stdio: "inherit",
+				},
+			);
 		}
 	},
 };

@@ -249,6 +249,12 @@ describe("feature commands", () => {
 			"autoCommit",
 			"true",
 		]);
+		expect(backlogAutoCommitArgs(false)).toEqual([
+			"config",
+			"set",
+			"autoCommit",
+			"false",
+		]);
 	});
 });
 
@@ -812,21 +818,32 @@ describe("model config commands", () => {
 		expect(uiCheck?.helpInformation()).toContain("preflight");
 	});
 
-	it("wires backlog auto-commit opt-in into init help", () => {
-		const help = createProgram()
-			.commands.find((command) => command.name() === "init")
-			?.helpInformation();
-		expect(help).toContain("--backlog-auto-commit");
+	it("wires the fresh-project Backlog auto-commit opt-out into init", () => {
+		const init = createProgram().commands.find(
+			(command) => command.name() === "init",
+		);
+		const help = init?.helpInformation();
+		expect(help).toContain("--no-backlog-auto-commit");
 		expect(help).toContain("--force");
 		expect(help).toMatch(
 			/retire matching\s+Ghostbox-managed local artifacts even when their\s+contents changed/,
 		);
 		expect(help).not.toContain("--update-model-policy");
 		expect(help).toContain("frontend");
-		expect(help).toContain("preserves the existing setting");
-		expect(help).not.toContain("--no-backlog-auto-commit");
+		expect(help).toMatch(/fresh Backlog\s+project/);
+		expect(help).toMatch(/existing projects preserve their current\s+setting/);
+		expect(help).not.toContain("--backlog-auto-commit");
 		expect(help).not.toContain("Playwright");
 		expect(help).not.toContain("agent-browser");
+
+		init?.parseOptions(["--no-backlog-auto-commit"]);
+		expect(init?.opts()).toMatchObject({ backlogAutoCommit: false });
+
+		const compatibleInit = createProgram().commands.find(
+			(command) => command.name() === "init",
+		);
+		compatibleInit?.parseOptions(["--backlog-auto-commit"]);
+		expect(compatibleInit?.opts()).toMatchObject({ backlogAutoCommit: true });
 	});
 });
 
@@ -4195,7 +4212,7 @@ describe("initCommand", () => {
 		expect(agents).not.toContain("ghostbox:start backlog");
 	});
 
-	it("preserves Backlog auto-commit by default", async () => {
+	it("enables Backlog auto-commit for a fresh project by default", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const runCommand = vi.fn().mockResolvedValue(undefined);
@@ -4214,8 +4231,8 @@ describe("initCommand", () => {
 			cwd,
 			stdio: "inherit",
 		});
-		expect(runCommand).toHaveBeenCalledTimes(1);
-		expect(runCommand).not.toHaveBeenCalledWith(
+		expect(runCommand).toHaveBeenCalledTimes(2);
+		expect(runCommand).toHaveBeenCalledWith(
 			"backlog",
 			backlogAutoCommitArgs(),
 			{
@@ -4225,14 +4242,14 @@ describe("initCommand", () => {
 		);
 	});
 
-	it("can opt in to Backlog auto-commit", async () => {
+	it("can disable Backlog auto-commit for a fresh project", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const runCommand = vi.fn().mockResolvedValue(undefined);
 
 		await initCommand({
 			targets: ["backlog"],
-			options: { backlogAutoCommit: true },
+			options: { backlogAutoCommit: false },
 			cwd,
 			commandExists: async () => true,
 			runCommand,
@@ -4246,12 +4263,97 @@ describe("initCommand", () => {
 		});
 		expect(runCommand).toHaveBeenCalledWith(
 			"backlog",
-			backlogAutoCommitArgs(),
+			backlogAutoCommitArgs(false),
 			{
 				cwd,
 				stdio: "inherit",
 			},
 		);
+	});
+
+	it.each([true, false])(
+		"preserves an existing Backlog autoCommit=%s setting",
+		async (autoCommit) => {
+			const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+			tempDirs.push(cwd);
+			await mkdir(join(cwd, ".backlog"));
+			const configPath = join(cwd, ".backlog", "config.yml");
+			const config = `autoCommit: ${autoCommit}\n`;
+			await writeFile(configPath, config, "utf8");
+			const runCommand = vi.fn().mockResolvedValue(undefined);
+
+			await initCommand({
+				targets: ["backlog"],
+				options: {},
+				cwd,
+				commandExists: async () => true,
+				runCommand,
+				getGitRoot: async () => cwd,
+				ui: fakeUi(),
+			});
+
+			expect(runCommand).toHaveBeenCalledWith(
+				"backlog",
+				backlogInitArgs(cwd, {
+					includeBacklogDir: false,
+					includeConfigLocation: false,
+				}),
+				{ cwd, stdio: "inherit" },
+			);
+			expect(runCommand).toHaveBeenCalledTimes(1);
+			expect(await readFile(configPath, "utf8")).toBe(config);
+		},
+	);
+
+	it("configures auto-commit only during the first of repeated initializations", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const runCommand = vi.fn(async (_command: string, args: string[]) => {
+			if (args[0] === "init")
+				await mkdir(join(cwd, ".backlog"), { recursive: true });
+		});
+		const deps = {
+			targets: ["backlog"],
+			options: {},
+			cwd,
+			commandExists: async () => true,
+			runCommand,
+			getGitRoot: async () => cwd,
+			ui: fakeUi(),
+		};
+
+		await initCommand(deps);
+		await initCommand(deps);
+
+		expect(runCommand).toHaveBeenCalledTimes(3);
+		expect(
+			runCommand.mock.calls.filter(([, args]) => args[0] === "config"),
+		).toEqual([
+			["backlog", backlogAutoCommitArgs(), { cwd, stdio: "inherit" }],
+		]);
+	});
+
+	it("reports a fresh-project auto-commit configuration failure", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
+		tempDirs.push(cwd);
+		const failure = new Error("backlog config failed");
+		const runCommand = vi
+			.fn()
+			.mockResolvedValueOnce(undefined)
+			.mockRejectedValueOnce(failure);
+
+		await expect(
+			initCommand({
+				targets: ["backlog"],
+				options: {},
+				cwd,
+				commandExists: async () => true,
+				runCommand,
+				getGitRoot: async () => cwd,
+				ui: fakeUi(),
+			}),
+		).rejects.toBe(failure);
+		expect(runCommand).toHaveBeenCalledTimes(2);
 	});
 
 	it("initializes optional CodeGraph without patching AGENTS.md", async () => {
@@ -4352,7 +4454,12 @@ describe("initCommand", () => {
 			cwd,
 			stdio: "inherit",
 		});
-		expect(runCommand).toHaveBeenCalledTimes(1);
+		expect(runCommand).toHaveBeenCalledWith(
+			"backlog",
+			backlogAutoCommitArgs(),
+			{ cwd, stdio: "inherit" },
+		);
+		expect(runCommand).toHaveBeenCalledTimes(2);
 	});
 });
 

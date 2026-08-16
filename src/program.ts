@@ -1,5 +1,5 @@
 import { intro, log, note, outro, spinner } from "@clack/prompts";
-import { Command } from "commander";
+import { Command, Option } from "commander";
 import {
 	collectAgentBrowserPreflightInput,
 	evaluateAgentBrowserPreflight,
@@ -92,9 +92,17 @@ export function createProgram() {
 			"--force",
 			"bypass the Git-root guard and retire matching Ghostbox-managed local artifacts even when their contents changed",
 		)
-		.option(
-			"--backlog-auto-commit",
-			"opt in to Backlog.md autoCommit by running `backlog config set autoCommit true` after init; by default Ghostbox preserves the existing setting",
+		.addOption(
+			new Option(
+				"--no-backlog-auto-commit",
+				"disable Backlog.md autoCommit for a fresh Backlog project; existing projects preserve their current setting",
+			),
+		)
+		.addOption(
+			new Option(
+				"--backlog-auto-commit",
+				"retired compatibility alias for the fresh-project default",
+			).hideHelp(),
 		)
 		.action(async (targets: string[], options: InitOptions) => {
 			intro("ghostbox init");
