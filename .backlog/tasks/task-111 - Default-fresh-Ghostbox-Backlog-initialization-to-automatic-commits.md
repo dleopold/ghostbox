@@ -4,6 +4,7 @@ title: Default fresh Ghostbox Backlog initialization to automatic commits
 status: To Do
 assignee: []
 created_date: '2026-08-16 03:14'
+updated_date: '2026-08-16 03:15'
 labels:
   - backlog
   - init
@@ -37,3 +38,26 @@ Make automatic Backlog.md commits the Ghostbox default for newly initialized rep
 - [ ] #7 README, /gb-setup guidance, project AGENTS guidance, and Commander help consistently describe automatic commits as the fresh-project default and existing-setting preservation as the migration rule.
 - [ ] #8 pnpm check, pnpm typecheck, focused init tests, pnpm test, pnpm build, and git diff --check pass; finalization records one documentation-drift line.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Draft Plan (advisory — verify Backlog CLI behavior at activation).
+
+Verified findings:
+- src/features/backlog.ts detects whether .backlog already exists, always runs backlog init, and currently runs backlog config set autoCommit true only when InitOptions.backlogAutoCommit is true.
+- src/program.ts exposes --backlog-auto-commit as an opt-in and says ordinary initialization preserves the existing setting.
+- Existing-setting preservation is a current safety contract and should remain intact; the requested default applies to fresh Ghostbox initialization.
+- Configuration changes already use the Backlog CLI rather than direct YAML edits.
+
+Implementation seams:
+- Represent the option as a tri-state or equivalent so fresh default, explicit opt-out, and existing preservation are distinguishable.
+- For a fresh repository, run backlog config set autoCommit true unless explicitly opted out; for an existing repository, perform no config write unless a separately approved explicit-change contract is chosen.
+- Update Commander parsing, InitOptions, /gb-setup command proposals, README, AGENTS guidance, and focused init assertions together.
+- Verify the installed Backlog CLI spelling with command help before changing generated commands.
+
+Ruled out:
+- Overwriting existing false settings during routine re-init, because that violates conservative idempotent migration behavior.
+- Editing .backlog/config.yml directly, because Backlog owns its configuration schema.
+- Bundling this into Harpua implementation, because it is independently reviewable and can execute in parallel after TASK-108.
+<!-- SECTION:PLAN:END -->
