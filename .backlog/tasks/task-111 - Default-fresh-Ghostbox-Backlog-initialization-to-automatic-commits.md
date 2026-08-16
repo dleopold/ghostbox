@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - forbin
 created_date: '2026-08-16 03:14'
-updated_date: '2026-08-16 15:47'
+updated_date: '2026-08-16 15:49'
 labels:
   - backlog
   - init
@@ -43,22 +43,28 @@ Make automatic Backlog.md commits the Ghostbox default for newly initialized rep
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Draft Plan (advisory — verify Backlog CLI behavior at activation).
+Classification: ready.
 
-Verified findings:
-- src/features/backlog.ts detects whether .backlog already exists, always runs backlog init, and currently runs backlog config set autoCommit true only when InitOptions.backlogAutoCommit is true.
-- src/program.ts exposes --backlog-auto-commit as an opt-in and says ordinary initialization preserves the existing setting.
-- Existing-setting preservation is a current safety contract and should remain intact; the requested default applies to fresh Ghostbox initialization.
-- Configuration changes already use the Backlog CLI rather than direct YAML edits.
+Implementation plan:
+1. Replace the visible opt-in with --no-backlog-auto-commit. Keep the retired positive spelling as a hidden compatibility alias so existing automation remains accepted without presenting conflicting help.
+2. Detect whether .backlog existed before initialization. For fresh repositories only, configure autoCommit explicitly through backlog config set using true by default or false after the opt-out; never rewrite an existing repository setting.
+3. Update focused tests for fresh default-on, fresh opt-out, existing-setting preservation, repeated init, config-command failure, argument parsing, help, and setup-template guidance. Test disposition: update the existing init and global-profile suites rather than add a new file.
+4. Synchronize README, setup-template text, and exact project AGENTS guidance.
+5. Run the required focused and full checks, inspect the diff, assess durable documentation drift, then finalize from objective evidence.
 
-Implementation seams:
-- Represent the option as a tri-state or equivalent so fresh default, explicit opt-out, and existing preservation are distinguishable.
-- For a fresh repository, run backlog config set autoCommit true unless explicitly opted out; for an existing repository, perform no config write unless a separately approved explicit-change contract is chosen.
-- Update Commander parsing, InitOptions, /gb-setup command proposals, README, AGENTS guidance, and focused init assertions together.
-- Verify the installed Backlog CLI spelling with command help before changing generated commands.
+Verified assumptions and deviations from the Draft Plan:
+- Current Backlog CLI supports config set autoCommit with a boolean value and owns all configuration writes.
+- Commander negated options default the shared boolean attribute to true; a hidden positive option can preserve the retired spelling while only the opt-out appears in help.
+- Existing repositories can be distinguished before backlog init and will receive no autoCommit config write.
+- Deviation: configure false explicitly for a fresh opt-out rather than relying on the Backlog CLI default, so the requested disabled state is objective and version-independent.
 
-Ruled out:
-- Overwriting existing false settings during routine re-init, because that violates conservative idempotent migration behavior.
-- Editing .backlog/config.yml directly, because Backlog owns its configuration schema.
-- Bundling this into Harpua implementation, because it is independently reviewable and can execute in parallel after TASK-108.
+Rejected complexity:
+- No tri-state or existing-repository setting mutation is needed because ordinary and flagged reinitialization must preserve existing configuration.
+- No direct config.yml editing or new configuration abstraction is warranted.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Activation evidence: gb start --agent passed silently; TASK-111 is ready and bounded. The Draft Plan matches the current init flow, Commander wiring, setup template, and tests. Backlog CLI help confirms config set owns configuration writes; init help does not expose an autoCommit initializer. Context7 documentation lookup was unavailable due service quota, so Commander 12.1.0 behavior was verified from the installed package source and typings. Initial git status was clean.
+<!-- SECTION:NOTES:END -->
