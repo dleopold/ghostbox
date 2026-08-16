@@ -1,10 +1,10 @@
 ---
 id: TASK-109
-title: Add Harpua and transfer exclusive charter-loop ownership
+title: Add checklist-driven Harpua and retire the charter runtime
 status: To Do
 assignee: []
 created_date: '2026-08-16 03:13'
-updated_date: '2026-08-16 03:26'
+updated_date: '2026-08-16 03:55'
 labels:
   - workflow
   - agents
@@ -17,13 +17,13 @@ references:
   - TASK-99
   - TASK-100
   - src/features/forbin.ts
-  - src/features/loop-plugin.ts
+  - src/commands/loop.ts
   - src/commands/loop-continuation.ts
+  - src/features/loop-plugin.ts
   - src/commands/global-profile.ts
   - src/features/model-policy.ts
   - test/init.test.ts
   - test/global-profile.test.ts
-  - test/loop-continuation.test.ts
 priority: high
 type: feature
 ordinal: 167000
@@ -32,49 +32,48 @@ ordinal: 167000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Implement the authority model accepted by TASK-108. Add Harpua as the managed primary autonomous workflow agent, move the charter-loop skill, permissions, continuation behavior, and user-facing loop entry to Harpua, and remove loop-driving authority from Forbin. Harpua must dispatch substantive implementation and remediation slices to focused workers while retaining orchestration, objective verification, review, Backlog, reconciliation, and finalization accountability. Preserve the deterministic gb loop ledger and managed-file migration safety.
+Implement the authority model accepted by TASK-108. Add Harpua as the managed primary autonomous workflow orchestrator, route explicit multi-task or loop-style requests to Harpua, and use OpenCode's built-in checklist for its live ordered work. Harpua delegates substantive edits to focused workers, verifies their results, records durable progress in Backlog, and uses Git as implementation truth. Remove Forbin's loop exception and conservatively retire the custom gb loop ledger runtime, continuation plugin, loop skill, permissions, budgets, and generated guidance without deleting user state or unmanaged files.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A managed primary Harpua agent is installed through the global profile with an explicit model/default policy and the approved charter-loop permissions.
-- [ ] #2 All supported loop invocation paths select Harpua, and Forbin no longer loads the loop skill or has permission to initialize, checkpoint, reconcile, advance, park, or otherwise drive a charter.
-- [ ] #3 Harpua dispatches each substantive implementation or remediation slice to gb-builder or gb-tester with owned and forbidden areas plus a structured result contract.
-- [ ] #4 Harpua independently checks the actual diff and reruns named verification before recording a worker-backed checkpoint; worker prose is never transition authority.
-- [ ] #5 Continuation and compaction prompts tell Harpua to dispatch and verify the next bounded slice rather than to continue implementation itself.
-- [ ] #6 Every task retains the mandatory independent gb-reviewer gate and routes the approved task commit through the hidden gb-committer child with the TASK-108 transaction ordering.
-- [ ] #7 Explicit denies prevent Harpua from pushing and from using unapproved loop or ownership transitions; Backlog automatic commits remain permitted.
-- [ ] #8 Managed migration retires only recognized obsolete Forbin loop artifacts or guidance, preserves unmanaged files and repository overrides, and does not take over an in-flight charter.
-- [ ] #9 Source templates, global-profile artifacts, model management, readiness guidance, README, AGENTS guidance, and focused tests use Harpua and Forbin terminology consistently.
-- [ ] #10 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; finalization includes independent review and a documentation-drift line.
-- [ ] #11 Standard Charter receipts, CLI defaults, generated guidance, and tests consistently use 20 implementation iterations and 6 review cycles per task while customized charters retain explicit bounded overrides.
+- [ ] #1 A managed primary Harpua agent is installed through the global profile with an explicit model policy, bounded execution permissions, and access to gb-builder, gb-tester, gb-reviewer, gb-committer, read-only specialists, and Scribe only where their existing contracts permit.
+- [ ] #2 Explicit multi-task or loop-style user requests route to Harpua and seed an OpenCode checklist whose ordered task IDs exactly match the user-approved scope; Harpua never adds tasks or goals.
+- [ ] #3 Forbin returns to an unambiguous interactive one-task contract and has no charter-loop skill, transition permission, continuation responsibility, or autonomous multi-task exception.
+- [ ] #4 Harpua delegates every substantive implementation and remediation slice to gb-builder or gb-tester with owned and forbidden areas plus a structured result contract, then verifies actual changed paths and reruns named checks.
+- [ ] #5 Every task receives mandatory independent gb-reviewer review before finalization and an implementation commit through gb-committer; Harpua never pushes and distinguishes Backlog automatic commits from implementation commits.
+- [ ] #6 Harpua maintains exactly one in-progress checklist item, updates it as live working state, and treats Backlog and Git as authoritative whenever they disagree with checklist content.
+- [ ] #7 The gb loop state CLI, .gb/loop runtime contract, continuation and compaction plugin behavior, loop skill, loop-specific permissions, custom budgets, park/resume protocol, and stale generated guidance are removed from the supported workflow.
+- [ ] #8 Retirement removes only hash-verified managed global artifacts and exact managed repository guidance; unmanaged files, foreign-managed artifacts, repository overrides, and existing .gb/loop state are preserved and reported rather than deleted or migrated automatically.
+- [ ] #9 An existing active charter blocks automatic cutover and produces a clear choice to finish under the old promoted runtime, abandon it explicitly, or reconstruct it through the new Harpua workflow.
+- [ ] #10 Global-profile install, remove, compatibility, hash, collision, model listing, and restart behavior reflect Harpua and the retired loop artifacts without weakening managed-file safety.
+- [ ] #11 README, /gb-setup, AGENTS guidance, durable workflow documentation, command help, and focused structural tests consistently describe checklist-driven Harpua, interactive Forbin, Backlog checkpoints, and Git authority.
+- [ ] #12 Focused tests plus pnpm check, pnpm typecheck, pnpm test, pnpm build, and git diff --check pass; independent review verifies permission and retirement boundaries, and finalization records one documentation-drift line.
 <!-- AC:END -->
 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Draft Plan (advisory — verify findings and TASK-108 decisions at activation).
+Draft Plan (advisory — verify TASK-108 decisions and current generated artifacts at activation).
 
 Verified findings:
-- Forbin is currently a managed primary template in src/features/forbin.ts; its task permissions allow gb-builder, gb-tester, gb-reviewer, and commit children, and its Bash block receives LOOP_CLI_BASH_PERMISSIONS.
-- gbLoopSkillTemplate in src/features/forbin.ts owns the model side of decision-2 and currently allows direct or worker implementation.
-- buildContinuationPrompt in src/commands/loop-continuation.ts says to continue the task yourself; buildFinalizePrompt says to commit changes but does not explicitly name /commit.
-- The loop plugin is a thin global-profile observer that binds a root driver session and child permission tree; it should remain role-neutral unless TASK-108 proves a role identity must enter validated state.
-- Global-profile artifact registration and compatibility live in src/commands/global-profile.ts; model defaults live in src/features/model-policy.ts.
-- InitTarget currently has no Harpua target. Since workflow agents are globally installed, first prefer a global-profile Harpua artifact over adding a repository init target unless migration requirements prove otherwise.
+- Global-profile agents, commands, skills, plugins, and model defaults are assembled in src/commands/global-profile.ts and src/features/model-policy.ts with hash-verified ownership and collision checks.
+- Forbin's current template and gbLoopSkillTemplate live in src/features/forbin.ts; loop state and transitions live in src/commands/loop.ts and src/program.ts; continuation injection lives in src/features/loop-plugin.ts and src/commands/loop-continuation.ts.
+- The current plugin and ledger are not needed for checklist-driven same-session continuation and Backlog/Git reconstruction.
+- Existing managed-file safety requires retiring only recognized Ghostbox artifacts and preserving unknown or changed user files.
 
 Implementation seams:
-- Extract shared worker, review, Git, and communication guidance rather than duplicating the full Forbin template.
-- Create a Harpua template and move gb-loop ownership and LOOP_CLI_BASH_PERMISSIONS to it.
-- Remove Forbin charter exceptions and restore an unambiguous one-task interactive contract.
-- Update generated continuation/finalize language and focused structural tests.
-- Update global artifact counts, model rows, install/remove/hash safety coverage, and exact stale guidance only.
+- Add Harpua as a global primary agent and model-policy row; prefer shared guidance helpers over copying the full Forbin template.
+- Add or retarget a lightweight user entry that supplies task IDs to Harpua; the model creates the built-in checklist instead of initializing a ledger.
+- Move no gb loop permissions to Harpua. Remove Forbin's charter exception and restore its one-task workflow.
+- Remove loop plugin and skill artifacts from future global-profile installs and safely retire only managed installed copies during profile update.
+- Remove or deprecate gb loop CLI wiring according to TASK-108's compatibility decision; do not delete .gb/loop from target repositories.
+- Update artifact counts, model management, readiness compatibility, docs, source/generated synchronization, and focused tests together.
+- Keep Backlog automatic commits and implementation commits semantically distinct in Harpua guidance.
 
 Ruled out:
-- Giving both primaries loop permissions, because there is no concurrent-driver serialization.
-- Forking a second loop state machine for Harpua, because the existing gb loop CLI already owns validated state transitions.
-- A separate Harpua-specific builder agent initially; gb-builder and gb-tester already provide focused owned-slice execution and should be reused until evidence shows a missing contract.
-
-Approved default-budget change:
-- Replace every Standard Charter 10-iteration/3-review default and receipt with 20 iterations/6 reviews per task across the loop CLI, Harpua skill, user-facing guidance, and structural tests. Keep the values centralized where practical and do not alter explicitly configured customized-charter budgets.
+- Porting the ledger or plugin to Harpua, because TASK-108 intentionally retires that architecture.
+- Implementing two-way checklist/Backlog synchronization.
+- Giving Harpua direct implementation as its default, because the new role exists to orchestrate focused workers.
+- Automatically translating an in-flight ledger into checklist items, because model-owned checklist state cannot prove equivalent transition history.
 <!-- SECTION:PLAN:END -->
