@@ -44,7 +44,7 @@ Establish the binding authority model for Harpua as Ghostbox's autonomous workfl
 - [x] #9 Multi-task scope remains the explicit ordered set named by the user or recorded in a lightweight workflow receipt; Harpua never adds goals, creates tasks, or silently changes order.
 - [x] #10 Decision-2 is superseded or amended through Scribe with the rationale that repository-level deterministic loop recovery is intentionally traded for a simpler user-resumable checklist workflow.
 - [x] #11 No active charter is converted implicitly; cutover requires completion, explicit abandonment, or an owner-approved reconstruction into the new workflow.
-- [ ] #12 The final summary records the accepted source-of-truth split, lost guarantees, rejected alternatives, migration consequences, verification evidence, and one documentation-drift line.
+- [x] #12 The final summary records the accepted source-of-truth split, lost guarantees, rejected alternatives, migration consequences, verification evidence, and one documentation-drift line.
 <!-- AC:END -->
 
 ## Implementation Plan
