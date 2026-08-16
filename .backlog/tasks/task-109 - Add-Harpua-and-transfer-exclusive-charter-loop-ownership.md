@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:13'
-updated_date: '2026-08-16 05:30'
+updated_date: '2026-08-16 05:35'
 labels:
   - workflow
   - agents
@@ -25,6 +25,29 @@ references:
   - src/features/model-policy.ts
   - test/init.test.ts
   - test/global-profile.test.ts
+documentation:
+  - doc-3
+  - doc-4
+modified_files:
+  - AGENTS.md
+  - README.md
+  - scripts/install-local-dev.sh
+  - src/commands/global-profile.ts
+  - src/commands/loop-continuation.ts
+  - src/commands/loop.ts
+  - src/features/forbin.ts
+  - src/features/icculus.ts
+  - src/features/loop-plugin.ts
+  - src/features/model-policy.ts
+  - src/features/permissions.ts
+  - src/features/setup.ts
+  - src/program.ts
+  - test/global-profile.test.ts
+  - test/init.test.ts
+  - test/local-install.test.ts
+  - test/loop-cli.test.ts
+  - test/loop-continuation.test.ts
+  - test/loop.test.ts
 priority: high
 type: feature
 ordinal: 167000
@@ -113,4 +136,26 @@ EVIDENCE: A nested real-Git fixture proves root .gb/loop state blocks before man
 SURPRISES OR DEAD ENDS: Passing the raw current directory to state detection was insufficient because global-profile install is valid from repository subdirectories. Shared commit authorization prose was rejected because it incorrectly widened Harpua authority to the push agent.
 REVIEW: Second verdict changes-requested is fully addressed; a third fresh independent review is required.
 NEXT: Obtain final fresh review, verify its claims, then finalize only if no blockers remain.
+
+Validation checkpoint
+
+STATE: TASK-109 implementation is complete and ready for terminal finalization. The final fresh independent review passed with no findings. No implementation commit was created because interactive Forbin requires an explicit user request; this does not affect the implemented Harpua contract, whose generated workflow mandates gb-committer per task.
+EVIDENCE: Criteria 1-6 are proven by generated-profile and structural template tests for Harpua artifact/model/permissions, exact ordered checklist, one in-progress item, worker result contract, Backlog/Git authority, fresh review, bounded no-push committer, and distinct pusher authorization. Criterion 7 is proven by deletion of the loop CLI, ledger, continuation, plugin, skill, permissions, and three dedicated suites plus top-level help coverage. Criteria 8-10 are proven by profile tests for hash-owned removal, changed/unmanaged/foreign residue preservation and reporting, valid-v1 versus malformed state gating, nested Git-root detection, state-byte preservation, paired abandon/reconstruct promotion, install-only help, inventory, compatibility, collisions, model policy, and restart messaging. Criterion 11 is proven by README, setup, AGENTS, Icculus, doc-3/doc-4, and focused assertions. Criterion 12 is proven by 234 focused tests, 358 full tests, pnpm check, pnpm typecheck, pnpm build, sh -n scripts/install-local-dev.sh, git diff --check, stable gb start readiness, and final gb-reviewer pass.
+SURPRISES OR DEAD ENDS: Minimal legacy-state validation, silent residue preservation, raw-cwd gating, shared commit/push authorization, and pnpm separator syntax were all rejected and replaced with verified fail-closed behavior. No unresolved review finding remains.
+REVIEW: Final verdict pass; no must-fix, should-fix, nit, or question findings.
+NEXT: Check all acceptance criteria, write terminal status, and stop.
+
+Documentation drift: resolved across README, /gb-setup, repository AGENTS guidance, Icculus routing, and durable doc-3/doc-4; historical task and superseded decision narratives remain intentionally unchanged.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented the decision-3 Harpua cutover. The managed global profile now ships primary Harpua and /harpua with an exact model row, bounded worker/reviewer/committer permissions, exact ordered checklist rules, one live in-progress item, Backlog/Git authority, mandatory independent review, and no-push per-task commits. Forbin is interactive and strictly one-task, while Icculus routes exact ordered multi-task work to Harpua.
+
+Retired the custom gb loop CLI, ledger, continuation module, plugin, skill, permissions, budgets, park/resume protocol, generated guidance, and dedicated runtime tests. Profile upgrades remove only unchanged manifest-recorded retired artifacts, preserve and visibly report unmanaged or foreign residue, validate a completed legacy v1 ledger fail-closed, resolve nested invocations to the Git root, and preserve acknowledged state. Paired promotion supports only explicit abandon or reconstruct acknowledgement and keeps profile/binary promotion atomic.
+
+Verification: 234 focused tests and 358 full tests passed; pnpm check, pnpm typecheck, pnpm build, shell syntax validation, git diff --check, and stable readiness passed. A final fresh independent review passed with no findings. No commit or push was performed.
+
+Documentation drift: resolved in README, /gb-setup, AGENTS guidance, Icculus routing, and durable workflow/glossary docs; historical records remain unchanged.
+<!-- SECTION:FINAL_SUMMARY:END -->
