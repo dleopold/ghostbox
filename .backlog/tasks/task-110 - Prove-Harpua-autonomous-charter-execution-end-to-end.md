@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:14'
-updated_date: '2026-08-16 14:12'
+updated_date: '2026-08-16 14:20'
 labels:
   - workflow
   - agents
@@ -84,4 +84,12 @@ EVIDENCE: pnpm local:install built the CLI, updated 23 managed global artifacts,
 SURPRISES OR DEAD ENDS: Global profile promotion cannot alter permissions in a running OpenCode session. Attempting to proceed would either bypass the role boundary or invalidate the installed-profile evaluation, so no workaround is permitted.
 REVIEW: No implementation diff exists and no fixture worker has run.
 NEXT: The owner restarts OpenCode and sends continue. The fresh Forbin session must reconcile TASK-110, confirm the clean project worktree and partial disposable fixture, then initialize fixture Backlog and run fresh nested Harpua sessions.
+
+Fixture initialization checkpoint
+
+STATE: The restarted session reconciled TASK-110, confirmed the Ghostbox worktree is clean, verified the promoted profile is ready, and initialized /tmp/opencode/task110-main through gb init backlog with autoCommit enabled. The fixture has no initial Git commit.
+EVIDENCE: gb start --verbose reports ready; Git reports workflow/task-110-evaluation with no commits; .backlog/config.yml records auto_commit: true. The first task file was created, but Backlog automatic commit failed after three attempts because git reset HEAD cannot resolve HEAD in an unborn branch.
+SURPRISES OR DEAD ENDS: Direct backlog init remains disallowed by the Forbin permission policy, so the supported gb init backlog path was used. Backlog automatic commits require an existing HEAD and cannot bootstrap an unborn fixture branch. The created task file remains uncommitted; no real charter or .gb/loop state was accessed.
+REVIEW: No fixture worker, reviewer, or implementation commit has run.
+NEXT: Obtain owner approval for one direct disposable baseline Git commit, then retry task creation and begin the Harpua runtime evaluation.
 <!-- SECTION:NOTES:END -->
