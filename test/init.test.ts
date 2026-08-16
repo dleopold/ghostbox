@@ -2914,6 +2914,26 @@ describe("forbin templates", () => {
 		expect(harpuaCommandTemplate()).toContain("agent: harpua");
 	});
 
+	it("invokes Scribe only once in each task-completion phase", () => {
+		for (const [name, agent] of [
+			["forbin", forbinAgentTemplate()],
+			["harpua", harpuaAgentTemplate()],
+		] as const) {
+			expect([name, countOccurrences(agent, "Scribe timing:")]).toEqual([
+				name,
+				1,
+			]);
+			expect(agent).toContain("at most once per Backlog task");
+			expect(agent).toContain(
+				"only in the task-completion phase after implementation, verification, and any review or remediation are complete",
+			);
+			expect(agent).toContain(
+				"Never invoke Scribe during task activation, planning, implementation slices, checkpoints, remediation, or review",
+			);
+			expect(agent).toContain("Skip Scribe for direct non-task work");
+		}
+	});
+
 	it("gives Harpua bounded checkpoints and a durable workflow receipt", () => {
 		const agent = harpuaAgentTemplate();
 		expect(agent).toContain("Backlog checkpoint contract:");
@@ -3798,6 +3818,12 @@ describe("scribe templates", () => {
 		}
 		expect(scribe).toContain(
 			"If the requested output or factual update is not exact, return `blocked` without writing",
+		);
+		expect(scribe).toContain(
+			"Accept it only as the task-completion step after implementation, verification, and any review or remediation are complete",
+		);
+		expect(scribe).toContain(
+			"reject earlier planning, implementation, checkpoint, remediation, or review handoffs without writing",
 		);
 	});
 });

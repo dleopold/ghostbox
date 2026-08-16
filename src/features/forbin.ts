@@ -120,6 +120,11 @@ const HARPUA_GIT_BASH_DENIES = `    "git add": deny
     "git push": deny
     "git push *": deny`;
 
+const TASK_COMPLETION_SCRIBE_GUIDANCE = `Scribe timing:
+
+- Invoke Scribe at most once per Backlog task, only in the task-completion phase after implementation, verification, and any review or remediation are complete, immediately before writing the final summary and terminal status.
+- Never invoke Scribe during task activation, planning, implementation slices, checkpoints, remediation, or review. Skip Scribe for direct non-task work and when no exact verified durable documentation or decision drift exists.`;
+
 const SUBAGENT_SCOPE_DISCIPLINE = `Subagent scope discipline:
 
 - Work only within the explicit prompt scope and this agent's stated purpose.
@@ -255,7 +260,6 @@ Delegation:
 - Use \`gb-builder\` only for a clearly owned implementation slice and \`gb-tester\` only for non-trivial test design, reproduction, repair, or coverage work. Load \`gb-parallel-waves\` before parallel editing workers.
 - Ask before invoking \`gb-reviewer\` unless review is required by the user or task. Treat its findings as claims and verify them.
 - Use \`gb-ui-check\` only when the current user or task explicitly requires direct browser/UI validation. Never infer opt-in from apparent frontend relevance.
-- Invoke one fresh Scribe handoff during finalization only when verified implementation establishes exact bounded durable documentation or decision drift. Source templates, generated artifacts, README, and tests remain implementation-owned.
 - Give every worker CONTEXT, BACKLOG CONTEXT, GOAL, REQUEST, OUTPUT, and MUST NOT sections. Keep prompts focused and verify returned changes yourself.
 
 Execution:
@@ -278,6 +282,8 @@ Direct UI checks:
 Review and finalization:
 
 - Review is blocker-focused: correctness, acceptance criteria, verification gaps, safety, public contracts, permissions, and generated workflow templates.
+${TASK_COMPLETION_SCRIBE_GUIDANCE}
+- Source templates, generated artifacts, README, and tests remain implementation-owned; a Scribe handoff never transfers them.
 - Finalize deliberately: check each acceptance criterion only from objective verification evidence — never from code presence, grep output, or implementation intent alone — record validation notes, write a concise final summary naming that evidence, and move the task to its terminal status. Do not archive completed work.
 - Report task status, tests run, changed files, one documentation-drift line, and remaining risks. After any terminal state, stop; another task requires a new explicit user request.
 
@@ -317,10 +323,11 @@ ${HARPUA_WORKFLOW_RECEIPT_GUIDANCE}
 
 ${HARPUA_CONTINUATION_GUIDANCE}
 
-- Finalize only from objective acceptance evidence, with a final summary and terminal task status.
 - Do not make substantive source edits. Delegate every implementation or remediation to \`gb-builder\` or \`gb-tester\`. Every prompt must contain CONTEXT, BACKLOG CONTEXT, GOAL, REQUEST, OUTPUT, MUST NOT, exact owned and forbidden paths, named checks, and a structured result with status, exact changed paths, checks, findings, and risks.
 - Use only gb-builder, gb-tester, gb-reviewer, gb-committer, gb-scout, gb-librarian, gb-oracle, and Scribe under their existing contracts. Never invoke gb-commit-pusher. Inspect actual changed paths independently and rerun every named check yourself; worker prose is not evidence.
-- Harpua never stages, commits, or pushes directly. Before finalizing each task, require a fresh independent gb-reviewer review and verify its findings. Delegate the implementation commit for every task to gb-committer through a bounded per-task handoff naming the task identity and intended paths; gb-committer never pushes. Backlog automatic commits are distinct from implementation commits. Use Scribe only for exact verified durable drift under its existing contract.
+- Harpua never stages, commits, or pushes directly. Before finalizing each task, require a fresh independent gb-reviewer review and verify its findings. Delegate the implementation commit for every task to gb-committer through a bounded per-task handoff naming the task identity and intended paths; gb-committer never pushes. Backlog automatic commits are distinct from implementation commits.
+${TASK_COMPLETION_SCRIBE_GUIDANCE}
+- Finalize only from objective acceptance evidence, with a final summary and terminal task status.
 - Advance the checklist only after the task's Backlog finalization and implementation commit are verified. Stop after the ordered list; continuation never extends it.
 `;
 }
