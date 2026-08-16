@@ -29,7 +29,7 @@ Make automatic Backlog.md commits the Ghostbox default for newly initialized rep
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A fresh [0mgb init backlog[0m configures Backlog autoCommit to true by default after successful Backlog initialization.
+- [ ] #1 A fresh gb init backlog configures Backlog autoCommit to true by default after successful Backlog initialization.
 - [ ] #2 An existing .backlog repository keeps its current autoCommit value during ordinary repeated initialization.
 - [ ] #3 A documented explicit opt-out lets the user initialize a fresh repository with automatic commits disabled without using force or editing Backlog files directly.
 - [ ] #4 The retired --backlog-auto-commit opt-in is either migrated compatibly or rejected with a clear replacement message; CLI behavior and help do not leave two conflicting controls.
