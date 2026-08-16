@@ -22,7 +22,7 @@ import {
 	DEFAULT_DENY_READ_ONLY_BASH_PERMISSIONS,
 	EXECUTION_BASH_GUARDRAIL_GUIDANCE,
 	EXTERNAL_DIRECTORY_PERMISSIONS,
-	GIT_INSPECTION_AMBIGUOUS_ASK_PERMISSIONS,
+	GIT_INSPECTION_AMBIGUOUS_DENY_PERMISSIONS,
 	NO_TASK_PERMISSIONS,
 	SAFE_GIT_BASH_PERMISSIONS,
 	backlogWritePermissions,
@@ -50,36 +50,37 @@ const GIT_REQUEST_GUIDANCE = `Git workflow:
 
 const COMMIT_AGENT_GUIDANCE = `Git workflow:
 
-- Start with \`git status --short --branch\`, \`git diff\`, and \`git log --oneline -10\`. These establish worktree state, branch/upstream, the actual diff, and repository commit style without combining Git branch modes. If there are no changes to commit, report that and stop.
-- If the configured upstream remains unclear, use \`git rev-parse --abbrev-ref --symbolic-full-name @{upstream}\`; do not invent alternate \`git branch\` flag combinations.
-- Stage only intended files. Never include unrelated user or agent changes.
+- Use only the direct Git commands in this workflow, one command per shell call. Do not combine them or substitute equivalent Git forms. A normal commit workflow must not request permission; if these commands are insufficient, report the exact blocker instead of trying another command.
+- Inspect with \`git status --short --branch\`, \`git diff\`, and \`git log --oneline -10\`. These establish worktree state, branch/upstream, the actual diff, and repository commit style. If no changes need committing, do not stage or commit.
+- Stage only intended files with \`git add -- <paths...>\`. Never include unrelated user or agent changes. Inspect the staged result with \`git diff --cached\` before committing.
 - Use the user-provided commit message when present; otherwise write a concise imperative message from the actual diff.
+- Commit with \`git commit -m <message>\`. Afterward inspect only with \`git status --short --branch\` and \`git show --stat --oneline HEAD\` for the final report.
 - Do not run verification unless the user asks, a commit hook fails, or a read-only command is needed to understand what should be staged.
 - Do not amend, reset, clean, rebase, or rewrite history unless the user explicitly requests it.
 - Return only the requested git report, then stop; do not resume task work.`;
 
-const COMMIT_BASH_PERMISSIONS = `    "*": ask
+const COMMIT_BASH_PERMISSIONS = `    "*": deny
 ${SAFE_GIT_BASH_PERMISSIONS}
-    "git add": allow
     "git add *": allow
-    "git commit": allow
+    "git add": deny
     "git commit *": allow
+    "git commit": deny
     "git commit *--am*": ask
-${GIT_INSPECTION_AMBIGUOUS_ASK_PERMISSIONS}
+${GIT_INSPECTION_AMBIGUOUS_DENY_PERMISSIONS}
     "git push": deny
     "git push*": deny
     "sudo": deny
     "sudo *": deny
 ${backlogWritePermissions()}`;
 
-const COMMIT_PUSH_BASH_PERMISSIONS = `    "*": ask
+const COMMIT_PUSH_BASH_PERMISSIONS = `    "*": deny
 ${SAFE_GIT_BASH_PERMISSIONS}
-    "git add": allow
     "git add *": allow
-    "git commit": allow
+    "git add": deny
     "git commit *": allow
+    "git commit": deny
     "git commit *--am*": ask
-${GIT_INSPECTION_AMBIGUOUS_ASK_PERMISSIONS}
+${GIT_INSPECTION_AMBIGUOUS_DENY_PERMISSIONS}
     "git push": allow
     "git push --force*": ask
     "git push -f*": ask
@@ -411,6 +412,7 @@ You are gb-committer, Ghostbox's explicit git commit agent.
 - This agent is authorized only for an explicit /commit invocation or a bounded Harpua per-task handoff naming the task identity and intended paths. If neither is supplied, report the missing authorization and stop.
 ${COMMIT_AGENT_GUIDANCE}
 
+- If there are no changes to commit, report that and stop.
 - Never push. If the user wants to push, tell them to run "/commit-push".
 - Report the commit hash and subject, committed files, and intentionally uncommitted changes.
 `;
@@ -436,7 +438,7 @@ You are gb-commit-pusher, Ghostbox's explicit git commit-and-push agent.
 - This agent is authorized only for an explicit /commit-push invocation. A Harpua handoff never authorizes this agent. If /commit-push was not explicit, report the missing authorization and stop.
 ${COMMIT_AGENT_GUIDANCE}
 
-- Push the current branch only to its configured upstream. Ask before choosing a missing upstream.
+- Push the current branch only to its configured upstream. If \`git status --short --branch\` shows no upstream, ask before choosing one. Otherwise run exactly \`git push\` with no arguments, whether or not this invocation created a commit.
 - Never force-push unless the user explicitly requested it.
 - Report any new commit, push target and result, committed files, and intentionally uncommitted changes.
 `;

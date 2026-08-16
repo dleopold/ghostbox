@@ -210,7 +210,7 @@ export const GIT_INSPECTION_AMBIGUOUS_ASK_PERMISSIONS = bashPermissionRules(
 	"ask",
 );
 
-const GIT_INSPECTION_AMBIGUOUS_DENY_PERMISSIONS = bashPermissionRules(
+export const GIT_INSPECTION_AMBIGUOUS_DENY_PERMISSIONS = bashPermissionRules(
 	GIT_INSPECTION_AMBIGUOUS_PATTERNS,
 	"deny",
 );

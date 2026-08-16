@@ -3060,24 +3060,37 @@ describe("forbin templates", () => {
 		expect(committer).toContain("bounded Harpua per-task handoff");
 		expect(committer).toContain("task identity and intended paths");
 		expect(committer).toContain("Never push");
+		for (const command of [
+			"git status --short --branch",
+			"git diff",
+			"git log --oneline -10",
+			"git add -- file.ts",
+			"git diff --cached",
+			"git commit -m test",
+			"git show --stat --oneline HEAD",
+			"git branch -vv --show-current",
+		]) {
+			expect([
+				command,
+				resolveOpenCodeBashPermission(committerPermissions, command),
+			]).toEqual([command, "allow"]);
+		}
+		for (const command of [
+			"git add",
+			"git commit",
+			"git branch -D old",
+			"git fetch",
+			"git diff --output=patch",
+			"git push",
+		]) {
+			expect([
+				command,
+				resolveOpenCodeBashPermission(committerPermissions, command),
+			]).toEqual([command, "deny"]);
+		}
 		expect(
-			resolveOpenCodeBashPermission(committerPermissions, "git add file.ts"),
-		).toBe("allow");
-		expect(
-			resolveOpenCodeBashPermission(committerPermissions, "git commit -m test"),
-		).toBe("allow");
-		expect(
-			resolveOpenCodeBashPermission(
-				committerPermissions,
-				"git branch -vv --show-current",
-			),
-		).toBe("allow");
-		expect(
-			resolveOpenCodeBashPermission(committerPermissions, "git branch -D old"),
+			resolveOpenCodeBashPermission(committerPermissions, "git commit --amend"),
 		).toBe("ask");
-		expect(
-			resolveOpenCodeBashPermission(committerPermissions, "git push"),
-		).toBe("deny");
 
 		const commitPusher = gbCommitPusherTemplate();
 		const pusherPermissions = templateFrontmatter(commitPusher);
@@ -3086,15 +3099,34 @@ describe("forbin templates", () => {
 			"A Harpua handoff never authorizes this agent",
 		);
 		expect(commitPusher).not.toContain("bounded Harpua per-task handoff");
-		expect(resolveOpenCodeBashPermission(pusherPermissions, "git push")).toBe(
-			"allow",
-		);
+		for (const command of [
+			"git status --short --branch",
+			"git diff",
+			"git log --oneline -10",
+			"git add -- file.ts",
+			"git diff --cached",
+			"git commit -m test",
+			"git show --stat --oneline HEAD",
+			"git push",
+		]) {
+			expect([
+				command,
+				resolveOpenCodeBashPermission(pusherPermissions, command),
+			]).toEqual([command, "allow"]);
+		}
+		for (const command of [
+			"git branch -D old",
+			"git fetch",
+			"git push origin main",
+		]) {
+			expect([
+				command,
+				resolveOpenCodeBashPermission(pusherPermissions, command),
+			]).toEqual([command, "deny"]);
+		}
 		expect(
-			resolveOpenCodeBashPermission(
-				pusherPermissions,
-				"git branch -vv --show-current",
-			),
-		).toBe("allow");
+			resolveOpenCodeBashPermission(pusherPermissions, "git push --force"),
+		).toBe("ask");
 	});
 
 	it("keeps paired-promotion documentation safe", async () => {
@@ -3182,14 +3214,16 @@ describe("forbin templates", () => {
 		);
 		for (const agent of [gbCommitterTemplate(), gbCommitPusherTemplate()]) {
 			expect(agent).toContain("git status --short --branch");
-			expect(agent).toContain(
-				"git rev-parse --abbrev-ref --symbolic-full-name @{upstream}",
-			);
-			expect(agent).toContain(
-				"do not invent alternate `git branch` flag combinations",
-			);
+			expect(agent).toContain("one command per shell call");
+			expect(agent).toContain("must not request permission");
+			expect(agent).toContain("`git add -- <paths...>`");
+			expect(agent).toContain("`git diff --cached`");
+			expect(agent).toContain("`git show --stat --oneline HEAD`");
 		}
 		expect(gbCommitPusherTemplate()).toContain("configured upstream");
+		expect(gbCommitPusherTemplate()).toContain(
+			"run exactly `git push` with no arguments",
+		);
 	});
 
 	it("keeps direct UI checks explicitly opt-in", () => {
