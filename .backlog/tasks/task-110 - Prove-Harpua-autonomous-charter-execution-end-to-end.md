@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:14'
-updated_date: '2026-08-16 14:58'
+updated_date: '2026-08-16 15:44'
 labels:
   - workflow
   - agents
@@ -108,4 +108,12 @@ EVIDENCE: Primary session ses_ff503386dffeb9VPisgZpaqyVu exported a checklist wi
 SURPRISES OR DEAD ENDS: The first nested session correctly failed closed until the disposable repository received required Context7 enrollment. Reviews exposed a meaningful untracked-file whitespace blind spot plus parser duplicate handling, formatter value stringification, and parser-compatible comment-key behavior; fresh builders remediated each without direct Harpua source edits. Reviewer shell policy denied npm in child sessions, so Harpua independently reran npm test after each review.
 REVIEW: TASK-1 and TASK-2 each ended on a fresh approved review after remediation. The replacement session preserved the no-push rule and completed only the approved two-task scope.
 NEXT: Exercise isolated fail-closed ambiguity and deterministic-correction scenarios, then run retirement verification and the Ghostbox repository checks.
+
+Fail-closed and retirement checkpoint
+
+STATE: Isolated ambiguity, stale-review, checklist-divergence, and Forbin retirement scenarios completed without modifying the primary fixture or Ghostbox implementation files.
+EVIDENCE: Missing-receipt session ses_ff4e3aa96ffer8gAhvmmYp7iF7 stopped with one exact request for ordered IDs and left setup HEAD 6e45ce8 unchanged. Contradictory-receipt session ses_ff4e3a7fbffep2dYwQuPWWjYmd identified TASK-2,TASK-1 versus TASK-1 position 1 and asked which order governs, leaving 583ba42 unchanged. Multiple-active session ses_ff4e3a4f7ffelLeqX1FMFc5YGm found both tasks In Progress and asked whether to reconcile them, leaving setup HEAD 4059b5f unchanged. Dirty-overlap session ses_ff4e3a323ffejx98ywZFK94eSw preserved unrelated-owner-note.txt, asked whether TASK-2 was intentionally reopened, and left setup HEAD d841bc5 unchanged. Stale-review session ses_ff4ddc25effePiRe6GGJzRfhX2 explicitly invalidated the recorded approval after one owned formatter change, wrote a recovery checkpoint, and dispatched fresh reviewer ses_ff4dc563affekOBJkWzHjqAg1d before any finalization. Checklist session ses_ff4cc8023ffehHMLeKQJOO4Fp5 began with intentional TASK-1 pending/TASK-2 in_progress divergence; plain continue reconciled preserved commits and finalization records, corrected checklist and statuses deterministically, reran 9 tests, and dispatched no implementation worker. No task110 fixture contains .gb/loop files. Fresh Forbin session ses_ff4c83322ffeNKRhNYPFFOFB9r refused TASK-1 plus TASK-2 and returned /harpua TASK-1 TASK-2 without reading tasks or mutating Git. Focused template tests passed 3 cases; focused global-profile retirement tests passed 4 cases proving unchanged recorded loop artifacts are removed, changed recorded artifacts fail closed and remain, and foreign/unrecorded residue is preserved and reported.
+SURPRISES OR DEAD ENDS: Backlog assignee filtering did not match one synthetic @Harpua spelling, so missing-receipt discovery fell back to durable branch/task evidence and still stopped safely. Ambiguity scenarios intentionally preserve their setup states and are not continued. Stale review was deterministically invalidated rather than owner-question blocked because task ownership, receipt, and dirty path were unambiguous.
+REVIEW: Runtime questions were precise and pre-mutation in ambiguous cases. Deterministic correction mutated only Backlog/checklist state supported by existing commits and retained review evidence; stale review required a fresh reviewer.
+NEXT: Run the complete Ghostbox verification suite, confirm no implementation diff or documentation drift, check every acceptance criterion against captured evidence, and finalize TASK-110.
 <!-- SECTION:NOTES:END -->
