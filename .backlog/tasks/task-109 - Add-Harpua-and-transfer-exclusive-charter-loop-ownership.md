@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:13'
-updated_date: '2026-08-16 04:33'
+updated_date: '2026-08-16 05:01'
 labels:
   - workflow
   - agents
@@ -89,4 +89,12 @@ EVIDENCE: The actual diff deletes src/commands/loop.ts, src/commands/loop-contin
 SURPRISES OR DEAD ENDS: The first worker pass preserved retired CLI and skill bodies in comments; inspection rejected that approach and the worker physically removed them. A later primary inspection narrowed active-state gating from every historically retired artifact to only old manifests owning the loop plugin or skill, strengthened all-done recognition, removed stale permission comments, and corrected formatting.
 REVIEW: Worker claims were verified against actual changed paths and named checks. Independent final review remains pending after README, AGENTS, and durable docs are aligned.
 NEXT: Update README and exact repository guidance, then hand verified durable workflow/glossary drift to Scribe before full verification and review.
+
+Review checkpoint
+
+STATE: Full focused and suite verification passed except an initial pnpm check formatting failure, which was corrected and rerun successfully. The mandatory independent reviewer returned changes-requested with five verified safety/contract findings.
+EVIDENCE: Reviewer identified: incomplete v1 schema validation can misclassify malformed all-done state; preserved unrecorded retired loop artifacts are not reported; Harpua lacks terminal direct git commit/push denies and gb-committer still claims only explicit command invocation; paired local promotion cannot forward abandon/reconstruct acknowledgement; documented pnpm dev separator syntax caused source profile install/remove instead of help. The accidental profile removal was immediately remediated by reinstalling the stable promoted profile; gb start --agent is silent-on-ready again and repository state was unaffected.
+SURPRISES OR DEAD ENDS: Minimal completed-state recognition was rejected as insufficiently fail-closed. The documented pnpm separator form is unsafe for this package script and must be corrected despite predating TASK-109 because it directly affected cutover help verification.
+REVIEW: Verdict changes-requested. All five findings are accepted as blockers for criteria 5, 8, 9, 10, 11, and 12.
+NEXT: Implement exact legacy-v1 completion validation, residue reporting, Harpua git/committer boundaries, paired promotion acknowledgement forwarding, safe source-command documentation, and focused regression tests; then rerun all checks and obtain fresh review.
 <!-- SECTION:NOTES:END -->
