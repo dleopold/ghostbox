@@ -101,3 +101,17 @@ NEXT: Check all acceptance criteria, write the final summary, move TASK-112 to D
 
 Documentation drift: resolved in README.md, AGENTS.md, and doc-3; decision-3 remains accurate and historical records remain unchanged.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented Backlog-checkpointed Harpua continuation without a custom runtime. The managed Harpua template now verifies activation plans against current code, records workflow position and receipt ownership, appends exactly one evidence-checked checkpoint at every meaningful boundary, preserves existing notes, distinguishes Backlog automatic commits, and stores the exact ordered receipt fields in the first task.
+
+Plain same-session continue now reconciles checklist, Backlog, and Git before dispatch. Replacement sessions rebuild from the active task receipt reference or, at a verified inter-task boundary, a unique current-branch receipt whose task and commit evidence proves work remains. Ambiguity stops before mutation; deterministic checklist divergence is corrected; stale review is invalidated. No ledger, parser, plugin, custom budget, resume command, hidden resumer, state machine, or .gb/loop continuation access was introduced.
+
+Verification: 230 focused init/global-profile tests and 362 full tests passed; pnpm check, pnpm typecheck, pnpm build, and git diff --check passed. The first independent review found four blockers, all were remediated, and a fresh review passed with no findings. Changed implementation files: AGENTS.md, README.md, src/features/backlog-guidance.ts, src/features/forbin.ts, and test/init.test.ts. Backlog task/doc automatic commits remain separate from the uncommitted implementation diff.
+
+Documentation drift: resolved in README.md, AGENTS.md, and doc-3; decision-3 remains accurate and historical records remain unchanged.
+
+Remaining risk: real same-session interruption and replacement-session behavior still requires the dedicated TASK-110 end-to-end evaluation.
+<!-- SECTION:FINAL_SUMMARY:END -->
