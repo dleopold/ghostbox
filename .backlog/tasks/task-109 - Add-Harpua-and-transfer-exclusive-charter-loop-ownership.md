@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:13'
-updated_date: '2026-08-16 04:15'
+updated_date: '2026-08-16 04:33'
 labels:
   - workflow
   - agents
@@ -81,4 +81,12 @@ EVIDENCE: Current source confirms Forbin still carries the charter exception and
 SURPRISES OR DEAD ENDS: The Draft Plan survives. The safest cutover seam is global-profile installation in the current repository: block non-complete or unreadable legacy state before profile mutation and require explicit abandon or reconstruction acknowledgement, while completion means retaining the old promoted runtime until the charter ends. Existing state and its ignore rule remain untouched. A lightweight /harpua command gives explicit routing without inventing a replacement runtime.
 REVIEW: Independent review is mandatory after implementation and full verification.
 NEXT: Implement the managed Harpua/profile/runtime cutover, then update tests and user-facing guidance.
+
+Implementation checkpoint
+
+STATE: Managed Harpua, /harpua routing, the exact model row, one-task Forbin, profile retirement gating, and the source/test removal of the custom loop runtime are implemented. Focused structural and migration coverage is updated; obsolete loop-only tests are removed.
+EVIDENCE: The actual diff deletes src/commands/loop.ts, src/commands/loop-continuation.ts, src/features/loop-plugin.ts, and the three dedicated loop test files. Harpua/profile/Forbin changes are bounded to the named source and focused suites. Primary reruns passed the 211 focused global-profile/init tests, pnpm check, pnpm typecheck, pnpm build, and git diff --check.
+SURPRISES OR DEAD ENDS: The first worker pass preserved retired CLI and skill bodies in comments; inspection rejected that approach and the worker physically removed them. A later primary inspection narrowed active-state gating from every historically retired artifact to only old manifests owning the loop plugin or skill, strengthened all-done recognition, removed stale permission comments, and corrected formatting.
+REVIEW: Worker claims were verified against actual changed paths and named checks. Independent final review remains pending after README, AGENTS, and durable docs are aligned.
+NEXT: Update README and exact repository guidance, then hand verified durable workflow/glossary drift to Scribe before full verification and review.
 <!-- SECTION:NOTES:END -->
