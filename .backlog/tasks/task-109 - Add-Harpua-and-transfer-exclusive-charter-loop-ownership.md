@@ -1,7 +1,7 @@
 ---
 id: TASK-109
 title: Add checklist-driven Harpua and retire the charter runtime
-status: In Progress
+status: Done
 assignee:
   - '@forbin'
 created_date: '2026-08-16 03:13'
