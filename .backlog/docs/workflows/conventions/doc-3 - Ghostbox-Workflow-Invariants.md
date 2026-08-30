@@ -22,13 +22,13 @@ Harpua is the exclusive autonomous multi-task orchestrator under decision-3; For
 
 Search durable documents and decisions separately. Routine task discovery excludes the terminal status. Completed tasks are cold history rather than precedent: read one only by exact reference for explicit historical analysis, a current dependency or accepted-decision reference, or bounded Harpua workflow-receipt recovery.
 
-Successful work receives an evidence-backed final summary and terminal status, then moves through [96mbacklog task complete[39m into completed storage. Archive is reserved for obsolete unfinished work. Completion storage is not a durable knowledge base.
+Successful work receives an evidence-backed final summary and terminal status, then moves through `backlog task complete` into completed storage. Archive is reserved for obsolete unfinished work. Completion storage is not a durable knowledge base.
 
 ## Durable Documentation Gate
 
 The default result is no durable write. Admit context only when it remains useful beyond the current task, is difficult to recover reliably from authoritative repository sources or materially reduces repeated future work, has clear authority, and can be stated concisely without task narration. Task summaries, checkpoints, review results, command output, test counts, and chronological history stay with the completed task.
 
-Scribe may update an exact durable surface after implementation and verification only when the user requests it, an acceptance criterion names it, or a current accepted decision requires synchronization. [96m/map-repo[39m is an explicit repository-context refresh, not routine task or milestone ceremony.
+Scribe may update an exact durable surface after implementation and verification only when the user requests it, an acceptance criterion names it, or a current accepted decision requires synchronization. `/map-repo` is an explicit repository-context refresh, not routine task or milestone ceremony.
 
 ## Safety Invariants
 
