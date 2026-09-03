@@ -1,6 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { type ParseError, parse } from "jsonc-parser";
+import { isGhostboxContext7McpEntry } from "../lib/context7.js";
 import {
 	defaultGlobalProfileDir,
 	inspectGlobalProfileCompatibility,
@@ -57,14 +58,22 @@ export async function inspectStartReadiness(
 	const profile = await inspectGlobalProfileCompatibility(
 		deps.configDir ?? defaultGlobalProfileDir(),
 	);
-	const [backlogInitialized, backlogAvailable, codegraphExpected] =
-		await Promise.all([
-			isDirectory(join(cwd, ".backlog")),
-			deps.commandExists("backlog"),
-			isDirectory(join(cwd, ".codegraph")),
-		]);
-	const context7 = await inspectContext7(cwd);
-	const repositoryStatus = enrollmentStatus(backlogInitialized, context7);
+	const [
+		backlogInitialized,
+		backlogAvailable,
+		codegraphExpected,
+		repositoryConfiguration,
+	] = await Promise.all([
+		isDirectory(join(cwd, ".backlog")),
+		deps.commandExists("backlog"),
+		isDirectory(join(cwd, ".codegraph")),
+		inspectRepositoryConfiguration(cwd),
+	]);
+	const context7 = profile.context7;
+	const repositoryStatus = enrollmentStatus(
+		backlogInitialized,
+		repositoryConfiguration,
+	);
 	const codegraphAvailable = codegraphExpected
 		? await deps.commandExists("codegraph")
 		: false;
@@ -79,7 +88,6 @@ export async function inspectStartReadiness(
 		repositoryStatus,
 		backlogInitialized,
 		backlogAvailable,
-		context7,
 		codegraphStatus,
 	});
 	const ready = actions.length === 0;
@@ -121,7 +129,7 @@ export function formatStartResult(
 		`Ghostbox ${result.cli.version}: ${result.status}.`,
 		`Git: ${result.git.status}${result.git.root ? ` (${result.git.root})` : ""}.`,
 		`Global profile: ${result.globalProfile.status} (${result.globalProfile.detail}).`,
-		`Repository: ${result.repository.status}; Backlog ${result.repository.backlog.initialized ? "initialized" : "not initialized"}/${result.repository.backlog.command}; Context7 ${result.repository.context7}.`,
+		`Repository: ${result.repository.status}; Backlog ${result.repository.backlog.initialized ? "initialized" : "not initialized"}/${result.repository.backlog.command}; global Context7 ${result.repository.context7}.`,
 		`CodeGraph: ${result.codegraph.status}${result.codegraph.expected ? " (initialized expectation)" : " (optional)"}.`,
 		...(result.actions.length > 0 ? [`Next: ${result.actions.join(" ")}`] : []),
 	].join("\n");
@@ -129,12 +137,11 @@ export function formatStartResult(
 
 function enrollmentStatus(
 	backlogInitialized: boolean,
-	context7: StartResult["repository"]["context7"],
+	repositoryConfiguration: RepositoryConfigurationStatus,
 ): StartResult["repository"]["status"] {
-	if (context7 === "malformed") return "malformed";
-	if (backlogInitialized && context7 === "ready") return "ready";
-	if (!backlogInitialized && context7 === "missing") return "uninitialized";
-	return "partial";
+	if (repositoryConfiguration.status === "malformed") return "malformed";
+	if (repositoryConfiguration.hasRetiredContext7) return "partial";
+	return backlogInitialized ? "ready" : "uninitialized";
 }
 
 function readinessActions(input: {
@@ -143,7 +150,6 @@ function readinessActions(input: {
 	repositoryStatus: StartResult["repository"]["status"];
 	backlogInitialized: boolean;
 	backlogAvailable: boolean;
-	context7: StartResult["repository"]["context7"];
 	codegraphStatus: StartResult["codegraph"]["status"];
 }): string[] {
 	const actions: string[] = [];
@@ -163,7 +169,7 @@ function readinessActions(input: {
 		actions.push(
 			input.repositoryStatus === "uninitialized"
 				? "Repository not enrolled; run `/gb-setup`."
-				: input.context7 === "malformed"
+				: input.repositoryStatus === "malformed"
 					? "Repository OpenCode configuration is malformed; fix it before setup."
 					: "Repository enrollment is partial; run `/gb-setup` to review missing targets.",
 		);
@@ -181,15 +187,22 @@ function readinessActions(input: {
 	return actions;
 }
 
-async function inspectContext7(
+interface RepositoryConfigurationStatus {
+	status: "valid" | "malformed";
+	hasRetiredContext7: boolean;
+}
+
+async function inspectRepositoryConfiguration(
 	cwd: string,
-): Promise<StartResult["repository"]["context7"]> {
+): Promise<RepositoryConfigurationStatus> {
 	const path = join(cwd, ".opencode", "opencode.json");
 	let content: string;
 	try {
 		content = await readFile(path, "utf8");
 	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code === "ENOENT") return "missing";
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+			return { status: "valid", hasRetiredContext7: false };
+		}
 		throw error;
 	}
 	const errors: ParseError[] = [];
@@ -197,18 +210,14 @@ async function inspectContext7(
 		allowTrailingComma: true,
 		disallowComments: false,
 	});
-	if (errors.length > 0 || !isRecord(value)) return "malformed";
-	const mcp = value.mcp;
-	if (mcp === undefined) return "missing";
-	if (!isRecord(mcp)) return "malformed";
-	const context7 = mcp.context7;
-	if (context7 === undefined) return "missing";
-	if (!isRecord(context7)) return "malformed";
-	return context7.type === "remote" &&
-		context7.url === "https://mcp.context7.com/mcp" &&
-		context7.enabled === true
-		? "ready"
-		: "malformed";
+	if (errors.length > 0 || !isRecord(value)) {
+		return { status: "malformed", hasRetiredContext7: false };
+	}
+	const context7 = isRecord(value.mcp) ? value.mcp.context7 : undefined;
+	return {
+		status: "valid",
+		hasRetiredContext7: isGhostboxContext7McpEntry(context7),
+	};
 }
 
 async function isDirectory(path: string): Promise<boolean> {

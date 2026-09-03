@@ -17,6 +17,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
 	defaultGlobalProfileDir,
 	diagnoseGlobalProfilePrecedence,
+	inspectGlobalProfileCompatibility,
 	installGlobalProfile,
 	removeGlobalProfile,
 } from "../src/commands/global-profile.js";
@@ -34,6 +35,7 @@ import { icculusAgentTemplate } from "../src/features/icculus.js";
 import { GHOSTBOX_AGENT_MODEL_POLICY } from "../src/features/model-policy.js";
 import { scribeAgentTemplate } from "../src/features/scribe.js";
 import { gbSetupCommandTemplate } from "../src/features/setup.js";
+import { CONTEXT7_MCP_ENTRY } from "../src/lib/context7.js";
 import { createProgram } from "../src/program.js";
 
 const tempDirs: string[] = [];
@@ -312,6 +314,8 @@ describe("global profile", () => {
 			});
 		}
 		expect(config.default_agent).toBeUndefined();
+		expect(config.mcp.context7).toEqual(CONTEXT7_MCP_ENTRY);
+		expect(manifest.configuration.addedMcpEntries).toEqual(["context7"]);
 		expect(config.agent.build.permission.task).toEqual({
 			"gb-*": "deny",
 			scribe: "deny",
@@ -329,6 +333,166 @@ describe("global profile", () => {
 		expect(manifest.configuration.addedModelFields).toHaveLength(
 			GHOSTBOX_AGENT_MODEL_POLICY.length * 2,
 		);
+	});
+
+	it("preserves an identical pre-existing global Context7 entry as unowned", async () => {
+		const configDir = await tempProfileDir();
+		const configPath = join(configDir, "opencode.json");
+		await writeFile(
+			configPath,
+			JSON.stringify({ mcp: { context7: CONTEXT7_MCP_ENTRY } }),
+			"utf8",
+		);
+
+		await installGlobalProfile(configDir);
+		const manifest = JSON.parse(
+			await readFile(
+				join(configDir, ".ghostbox", "global-profile.json"),
+				"utf8",
+			),
+		);
+		expect(manifest.configuration.addedMcpEntries).toEqual([]);
+
+		await removeGlobalProfile(configDir);
+		expect(JSON.parse(await readFile(configPath, "utf8"))).toEqual({
+			mcp: { context7: CONTEXT7_MCP_ENTRY },
+		});
+	});
+
+	it("preserves an authenticated Context7 entry and relinquishes prior ownership", async () => {
+		const configDir = await tempProfileDir();
+		const configPath = join(configDir, "opencode.json");
+		const manifestPath = join(configDir, ".ghostbox", "global-profile.json");
+		await installGlobalProfile(configDir);
+		const config = JSON.parse(await readFile(configPath, "utf8"));
+		config.mcp.context7.headers = { Authorization: "Bearer test-api-key" };
+		await writeFile(configPath, JSON.stringify(config), "utf8");
+
+		await installGlobalProfile(configDir);
+
+		const installed = JSON.parse(await readFile(configPath, "utf8"));
+		const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+		expect(installed.mcp.context7.headers).toEqual({
+			Authorization: "Bearer test-api-key",
+		});
+		expect(manifest.configuration.addedMcpEntries).toEqual([]);
+		expect(await inspectGlobalProfileCompatibility(configDir)).toMatchObject({
+			status: "ready",
+			context7: "ready",
+		});
+
+		await removeGlobalProfile(configDir);
+		expect(JSON.parse(await readFile(configPath, "utf8")).mcp.context7).toEqual(
+			{
+				...CONTEXT7_MCP_ENTRY,
+				headers: { Authorization: "Bearer test-api-key" },
+			},
+		);
+	});
+
+	it("refuses conflicting global Context7 and detects changed owned configuration", async () => {
+		const conflictingDir = await tempProfileDir();
+		const conflictingPath = join(conflictingDir, "opencode.json");
+		await writeFile(
+			conflictingPath,
+			JSON.stringify({ mcp: { context7: { command: ["custom"] } } }),
+			"utf8",
+		);
+		await expect(installGlobalProfile(conflictingDir)).rejects.toThrow(
+			'Refusing to overwrite existing MCP entry "context7"',
+		);
+		expect(JSON.parse(await readFile(conflictingPath, "utf8"))).toEqual({
+			mcp: { context7: { command: ["custom"] } },
+		});
+
+		const changedDir = await tempProfileDir();
+		const changedPath = join(changedDir, "opencode.json");
+		await installGlobalProfile(changedDir);
+		const changed = JSON.parse(await readFile(changedPath, "utf8"));
+		changed.mcp.context7.enabled = false;
+		await writeFile(changedPath, JSON.stringify(changed), "utf8");
+		expect(await inspectGlobalProfileCompatibility(changedDir)).toMatchObject({
+			status: "changed",
+			context7: "malformed",
+		});
+		await expect(installGlobalProfile(changedDir)).rejects.toThrow(
+			"changed global-profile Context7 MCP entry",
+		);
+		await expect(removeGlobalProfile(changedDir)).rejects.toThrow(
+			"changed global-profile Context7 MCP entry",
+		);
+	});
+
+	it("detects changed manifest-owned model and task configuration", async () => {
+		const modelDir = await tempProfileDir();
+		const modelPath = join(modelDir, "opencode.json");
+		await installGlobalProfile(modelDir);
+		const modelConfig = JSON.parse(await readFile(modelPath, "utf8"));
+		modelConfig.agent.forbin.model = "user/changed";
+		await writeFile(modelPath, JSON.stringify(modelConfig), "utf8");
+		expect(await inspectGlobalProfileCompatibility(modelDir)).toMatchObject({
+			status: "changed",
+			context7: "ready",
+		});
+
+		const taskDir = await tempProfileDir();
+		const taskPath = join(taskDir, "opencode.json");
+		await installGlobalProfile(taskDir);
+		const taskConfig = JSON.parse(await readFile(taskPath, "utf8"));
+		taskConfig.agent.build.permission.task["gb-*"] = "allow";
+		await writeFile(taskPath, JSON.stringify(taskConfig), "utf8");
+		expect(await inspectGlobalProfileCompatibility(taskDir)).toMatchObject({
+			status: "changed",
+			context7: "ready",
+		});
+	});
+
+	it("detects a later global source that overrides managed task isolation", async () => {
+		const configDir = await tempProfileDir();
+		await installGlobalProfile(configDir);
+		await writeFile(
+			join(configDir, "opencode.jsonc"),
+			JSON.stringify({
+				agent: {
+					build: { permission: { task: { "gb-*": "allow" } } },
+				},
+			}),
+			"utf8",
+		);
+
+		expect(await inspectGlobalProfileCompatibility(configDir)).toMatchObject({
+			status: "stale",
+			context7: "missing",
+			detail:
+				"the effective global configuration source moved after profile installation",
+		});
+	});
+
+	it("does not validate or remove pre-existing unowned task rules", async () => {
+		const configDir = await tempProfileDir();
+		const configPath = join(configDir, "opencode.json");
+		const task = { "gb-*": "deny", scribe: "deny" };
+		await writeFile(
+			configPath,
+			JSON.stringify({
+				agent: {
+					build: { permission: { task } },
+					plan: { permission: { task } },
+				},
+			}),
+			"utf8",
+		);
+		await installGlobalProfile(configDir);
+		const installed = JSON.parse(await readFile(configPath, "utf8"));
+		installed.agent.build.permission.task["gb-*"] = "allow";
+		installed.agent.plan.permission.task.scribe = "allow";
+		await writeFile(configPath, JSON.stringify(installed), "utf8");
+
+		await removeGlobalProfile(configDir);
+
+		const remaining = JSON.parse(await readFile(configPath, "utf8"));
+		expect(remaining.agent.build.permission.task["gb-*"]).toBe("allow");
+		expect(remaining.agent.plan.permission.task.scribe).toBe("allow");
 	});
 
 	it("limits automatic readiness checks to primary agents and keeps setup approval-gated", () => {
@@ -357,6 +521,9 @@ describe("global profile", () => {
 		expect(setup).toContain("Ask for explicit current-user approval");
 		expect(setup).toContain("Only after approval");
 		expect(setup).toContain("sole setup mutator");
+		expect(setup).toContain(
+			"retain `tools` to migrate the exact retired project-local Context7 entry",
+		);
 		expect(setup).toContain(
 			"fresh Backlog projects enable automatic Backlog commits by default",
 		);
@@ -449,6 +616,32 @@ describe("global profile", () => {
 				variant: policy.variant,
 			});
 		}
+	});
+
+	it("adds Context7 ownership when upgrading a profile without the global entry", async () => {
+		const configDir = await tempProfileDir();
+		const configPath = join(configDir, "opencode.json");
+		const manifestPath = join(configDir, ".ghostbox", "global-profile.json");
+		await installGlobalProfile(configDir);
+		const config = JSON.parse(await readFile(configPath, "utf8"));
+		config.mcp = undefined;
+		await writeFile(configPath, JSON.stringify(config), "utf8");
+		const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+		manifest.configuration.addedMcpEntries = undefined;
+		manifest.configuration.createdContainers =
+			manifest.configuration.createdContainers.filter(
+				(container: string) => container !== "mcp",
+			);
+		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
+
+		await installGlobalProfile(configDir);
+
+		const upgraded = JSON.parse(await readFile(configPath, "utf8"));
+		const upgradedManifest = JSON.parse(await readFile(manifestPath, "utf8"));
+		expect(upgraded.mcp.context7).toEqual(CONTEXT7_MCP_ENTRY);
+		expect(upgradedManifest.configuration.addedMcpEntries).toEqual([
+			"context7",
+		]);
 	});
 
 	it("migrates verified prior owned policy values and removes them without requiring upgrade", async () => {

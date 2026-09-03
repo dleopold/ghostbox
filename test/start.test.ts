@@ -14,6 +14,7 @@ import {
 	formatStartResult,
 	inspectStartReadiness,
 } from "../src/commands/start.js";
+import { CONTEXT7_MCP_ENTRY } from "../src/lib/context7.js";
 import { createProgram } from "../src/program.js";
 
 const tempDirs: string[] = [];
@@ -43,10 +44,9 @@ describe("gb start", () => {
 		expect(formatStartResult(result, { agent: true })).toBe("");
 	});
 
-	it("reports uninitialized and partial repositories within the output budget", async () => {
+	it("reports uninitialized and enrolled repositories within the output budget", async () => {
 		const fixture = await readyFixture();
 		await rm(join(fixture.projectDir, ".backlog"), { recursive: true });
-		await rm(join(fixture.projectDir, ".opencode"), { recursive: true });
 
 		const uninitialized = await inspect(fixture, ["backlog"]);
 		expect(uninitialized.repository.status).toBe("uninitialized");
@@ -57,9 +57,18 @@ describe("gb start", () => {
 		);
 
 		await mkdir(join(fixture.projectDir, ".backlog"));
+		await mkdir(join(fixture.projectDir, ".opencode"));
+		await writeFile(
+			join(fixture.projectDir, ".opencode", "opencode.json"),
+			JSON.stringify({ mcp: { context7: CONTEXT7_MCP_ENTRY } }),
+			"utf8",
+		);
 		const partial = await inspect(fixture, ["backlog"]);
 		expect(partial.repository.status).toBe("partial");
-		expect(formatStartResult(partial).split("\n").length).toBeLessThanOrEqual(
+		await rm(join(fixture.projectDir, ".opencode"), { recursive: true });
+		const enrolled = await inspect(fixture, ["backlog"]);
+		expect(enrolled.repository.status).toBe("ready");
+		expect(formatStartResult(enrolled).split("\n").length).toBeLessThanOrEqual(
 			3,
 		);
 
@@ -134,6 +143,7 @@ describe("gb start", () => {
 	it("reports malformed repository configuration without modifying it", async () => {
 		const fixture = await readyFixture();
 		const configPath = join(fixture.projectDir, ".opencode", "opencode.json");
+		await mkdir(join(fixture.projectDir, ".opencode"));
 		await writeFile(configPath, '{ "mcp": }', "utf8");
 		const before = await snapshot([fixture.projectDir, fixture.configDir]);
 
@@ -173,20 +183,6 @@ async function readyFixture(): Promise<Fixture> {
 	const configDir = await tempDir();
 	await installGlobalProfile(configDir);
 	await mkdir(join(projectDir, ".backlog"));
-	await mkdir(join(projectDir, ".opencode"));
-	await writeFile(
-		join(projectDir, ".opencode", "opencode.json"),
-		JSON.stringify({
-			mcp: {
-				context7: {
-					type: "remote",
-					url: "https://mcp.context7.com/mcp",
-					enabled: true,
-				},
-			},
-		}),
-		"utf8",
-	);
 	return { projectDir, configDir };
 }
 

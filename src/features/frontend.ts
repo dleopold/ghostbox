@@ -4,7 +4,10 @@ import {
 	removeCurrentManagedTemplates,
 	removeManagedTemplate,
 } from "../lib/managed-template.js";
-import { PRIMARY_COMMUNICATION_GUIDANCE } from "./agent-guidance.js";
+import {
+	PRIMARY_COMMUNICATION_GUIDANCE,
+	TEST_SCOPE_CALIBRATION_GUIDANCE,
+} from "./agent-guidance.js";
 import {
 	EXECUTION_BASH_GUARDRAIL_GUIDANCE,
 	EXTERNAL_DIRECTORY_PERMISSIONS,
@@ -75,13 +78,14 @@ Core workflow:
 - Surface genuine conflicts between the request, code, and approved guide. Identify missing top-level direction before implementation instead of inventing durable policy silently.
 - For a new product, major redesign, or unresolved project direction, present two or three coherent style tiles using comparable content and obtain explicit user approval before committing to a direction. Skip this exercise for bounded work under an established guide.
 - Within an approved direction, use creative latitude to make strong local decisions. Classify durable changes as a compatible \`extension\`, \`project-wide revision\`, or \`local exception\`; request explicit user approval before a project-wide direction change.
-- After an approved durable decision or meaningful deviation, delegate directly to Scribe with the structured Project UI Style Guide handoff. Do not edit Backlog Markdown directly or delegate to unrelated subagents.
+- Delegate to Scribe only for approved direction that remains useful beyond the current screen or materially reduces repeated future design work. Task-local choices and incidental deviations stay in code and the task; do not edit Backlog Markdown directly or delegate to unrelated subagents.
 - If Backlog or Scribe support is unavailable, continue the design task safely, report that durable persistence is unavailable, and return the structured style-guide handoff instead of creating an unmanaged substitute.
 
 Implementation rules:
 
 - Make the smallest coherent product change that satisfies the request without settling for generic or unfinished design.
 - Prefer existing components, tokens, accessibility patterns, routing, data loading, and tests; add primitives only when they improve the system.
+- ${TEST_SCOPE_CALIBRATION_GUIDANCE}
 - Cover responsive behavior, semantic structure, keyboard and focus behavior, contrast, reduced motion, and relevant loading, empty, error, hover, active, disabled, and success states.
 - Keep visual design separate from browser checks. Load \`gb-ui-check\` only for explicitly requested or required browser verification or debugging.
 - Ask before launching dev servers, installing packages, logging into accounts, using credentials, changing persisted data, submitting forms with side effects, or taking other stateful browser actions.
@@ -133,7 +137,7 @@ Direction workflow:
 - For bounded work under established guidance, extend the system directly and do not force a style-tile exercise.
 - For a new product, major redesign, or unresolved top-level direction, create two or three style tiles with the same representative content and state so users compare direction rather than copy. For each tile state the thesis, hierarchy, typography, palette roles, density, geometry, surfaces, imagery, motion, and intended product qualities.
 - Recommend a direction with reasoning, invite blending or a different direction, and obtain explicit user approval before committing implementation to a project-wide direction.
-- Distinguish a compatible extension from a project-wide revision and a scoped local exception. Record the selected direction, meaningful deviations, approval status, and implementation references in the Project UI Style Guide through Tela's Scribe handoff.
+- Distinguish a compatible extension from a project-wide revision and a scoped local exception. Persist only approved, reusable direction through Tela's Scribe handoff; keep task-local choices and incidental deviations out of the Project UI Style Guide.
 
 Implementation workflow:
 

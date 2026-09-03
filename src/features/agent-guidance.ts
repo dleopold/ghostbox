@@ -16,4 +16,4 @@ export const SIMPLICITY_CALIBRATION_GUIDANCE =
 	"Prefer the simplest design that satisfies the acceptance criteria; record rejected complexity, and why it was rejected, in task notes.";
 
 export const TEST_SCOPE_CALIBRATION_GUIDANCE =
-	"Match test scope to the change's risk: extend an existing suite before adding a new file, and do not test trivial passthroughs or restate the type system. This calibrates volume, not rigor — permission, state-machine, and other safety-critical code still earns thorough coverage.";
+	"When implementing or reviewing tests, require every added or changed case to protect a distinct plausible regression in observable behavior that existing coverage does not protect. Prefer the nearest existing suite and the fewest cases for distinct risks; reject or consolidate cases that mirror implementation branches, assert private details, duplicate coverage, test trivial passthroughs or compiler guarantees, or create a new test file when an existing suite fits. `No test change` is a valid outcome with a reason; permission, migration, state-machine, and other safety-critical behavior still needs direct coverage.";

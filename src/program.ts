@@ -185,14 +185,14 @@ export function createProgram() {
 	const globalProfile = program
 		.command("global-profile")
 		.description(
-			"install or remove managed Ghostbox workflow artifacts in OpenCode global configuration",
+			"install or remove the managed Ghostbox workflow and Context7 in OpenCode global configuration",
 		);
 
 	for (const operation of ["install", "remove"] as const) {
 		const operationCommand = globalProfile
 			.command(operation)
 			.description(
-				`${operation} only Ghostbox-managed global workflow artifacts`,
+				`${operation} only Ghostbox-managed global workflow configuration and artifacts`,
 			)
 			.option(
 				"--config-dir <path>",

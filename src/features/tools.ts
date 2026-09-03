@@ -1,12 +1,12 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { InitFeature } from "../commands/init.js";
+import { isGhostboxContext7McpEntry } from "../lib/context7.js";
 import {
 	isManagedTemplate,
 	removeManagedTemplate,
 } from "../lib/managed-template.js";
 
-const OPENCODE_SCHEMA = "https://opencode.ai/config.json";
 const TOOLS_MANAGED_MARKER = "<!-- ghostbox:managed tools -->";
 const MODEL_ROUTER_MANAGED_MARKER = "<!-- ghostbox:managed model-router -->";
 const RETIRED_MODEL_ROUTER_TOOLS = [
@@ -18,7 +18,7 @@ const RETIRED_MODEL_ROUTER_TOOLS = [
 export const toolsFeature: InitFeature = {
 	target: "tools",
 	command: null,
-	description: "Initializing repository OpenCode tools",
+	description: "Migrating repository OpenCode tools",
 	async run(cwd, _runCommand, options) {
 		await installTools(cwd, options.force);
 	},
@@ -27,7 +27,7 @@ export const toolsFeature: InitFeature = {
 export async function installTools(cwd: string, _force = false): Promise<void> {
 	const runtimeToolPath = join(cwd, ".opencode", "tools", "gb_loop_runtime.ts");
 	await retireUnsupportedModelRouter(cwd);
-	await upsertOpencodeMcpConfig(join(cwd, ".opencode", "opencode.json"));
+	await migrateOpencodeToolsConfig(join(cwd, ".opencode", "opencode.json"));
 	await removeManagedTemplate(runtimeToolPath, TOOLS_MANAGED_MARKER);
 }
 
@@ -57,11 +57,14 @@ async function retireUnsupportedModelRouter(cwd: string): Promise<void> {
 	}
 }
 
-export async function upsertOpencodeMcpConfig(path: string): Promise<void> {
+export async function migrateOpencodeToolsConfig(path: string): Promise<void> {
 	const existing = await readOptionalFile(path);
+	if (existing === null) return;
 	const config = parseConfig(existing, path);
 	const next = removeStandardAgentTaskPolicy(
-		removeRetiredModelRouterToolPermissions(withGhostboxMcpTools(config, path)),
+		removeRetiredModelRouterToolPermissions(
+			removeRetiredMcpEntries(config, path),
+		),
 	);
 	const content = `${JSON.stringify(next, null, "\t")}\n`;
 
@@ -69,19 +72,14 @@ export async function upsertOpencodeMcpConfig(path: string): Promise<void> {
 		return;
 	}
 
-	await mkdir(dirname(path), { recursive: true });
 	await writeFile(path, content, "utf8");
 }
 
-export function withGhostboxMcpTools(
+export function removeRetiredMcpEntries(
 	config: Record<string, unknown>,
 	path = ".opencode/opencode.json",
 ): Record<string, unknown> {
 	const next = { ...config };
-	if (next.$schema === undefined) {
-		next.$schema = OPENCODE_SCHEMA;
-	}
-
 	if (next.mcp !== undefined && !isPlainObject(next.mcp)) {
 		throw new Error(
 			`Refusing to update ${path}: expected "mcp" to be an object when present.`,
@@ -91,33 +89,16 @@ export function withGhostboxMcpTools(
 	const existingMcp = {
 		...((next.mcp as Record<string, unknown> | undefined) ?? {}),
 	};
-	const mcp = isLegacyGhostboxPlaywrightMcp(existingMcp.playwright)
-		? Object.fromEntries(
-				Object.entries(existingMcp).filter(([name]) => name !== "playwright"),
-			)
-		: existingMcp;
-	for (const [name, entry] of Object.entries(ghostboxMcpTools())) {
-		const existing = mcp[name];
-		if (existing !== undefined && !deepEqual(existing, entry)) {
-			throw new Error(
-				`Refusing to overwrite existing MCP entry "${name}" in ${path}. Remove it if Ghostbox should manage that tool.`,
-			);
-		}
-		mcp[name] = entry;
-	}
-
-	next.mcp = mcp;
+	const mcp = Object.fromEntries(
+		Object.entries(existingMcp).filter(
+			([name, entry]) =>
+				!(name === "playwright" && isLegacyGhostboxPlaywrightMcp(entry)) &&
+				!(name === "context7" && isGhostboxContext7McpEntry(entry)),
+		),
+	);
+	if (Object.keys(mcp).length === 0) Reflect.deleteProperty(next, "mcp");
+	else next.mcp = mcp;
 	return next;
-}
-
-export function ghostboxMcpTools(): Record<string, unknown> {
-	return {
-		context7: {
-			type: "remote",
-			url: "https://mcp.context7.com/mcp",
-			enabled: true,
-		},
-	};
 }
 
 export function removeRetiredModelRouterToolPermissions(

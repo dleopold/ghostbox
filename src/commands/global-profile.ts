@@ -40,6 +40,12 @@ import {
 	scribeAgentTemplate,
 } from "../features/scribe.js";
 import { gbSetupCommandTemplate } from "../features/setup.js";
+import {
+	CONTEXT7_MCP_ENTRY,
+	hasContext7ApiKey,
+	isGhostboxContext7McpEntry,
+	isSupportedContext7McpEntry,
+} from "../lib/context7.js";
 import { getGitRoot } from "../lib/git.js";
 import {
 	isManagedTemplate,
@@ -105,6 +111,7 @@ export type GlobalProfileCompatibilityStatus =
 
 export interface GlobalProfileCompatibilityResult {
 	status: GlobalProfileCompatibilityStatus;
+	context7: "ready" | "missing" | "malformed";
 	configDir: string;
 	manifestPath: string;
 	detail: string;
@@ -121,6 +128,7 @@ interface ManagedGlobalConfiguration {
 	path: string;
 	addedRules: ManagedTaskRule[];
 	addedModelFields?: ManagedModelField[];
+	addedMcpEntries?: Array<"context7">;
 	createdContainers: string[];
 	createdFile: boolean;
 }
@@ -392,6 +400,30 @@ export async function inspectGlobalProfileCompatibility(
 			"the ownership manifest has an invalid shape",
 		);
 	}
+	if (!value.configuration) {
+		return profileCompatibility(
+			"stale",
+			root,
+			manifestPath,
+			"the managed global configuration ownership record is missing",
+		);
+	}
+	if (await isSymbolicLink(join(root, value.configuration.path))) {
+		return profileCompatibility(
+			"unsafe",
+			root,
+			manifestPath,
+			"the managed global configuration is a symbolic link",
+		);
+	}
+	if ((await globalConfigurationTarget(root)) !== value.configuration.path) {
+		return profileCompatibility(
+			"stale",
+			root,
+			manifestPath,
+			"the effective global configuration source moved after profile installation",
+		);
+	}
 
 	const expected = new Map(
 		globalProfileArtifacts().map((artifact) => [
@@ -445,11 +477,116 @@ export async function inspectGlobalProfileCompatibility(
 		}
 	}
 
+	let targetConfig: Record<string, unknown>;
+	let effectiveConfig: Record<string, unknown>;
+	try {
+		const targetContent = await readOptionalFile(
+			join(root, value.configuration.path),
+		);
+		if (targetContent === null) {
+			return profileCompatibility(
+				"stale",
+				root,
+				manifestPath,
+				"the managed global configuration is missing",
+			);
+		}
+		targetConfig = parseConfigurationContent(
+			targetContent,
+			join(root, value.configuration.path),
+		);
+		effectiveConfig = await mergedGlobalConfiguration(
+			root,
+			value.configuration.path,
+			targetContent,
+		);
+	} catch {
+		return profileCompatibility(
+			"malformed",
+			root,
+			manifestPath,
+			"the global OpenCode configuration is malformed",
+			"malformed",
+		);
+	}
+	const context7 = valueAtPath(effectiveConfig, ["mcp", "context7"]);
+	if (context7 === undefined) {
+		return profileCompatibility(
+			"stale",
+			root,
+			manifestPath,
+			"the global Context7 MCP entry is missing",
+		);
+	}
+	if (!isSupportedContext7McpEntry(context7)) {
+		return profileCompatibility(
+			"changed",
+			root,
+			manifestPath,
+			"the global Context7 MCP entry differs from the supported configuration",
+			"malformed",
+		);
+	}
+	for (const agent of STANDARD_AGENT_NAMES) {
+		const rules = taskRules(effectiveConfig, agent);
+		if (
+			!rules ||
+			GHOSTBOX_TASK_RULES.some(
+				(rule) => rules[rule] !== GHOSTBOX_TASK_ACTION,
+			) ||
+			!hasSafeManagedRuleSuffix(rules)
+		) {
+			return profileCompatibility(
+				"changed",
+				root,
+				manifestPath,
+				`the effective global task isolation for agent ${agent} differs from the managed policy`,
+				"ready",
+			);
+		}
+	}
+	for (const { agent, rule } of value.configuration.addedRules) {
+		if (taskRule(targetConfig, agent, rule) !== GHOSTBOX_TASK_ACTION) {
+			return profileCompatibility(
+				"changed",
+				root,
+				manifestPath,
+				`the managed task policy ${agent}.${rule} differs from its ownership record`,
+				"ready",
+			);
+		}
+	}
+	for (const { agent, field, value: expectedValue } of value.configuration
+		.addedModelFields ?? []) {
+		if (valueAtPath(targetConfig, ["agent", agent, field]) !== expectedValue) {
+			return profileCompatibility(
+				"changed",
+				root,
+				manifestPath,
+				`the managed ${field} policy for agent ${agent} differs from its ownership record`,
+				"ready",
+			);
+		}
+	}
+	if (
+		value.configuration.addedMcpEntries?.includes("context7") &&
+		!isSupportedContext7McpEntry(valueAtPath(targetConfig, ["mcp", "context7"]))
+	) {
+		return profileCompatibility(
+			"changed",
+			root,
+			manifestPath,
+			"the managed Context7 MCP entry differs from its ownership record",
+			"ready",
+		);
+	}
+
 	return profileCompatibility(
 		"ready",
 		root,
 		manifestPath,
-		"the managed global profile matches this Ghostbox version",
+		"the managed global profile and Context7 configuration match this Ghostbox version",
+		"ready",
 	);
 }
 
@@ -458,8 +595,9 @@ function profileCompatibility(
 	configDir: string,
 	manifestPath: string,
 	detail: string,
+	context7: GlobalProfileCompatibilityResult["context7"] = "missing",
 ): GlobalProfileCompatibilityResult {
-	return Object.freeze({ status, configDir, manifestPath, detail });
+	return Object.freeze({ status, context7, configDir, manifestPath, detail });
 }
 
 async function isSymbolicLink(path: string): Promise<boolean> {
@@ -902,6 +1040,7 @@ function isManagedGlobalConfiguration(
 	if (!isPlainObject(value)) return false;
 	const addedRules = value.addedRules;
 	const addedModelFields = value.addedModelFields;
+	const addedMcpEntries = value.addedMcpEntries;
 	const createdContainers = value.createdContainers;
 	return (
 		typeof value.path === "string" &&
@@ -934,6 +1073,10 @@ function isManagedGlobalConfiguration(
 						(entry.field === "model" || entry.field === "variant") &&
 						typeof entry.value === "string",
 				))) &&
+		(addedMcpEntries === undefined ||
+			(Array.isArray(addedMcpEntries) &&
+				addedMcpEntries.length <= 1 &&
+				addedMcpEntries.every((entry) => entry === "context7"))) &&
 		Array.isArray(createdContainers) &&
 		new Set(createdContainers).size === createdContainers.length &&
 		createdContainers.every(
@@ -969,6 +1112,17 @@ async function prepareGlobalConfiguration(
 	let config = parseConfigurationContent(content, path);
 	assertStandardAgentPolicyShape(config, path);
 	assertGhostboxAgentPolicyShape(config, path);
+	assertMcpShape(config, path);
+	const previouslyOwnedContext7 =
+		previous?.addedMcpEntries?.includes("context7") ?? false;
+	if (
+		previouslyOwnedContext7 &&
+		!isSupportedContext7McpEntry(valueAtPath(config, ["mcp", "context7"]))
+	) {
+		throw new Error(
+			`Refusing to update changed global-profile Context7 MCP entry in ${path}. Restore the recorded value before upgrading.`,
+		);
+	}
 	let previousModelFields = previous?.addedModelFields ?? [];
 	for (const entry of previousModelFields) {
 		if (
@@ -1022,6 +1176,20 @@ async function prepareGlobalConfiguration(
 		effectiveGlobalConfig,
 		"merged global OpenCode configuration",
 	);
+	assertMcpShape(effectiveGlobalConfig, "merged global OpenCode configuration");
+	const effectiveContext7 = valueAtPath(effectiveGlobalConfig, [
+		"mcp",
+		"context7",
+	]);
+	if (
+		effectiveContext7 !== undefined &&
+		!isSupportedContext7McpEntry(effectiveContext7)
+	) {
+		throw new Error(
+			`Refusing to overwrite existing MCP entry "context7" in ${path}. Remove it if Ghostbox should manage that tool.`,
+		);
+	}
+	const addContext7 = effectiveContext7 === undefined;
 	const migratedModelFields = previousModelFields.map((entry) => {
 		const policy = GHOSTBOX_AGENT_MODEL_POLICY.find(
 			(candidate) => candidate.name === entry.agent,
@@ -1076,11 +1244,21 @@ async function prepareGlobalConfiguration(
 			),
 			...missingManagedContainers(config),
 			...modelContainers,
+			...(addContext7 && valueAtPath(config, ["mcp"]) === undefined
+				? ["mcp"]
+				: []),
 		]),
 	];
 
 	for (const { agent, field, value } of addedModelFields) {
 		content = editConfiguration(content, ["agent", agent, field], value);
+	}
+	if (addContext7) {
+		content = editConfiguration(
+			content,
+			["mcp", "context7"],
+			CONTEXT7_MCP_ENTRY,
+		);
 	}
 
 	for (const name of STANDARD_AGENT_NAMES) {
@@ -1106,6 +1284,11 @@ async function prepareGlobalConfiguration(
 			path: relativePath,
 			addedRules: [...addedRules],
 			addedModelFields: [...addedModelFields],
+			addedMcpEntries:
+				(previouslyOwnedContext7 && !hasContext7ApiKey(effectiveContext7)) ||
+				addContext7
+					? ["context7"]
+					: [],
 			createdContainers: [...createdContainers],
 			createdFile: previous?.createdFile ?? existing === null,
 		},
@@ -1122,6 +1305,7 @@ async function prepareConfigurationRemoval(
 		hasJsoncComments(content) &&
 		(ownership.addedRules.length > 0 ||
 			(ownership.addedModelFields?.length ?? 0) > 0 ||
+			(ownership.addedMcpEntries?.length ?? 0) > 0 ||
 			ownership.createdContainers.length > 0)
 	) {
 		throw new Error(
@@ -1131,13 +1315,12 @@ async function prepareConfigurationRemoval(
 	const config = parseConfigurationContent(content, path);
 	assertStandardAgentPolicyShape(config, path);
 	assertGhostboxAgentPolicyShape(config, path);
-	for (const name of STANDARD_AGENT_NAMES) {
-		for (const rule of GHOSTBOX_TASK_RULES) {
-			if (taskRule(config, name, rule) !== GHOSTBOX_TASK_ACTION) {
-				throw new Error(
-					`Refusing to remove changed global-profile task policy "${rule}" for agent "${name}" in ${path}.`,
-				);
-			}
+	assertMcpShape(config, path);
+	for (const { agent, rule } of ownership.addedRules) {
+		if (taskRule(config, agent, rule) !== GHOSTBOX_TASK_ACTION) {
+			throw new Error(
+				`Refusing to remove changed global-profile task policy "${rule}" for agent "${agent}" in ${path}.`,
+			);
 		}
 	}
 	for (const entry of ownership.addedModelFields ?? []) {
@@ -1149,9 +1332,20 @@ async function prepareConfigurationRemoval(
 			);
 		}
 	}
+	if (
+		ownership.addedMcpEntries?.includes("context7") &&
+		!isGhostboxContext7McpEntry(valueAtPath(config, ["mcp", "context7"]))
+	) {
+		throw new Error(
+			`Refusing to remove changed global-profile Context7 MCP entry in ${path}.`,
+		);
+	}
 
 	for (const { agent, field } of ownership.addedModelFields ?? []) {
 		content = editConfiguration(content, ["agent", agent, field], undefined);
+	}
+	if (ownership.addedMcpEntries?.includes("context7")) {
+		content = editConfiguration(content, ["mcp", "context7"], undefined);
 	}
 	for (const { agent, rule } of ownership.addedRules) {
 		content = editConfiguration(
@@ -1267,6 +1461,14 @@ function assertGhostboxAgentPolicyShape(
 	}
 }
 
+function assertMcpShape(config: Record<string, unknown>, path: string): void {
+	if (config.mcp !== undefined && !isPlainObject(config.mcp)) {
+		throw new Error(
+			`Refusing to update ${path}: expected "mcp" to be an object when present.`,
+		);
+	}
+}
+
 function taskRule(
 	config: Record<string, unknown>,
 	name: (typeof STANDARD_AGENT_NAMES)[number],
@@ -1292,6 +1494,7 @@ function missingManagedContainers(config: Record<string, unknown>): string[] {
 function managedContainerPaths(): string[] {
 	return [
 		...standardManagedContainerPaths(),
+		"mcp",
 		...GHOSTBOX_AGENT_MODEL_POLICY.map(({ name }) => `agent.${name}`),
 	];
 }

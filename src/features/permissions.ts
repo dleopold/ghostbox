@@ -436,6 +436,7 @@ ${READ_ONLY_COMMAND_MUTATION_DENIES}`;
 type BacklogWriter =
 	| "none"
 	| "task-planning"
+	| "task-orchestration"
 	| "task-execution"
 	| "durable-docs";
 
@@ -444,9 +445,16 @@ const BACKLOG_WRITER_COMMANDS: Record<
 	readonly string[]
 > = {
 	"task-planning": ["backlog task create *", "backlog task edit *"],
+	"task-orchestration": [
+		"backlog task edit *",
+		"backlog task complete *",
+		"backlog doc create *",
+		"backlog doc update *",
+	],
 	"task-execution": [
 		"backlog task create *",
 		"backlog task edit *",
+		"backlog task complete *",
 		"backlog doc create *",
 		"backlog doc update *",
 	],

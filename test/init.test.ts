@@ -97,13 +97,13 @@ import {
 	scribeAgentTemplate,
 } from "../src/features/scribe.js";
 import {
-	ghostboxMcpTools,
 	installTools,
+	migrateOpencodeToolsConfig,
 	removeRetiredModelRouterToolPermissions,
 	removeStandardAgentTaskPolicy,
 	standardAgentTaskPolicy,
-	upsertOpencodeMcpConfig,
 } from "../src/features/tools.js";
+import { CONTEXT7_MCP_ENTRY } from "../src/lib/context7.js";
 import { assertGitRoot } from "../src/lib/git.js";
 import { upsertManagedBlock } from "../src/lib/managed-block.js";
 import {
@@ -2106,22 +2106,29 @@ describe("icculus templates", () => {
 		const template = icculusAgentTemplate();
 
 		expectSections(template, [
-			"Delegation triggers (default: plan directly)",
-			"Core rules",
+			"Start and scope",
 			"Backlog context lookup",
-			"Git workflow",
-			"Intent routing",
-			"User input and decisions",
-			"Delegation prompt contract",
+			"Plan",
 			"Approval gate",
-			"Parallel wave planning",
+			"Git workflow",
 			"Task quality bar",
 			"When finished, report",
 		]);
-		expect(template).toContain("roughly 30 lines or fewer");
-		// Budget raised from 81 for the communication and simplicity calibration
-		// lines (TASK-105); the planning body itself did not grow.
-		expectBodyLineBudget(template, 90);
+		expect(template).not.toContain(
+			"CONTEXT, BACKLOG CONTEXT, GOAL, REQUEST, OUTPUT, and MUST NOT",
+		);
+		expect(template).not.toMatch(/\bCLEAR means\b|\bUNCLEAR means\b/);
+		expect(template).toContain(
+			"Parallelize read-only research only when at least two independent questions",
+		);
+		expect(template).toContain(
+			"observable outcomes, not prescribed test counts or cases",
+		);
+		expect(template).toContain(
+			"do not create test-only tasks without a distinct substantial testing outcome",
+		);
+		expect(countOccurrences(template, "advisory Draft Plan")).toBe(1);
+		expectBodyLineBudget(template, 65);
 	});
 
 	it("keeps icculus model-neutral", () => {
@@ -2146,20 +2153,44 @@ describe("icculus templates", () => {
 		expect(template).toContain("gb-scout: allow");
 		expect(template).toContain("gb-librarian: allow");
 		expect(template).toContain("gb-oracle: allow");
-		expect(template).toContain("scribe: allow");
+		expect(template).toContain("scribe: ask");
 		expect(template).not.toContain("gb-builder: allow");
 		expect(template).not.toContain("gb-tester: allow");
-		expect(template).toContain("Do not edit Backlog markdown files directly.");
-		expect(template).toContain("or implementation files");
+		expect(template).toContain("planning-only Backlog.md workflow agent");
 		expect(template).toContain(
-			"Convert a plan into Backlog tasks only when the user explicitly asks",
+			"On a non-zero result, report its bounded action and stop",
 		);
 		expect(template).toContain(
-			"Do not instruct agents to archive completed work",
+			"Convert a plan into tasks only when the user explicitly asks",
 		);
-		expectGitSafety(template);
+		expect(template).toContain(
+			"Never assign an executor, change execution status, complete or archive tasks",
+		);
+		expect(template).toContain(
+			"invoke Scribe only with explicit user approval",
+		);
+		expect(template).toContain("Icculus never stages, commits, or pushes");
+		expect(template).toContain(
+			"Backlog automatic commits are separate workflow records",
+		);
+		expect(template).toContain("backlog task complete <id>");
+		expect(template).toContain("Archive is for obsolete unfinished work");
 		expectBacklogContextLookup(template);
 		expectBacklogCommandHygiene(template);
+		const permissions = templateFrontmatter(template);
+		for (const command of [
+			"backlog task create Planned task",
+			"backlog task edit TASK-1 --description Updated",
+		]) {
+			expect(resolveOpenCodeBashPermission(permissions, command)).toBe("allow");
+		}
+		for (const command of [
+			"backlog task complete TASK-1",
+			"backlog doc update doc-1 --content Updated",
+			"git commit -m plan",
+		]) {
+			expect(resolveOpenCodeBashPermission(permissions, command)).toBe("deny");
+		}
 	});
 
 	it("targets the interrogate command at icculus", () => {
@@ -2179,8 +2210,16 @@ describe("icculus templates", () => {
 		expect(command).toContain(
 			"Never write task, doc, or decision changes silently during interrogation",
 		);
+		expect(command).not.toContain("Backlog instructions");
+		expect(command).toContain("backlog <command> --help");
+		expect(command).toContain(
+			"recommend recording it through approval-gated Scribe",
+		);
+		expect(command).toContain("Invoke Scribe only with explicit user approval");
 		expect(agent).not.toContain("\nInterrogation workflow:\n");
-		expect(agent).toContain("`/interrogate` command body");
+		expect(agent).toContain(
+			"Reserve one-question-at-a-time interviewing for `/interrogate`",
+		);
 	});
 });
 
@@ -2210,15 +2249,15 @@ describe("tools feature", () => {
 		});
 	});
 
-	it("installs repository Context7 config without globally owned artifacts", async () => {
+	it("does not create repository config while retiring globally owned artifacts", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 
 		await installTools(cwd);
 
-		const config = JSON.parse(
-			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
-		);
+		await expect(
+			readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
 		await expect(
 			readFile(join(cwd, ".opencode", "tools", "gb_loop_runtime.ts"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });
@@ -2228,10 +2267,6 @@ describe("tools feature", () => {
 		await expect(
 			readFile(join(cwd, ".opencode", "command", "gb-models.md"), "utf8"),
 		).rejects.toMatchObject({ code: "ENOENT" });
-		expect(config.mcp).toEqual(ghostboxMcpTools());
-		expect(config.mcp).not.toHaveProperty("playwright");
-		expect(config.mcp).not.toHaveProperty("agent-browser");
-		expect(config.agent).toBeUndefined();
 	});
 
 	it("removes managed retired model-router artifacts idempotently", async () => {
@@ -2282,22 +2317,34 @@ describe("tools feature", () => {
 		await expect(readFile(command, "utf8")).resolves.toBe("user command");
 	});
 
-	it("creates opencode MCP config with Context7 but no browser MCP", async () => {
+	it("removes the exact repository Context7 and legacy browser MCP entries", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const path = join(cwd, ".opencode", "opencode.json");
 
-		await upsertOpencodeMcpConfig(path);
+		await mkdir(join(cwd, ".opencode"), { recursive: true });
+		await writeFile(
+			path,
+			JSON.stringify({
+				$schema: "https://opencode.ai/config.json",
+				mcp: {
+					context7: CONTEXT7_MCP_ENTRY,
+					playwright: {
+						type: "local",
+						command: ["npx", "-y", "@playwright/mcp@latest", "--isolated"],
+						enabled: true,
+					},
+				},
+			}),
+			"utf8",
+		);
+
+		await migrateOpencodeToolsConfig(path);
 
 		const content = await readFile(path, "utf8");
-		expect(content).toContain('\n\t"mcp"');
-		expect(content).not.toContain('\n  "mcp"');
-
 		const config = JSON.parse(content);
 		expect(config.$schema).toBe("https://opencode.ai/config.json");
-		expect(config.mcp).toEqual(ghostboxMcpTools());
-		expect(config.mcp).not.toHaveProperty("playwright");
-		expect(config.mcp).not.toHaveProperty("agent-browser");
+		expect(config.mcp).toBeUndefined();
 		expect(config.agent).toBeUndefined();
 		expect(standardAgentTaskPolicy()).toMatchObject({ scribe: "deny" });
 		expect(standardAgentTaskPolicy()).not.toHaveProperty("gb-steward");
@@ -2317,12 +2364,12 @@ describe("tools feature", () => {
 			"utf8",
 		);
 
-		await upsertOpencodeMcpConfig(path);
+		await migrateOpencodeToolsConfig(path);
 
 		const config = JSON.parse(await readFile(path, "utf8"));
 		expect(config.model).toBe("custom/model");
 		expect(config.mcp.codegraph).toEqual({ enabled: true });
-		expect(config.mcp.context7).toEqual(ghostboxMcpTools().context7);
+		expect(config.mcp).toEqual({ codegraph: { enabled: true } });
 	});
 
 	it("removes only the exact legacy Ghostbox Playwright MCP entry", async () => {
@@ -2341,19 +2388,20 @@ describe("tools feature", () => {
 				model: "custom/model",
 				mcp: {
 					playwright: legacyPlaywright,
+					context7: CONTEXT7_MCP_ENTRY,
 					unrelated: { enabled: false },
 				},
 			}),
 			"utf8",
 		);
 
-		await upsertOpencodeMcpConfig(path);
+		await migrateOpencodeToolsConfig(path);
 
 		const config = JSON.parse(await readFile(path, "utf8"));
 		expect(config.model).toBe("custom/model");
 		expect(config.mcp).not.toHaveProperty("playwright");
 		expect(config.mcp.unrelated).toEqual({ enabled: false });
-		expect(config.mcp.context7).toEqual(ghostboxMcpTools().context7);
+		expect(config.mcp).not.toHaveProperty("context7");
 	});
 
 	it("preserves customized and differently named Playwright MCP entries", async () => {
@@ -2378,7 +2426,7 @@ describe("tools feature", () => {
 			"utf8",
 		);
 
-		await upsertOpencodeMcpConfig(path);
+		await migrateOpencodeToolsConfig(path);
 
 		const config = JSON.parse(await readFile(path, "utf8"));
 		expect(config.mcp.playwright).toEqual(customizedPlaywright);
@@ -2404,9 +2452,9 @@ describe("tools feature", () => {
 			"utf8",
 		);
 
-		await upsertOpencodeMcpConfig(path);
+		await migrateOpencodeToolsConfig(path);
 		const once = await readFile(path, "utf8");
-		await upsertOpencodeMcpConfig(path);
+		await migrateOpencodeToolsConfig(path);
 		await expect(readFile(path, "utf8")).resolves.toBe(once);
 	});
 
@@ -2458,13 +2506,13 @@ describe("tools feature", () => {
 			"utf8",
 		);
 
-		await upsertOpencodeMcpConfig(path);
+		await migrateOpencodeToolsConfig(path);
 
 		const config = JSON.parse(await readFile(path, "utf8"));
 		expect(config.mcp.playwright).toEqual({ command: ["custom"] });
 	});
 
-	it("does not overwrite conflicting Context7 MCP entries", async () => {
+	it("preserves customized Context7 MCP entries", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const path = join(cwd, ".opencode", "opencode.json");
@@ -2475,9 +2523,10 @@ describe("tools feature", () => {
 			"utf8",
 		);
 
-		await expect(upsertOpencodeMcpConfig(path)).rejects.toThrow(
-			'Refusing to overwrite existing MCP entry "context7"',
-		);
+		await migrateOpencodeToolsConfig(path);
+		expect(JSON.parse(await readFile(path, "utf8")).mcp.context7).toEqual({
+			command: ["custom"],
+		});
 	});
 
 	it("retains malformed MCP configuration refusal", async () => {
@@ -2487,7 +2536,7 @@ describe("tools feature", () => {
 		await mkdir(join(cwd, ".opencode"), { recursive: true });
 		await writeFile(path, JSON.stringify({ mcp: [] }), "utf8");
 
-		await expect(upsertOpencodeMcpConfig(path)).rejects.toThrow(
+		await expect(migrateOpencodeToolsConfig(path)).rejects.toThrow(
 			'expected "mcp" to be an object',
 		);
 	});
@@ -2499,7 +2548,7 @@ describe("tools feature", () => {
 		await mkdir(join(cwd, ".opencode"), { recursive: true });
 		await writeFile(path, "{", "utf8");
 
-		await expect(upsertOpencodeMcpConfig(path)).rejects.toThrow(
+		await expect(migrateOpencodeToolsConfig(path)).rejects.toThrow(
 			"Could not parse",
 		);
 	});
@@ -2530,6 +2579,7 @@ const TACTICAL_WORKER_NAMES: readonly string[] = [
 ];
 
 const READ_ONLY_WORKER_NAMES: readonly string[] = [
+	"gb-reviewer",
 	"gb-scout",
 	"gb-librarian",
 	"gb-oracle",
@@ -2804,8 +2854,11 @@ describe("frontend templates", () => {
 		expect(agent).toContain(
 			"`extension`, `project-wide revision`, or `local exception`",
 		);
-		expect(agent).toContain("delegate directly to Scribe");
-		expect(agent).toContain("Do not edit Backlog Markdown directly");
+		expect(agent).toContain("Delegate to Scribe only for approved direction");
+		expect(agent).toContain(
+			"Task-local choices and incidental deviations stay in code and the task",
+		);
+		expect(agent).toContain("do not edit Backlog Markdown directly");
 		expect(agent).toContain(
 			"If Backlog or Scribe support is unavailable, continue the design task safely",
 		);
@@ -2822,9 +2875,7 @@ describe("frontend templates", () => {
 		]) {
 			expect(agent).toContain(field);
 		}
-		expect(skill).toContain(
-			"Record the selected direction, meaningful deviations, approval status, and implementation references",
-		);
+		expect(skill).toContain("Persist only approved, reusable direction");
 	});
 });
 
@@ -2850,54 +2901,235 @@ describe("forbin templates", () => {
 		}
 	});
 
-	it("keeps Forbin single-task and removes retired execution routes", () => {
+	it("keeps read-only specialists bounded and actionable", () => {
+		for (const template of subagentTemplates(READ_ONLY_WORKER_NAMES)) {
+			const frontmatter = templateFrontmatter(template);
+			expect(frontmatter).toContain("edit: deny");
+			expect(frontmatter).toContain('task:\n    "*": deny');
+			for (const command of [
+				"pwd",
+				"git status --short --branch",
+				'backlog search "topic" --plain',
+			]) {
+				expect(resolveOpenCodeBashPermission(frontmatter, command)).toBe(
+					"allow",
+				);
+			}
+			for (const command of [
+				"pnpm test",
+				"git add -- file.ts",
+				"backlog task edit task-1 --status Done",
+			]) {
+				expect(resolveOpenCodeBashPermission(frontmatter, command)).toBe(
+					"deny",
+				);
+			}
+		}
+
+		const reviewer = gbReviewerTemplate();
+		expect(reviewer).toContain("`must-fix` for acceptance");
+		expect(reviewer).toContain(
+			"Return `changes-requested` only for a `must-fix`",
+		);
+		expect(reviewer).toContain(
+			"`needs-more-evidence` only when missing evidence prevents judgment",
+		);
+		expect(gbLibrarianTemplate()).toContain(
+			"exact source URL or local path and section",
+		);
+		expect(gbLibrarianTemplate()).toContain(
+			"distinguish documented facts from inference",
+		);
+		expect(harpuaAgentTemplate()).toContain(
+			"only when that specialty materially reduces uncertainty",
+		);
+		expect(scribeAgentTemplate()).toContain(
+			"delegating bounded local exploration to `gb-scout`",
+		);
+	});
+
+	it("routes one task, bounded direct work, and multi-task requests", () => {
 		const agent = forbinAgentTemplate();
-		expect(agent).toContain("Work on exactly one assigned task");
-		expect(agent).toContain("use Harpua or `/harpua`");
-		expect(agent).toContain("do not create or simulate multi-task execution");
+		expect(agent).toContain("Execute one explicitly assigned existing task");
+		expect(agent).toContain("without one unambiguous ID");
+		expect(agent).toContain(
+			"Route multiple tasks or loop-style work to Harpua",
+		);
+		expect(agent).toContain("Outside-task work is exceptional");
+		expect(agent).toContain(
+			"normally an adjacent issue surfaced during task execution",
+		);
+		expect(agent).toContain("rarely an unmistakably trivial unrelated request");
+		expect(agent).toContain("explicit approval at a safe boundary");
+		expect(agent).toContain("required for acceptance, stop and ask the owner");
 		expect(agent).not.toMatch(
 			/production-v2|gb_loop_runtime|gb-task-runner|gb-split-reviser|gb-loop|loop permission/,
 		);
 	});
 
-	it("gives Harpua its ordered delegation and finalization contract", () => {
+	it("keeps Forbin sequential and lean", () => {
+		const agent = forbinAgentTemplate();
+		const body = templateBody(agent);
+		let previous = -1;
+		for (const section of [
+			"Start and route",
+			"Activate the task",
+			"Plan and delegate",
+			"Implement and integrate",
+			"Verify and review",
+			"Finalize",
+			"Git requests",
+		]) {
+			const index = body.indexOf(`\n${section}:\n`);
+			expect(index).toBeGreaterThan(previous);
+			previous = index;
+		}
+		expectAgentDefaults(agent, { textVerbosity: "low" });
+		expectBodyLineBudget(agent, 60);
+		expect(body).not.toContain("Execute directly by default");
+		expect(body).not.toContain("about five files or two subsystems");
+		expect(body).not.toContain(
+			"CONTEXT, BACKLOG CONTEXT, GOAL, REQUEST, OUTPUT, and MUST NOT",
+		);
+		expect(body).not.toMatch(/`light`|`ready`|`needs-split`/);
+		expect(body).not.toContain("Communication:");
+	});
+
+	it("delegates substantive edits and constrains solution and test volume", () => {
+		const agent = forbinAgentTemplate();
+		const builder = gbBuilderTemplate();
+		const tester = gbTesterTemplate();
+		const parallel = gbParallelWavesSkillTemplate();
+		const curate = curateTestsCommandTemplate();
+
+		expect(agent).toContain(
+			"Delegate non-trivial code modifications to `gb-builder`",
+		);
+		expect(agent).toContain(
+			"Forbin edits directly only for trivial localized changes",
+		);
+		expect(agent).toContain(
+			"prefer fewer lines when equally clear and correct",
+		);
+		expect(agent).toContain("at least two meaningful slices");
+		expect(agent).toContain("dispatch the builders together");
+		expect(agent).toContain(
+			"resume the responsible `gb-builder` or `gb-tester` session using its returned `task_id`",
+		);
+		expect(parallel).toContain("dispatch the proven-independent wave together");
+		expect(parallel).toContain("non-overlapping owned files and tests");
+		expect(parallel).toContain(
+			"Route each finding back to the builder session that owns the slice",
+		);
+		expect(builder).toContain(
+			"inspect assigned files and their relevant existing diff",
+		);
+		expect(builder).toContain(
+			"Preserve unrelated changes and hunks even inside owned files",
+		);
+		expect(builder).toContain(
+			"In a resumed session, treat concrete feedback as continuation",
+		);
+		expect(builder).toContain("Review the final diff before returning");
+		expect(tester).toContain(
+			"inspect assigned tests and fixtures, their relevant existing diff",
+		);
+		expect(tester).toContain("Do not edit production code to make a test pass");
+		expect(tester).toContain(
+			"In a resumed session, treat concrete feedback as continuation",
+		);
+		expect(tester).toContain("invocation authorizes assessment only");
+		expect(tester).toContain("one exact bounded batch");
+		expect(tester).toContain(
+			"uncertain or destructive findings cannot ride on blanket approval",
+		);
+		expect(tester).toContain("Review the final diff before returning");
+		expect(curate).toContain("agent: gb-tester");
+		expect(curate).toContain("subtask: true");
+		expect(curate).toContain(
+			"Invocation authorizes assessment only, not edits",
+		);
+		for (const template of [
+			agent,
+			harpuaAgentTemplate(),
+			telaAgentTemplate(),
+			gbReviewerTemplate(),
+			builder,
+			tester,
+		]) {
+			expect(template).toContain(TEST_SCOPE_CALIBRATION_GUIDANCE);
+		}
+		expect(TEST_SCOPE_CALIBRATION_GUIDANCE).toContain(
+			"require every added or changed case to protect a distinct plausible regression",
+		);
+		expect(TEST_SCOPE_CALIBRATION_GUIDANCE).toContain(
+			"fewest cases for distinct risks",
+		);
+		expect(TEST_SCOPE_CALIBRATION_GUIDANCE).toContain(
+			"reject or consolidate cases that mirror implementation branches",
+		);
+		expect(TEST_SCOPE_CALIBRATION_GUIDANCE).toContain(
+			"`No test change` is a valid outcome with a reason",
+		);
+		expect(TEST_SCOPE_CALIBRATION_GUIDANCE).toContain(
+			"safety-critical behavior still needs direct coverage",
+		);
+	});
+
+	it("gives Harpua a preflighted sequential control loop", () => {
 		const agent = harpuaAgentTemplate();
+		const body = templateBody(agent);
 		const frontmatter = templateFrontmatter(agent);
 		expectManagedFrontmatter(agent, "forbin");
 		expect(frontmatter).toContain("edit: deny");
+		expect(frontmatter).toContain("todowrite: allow");
 		expect(agent).toContain(
-			"exact, explicit, ordered existing Backlog task IDs",
+			"Before checklist or Backlog mutation, read every supplied task",
 		);
+		expect(agent).toContain("dependencies are satisfied or ordered earlier");
+		expect(agent).toContain("one item per task in exact order");
+		expect(agent).toContain("only the first remaining item `in_progress`");
+		expect(agent).toContain("Keep task order serial");
 		expect(agent).toContain(
-			"exactly one top-level item per supplied task ID, in that order",
+			"Backlog owns durable scope and workflow records, and Git owns repository state and commits",
 		);
-		expect(agent).toContain("exactly one item is `in_progress`");
-		expect(agent).toContain(
-			"Backlog is durable workflow authority and Git is implementation truth",
-		);
-		expect(agent).toContain("Backlog and Git override the checklist");
-		for (const heading of [
-			"`STATE`",
-			"`EVIDENCE`",
-			"`SURPRISES OR DEAD ENDS`",
-			"`REVIEW`",
-			"`NEXT`",
+		let previous = -1;
+		for (const section of [
+			"Start and preflight",
+			"Continuation and recovery",
+			"Ordered workflow receipt",
+			"Execute the active task",
+			"Recovery checkpoints",
+			"Review, commit, and finalize",
 		]) {
-			expect(agent).toContain(heading);
+			const index = body.indexOf(`\n${section}:\n`);
+			expect(index).toBeGreaterThan(previous);
+			previous = index;
 		}
+		expectBodyLineBudget(agent, 60);
 		expect(agent).toContain(
-			"Delegate every implementation or remediation to `gb-builder` or `gb-tester`",
+			"Delegate substantive production changes and remediation to `gb-builder`",
 		);
 		expect(agent).toContain(
+			"Within the active task, load `gb-parallel-waves` and dispatch proven-independent builders together",
+		);
+		expect(agent).toContain(
+			"resume the responsible `gb-builder` or `gb-tester` session using its returned `task_id`",
+		);
+		expect(agent).toContain(
+			"delegates source-level integration edits to one bounded builder",
+		);
+		expect(agent).toContain(
+			"independently run acceptance-critical and integrated checks",
+		);
+		expect(agent).toContain("fresh independent `gb-reviewer` review");
+		expect(agent).toContain("When implementation changes exist");
+		expect(agent).toContain("one bounded no-push commit to `gb-committer`");
+		expect(agent).toContain("Harpua never stages, commits, or pushes directly");
+		expect(body).not.toContain(
 			"CONTEXT, BACKLOG CONTEXT, GOAL, REQUEST, OUTPUT, MUST NOT",
 		);
-		expect(agent).toContain(
-			"Inspect actual changed paths independently and rerun every named check yourself",
-		);
-		expect(agent).toContain("fresh independent gb-reviewer review");
-		expect(agent).toContain("gb-committer");
-		expect(agent).toContain("never pushes");
-		expect(agent).toContain("Harpua never stages, commits, or pushes directly");
+		expect(body).not.toContain("rerun every named check yourself");
 		const executionPermissions = frontmatter.indexOf('"git status *": allow');
 		for (const command of [
 			'"git add": deny',
@@ -2911,72 +3143,73 @@ describe("forbin templates", () => {
 		}
 		expect(frontmatter).not.toContain("gb-commit-pusher: allow");
 		expect(frontmatter).not.toContain('"gb loop');
+		expect(
+			resolveOpenCodeBashPermission(
+				frontmatter,
+				"backlog task edit TASK-1 --status Done",
+			),
+		).toBe("allow");
+		expect(
+			resolveOpenCodeBashPermission(
+				frontmatter,
+				"backlog task complete TASK-1",
+			),
+		).toBe("allow");
+		expect(
+			resolveOpenCodeBashPermission(frontmatter, "backlog task create Extra"),
+		).toBe("deny");
 		expect(harpuaCommandTemplate()).toContain("agent: harpua");
 	});
 
-	it("invokes Scribe only once in each task-completion phase", () => {
-		for (const [name, agent] of [
-			["forbin", forbinAgentTemplate()],
-			["harpua", harpuaAgentTemplate()],
-		] as const) {
-			expect([name, countOccurrences(agent, "Scribe timing:")]).toEqual([
-				name,
-				1,
-			]);
-			expect(agent).toContain("at most once per Backlog task");
-			expect(agent).toContain(
-				"only in the task-completion phase after implementation, verification, and any review or remediation are complete",
+	it("gates durable and direct document writes after task work", () => {
+		const forbin = forbinAgentTemplate();
+		expect(forbin).toContain("Durable documentation defaults to no write");
+		expect(forbin).toContain("invoke Scribe at most once only when");
+		expect(forbin).toContain(
+			"Outside-task work never mutates or completes a task",
+		);
+		expect(forbin).toContain("does not invoke Scribe");
+		expect(forbin).toContain(
+			"the only Backlog document Forbin may create or update directly",
+		);
+		expect(forbin).toContain("route every other durable write through Scribe");
+
+		const harpua = harpuaAgentTemplate();
+		expect(harpua).toContain("Durable documentation defaults to no write");
+		expect(harpua).toContain("invoke Scribe at most once only when");
+		expect(harpua).toContain(
+			"never promote task narration, checkpoints, test results, review logs, or summaries",
+		);
+
+		for (const agent of [forbin, harpua]) {
+			expect(agent).toContain("backlog task complete <id>");
+			expect(templateFrontmatter(agent)).toContain(
+				'"backlog task complete *": allow',
 			);
-			expect(agent).toContain(
-				"Never invoke Scribe during task activation, planning, implementation slices, checkpoints, remediation, or review",
-			);
-			expect(agent).toContain("Skip Scribe for direct non-task work");
 		}
 	});
 
-	it("gives Harpua bounded checkpoints and a durable workflow receipt", () => {
+	it("gives Harpua recovery-focused checkpoints and one workflow receipt", () => {
 		const agent = harpuaAgentTemplate();
-		expect(agent).toContain("Backlog checkpoint contract:");
-		expect(agent).toContain("assign Harpua and mark the task In Progress");
-		expect(agent).toContain("verify every existing plan against current code");
-		expect(agent).toContain("replace any stale plan");
-		expect(agent).toContain(
-			"promote a surviving Draft Plan to an executable Implementation Plan",
-		);
+		expect(agent).toContain("Recovery checkpoints:");
 		expect(agent).toContain("--append-notes <checkpoint> --plain");
-		expect(agent).toContain("Preserve all existing implementation notes");
+		expect(agent).toContain("Preserve existing notes");
 		expect(agent).toContain("`WORKFLOW POSITION`");
 		expect(agent).toContain("`RECEIPT TASK`");
-		expect(agent).toContain("after every meaningful boundary");
-		expect(agent).toContain("exactly one concise checkpoint");
+		expect(agent).toContain("after a verified worker wave when work remains");
 		expect(agent).toContain(
-			"a worker slice and its named checks are independently verified",
+			"Include surprises or review detail only when relevant",
 		);
-		expect(agent).toContain("Never checkpoint per tool call");
+		expect(agent).toContain("never checkpoint per tool call");
 		expect(agent).toContain(
-			"cross-check every claim against child provenance, command exit status",
+			"reconcile the claim with child provenance, command exits",
 		);
-		expect(agent).toContain("current Git branch, status, and diff");
+		expect(agent).toContain(
+			"current Git branch, status, diff, and relevant commits",
+		);
 		expect(agent).toContain("Backlog automatic commit");
-		const checkpointContract = agent.slice(
-			agent.indexOf("Backlog checkpoint contract:"),
-			agent.indexOf("Ordered workflow receipt:"),
-		);
-		let previousHeading = -1;
-		for (const heading of [
-			"`STATE`",
-			"`EVIDENCE`",
-			"`SURPRISES OR DEAD ENDS`",
-			"`REVIEW`",
-			"`NEXT`",
-		]) {
-			const headingIndex = checkpointContract.indexOf(heading);
-			expect(headingIndex).toBeGreaterThan(previousHeading);
-			expect(checkpointContract.match(new RegExp(heading, "g"))).toHaveLength(
-				1,
-			);
-			previousHeading = headingIndex;
-		}
+		expect(agent).not.toContain("after every meaningful boundary");
+		expect(agent).not.toContain("exactly these headings in this order");
 		expect(agent).toContain("WORKFLOW RECEIPT");
 		for (const field of [
 			"ORDERED TASKS",
@@ -2992,42 +3225,26 @@ describe("forbin templates", () => {
 		expect(agent).toContain("not a state machine");
 	});
 
-	it("gives Harpua same-session and replacement-session continuation", () => {
+	it("gives Harpua bounded same-session and replacement-session continuation", () => {
 		const agent = harpuaAgentTemplate();
 		expect(agent).toContain(
-			"plain current-user `continue` as authorization to resume",
+			"plain current-user `continue` authorizes only the already approved workflow",
 		);
 		expect(agent).toContain("In the same OpenCode session");
-		expect(agent).toContain("No extra approval, slash command");
-		expect(agent).toContain("In a replacement session with no checklist");
-		expect(agent).toContain("find the one Harpua-assigned In Progress task");
-		expect(agent).toContain("latest checkpoint, and `RECEIPT TASK` reference");
 		expect(agent).toContain(
-			"If no task is In Progress at a verified inter-task boundary",
+			"reconcile the current checklist with the active task",
 		);
-		expect(agent).toContain("exactly one receipt on the current branch");
-		expect(agent).toContain("task statuses and commits prove work remains");
-		expect(agent).toContain("workflow receipt from its first task");
+		expect(agent).toContain("In a replacement session");
+		expect(agent).toContain("unique Harpua-assigned In Progress task");
+		expect(agent).toContain("unique current-branch receipt");
 		expect(agent).toContain(
-			"rebuild one checklist item per exact receipt task in receipt order",
+			"Rebuild the exact remaining checklist in receipt order",
 		);
-		expect(agent).toContain("activate the first remaining task");
 		expect(agent).toContain(
-			"Stop before mutation and ask one precise owner question",
+			"Stop before mutation for one precise owner decision",
 		);
-		for (const ambiguity of [
-			"multiple Harpua tasks are active",
-			"receipt or order is missing or contradictory",
-			"ownership conflicts",
-			"dirty paths overlap unrelated work",
-			"Backlog and Git cannot be reconciled unambiguously",
-		]) {
-			expect(agent).toContain(ambiguity);
-		}
-		expect(agent).toContain("correct checklist divergence before dispatch");
-		expect(agent).toContain(
-			"require fresh review whenever implementation changed",
-		);
+		expect(agent).toContain("cannot be reconciled uniquely");
+		expect(agent).toContain("implementation changes invalidate prior review");
 	});
 
 	it("keeps Harpua continuation free of retired runtime machinery", () => {
@@ -3037,7 +3254,7 @@ describe("forbin templates", () => {
 		expect(agent).toContain("introduce `/loop-resume`");
 		expect(agent).toContain("hidden resumer");
 		expect(agent).toContain("driver-handoff machinery");
-		expect(agent).toContain("Do not reset history");
+		expect(agent).toContain("Never reset history");
 		expect(agent).toContain("repeat a recorded dead end without new evidence");
 		expect(agent).toContain("continuation never extends it");
 	});
@@ -3046,10 +3263,10 @@ describe("forbin templates", () => {
 		for (const path of ["README.md", "AGENTS.md"]) {
 			const content = await readFile(join(process.cwd(), path), "utf8");
 			expect(content).toContain("plain current-user `continue`");
-			expect(content).toContain("replacement session");
+			expect(content).toMatch(/replacement.session/i);
 			expect(content).toContain("receipt");
 			expect(content).toContain("before mutation");
-			expect(content).toContain("does not read or write `.gb/loop` state");
+			expect(content).toMatch(/retired (?:custom )?loop runtime/);
 		}
 	});
 
@@ -3140,19 +3357,6 @@ describe("forbin templates", () => {
 				"GHOSTBOX_RETIRE_LOOP_STATE=reconstruct pnpm local:install",
 			);
 		}
-		const doc3 = await readFile(
-			join(
-				process.cwd(),
-				".backlog",
-				"docs",
-				"workflows",
-				"conventions",
-				"doc-3 - Ghostbox-Workflows-and-Conventions.md",
-			),
-			"utf8",
-		);
-		expect(doc3).not.toContain("pnpm dev --");
-		expect(doc3).toContain("pnpm dev start");
 	});
 
 	it("routes Icculus output to Forbin for one task and Harpua for ordered multi-task work", () => {
@@ -3218,9 +3422,16 @@ describe("forbin templates", () => {
 			expect(agent).toContain("must not request permission");
 			expect(agent).toContain("`git add -- <paths...>`");
 			expect(agent).toContain("`git diff --cached`");
+			expect(agent).toContain("inseparable unrelated hunks");
+			expect(agent).toContain("Do not run verification or bypass hooks");
+			expect(agent).toContain("If a commit hook fails");
 			expect(agent).toContain("`git show --stat --oneline HEAD`");
 		}
 		expect(gbCommitPusherTemplate()).toContain("configured upstream");
+		expect(gbCommitPusherTemplate()).toContain(
+			"the user must configure it and stop",
+		);
+		expect(gbCommitPusherTemplate()).toContain("never select or set one");
 		expect(gbCommitPusherTemplate()).toContain(
 			"run exactly `git push` with no arguments",
 		);
@@ -3611,9 +3822,10 @@ describe("scribe templates", () => {
 
 		expectSections(template, [
 			"Core rules",
-			"Document types",
+			"Documentation lenses",
 			"Project UI Style Guide workflow",
 			"Durable documentation workflow",
+			"Existing documentation migration",
 			"Backlog docs and decisions API",
 			"Repo-native documentation rules",
 			"Git workflow",
@@ -3634,7 +3846,7 @@ describe("scribe templates", () => {
 		});
 		// The doubled Backlog doc workflow / Durable documentation workflow header
 		// is gone and every policy is stated once, so the budget tightens with it.
-		expectBodyLineBudget(template, 130);
+		expectBodyLineBudget(template, 150);
 	});
 
 	it("defines the lazy canonical Project UI Style Guide contract", () => {
@@ -3733,31 +3945,35 @@ describe("scribe templates", () => {
 		expect(template).toContain("Do not create an unmanaged substitute file");
 	});
 
-	it("refocuses scribe doc types on non-derivable knowledge", () => {
+	it("defines evidence-based core and conditional documentation lenses", () => {
 		const template = scribeAgentTemplate();
 
-		for (const docType of [
-			"Core goal:",
-			"Decisions and rationale:",
-			"Glossary:",
-			"Risk register:",
-			"Invariants and non-goals:",
+		for (const lens of [
+			"Project Frame (core):",
+			"Domain Model (core):",
+			"Architecture (core):",
+			"Decisions (core):",
+			"Operational Model (conditional):",
+			"Verification Strategy (conditional):",
+			"Risk Register (conditional):",
+			"Glossary (conditional):",
+			"Project UI Style Guide (conditional):",
 		]) {
-			expect(template).toContain(docType);
+			expect(template).toContain(lens);
 		}
-		// Workflows and Conventions are no longer default durable doc types.
-		expect(template).not.toContain("\n- Workflows: development, test");
-		expect(template).not.toContain(
-			"\n- Conventions: project-specific patterns",
-		);
-		// Repo maps are re-derivable, so they are explicit-request-only.
-		expect(template).toContain("Repo map (explicit request only):");
 		expect(template).toContain(
-			"Prefer a small, practical doc set: core goal, decisions and rationale, glossary, risk register, and invariants/non-goals",
+			"Use lenses to evaluate durable knowledge, not as a mandatory folder tree",
 		);
 		expect(template).toContain(
-			"Generate a repo-map or architecture doc only when the user explicitly asks",
+			"Preserve intent and rationale that code cannot reliably answer",
 		);
+		expect(template).toContain(
+			"Keep it separate from conceptual Architecture because inventories are re-derivable",
+		);
+		expect(template).toContain(
+			"otherwise keep definitions in the Domain Model",
+		);
+		expect(template).toContain("It is not a bug list or completed-work log");
 		expect(template).toContain(
 			"Optimize durable docs for information density and future value",
 		);
@@ -3773,6 +3989,46 @@ describe("scribe templates", () => {
 			"chronological implementation narration, exhaustive file or command inventories",
 		);
 		expect(template).toContain("omit the prose instead of duplicating it");
+		expect(template).toContain("Default to no durable write");
+		expect(template).toContain(
+			"difficult to recover reliably from code or materially reduces repeated future work",
+		);
+		expect(template).toContain("Completed tasks are not durable authority");
+		expect(template).toContain(
+			"Task summaries, checkpoints, review results, command output, test counts, and chronological history stay in cold task history",
+		);
+		expect(template).toContain(
+			"Treat only current accepted decisions as binding",
+		);
+	});
+
+	it("defines a bounded migration contract for existing documentation", () => {
+		const template = scribeAgentTemplate();
+
+		expect(template).toContain(
+			"Repository-native sources outside Backlog are read-only migration inputs",
+		);
+		expect(template).toContain("produce a migration matrix");
+		for (const action of [
+			"`preserve`",
+			"`update`",
+			"`consolidate`",
+			"`split`",
+			"`convert-to-decision`",
+			"`omit`",
+		]) {
+			expect(template).toContain(action);
+		}
+		expect(template).toContain(
+			"Never create empty lens documents to complete a taxonomy",
+		);
+		expect(template).toContain(
+			"Preserve source material until the destination is written and verified",
+		);
+		expect(template).toContain("Report every core and conditional lens");
+		expect(template).toContain(
+			"Report the migration matrix, per-lens disposition",
+		);
 	});
 
 	it("keeps scribe documentation safety gates", () => {
@@ -3823,7 +4079,7 @@ describe("scribe templates", () => {
 		const template = scribeAgentTemplate();
 
 		expect(template).toContain(
-			"Reconcile evidence once for both durable docs and compact agent guidance",
+			"Reconcile evidence once for the lens assessment, migration matrix, and compact agent guidance",
 		);
 		expect(template).toContain(
 			"Only an explicit `/map-repo` may create or reconcile the complete `AGENTS.md`",
@@ -3848,9 +4104,7 @@ describe("scribe templates", () => {
 		);
 		expect(template).toContain("do not write files, docs, tasks, or decisions");
 		expect(template).toContain("proposed `AGENTS.md` changes");
-		expect(template).toContain(
-			"Generate a repo-map or architecture doc only when the user explicitly asks",
-		);
+		expect(template).toContain("migration matrix");
 		expect(template).not.toContain("`gb instructions");
 	});
 
@@ -3870,12 +4124,12 @@ describe("scribe templates", () => {
 		}
 	});
 
-	it("bounds automatic task-finalization AGENTS updates", () => {
+	it("bounds authorized task-finalization AGENTS updates", () => {
 		const scribe = scribeAgentTemplate();
 
 		for (const contract of [
 			"exact bounded `AGENTS.md` update named in `requestedOutputs`",
-			"For an automatic task-finalization handoff that names `AGENTS.md`, make only its exact authorized factual update",
+			"For an authorized task-finalization handoff that names `AGENTS.md`, make only its exact authorized factual update",
 			"it is not `/map-repo`, so do not reconcile, clean up, restructure, or otherwise change unrelated parts of the complete file",
 		]) {
 			expect(scribe).toContain(contract);
@@ -3884,11 +4138,12 @@ describe("scribe templates", () => {
 			"If the requested output or factual update is not exact, return `blocked` without writing",
 		);
 		expect(scribe).toContain(
-			"Accept it only as the task-completion step after implementation, verification, and any review or remediation are complete",
+			"Accept it only after implementation, verification, and any review or remediation are complete",
 		);
 		expect(scribe).toContain(
-			"reject earlier planning, implementation, checkpoint, remediation, or review handoffs without writing",
+			"only when the user requested the write, an acceptance criterion names the surface, or a current accepted decision requires it",
 		);
+		expect(scribe).toContain("otherwise return the candidate without writing");
 	});
 });
 
@@ -3915,8 +4170,8 @@ describe("agent instruction calibration", () => {
 			"Do not edit `.backlog/**/*.md` files directly",
 			"Never create Backlog decisions unless explicitly requested or approved",
 			"Never create implementation tasks unless explicitly requested",
-			"Generate a repo-map or architecture doc only when the user explicitly asks",
-			"Prefer a small, practical doc set",
+			"Repository inventory (explicit request only)",
+			"Use lenses to evaluate durable knowledge",
 			"do not write files, docs, tasks, or decisions",
 			"Do not mention Ghostbox",
 			"Only an explicit `/map-repo` may create or reconcile the complete `AGENTS.md`",
@@ -3958,8 +4213,10 @@ describe("agent instruction calibration", () => {
 		}
 	});
 
-	it("gives the four primaries one communication block and workers none", () => {
-		for (const [name, template] of PRIMARY_TEMPLATES) {
+	it("keeps shared communication guidance only where it adds policy", () => {
+		for (const [name, template] of PRIMARY_TEMPLATES.filter(
+			([name]) => name !== "forbin",
+		)) {
 			const body = templateBody(template());
 			expect([name, countOccurrences(body, "Communication:")]).toEqual([
 				name,
@@ -3973,6 +4230,8 @@ describe("agent instruction calibration", () => {
 			// low verbosity still governs working narration.
 			expectAgentDefaults(template(), { textVerbosity: "low" });
 		}
+		expect(templateBody(forbinAgentTemplate())).not.toContain("Communication:");
+		expectAgentDefaults(forbinAgentTemplate(), { textVerbosity: "low" });
 		for (const [name, template] of WORKER_TEMPLATES) {
 			expect([name, template().includes("Communication:")]).toEqual([
 				name,
@@ -3982,17 +4241,16 @@ describe("agent instruction calibration", () => {
 	});
 
 	it("calibrates solution shape and test volume where they are decided", () => {
+		expect(icculusAgentTemplate()).toContain(SIMPLICITY_CALIBRATION_GUIDANCE);
+		expect(forbinAgentTemplate()).not.toContain(
+			SIMPLICITY_CALIBRATION_GUIDANCE,
+		);
+		expect(forbinAgentTemplate()).toContain(
+			"Prefer deletion, reuse, or one local change over new machinery",
+		);
 		for (const [name, template] of [
 			["forbin", forbinAgentTemplate],
-			["icculus", icculusAgentTemplate],
-		] as const) {
-			expect([
-				name,
-				template().includes(SIMPLICITY_CALIBRATION_GUIDANCE),
-			]).toEqual([name, true]);
-		}
-		for (const [name, template] of [
-			["forbin", forbinAgentTemplate],
+			["gb-builder", gbBuilderTemplate],
 			["gb-tester", gbTesterTemplate],
 		] as const) {
 			expect([
@@ -4000,11 +4258,10 @@ describe("agent instruction calibration", () => {
 				template().includes(TEST_SCOPE_CALIBRATION_GUIDANCE),
 			]).toEqual([name, true]);
 		}
-		// Calibration, not prohibition: safety-critical code keeps its coverage.
+		// Restraint is not prohibition: safety-critical code keeps direct coverage.
 		expect(TEST_SCOPE_CALIBRATION_GUIDANCE).toContain(
-			"still earns thorough coverage",
+			"still needs direct coverage",
 		);
-		expect(gbBuilderTemplate()).not.toContain(TEST_SCOPE_CALIBRATION_GUIDANCE);
 	});
 });
 
@@ -4055,11 +4312,9 @@ describe("initCommand", () => {
 				readFile(join(cwd, ".opencode", artifact), "utf8"),
 			).rejects.toMatchObject({ code: "ENOENT" });
 		}
-		const config = JSON.parse(
-			await readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
-		);
-		expect(config.mcp).toEqual(ghostboxMcpTools());
-		expect(config.agent).toBeUndefined();
+		await expect(
+			readFile(join(cwd, ".opencode", "opencode.json"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
 	});
 
 	it("passes force only to selected managed-artifact migrations", async () => {
@@ -4600,6 +4855,16 @@ function expectBacklogContextLookup(template: string) {
 		/(Do not|Never) (edit|modify) `\.backlog\/\*\*\/\*\.md`/,
 	);
 	expect(template).toContain("If the `backlog` CLI is unavailable");
+	expect(template).toContain(
+		'backlog search "<topic>" --type task --exclude-status Done --plain',
+	);
+	expect(template).toContain("Completed tasks are cold history");
+	expect(template).toContain(
+		"Do not use an unfiltered shared search for routine context",
+	);
+	expect(template).toContain(
+		"rejected or superseded decisions are historical only",
+	);
 }
 
 function expectTacticalWorkerBacklogBoundary(template: string) {
