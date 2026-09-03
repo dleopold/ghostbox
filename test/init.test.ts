@@ -52,6 +52,7 @@ import {
 	PRIMARY_COMMUNICATION_GUIDANCE,
 	SIMPLICITY_CALIBRATION_GUIDANCE,
 	TEST_SCOPE_CALIBRATION_GUIDANCE,
+	TEST_WORK_OWNERSHIP_GUIDANCE,
 } from "../src/features/agent-guidance.js";
 import { ensureAgentGuidance } from "../src/features/agents.js";
 import {
@@ -3031,6 +3032,16 @@ describe("forbin templates", () => {
 		expect(agent).toContain("dispatch the builders together");
 		expect(agent).toContain("Serialize shared files, tests, public contracts");
 		expect(agent).toContain("an unassigned or shared path must stop");
+		expect(agent).toContain(TEST_WORK_OWNERSHIP_GUIDANCE);
+		expect(agent).toContain(
+			"Assign routine regression tests with the production slice to `gb-builder`",
+		);
+		expect(agent).toContain(
+			"Use `gb-tester` as the sole owner of a test surface",
+		);
+		expect(agent).toContain(
+			"Do not invoke `gb-tester` after implementation for routine verification or an open-ended coverage search",
+		);
 		expect(agent).toContain(
 			"resume the responsible `gb-builder` or `gb-tester` session using its returned `task_id`",
 		);
@@ -3047,11 +3058,20 @@ describe("forbin templates", () => {
 		expect(builder).toContain(
 			"In a resumed session, treat concrete feedback as continuation",
 		);
+		expect(builder).toContain(
+			"Implement explicitly assigned routine regression tests with the production change",
+		);
 		expect(builder).toContain("Review the final diff before returning");
 		expect(tester).toContain(
 			"inspect assigned tests and fixtures, their relevant existing diff",
 		);
 		expect(tester).toContain("Do not edit production code to make a test pass");
+		expect(tester).toContain(
+			"work only toward the caller's concrete test objective and named test surface",
+		);
+		expect(tester).toContain(
+			"Do not perform an open-ended second-pass coverage search after implementation",
+		);
 		expect(tester).toContain(
 			"In a resumed session, treat concrete feedback as continuation",
 		);
@@ -3127,6 +3147,7 @@ describe("forbin templates", () => {
 		expect(agent).toContain(
 			"Delegate substantive production changes and remediation to `gb-builder`",
 		);
+		expect(agent).toContain(TEST_WORK_OWNERSHIP_GUIDANCE);
 		expect(agent).toContain(
 			"Within the active task, dispatch proven-independent builders together",
 		);

@@ -17,3 +17,6 @@ export const SIMPLICITY_CALIBRATION_GUIDANCE =
 
 export const TEST_SCOPE_CALIBRATION_GUIDANCE =
 	"When implementing or reviewing tests, require every added or changed case to protect a distinct plausible regression in observable behavior that existing coverage does not protect. Prefer the nearest existing suite and the fewest cases for distinct risks; reject or consolidate cases that mirror implementation branches, assert private details, duplicate coverage, test trivial passthroughs or compiler guarantees, or create a new test file when an existing suite fits. `No test change` is a valid outcome with a reason; permission, migration, state-machine, and other safety-critical behavior still needs direct coverage.";
+
+export const TEST_WORK_OWNERSHIP_GUIDANCE =
+	"Assign routine regression tests with the production slice to `gb-builder`. Use `gb-tester` as the sole owner of a test surface only when reproduction, test design, or repair is independently non-trivial; never assign that surface to both workers. Do not invoke `gb-tester` after implementation for routine verification or an open-ended coverage search. A post-implementation handoff must name a concrete unresolved gap or failure and explicitly transfer ownership of the exact test paths.";

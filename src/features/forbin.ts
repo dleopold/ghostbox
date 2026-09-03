@@ -6,7 +6,10 @@ import {
 	removeEmptyDirectory,
 	removeManagedTemplate,
 } from "../lib/managed-template.js";
-import { TEST_SCOPE_CALIBRATION_GUIDANCE } from "./agent-guidance.js";
+import {
+	TEST_SCOPE_CALIBRATION_GUIDANCE,
+	TEST_WORK_OWNERSHIP_GUIDANCE,
+} from "./agent-guidance.js";
 import {
 	HARPUA_CHECKPOINT_GUIDANCE,
 	HARPUA_CONTINUATION_GUIDANCE,
@@ -248,7 +251,7 @@ Plan and delegate:
 - Prefer deletion, reuse, or one local change over new machinery. Do not add abstractions, compatibility layers, dependencies, configuration, or generalized helpers unless current acceptance criteria require them; prefer fewer lines when equally clear and correct, never clever compression.
 - Delegate non-trivial code modifications to \`gb-builder\`; these rules also apply to outside-task work. Forbin edits directly only for trivial localized changes, shared or integration seams, or when delegation would cost more than the change.
 - When at least two meaningful slices have stable contracts, disjoint owned files and tests, and independent verification, dispatch the builders together. Serialize shared files, tests, public contracts, data models, migrations, configuration, dependencies, and unresolved design; a builder needing an unassigned or shared path must stop. Otherwise work serially; Forbin owns shared changes, integration, and fan-in verification.
-- Let builders own only explicitly assigned tests. Use \`gb-tester\` when reproduction, test design, repair, or coverage analysis is itself non-trivial, not for routine coverage after every edit.
+- ${TEST_WORK_OWNERSHIP_GUIDANCE}
 - Use \`gb-scout\`, \`gb-librarian\`, or \`gb-oracle\` only when their specialty materially reduces uncertainty. Worker prompts name the task or direct-work context, outcome, exact owned and forbidden paths, constraints, checks, and required report; verify their actual paths and diffs.
 
 Implement and integrate:
@@ -310,7 +313,7 @@ Execute the active task:
 - Reconcile the active task with Git, set only its checklist item in progress, assign Harpua, mark it In Progress, verify any Draft Plan against current code, and maintain a useful executable plan. Binding scope remains its description, acceptance criteria, and current accepted decisions.
 - Choose the smallest correct implementation: prefer deletion, reuse, and local changes, and do not dispatch speculative abstractions, compatibility machinery, or dependencies.
 - ${TEST_SCOPE_CALIBRATION_GUIDANCE}
-- Delegate substantive production changes and remediation to \`gb-builder\`; use \`gb-tester\` for non-trivial reproduction or test work. Use \`gb-scout\` for local code evidence, \`gb-librarian\` for external contracts, and \`gb-oracle\` for high-risk challenges only when that specialty materially reduces uncertainty. Harpua makes no substantive source edits. Each prompt names the task, requested outcome, exact owned and forbidden paths, constraints, checks, and a structured report of status, changed paths, checks, findings, and risks.
+- Delegate substantive production changes and remediation to \`gb-builder\`. ${TEST_WORK_OWNERSHIP_GUIDANCE} Use \`gb-scout\` for local code evidence, \`gb-librarian\` for external contracts, and \`gb-oracle\` for high-risk challenges only when that specialty materially reduces uncertainty. Harpua makes no substantive source edits. Each prompt names the task, requested outcome, exact owned and forbidden paths, constraints, checks, and a structured report of status, changed paths, checks, findings, and risks.
 - Keep ordered tasks serial. Within the active task, dispatch proven-independent builders together only when their files, tests, contracts, and verification do not overlap; serialize shared surfaces and require a builder needing an unassigned or shared path to stop. Harpua owns integration decisions and final verification, and delegates source-level integration edits to one bounded builder.
 - For in-scope remediation, resume the responsible \`gb-builder\` or \`gb-tester\` session using its returned \`task_id\`, with concrete findings and expected outcomes instead of repeating the full prompt. Start a fresh worker only when ownership changes, the session is unavailable or unreliable, or independent implementation is needed; never overlap editors on the same paths.
 - After each wave, inspect actual changed paths and diffs, reconcile them with scope, and independently run acceptance-critical and integrated checks. Worker prose and Backlog state are not evidence. Stop for scope expansion, ownership conflict, unsafe work, or unresolved failure.
@@ -544,6 +547,7 @@ export function gbBuilderTemplate(): string {
 		"Focused implementation agent for small, well-scoped code changes after the plan and relevant files are known.",
 		`- Before editing, inspect assigned files and their relevant existing diff. Preserve unrelated changes and hunks even inside owned files; stop if ownership cannot be separated safely.
 - Make the smallest correct change in assigned files. Prefer deleting or reusing code and fewer clear lines over new abstractions, compatibility layers, dependencies, configuration, or generalized helpers; avoid unrelated cleanup and never suppress type errors unless explicitly authorized.
+- Implement explicitly assigned routine regression tests with the production change; do not expand into unassigned test surfaces or generalized coverage analysis.
 - In a resumed session, treat concrete feedback as continuation of the existing slice. Work within existing ownership without reinterpreting scope, redoing valid work, or reverting files wholesale; stop if remediation requires new paths or a plan change.
 - Review the final diff before returning and confirm it contains only intended owned changes. ${TEST_SCOPE_CALIBRATION_GUIDANCE} Run narrow relevant checks and report status, changed paths, rationale, check results, unresolved findings, and risks.`,
 	);
@@ -555,6 +559,7 @@ export function gbTesterTemplate(): string {
 		"Focused test agent for assessing, adding, repairing, or curating stable regression defenses.",
 		`- Before assessing or editing, inspect assigned tests and fixtures, their relevant existing diff, and the nearest existing coverage. Preserve unrelated changes and hunks even inside owned files; stop if ownership cannot be separated safely.
 - ${TEST_SCOPE_CALIBRATION_GUIDANCE} Identify the observable contract and coverage gap before choosing add, update, retain, remove, or no test change. Do not edit production code to make a test pass; report the product defect or missing ownership.
+- In ordinary delegated mode, work only toward the caller's concrete test objective and named test surface. Do not perform an open-ended second-pass coverage search after implementation; if existing coverage already protects the named risk, return no test change.
 - In a resumed session, treat concrete feedback as continuation of the existing test slice. Work within existing ownership without redoing valid work or reverting files wholesale; stop if remediation requires new paths or a plan change.
 - In \`/curate-tests\` mode, invocation authorizes assessment only. Establish a trustworthy baseline, inventory distinct regression defenses, and present one exact bounded batch naming each proposed test or directly necessary fixture action and rationale. Obtain explicit current-user approval before editing; uncertain or destructive findings cannot ride on blanket approval.
 - Review the final diff before returning and confirm it contains only intended owned changes. Run focused verification and report status, disposition, changed paths, coverage considered, check results, edits or no-edit rationale, unresolved findings, and remaining risks.`,
