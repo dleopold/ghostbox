@@ -1,11 +1,6 @@
 import { intro, log, note, outro, spinner } from "@clack/prompts";
 import { Command, Option } from "commander";
 import {
-	collectAgentBrowserPreflightInput,
-	evaluateAgentBrowserPreflight,
-} from "./commands/agent-browser-preflight.js";
-import { validateAgentBrowserResultInput } from "./commands/agent-browser-result.js";
-import {
 	defaultGlobalProfileDir,
 	diagnoseGlobalProfilePrecedence,
 	installGlobalProfile,
@@ -358,39 +353,6 @@ export function createProgram() {
 				log.error(error instanceof Error ? error.message : String(error));
 				process.exitCode = 1;
 			}
-		});
-
-	const uiCheck = program
-		.command("ui-check")
-		.description("run explicit direct UI-check support commands");
-
-	uiCheck
-		.command("preflight")
-		.description(
-			"emit the deterministic non-interactive agent-browser compatibility result",
-		)
-		.action(async () => {
-			const input = await collectAgentBrowserPreflightInput({
-				commandExists,
-				captureCommand: (command, args) =>
-					captureCommand(command, args, { cwd: process.cwd() }),
-			});
-			const result = evaluateAgentBrowserPreflight(input);
-			console.log(JSON.stringify(result));
-			if (!result.compatible) process.exitCode = 1;
-		});
-
-	uiCheck
-		.command("validate-result")
-		.description("validate a versioned direct UI-check result JSON envelope")
-		.option(
-			"--input <json>",
-			"single JSON envelope; no files, stdin, or repository state are read",
-		)
-		.action((options: { input?: string }) => {
-			const validation = validateAgentBrowserResultInput(options.input ?? "");
-			console.log(JSON.stringify(validation));
-			if (!validation.valid) process.exitCode = 1;
 		});
 
 	const reference = program

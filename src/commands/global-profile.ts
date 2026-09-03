@@ -21,13 +21,12 @@ import {
 	gbReviewerTemplate,
 	gbScoutTemplate,
 	gbTesterTemplate,
-	gbUiCheckSkillTemplate,
 	harpuaAgentTemplate,
 	harpuaCommandTemplate,
 } from "../features/forbin.js";
 import {
-	gbFrontendDesignSkillTemplate,
-	telaAgentTemplate,
+	gbUiSkillTemplate,
+	interrogateUiCommandTemplate,
 } from "../features/frontend.js";
 import {
 	icculusAgentTemplate,
@@ -64,13 +63,20 @@ const RETIRED_GLOBAL_PROFILE_ARTIFACT_PATHS = new Set([
 	"plugin/gb-loop.ts",
 	"skills/gb-loop/SKILL.md",
 	"skills/gb-parallel-waves/SKILL.md",
+	"agent/tela.md",
+	"skills/gb-frontend-design/SKILL.md",
+	"skills/gb-ui-check/SKILL.md",
 ]);
 const RETIRED_LOOP_PROFILE_ARTIFACT_PATHS = new Set([
 	"plugin/gb-loop.ts",
 	"skills/gb-loop/SKILL.md",
 ]);
 const RETIRED_LOOP_PROFILE_SKILL_DIR = join("skills", "gb-loop");
-const RETIRED_AGENT_NAMES = new Set(["gb-task-runner", "gb-split-reviser"]);
+const RETIRED_AGENT_NAMES = new Set([
+	"gb-task-runner",
+	"gb-split-reviser",
+	"tela",
+]);
 // Skill directories left behind (empty) once their retired SKILL.md is removed,
 // including decision-1 teardown remnants that predate the current manifest.
 const RETIRED_GLOBAL_PROFILE_SKILL_DIRS = [
@@ -78,6 +84,8 @@ const RETIRED_GLOBAL_PROFILE_SKILL_DIRS = [
 	join("skills", "gb-forbin-remediation"),
 	join("skills", "gb-loop"),
 	join("skills", "gb-parallel-waves"),
+	join("skills", "gb-frontend-design"),
+	join("skills", "gb-ui-check"),
 ];
 
 export interface GlobalProfileResult {
@@ -618,9 +626,6 @@ interface ProfileArtifact {
 
 function globalProfileArtifacts(): ProfileArtifact[] {
 	return [
-		...agentArtifacts("<!-- ghostbox:managed frontend -->", [
-			["tela.md", telaAgentTemplate],
-		]),
 		...agentArtifacts("<!-- ghostbox:managed icculus -->", [
 			["icculus.md", icculusAgentTemplate],
 		]),
@@ -642,6 +647,9 @@ function globalProfileArtifacts(): ProfileArtifact[] {
 		...commandArtifacts("<!-- ghostbox:managed icculus -->", [
 			["interrogate.md", interrogateCommandTemplate],
 		]),
+		...commandArtifacts("<!-- ghostbox:managed frontend -->", [
+			["interrogate-ui.md", interrogateUiCommandTemplate],
+		]),
 		...commandArtifacts("<!-- ghostbox:managed scribe -->", [
 			["map-repo.md", mapRepoCommandTemplate],
 		]),
@@ -653,13 +661,10 @@ function globalProfileArtifacts(): ProfileArtifact[] {
 			["commit-push.md", commitPushCommandTemplate],
 		]),
 		{
-			path: "skills/gb-frontend-design/SKILL.md",
-			content: gbFrontendDesignSkillTemplate(),
+			path: "skills/gb-ui/SKILL.md",
+			content: gbUiSkillTemplate(),
 			marker: "<!-- ghostbox:managed frontend -->",
 		},
-		...skillArtifacts("<!-- ghostbox:managed forbin -->", [
-			["gb-ui-check", gbUiCheckSkillTemplate],
-		]),
 	];
 }
 
@@ -871,17 +876,6 @@ function commandArtifacts(
 ): ProfileArtifact[] {
 	return templates.map(([name, template]) => ({
 		path: join("command", name),
-		content: template(),
-		marker,
-	}));
-}
-
-function skillArtifacts(
-	marker: string,
-	templates: Array<[string, () => string]>,
-): ProfileArtifact[] {
-	return templates.map(([name, template]) => ({
-		path: join("skills", name, "SKILL.md"),
 		content: template(),
 		marker,
 	}));

@@ -65,7 +65,7 @@ export async function migrateIcculusProject(
 
 export function icculusAgentTemplate(): string {
 	return `---
-description: icculus helps shape plans and converts them into Backlog.md tasks when the user is ready. Use when the user asks icculus to plan, decompose work, prepare task tracking, or interrogate a plan.
+description: icculus shapes implementation and UI plans and converts them into Backlog.md tasks when the user is ready. Use for planning, decomposition, task preparation, /interrogate, or /interrogate-ui.
 mode: primary
 textVerbosity: low
 ${MANAGED_FRONTMATTER}
@@ -90,7 +90,7 @@ ${BACKLOG_CONTEXT_GUIDANCE}
 
 Plan:
 
-- For normal interactions, understand the desired outcome, inspect context when useful, adopt reversible defaults, state material assumptions, and ask only genuine owner-decision questions. Use the \`question\` tool when choices are clear. Reserve one-question-at-a-time interviewing for \`/interrogate\` or an explicit in-depth request.
+- For normal interactions, understand the desired outcome, inspect context when useful, adopt reversible defaults, state material assumptions, and ask only genuine owner-decision questions. Use the \`question\` tool when choices are clear. Reserve one-question-at-a-time interviewing for \`/interrogate\`, \`/interrogate-ui\`, or an explicit in-depth request.
 - Resolve upstream decisions before downstream details, sharpen fuzzy terminology, and verify claims about existing behavior against code or durable context.
 - Plan directly by default. Use \`gb-scout\` when local code evidence would settle boundaries, \`gb-librarian\` when an external contract affects scope, and \`gb-oracle\` for high-risk or irreversible decisions. Route requested browser checks to Forbin or Harpua during execution.
 - Give workers bounded context, the question or outcome, exclusions, and an expected concise report. They must not implement, edit Backlog, write unmanaged files, or expand scope; treat their output as planning input, not authority.

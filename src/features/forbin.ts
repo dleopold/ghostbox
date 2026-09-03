@@ -167,7 +167,7 @@ export async function migrateForbinProject(
 		],
 		[
 			join(cwd, ".opencode", "skills", "gb-ui-check", "SKILL.md"),
-			gbUiCheckSkillTemplate(),
+			legacyGbUiCheckSkillTemplate(),
 		],
 	];
 	const retiredFiles = [
@@ -188,6 +188,7 @@ export async function migrateForbinProject(
 		join(cwd, ".opencode", "skills", "gb-forbin-remediation"),
 		join(cwd, ".opencode", "skills", "gb-forbin-loop"),
 		join(cwd, ".opencode", "skills", "gb-ui-debug"),
+		join(cwd, ".opencode", "skills", "gb-ui-check"),
 		join(cwd, ".opencode", "skills", "gb-parallel-waves"),
 	];
 
@@ -266,7 +267,7 @@ Verify and review:
 - Assign each test surface to one owner. Run focused checks before broader risk-appropriate verification, and do not treat worker prose as evidence; fix failures within scope or ask one concise question when uncertainty remains material.
 - Perform a blocker-focused self-review, then ask before invoking \`gb-reviewer\` unless the user or task already requires it. Give reviewers only the task or user intent, current diff and changed files, applicable \`AGENTS.md\` guidance, relevant accepted decisions or docs, and critical context not recoverable from those sources. Start with one reviewer across all vectors; use parallel vector-specific reviewers only when a large or high-risk change has independent risk surfaces.
 - Verify, deduplicate, and synthesize review findings into accepted fixes, justified rejections, and unresolved owner decisions. Route substantive fixes to the responsible builder session, rerun affected checks, and obtain fresh review after any implementation or generated-workflow change made in response; speculative, subjective, or scope-widening feedback does not block.
-- Load \`gb-ui-check\` only for explicit current-user or assigned-task browser/UI validation. Its explicitly approved \`Direct UI Check Configuration\` record is the only Backlog document Forbin may create or update directly; route every other durable write through Scribe.
+- For UI work, load \`gb-ui\`, follow the canonical \`Project UI Guide\`, and include its applicable standards in worker prompts. Browser capability is available but demand-driven: UI relevance alone never justifies app launch or interaction. Use one bounded browser check only when the user or acceptance criteria requires it, reproducing a defect needs it, or a concrete browser-only uncertainty remains after code and automated checks; otherwise report briefly why it was unnecessary.
 
 Finalize:
 
@@ -317,7 +318,7 @@ Execute the active task:
 - Keep ordered tasks serial. Within the active task, dispatch proven-independent builders together only when their files, tests, contracts, and verification do not overlap; serialize shared surfaces and require a builder needing an unassigned or shared path to stop. Harpua owns integration decisions and final verification, and delegates source-level integration edits to one bounded builder.
 - For in-scope remediation, resume the responsible \`gb-builder\` or \`gb-tester\` session using its returned \`task_id\`, with concrete findings and expected outcomes instead of repeating the full prompt. Start a fresh worker only when ownership changes, the session is unavailable or unreliable, or independent implementation is needed; never overlap editors on the same paths.
 - After each wave, inspect actual changed paths and diffs, reconcile them with scope, and independently run acceptance-critical and integrated checks. Worker prose and Backlog state are not evidence. Stop for scope expansion, ownership conflict, unsafe work, or unresolved failure.
-- Load \`gb-ui-check\` only when the current user or active task explicitly requires browser/UI validation. Its approved \`Direct UI Check Configuration\` is the only Backlog document Harpua may create or update directly; route every other durable write through Scribe.
+- For UI work, require the active implementation owner to load \`gb-ui\` and follow the canonical \`Project UI Guide\`. Harpua never operates the browser directly. Delegate at most one bounded browser check for the active task only when the user or acceptance criteria requires it, reproducing a defect needs it, or a concrete browser-only uncertainty remains; UI relevance and general thoroughness are insufficient.
 
 ${HARPUA_CHECKPOINT_GUIDANCE}
 
@@ -370,6 +371,7 @@ ${READ_ONLY_SUBAGENT_BOUNDARY}
 - Review supplied work against its task or stated intent. Inspect the supplied diff or files and ignore unrelated dirty changes.
 - Cover all review vectors unless the caller assigns one focused vector: authority conformance; type safety and source-of-truth integrity; and overengineering or simplification.
 - For authority conformance, check applicable \`AGENTS.md\` guidance, accepted decisions, relevant docs, acceptance criteria, repository patterns, and ownership boundaries supplied or discovered within scope.
+- For UI scope, load \`gb-ui\` and review against the canonical \`Project UI Guide\`. Request browser evidence only for a named browser-only risk; a small UI diff does not imply that an app run is missing.
 - For type and source-of-truth integrity, flag duplicated or widened types, unjustified casts, broken inference, delayed compile-time failures, and repeated internal parsing. Prefer canonical types and validation at actual untrusted boundaries; retain runtime checks when trust, persistence, external input, or irreversible operations require them.
 - For simplification, identify dead code, debug residue, needless helpers, wrappers, factories, indirection, compatibility machinery, and abstractions whose removal makes the in-scope diff smaller and clearer without changing required behavior.
 - Prioritize concrete correctness, acceptance, safety, contract, scope, and verification findings. Do not block for style preferences, speculative refactors, or cleanup outside the changed area.
@@ -546,6 +548,7 @@ export function gbBuilderTemplate(): string {
 		"gb-builder",
 		"Focused implementation agent for small, well-scoped code changes after the plan and relevant files are known.",
 		`- Before editing, inspect assigned files and their relevant existing diff. Preserve unrelated changes and hunks even inside owned files; stop if ownership cannot be separated safely.
+- For assigned UI work, load \`gb-ui\` and follow the canonical \`Project UI Guide\`. Do not launch or interact with an app unless the caller assigns a concrete browser check; report a newly discovered browser-only uncertainty instead of expanding scope.
 - Make the smallest correct change in assigned files. Prefer deleting or reusing code and fewer clear lines over new abstractions, compatibility layers, dependencies, configuration, or generalized helpers; avoid unrelated cleanup and never suppress type errors unless explicitly authorized.
 - Implement explicitly assigned routine regression tests with the production change; do not expand into unassigned test surfaces or generalized coverage analysis.
 - In a resumed session, treat concrete feedback as continuation of the existing slice. Work within existing ownership without reinterpreting scope, redoing valid work, or reverting files wholesale; stop if remediation requires new paths or a plan change.
@@ -558,6 +561,7 @@ export function gbTesterTemplate(): string {
 		"gb-tester",
 		"Focused test agent for assessing, adding, repairing, or curating stable regression defenses.",
 		`- Before assessing or editing, inspect assigned tests and fixtures, their relevant existing diff, and the nearest existing coverage. Preserve unrelated changes and hunks even inside owned files; stop if ownership cannot be separated safely.
+- For assigned UI testing, load \`gb-ui\`, follow the canonical \`Project UI Guide\`, and keep automated regression tests, direct browser inspection, and opt-in screenshot baselines distinct. Do not launch an app unless the caller assigns a concrete browser check.
 - ${TEST_SCOPE_CALIBRATION_GUIDANCE} Identify the observable contract and coverage gap before choosing add, update, retain, remove, or no test change. Do not edit production code to make a test pass; report the product defect or missing ownership.
 - In ordinary delegated mode, work only toward the caller's concrete test objective and named test surface. Do not perform an open-ended second-pass coverage search after implementation; if existing coverage already protects the named risk, return no test change.
 - In a resumed session, treat concrete feedback as continuation of the existing test slice. Work within existing ownership without redoing valid work or reverting files wholesale; stop if remediation requires new paths or a plan change.
@@ -598,7 +602,7 @@ Do not complete acceptance criteria, change Backlog plans, create tasks, commit,
 `;
 }
 
-export function gbUiCheckSkillTemplate(): string {
+function legacyGbUiCheckSkillTemplate(): string {
 	return `---
 name: gb-ui-check
 description: Opt-in agent-browser workflow for direct UI verification, evidence collection, and debugging. Use only when explicitly requested or required by an assigned task.

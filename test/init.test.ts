@@ -72,15 +72,16 @@ import {
 	gbReviewerTemplate,
 	gbScoutTemplate,
 	gbTesterTemplate,
-	gbUiCheckSkillTemplate,
 	harpuaAgentTemplate,
 	harpuaCommandTemplate,
 	migrateForbinProject,
 } from "../src/features/forbin.js";
 import {
-	gbFrontendDesignSkillTemplate,
+	gbUiSkillTemplate,
+	interrogateUiCommandTemplate,
+	legacyGbFrontendDesignSkillTemplate,
+	legacyTelaAgentTemplate,
 	migrateFrontendProject,
-	telaAgentTemplate,
 } from "../src/features/frontend.js";
 import {
 	icculusAgentTemplate,
@@ -809,13 +810,6 @@ describe("model config commands", () => {
 		const list = model?.commands.find((command) => command.name() === "list");
 		expect(list?.helpInformation()).toContain("--server-url");
 		expect(list?.helpInformation()).toContain("--session");
-	});
-
-	it("wires the explicit non-launching preflight command into the CLI", () => {
-		const uiCheck = createProgram().commands.find(
-			(command) => command.name() === "ui-check",
-		);
-		expect(uiCheck?.helpInformation()).toContain("preflight");
 	});
 
 	it("wires the fresh-project Backlog auto-commit opt-out into init", () => {
@@ -2598,9 +2592,11 @@ function subagentTemplates(names: readonly string[]): string[] {
 }
 
 describe("frontend templates", () => {
-	it("keeps global-profile frontend templates managed", () => {
-		expectManagedFrontmatter(telaAgentTemplate(), "frontend");
-		expectManagedFrontmatter(gbFrontendDesignSkillTemplate(), "frontend");
+	it("keeps current and migration frontend templates managed", () => {
+		expectManagedFrontmatter(legacyTelaAgentTemplate(), "frontend");
+		expectManagedFrontmatter(legacyGbFrontendDesignSkillTemplate(), "frontend");
+		expectManagedFrontmatter(gbUiSkillTemplate(), "frontend");
+		expectManagedFrontmatter(interrogateUiCommandTemplate(), "frontend");
 	});
 
 	it("removes current and retired managed frontend artifacts", async () => {
@@ -2611,10 +2607,10 @@ describe("frontend templates", () => {
 				join(cwd, ".opencode", "agent", "designer.md"),
 				"---\nghostbox:\n  managed: frontend\n---\nlegacy designer\n",
 			],
-			[join(cwd, ".opencode", "agent", "tela.md"), telaAgentTemplate()],
+			[join(cwd, ".opencode", "agent", "tela.md"), legacyTelaAgentTemplate()],
 			[
 				join(cwd, ".opencode", "skills", "gb-frontend-design", "SKILL.md"),
-				gbFrontendDesignSkillTemplate(),
+				legacyGbFrontendDesignSkillTemplate(),
 			],
 		];
 		await mkdir(join(cwd, ".opencode", "agent"), { recursive: true });
@@ -2636,7 +2632,7 @@ describe("frontend templates", () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
 		const telaPath = join(cwd, ".opencode", "agent", "tela.md");
-		const content = `${telaAgentTemplate()}\nuser customization\n`;
+		const content = `${legacyTelaAgentTemplate()}\nuser customization\n`;
 		await mkdir(dirname(telaPath), { recursive: true });
 		await writeFile(telaPath, content, "utf8");
 
@@ -2659,17 +2655,19 @@ describe("frontend templates", () => {
 		);
 		await mkdir(dirname(telaPath), { recursive: true });
 		await mkdir(dirname(skillPath), { recursive: true });
-		await writeFile(telaPath, telaAgentTemplate(), "utf8");
+		await writeFile(telaPath, legacyTelaAgentTemplate(), "utf8");
 		await writeFile(
 			skillPath,
-			`${gbFrontendDesignSkillTemplate()}\nuser customization\n`,
+			`${legacyGbFrontendDesignSkillTemplate()}\nuser customization\n`,
 			"utf8",
 		);
 
 		await expect(migrateFrontendProject(cwd)).rejects.toThrow(
 			"Refusing to remove changed Ghostbox-managed file",
 		);
-		await expect(readFile(telaPath, "utf8")).resolves.toBe(telaAgentTemplate());
+		await expect(readFile(telaPath, "utf8")).resolves.toBe(
+			legacyTelaAgentTemplate(),
+		);
 		await expect(readFile(skillPath, "utf8")).resolves.toContain(
 			"user customization",
 		);
@@ -2761,121 +2759,65 @@ describe("frontend templates", () => {
 		).resolves.toBe("user skill");
 	});
 
-	it("defines Tela identity, model neutrality, permissions, and browser boundary", () => {
-		const agent = telaAgentTemplate();
-		const skill = gbFrontendDesignSkillTemplate();
+	it("defines one framework-neutral UI authority and consistency workflow", () => {
+		const skill = gbUiSkillTemplate();
 
-		expectAgentDefaults(agent, {
-			textVerbosity: "low",
-		});
 		expect(skill).not.toMatch(/\nmodel: /);
-		expect(agent).toContain("mode: primary");
-		expect(agent).toContain(
-			"You are Tela, Ghostbox's product design and frontend craft agent",
-		);
-		expect(agent).toContain("Load the `gb-frontend-design` skill");
-		expect(agent).toContain("Load `gb-ui-check` only for explicitly requested");
-		expect(agent).toContain("Ask before launching dev servers");
-		expect(agent).toContain("gb model set tela <provider/model>");
-		expect(agent).toContain('task:\n    "*": deny\n    scribe: allow');
-		expectSafeGitReadPermissions(agent);
-		expect(agent).not.toContain("gb-librarian:");
-		expect(agent).not.toMatch(/\nmodel: /);
 		expect(skill).toContain(
-			"Pair it with `gb-ui-check` only for explicitly requested or required browser work",
+			'backlog search "Project UI Guide" --type document --plain',
 		);
-		expect(skill).toContain("Ask before launching dev servers");
-		expect(skill).toContain("gb model set tela <provider/model>");
-	});
-
-	it("uses approved style-guide direction without reopening bounded work", () => {
-		const agent = telaAgentTemplate();
-
-		expect(agent).toContain(
-			'backlog search "Project UI Style Guide" --type document --plain',
-		);
-		expect(agent).toContain(
-			"Follow approved guidance without repeatedly reopening settled choices",
-		);
-		expect(agent).toContain("Identify missing top-level direction");
-		expect(agent).toContain(
-			"Skip this exercise for bounded work under an established guide",
-		);
-	});
-
-	it("requires comparable style tiles and approval for unresolved direction", () => {
-		const agent = telaAgentTemplate();
-		const skill = gbFrontendDesignSkillTemplate();
-
-		expect(agent).toContain(
-			"new product, major redesign, or unresolved project direction",
-		);
-		expect(agent).toContain("two or three coherent style tiles");
-		expect(agent).toContain("using comparable content");
-		expect(agent).toContain("obtain explicit user approval");
-		expect(skill).toContain("same representative content and state");
-		expect(skill).toContain("For bounded work under established guidance");
-	});
-
-	it("defines optional direction lenses and purpose-led craft doctrine", () => {
-		const skill = gbFrontendDesignSkillTemplate();
-
-		for (const lens of [
-			"Precise Product Minimalism",
-			"Premium Dimensional",
-			"Warm Editorial",
-			"Expressive Tech",
-		]) {
-			expect(skill).toContain(lens);
-		}
-		expect(skill).toContain("is the default recommendation");
 		expect(skill).toContain(
-			"optional starting vocabularies, not fixed themes, palettes, component kits, or restrictions",
+			"Reuse approved components, packages, tokens, interaction patterns, and tests",
 		);
-		expect(skill).toContain("Blend lenses");
-		expect(skill).toContain("purposeful visual devices");
 		expect(skill).toContain(
-			"Gradients, rounded surfaces, cards, borders, depth, animation",
+			"code remains authoritative for component APIs, tokens, and executable behavior",
 		);
-		expect(skill).toContain("useful information density");
-		expect(skill).toContain("intentional recomposition");
-		expect(skill).toContain("accessibility as design quality");
-		expect(skill).toContain("project-specific distinctiveness");
+		expect(skill).toContain(
+			"`extension`, `project-wide revision`, or scoped `local exception`",
+		);
+		expect(skill).toContain("in any framework");
 	});
 
-	it("governs revisions, Scribe handoff, and unavailable persistence", () => {
-		const agent = telaAgentTemplate();
-		const skill = gbFrontendDesignSkillTemplate();
+	it("keeps design craft and durable decisions proportionate", () => {
+		const skill = gbUiSkillTemplate();
 
-		expect(agent).toContain("use creative latitude");
-		expect(agent).toContain(
-			"request explicit user approval before a project-wide direction change",
+		expect(skill).toContain(
+			"user goal, content hierarchy, interaction model, information density",
 		);
-		expect(agent).toContain(
-			"`extension`, `project-wide revision`, or `local exception`",
+		expect(skill).toContain("two or three coherent directions");
+		expect(skill).toContain("Skip this exercise for bounded work");
+		expect(skill).toContain("Treat accessibility as product behavior");
+		expect(skill).toContain("Offer a structured Scribe handoff");
+	});
+
+	it("makes browser access demand-driven and isolated", () => {
+		const skill = gbUiSkillTemplate();
+
+		expect(skill).toContain(
+			"UI relevance alone never justifies launching or interacting with the app",
 		);
-		expect(agent).toContain("Delegate to Scribe only for approved direction");
-		expect(agent).toContain(
-			"Task-local choices and incidental deviations stay in code and the task",
+		expect(skill).toContain("Do not browse merely to be thorough");
+		expect(skill).toContain("browser-only evidence gap");
+		expect(skill).toContain("Prefer one targeted check after implementation");
+		expect(skill).toContain("agent-browser skills get core");
+		expect(skill).toContain(
+			"Never connect to the user's personal browser profile",
 		);
-		expect(agent).toContain("do not edit Backlog Markdown directly");
-		expect(agent).toContain(
-			"If Backlog or Scribe support is unavailable, continue the design task safely",
+		expect(skill).toContain(
+			"Never install, upgrade, repair, or add `--no-sandbox`",
 		);
-		expect(agent).toContain("durable persistence is unavailable");
-		expect(agent).toContain("structured style-guide handoff");
-		for (const field of [
-			"Decision",
-			"rationale",
-			"status",
-			"affected screens or components",
-			"implementation source references",
-			"superseded guidance",
-			"remaining questions",
-		]) {
-			expect(agent).toContain(field);
-		}
-		expect(skill).toContain("Persist only approved, reusable direction");
+		expect(skill).toContain("Do not construct a custom result envelope");
+	});
+
+	it("defines UI interrogation without restoring a design agent", () => {
+		const command = interrogateUiCommandTemplate();
+
+		expect(templateFrontmatter(command)).toContain("agent: icculus");
+		expect(command).toContain("Load the `gb-ui` skill");
+		expect(command).toContain("Resolve one conceptual decision per turn");
+		expect(command).toContain("component or package standards");
+		expect(command).toContain("Do not launch an app merely because");
+		expect(command).toContain("After explicit user approval");
 	});
 });
 
@@ -2894,7 +2836,6 @@ describe("forbin templates", () => {
 			curateTestsCommandTemplate(),
 			commitCommandTemplate(),
 			commitPushCommandTemplate(),
-			gbUiCheckSkillTemplate(),
 		]) {
 			expectManagedFrontmatter(template, "forbin");
 		}
@@ -3089,7 +3030,6 @@ describe("forbin templates", () => {
 		for (const template of [
 			agent,
 			harpuaAgentTemplate(),
-			telaAgentTemplate(),
 			gbReviewerTemplate(),
 			builder,
 			tester,
@@ -3212,10 +3152,12 @@ describe("forbin templates", () => {
 			"Outside-task work never mutates or completes a task",
 		);
 		expect(forbin).toContain("does not invoke Scribe");
-		expect(forbin).toContain(
-			"the only Backlog document Forbin may create or update directly",
-		);
-		expect(forbin).toContain("route every other durable write through Scribe");
+		expect(
+			resolveOpenCodeBashPermission(
+				templateFrontmatter(forbin),
+				"backlog doc create Project UI Guide",
+			),
+		).toBe("deny");
 
 		const harpua = harpuaAgentTemplate();
 		expect(harpua).toContain("Durable documentation defaults to no write");
@@ -3480,11 +3422,22 @@ describe("forbin templates", () => {
 		);
 	});
 
-	it("keeps direct UI checks explicitly opt-in", () => {
-		const skill = gbUiCheckSkillTemplate();
-		expect(skill).toContain("explicit current-user request");
-		expect(skill).toContain("Never infer opt-in");
-		expect(skill).toContain("verified cleanup");
+	it("keeps UI browser decisions with controllers and bounded workers", () => {
+		const forbin = forbinAgentTemplate();
+		const harpua = harpuaAgentTemplate();
+
+		expect(forbin).toContain("UI relevance alone never justifies app launch");
+		expect(forbin).toContain("Use one bounded browser check");
+		expect(harpua).toContain("Harpua never operates the browser directly");
+		expect(gbBuilderTemplate()).toContain(
+			"Do not launch or interact with an app unless the caller assigns",
+		);
+		expect(gbTesterTemplate()).toContain(
+			"keep automated regression tests, direct browser inspection, and opt-in screenshot baselines distinct",
+		);
+		expect(gbReviewerTemplate()).toContain(
+			"Request browser evidence only for a named browser-only risk",
+		);
 	});
 
 	it("retires only managed local execution artifacts and preserves loop state and ignore rules", async () => {
@@ -3892,7 +3845,7 @@ describe("scribe templates", () => {
 		expectSections(template, [
 			"Core rules",
 			"Documentation lenses",
-			"Project UI Style Guide workflow",
+			"Project UI Guide workflow",
 			"Durable documentation workflow",
 			"Existing documentation migration",
 			"Backlog docs and decisions API",
@@ -3918,23 +3871,23 @@ describe("scribe templates", () => {
 		expectBodyLineBudget(template, 150);
 	});
 
-	it("defines the lazy canonical Project UI Style Guide contract", () => {
+	it("defines the lazy canonical Project UI Guide contract and migration", () => {
 		const template = scribeAgentTemplate();
 
 		expect(template).toContain(
-			"canonical guide is a user-owned Backlog guide titled exactly `Project UI Style Guide`",
+			"canonical guide is a user-owned Backlog guide titled exactly `Project UI Guide`",
 		);
 		expect(template).toContain(
-			'backlog search "Project UI Style Guide" --type document --plain',
+			'backlog search "Project UI Guide" --type document --plain',
 		);
 		expect(template).toContain(
-			'backlog doc create "Project UI Style Guide" --type guide',
+			'backlog doc create "Project UI Guide" --type guide',
 		);
 		expect(template).toContain(
 			"If multiple exact matches exist, ask which is canonical",
 		);
 		expect(template).toContain(
-			"If none exists, create it lazily only when durable design guidance needs persistence",
+			"If none exists, create it lazily only after reusable UI guidance is approved",
 		);
 		expect(template).toContain(
 			"Do not create it during ordinary init or repo mapping",
@@ -3942,32 +3895,33 @@ describe("scribe templates", () => {
 		expect(template).toContain(
 			"never prepopulate or install it as a generic or managed project file",
 		);
+		expect(template).toContain(
+			"legacy `Project UI Style Guide` and `Direct UI Check Configuration` documents as migration inputs",
+		);
 	});
 
-	it("defines style-guide schema, governance, and Tela handoffs", () => {
+	it("defines unified UI schema, governance, and handoffs", () => {
 		const template = scribeAgentTemplate();
 
 		for (const field of [
-			"Design thesis",
-			"Approved direction",
-			"Intended qualities and anti-goals",
-			"References",
-			"Palette roles",
-			"Typography",
-			"Density and layout",
-			"Geometry and surfaces",
-			"Imagery or iconography",
-			"Motion",
-			"Responsive guidance",
-			"Accessibility guidance",
+			"Product qualities and anti-goals",
+			"Approved visual direction",
+			"Component and package standards",
+			"Interaction and state patterns",
+			"Responsive and accessibility requirements",
+			"Development launch command",
+			"UI test tools and commands",
+			"Approved visual baselines",
 			"Implementation source references",
+			"Linked accepted decisions",
 			"Exceptions",
 			"Open questions",
 			"Change log",
 		]) {
 			expect(template).toContain(field);
 		}
-		expect(template).toContain("do not duplicate component APIs");
+		expect(template).toContain("record the need, approved standard, scope");
+		expect(template).toContain("rather than duplicating them");
 		expect(template).toContain(
 			"status as `provisional` or `approved` and class as `extension`, `project-wide revision`, or `local exception`",
 		);
@@ -3984,9 +3938,10 @@ describe("scribe templates", () => {
 			"local exceptions stay scoped to named screens or components",
 		);
 		for (const field of [
-			"approved decision",
+			"guidance or decision",
 			"rationale",
 			"status",
+			"change class",
 			"affected screens or components",
 			"implementation source references",
 			"superseded guidance",
@@ -3998,7 +3953,10 @@ describe("scribe templates", () => {
 			"report its document ID and a concise update summary",
 		);
 		expect(template).toContain(
-			"For `approved` status, include the approved decision and explicit user approval",
+			"explicit user approval when status is approved",
+		);
+		expect(template).toContain(
+			"consequential commitments that future work must not casually reverse",
 		);
 	});
 
@@ -4009,7 +3967,7 @@ describe("scribe templates", () => {
 			"If the Backlog CLI is unavailable, report that durable persistence is unavailable",
 		);
 		expect(template).toContain(
-			"return a structured handoff containing the required Tela fields",
+			"return a structured handoff containing the required UI fields",
 		);
 		expect(template).toContain("Do not create an unmanaged substitute file");
 	});
@@ -4026,7 +3984,7 @@ describe("scribe templates", () => {
 			"Verification Strategy (conditional):",
 			"Risk Register (conditional):",
 			"Glossary (conditional):",
-			"Project UI Style Guide (conditional):",
+			"Project UI Guide (conditional):",
 		]) {
 			expect(template).toContain(lens);
 		}
@@ -4220,7 +4178,6 @@ describe("agent instruction calibration", () => {
 	const PRIMARY_TEMPLATES: ReadonlyArray<[string, () => string]> = [
 		["forbin", forbinAgentTemplate],
 		["icculus", icculusAgentTemplate],
-		["tela", telaAgentTemplate],
 		["scribe", scribeAgentTemplate],
 	];
 	const WORKER_TEMPLATES: ReadonlyArray<[string, () => string]> = [
@@ -4271,7 +4228,6 @@ describe("agent instruction calibration", () => {
 		for (const [name, template] of [
 			["forbin", forbinAgentTemplate],
 			["scribe", scribeAgentTemplate],
-			["tela", telaAgentTemplate],
 			["gb-builder", gbBuilderTemplate],
 			["gb-tester", gbTesterTemplate],
 		] as const) {
@@ -4394,7 +4350,7 @@ describe("initCommand", () => {
 		await mkdir(dirname(telaPath), { recursive: true });
 		await writeFile(
 			telaPath,
-			`${telaAgentTemplate()}\nuser customization\n`,
+			`${legacyTelaAgentTemplate()}\nuser customization\n`,
 			"utf8",
 		);
 		await writeFile(
@@ -4428,7 +4384,7 @@ describe("initCommand", () => {
 		await mkdir(dirname(telaPath), { recursive: true });
 		await writeFile(
 			telaPath,
-			`${telaAgentTemplate()}\nuser customization\n`,
+			`${legacyTelaAgentTemplate()}\nuser customization\n`,
 			"utf8",
 		);
 		const start = vi.fn();
@@ -4513,7 +4469,7 @@ describe("initCommand", () => {
 		const telaPath = join(cwd, ".opencode", "agent", "tela.md");
 		const forbinPath = join(cwd, ".opencode", "agent", "forbin.md");
 		await mkdir(dirname(telaPath), { recursive: true });
-		await writeFile(telaPath, telaAgentTemplate(), "utf8");
+		await writeFile(telaPath, legacyTelaAgentTemplate(), "utf8");
 		await writeFile(forbinPath, forbinAgentTemplate(), "utf8");
 
 		await initCommand({

@@ -37,10 +37,10 @@ export async function migrateFrontendProject(
 	force = false,
 ): Promise<void> {
 	const currentFiles: Array<[string, string]> = [
-		[join(cwd, ".opencode", "agent", "tela.md"), telaAgentTemplate()],
+		[join(cwd, ".opencode", "agent", "tela.md"), legacyTelaAgentTemplate()],
 		[
 			join(cwd, ".opencode", "skills", "gb-frontend-design", "SKILL.md"),
-			gbFrontendDesignSkillTemplate(),
+			legacyGbFrontendDesignSkillTemplate(),
 		],
 	];
 
@@ -51,7 +51,7 @@ export async function migrateFrontendProject(
 	);
 }
 
-export function telaAgentTemplate(): string {
+export function legacyTelaAgentTemplate(): string {
 	return `---
 description: Ghostbox product design and frontend craft agent. Use for building, redesigning, or polishing project-specific web interfaces; load gb-frontend-design for craft guidance and reserve gb-ui-check for opt-in browser verification or debugging.
 mode: primary
@@ -103,7 +103,7 @@ When finished, report:
 `;
 }
 
-export function gbFrontendDesignSkillTemplate(): string {
+export function legacyGbFrontendDesignSkillTemplate(): string {
 	return `---
 name: gb-frontend-design
 description: Frontend/UI design craft workflow for distinctive, production-grade web interfaces. Use when creating or improving web UI, pages, components, dashboards, landing pages, responsive layouts, styling systems, or visual polish.
@@ -151,5 +151,77 @@ Safety:
 - Ask before launching dev servers, logging into accounts, using credentials, changing persisted data, submitting forms with side effects, or taking stateful browser actions.
 - Do not add dependencies, icon packs, font services, image services, or analytics unless the user explicitly approves.
 - Do not hardcode provider-specific model choices in workflow files. Repository model choice remains configurable with \`gb model set tela <provider/model>\`.
+`;
+}
+
+export function gbUiSkillTemplate(): string {
+	return `---
+name: gb-ui
+description: Shared UI design, implementation-consistency, browser-inspection, and testing workflow. Use for any task that creates, changes, reviews, plans, or tests an application user interface.
+${MANAGED_FRONTMATTER}
+---
+
+Use this skill for UI work in any framework. It keeps project choices consistent, supports deliberate design decisions, and makes browser inspection available without turning every small UI change into an app run.
+
+Project UI authority:
+
+- Search for the exact-title \`Project UI Guide\` with \`backlog search "Project UI Guide" --type document --plain\` when Backlog is available. If multiple exact matches exist, ask which is canonical. Read the canonical guide once for the current task and follow its approved standards.
+- Treat current accepted Backlog decisions as binding. The guide records reusable choices and points to their implementation; code remains authoritative for component APIs, tokens, and executable behavior.
+- Reuse approved components, packages, tokens, interaction patterns, and tests before inventing alternatives. For example, a project-wide table or dialog standard applies everywhere in scope unless the guide records an exception.
+- Surface conflicts instead of silently creating a competing convention. Classify reusable guidance changes as a compatible \`extension\`, \`project-wide revision\`, or scoped \`local exception\`; project-wide revisions require explicit user approval.
+- If no guide exists, infer only reversible task-local choices from current code. Ask about a missing decision only when it materially affects the outcome. Offer a structured Scribe handoff for approved guidance that will remain useful beyond the task; never edit Backlog Markdown directly.
+
+Design and implementation:
+
+- Begin with the user goal, content hierarchy, interaction model, information density, responsive transformations, and relevant loading, empty, error, success, hover, focus, active, selected, and disabled states.
+- Build a coherent system of typography, spacing, color roles, geometry, surfaces, imagery, motion, and components. Preserve product-specific character and avoid generic template composition.
+- Prefer the smallest coherent change. Introduce a token, variant, component, package, or layout primitive only when it improves consistency or protects a repeated need.
+- Treat accessibility as product behavior: semantic structure, keyboard reachability, visible focus, labels, contrast, target sizes, error recovery, and reduced motion.
+- For a new product, major redesign, or unresolved top-level direction, compare two or three coherent directions using equivalent content and obtain explicit user approval. Skip this exercise for bounded work under established guidance.
+
+Testing:
+
+- Use the nearest existing automated suite and protect distinct observable regressions rather than implementation details. Record the repository's preferred UI test tools and commands in the Project UI Guide.
+- Keep automated regression tests, direct browser inspection, and screenshot baselines distinct. A browser observation is not automatically a committed test.
+- Commit screenshot baselines only when explicitly approved for a stable, high-value visual contract. Store disposable screenshots and diagnostics under \`.artifacts/ui/\`.
+
+Browser gate:
+
+- Browser capability is available by default, but UI relevance alone never justifies launching or interacting with the app. Do not browse merely to be thorough.
+- Use agent-browser only when the user or acceptance criteria explicitly requires it, reproducing an observed defect needs it, or a concrete interaction, responsive, focus, accessibility, or runtime-state uncertainty cannot be resolved from code and automated tests.
+- Skip browser work for routine copy, icons, tokens, package-standard substitutions, and small styling changes under an established pattern unless a specific visual uncertainty remains.
+- Before launch, name the bounded path, expected outcome, and browser-only evidence gap. Prefer one targeted check after implementation; inspect before and after only when reproducing a defect requires both.
+
+Browser execution:
+
+- Require an approved local launch command, URL, readiness signal, and safety boundary from the Project UI Guide or the current user. If missing, inspect safe repository sources and ask once rather than guessing; offer to persist the approved reusable configuration through Scribe.
+- On first browser use in a task, require \`agent-browser\` on PATH and load its version-matched instructions with \`agent-browser skills get core\`. Never install, upgrade, repair, or add \`--no-sandbox\` without explicit approval.
+- Use a worktree-scoped session and namespace without \`--profile\`, \`--restore\`, \`--state\`, \`--auto-connect\`, or \`--cdp\`. Never connect to the user's personal browser profile.
+- Limit ordinary autonomous work to approved local applications, harmless ephemeral interaction, snapshots, console or error inspection, responsive viewport checks, and outcome-linked screenshots. Ask before credentials, real accounts, external or production services, shared or destructive data, uploads, downloads, payments, or external messages.
+- Reuse an already-running approved local app when safe. Otherwise stop only an app process started by the current work and close only the owned browser session; never use global browser or process cleanup.
+- Report the observed outcome and useful evidence, or state briefly why browser inspection was unnecessary. Do not construct a custom result envelope.
+`;
+}
+
+export function interrogateUiCommandTemplate(): string {
+	return `---
+description: Interrogate UI conventions or design direction one decision at a time.
+agent: icculus
+${MANAGED_FRONTMATTER}
+---
+
+Interrogate this UI question before implementation:
+
+Request: $ARGUMENTS
+
+Workflow:
+
+- Load the \`gb-ui\` skill. Read the exact-title \`Project UI Guide\`, current accepted decisions, relevant code, and existing UI evidence before asking questions. Do not launch an app merely because the topic concerns UI.
+- Resolve one conceptual decision per turn and wait for the answer. Give a recommendation and explain how the answer changes consistency, implementation, accessibility, responsive behavior, testing, or scope.
+- Prioritize upstream choices: product qualities and anti-goals; component or package standards; interaction and state patterns; visual direction; responsive and accessibility rules; development launch configuration; automated test policy; and opt-in visual baselines.
+- For unresolved top-level visual direction, compare two or three coherent directions using equivalent representative content. Do not force style exploration for a bounded change under approved guidance.
+- Distinguish a reversible task-local choice from reusable provisional guidance, approved guidance, a scoped local exception, and a consequential decision future work must not casually reverse.
+- Summarize the resulting proposed guide amendments, implementation references, exceptions, superseded guidance, open questions, and any candidate Backlog decision.
+- Write nothing during interrogation. After explicit user approval, delegate durable guide or decision recording to Scribe; task creation or editing remains subject to Icculus's normal separate approval gate.
 `;
 }

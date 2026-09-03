@@ -30,7 +30,10 @@ import {
 	harpuaAgentTemplate,
 	harpuaCommandTemplate,
 } from "../src/features/forbin.js";
-import { telaAgentTemplate } from "../src/features/frontend.js";
+import {
+	gbUiSkillTemplate,
+	interrogateUiCommandTemplate,
+} from "../src/features/frontend.js";
 import { icculusAgentTemplate } from "../src/features/icculus.js";
 import { GHOSTBOX_AGENT_MODEL_POLICY } from "../src/features/model-policy.js";
 import { scribeAgentTemplate } from "../src/features/scribe.js";
@@ -249,7 +252,7 @@ describe("global profile", () => {
 
 		expect(first).toMatchObject({
 			operation: "install",
-			artifacts: 22,
+			artifacts: 21,
 			restartRequired: true,
 		});
 		expect(second.message).toContain("Restart OpenCode");
@@ -257,11 +260,11 @@ describe("global profile", () => {
 			version: 1,
 			managed: "global-profile",
 		});
-		expect(manifest.artifacts).toHaveLength(22);
+		expect(manifest.artifacts).toHaveLength(21);
 		expect(
 			new Set(manifest.artifacts.map((entry: { path: string }) => entry.path))
 				.size,
-		).toBe(22);
+		).toBe(21);
 		expect(
 			manifest.artifacts.every((entry: { hash: string }) =>
 				/^[a-f0-9]{64}$/.test(entry.hash),
@@ -292,8 +295,11 @@ describe("global profile", () => {
 			readFile(join(configDir, "command", "commit-push.md"), "utf8"),
 		).resolves.toBe(commitPushCommandTemplate());
 		await expect(
-			readFile(join(configDir, "agent", "tela.md"), "utf8"),
-		).resolves.toContain("mode: primary");
+			readFile(join(configDir, "skills", "gb-ui", "SKILL.md"), "utf8"),
+		).resolves.toBe(gbUiSkillTemplate());
+		await expect(
+			readFile(join(configDir, "command", "interrogate-ui.md"), "utf8"),
+		).resolves.toBe(interrogateUiCommandTemplate());
 		await expect(
 			readFile(join(configDir, "command", "gb-setup.md"), "utf8"),
 		).resolves.toBe(gbSetupCommandTemplate());
@@ -307,6 +313,9 @@ describe("global profile", () => {
 			"plugin/gb-loop.ts",
 			"skills/gb-loop/SKILL.md",
 			"skills/gb-parallel-waves/SKILL.md",
+			"agent/tela.md",
+			"skills/gb-frontend-design/SKILL.md",
+			"skills/gb-ui-check/SKILL.md",
 		]) {
 			await expect(
 				readFile(join(configDir, retired), "utf8"),
@@ -514,7 +523,6 @@ describe("global profile", () => {
 
 	it("limits automatic readiness checks to primary agents and keeps setup approval-gated", () => {
 		for (const template of [
-			telaAgentTemplate(),
 			icculusAgentTemplate(),
 			forbinAgentTemplate(),
 			harpuaAgentTemplate(),
@@ -1053,6 +1061,9 @@ describe("global profile", () => {
 			"skills/gb-forbin-loop/SKILL.md",
 			"tools/gb_loop_runtime.ts",
 			"skills/gb-parallel-waves/SKILL.md",
+			"agent/tela.md",
+			"skills/gb-frontend-design/SKILL.md",
+			"skills/gb-ui-check/SKILL.md",
 		];
 		for (const path of retired) {
 			const content = "<!-- ghostbox:managed forbin -->\nretired\n";
@@ -1065,7 +1076,7 @@ describe("global profile", () => {
 		}
 		const configPath = join(configDir, "opencode.json");
 		const config = JSON.parse(await readFile(configPath, "utf8"));
-		for (const agent of ["gb-task-runner", "gb-split-reviser"]) {
+		for (const agent of ["gb-task-runner", "gb-split-reviser", "tela"]) {
 			config.agent[agent] = { model: "retired/model", variant: "high" };
 			for (const field of ["model", "variant"] as const) {
 				manifest.configuration.addedModelFields.push({
@@ -1080,7 +1091,7 @@ describe("global profile", () => {
 		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
 
 		await expect(installGlobalProfile(configDir)).resolves.toMatchObject({
-			artifacts: 22,
+			artifacts: 21,
 		});
 		for (const path of retired) {
 			await expect(
@@ -1092,6 +1103,7 @@ describe("global profile", () => {
 		const upgraded = JSON.parse(await readFile(configPath, "utf8"));
 		expect(upgraded.agent).not.toHaveProperty("gb-task-runner");
 		expect(upgraded.agent).not.toHaveProperty("gb-split-reviser");
+		expect(upgraded.agent).not.toHaveProperty("tela");
 	});
 
 	it("retires recorded unchanged loop artifacts without residue warnings", async () => {
@@ -1310,7 +1322,7 @@ describe("global profile", () => {
 		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
 		await expect(removeGlobalProfile(configDir)).resolves.toMatchObject({
 			operation: "remove",
-			artifacts: 22,
+			artifacts: 21,
 		});
 		for (const entry of manifest.artifacts) {
 			await expect(

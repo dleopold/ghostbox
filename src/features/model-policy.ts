@@ -10,7 +10,6 @@ export interface GhostboxAgentModelPolicy {
  * any of these fields through OpenCode's later project configuration layers.
  */
 export const GHOSTBOX_AGENT_MODEL_POLICY = Object.freeze([
-	{ name: "tela", model: "openai/gpt-5.6-sol", variant: "high" },
 	{ name: "icculus", model: "openai/gpt-5.6-sol", variant: "xhigh" },
 	{ name: "forbin", model: "openai/gpt-5.6-sol", variant: "high" },
 	{ name: "harpua", model: "openai/gpt-5.6-sol", variant: "high" },

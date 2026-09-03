@@ -29,7 +29,6 @@ export const REFERENCE_AGENT_NAMES = [
 	"plan",
 	"general",
 	"explore",
-	"tela",
 	"icculus",
 	"scribe",
 	"forbin",
@@ -48,7 +47,6 @@ export const REFERENCE_AGENT_NAMES = [
 export const REFERENCE_EDIT_AGENT_NAMES = [
 	"build",
 	"general",
-	"tela",
 	"forbin",
 	"gb-builder",
 	"gb-tester",

@@ -445,18 +445,11 @@ const BACKLOG_WRITER_COMMANDS: Record<
 	readonly string[]
 > = {
 	"task-planning": ["backlog task create *", "backlog task edit *"],
-	"task-orchestration": [
-		"backlog task edit *",
-		"backlog task complete *",
-		"backlog doc create *",
-		"backlog doc update *",
-	],
+	"task-orchestration": ["backlog task edit *", "backlog task complete *"],
 	"task-execution": [
 		"backlog task create *",
 		"backlog task edit *",
 		"backlog task complete *",
-		"backlog doc create *",
-		"backlog doc update *",
 	],
 	"durable-docs": [
 		"backlog doc create *",

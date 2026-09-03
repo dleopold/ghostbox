@@ -100,16 +100,19 @@ function existingDocumentationMigrationWorkflow(): string {
 - Report every core and conditional lens as \`maintain\`, \`create\`, \`merge\`, or \`not warranted\`, with a reason, so omissions are deliberate rather than accidental.`;
 }
 
-function projectUiStyleGuideWorkflow(): string {
-	return `Project UI Style Guide workflow:
+function projectUiGuideWorkflow(): string {
+	return `Project UI Guide workflow:
 
-- The canonical guide is a user-owned Backlog guide titled exactly \`Project UI Style Guide\`; Ghostbox must never prepopulate or install it as a generic or managed project file.
-- Discover it with \`backlog search "Project UI Style Guide" --type document --plain\` and accept only an exact title match. If multiple exact matches exist, ask which is canonical. If none exists, create it lazily only when durable design guidance needs persistence — \`backlog doc create "Project UI Style Guide" --type guide\`, tagged \`ui,design,style-guide\`. Do not create it during ordinary init or repo mapping.
-- Keep this concise schema: Design thesis; Approved direction; Intended qualities and anti-goals; References; Palette roles; Typography; Density and layout; Geometry and surfaces; Imagery or iconography; Motion; Responsive guidance; Accessibility guidance; Implementation source references; Exceptions; Open questions; and a short Change log. Link to implementation sources; do not duplicate component APIs or code-owned details.
+- The canonical guide is a user-owned Backlog guide titled exactly \`Project UI Guide\`; Ghostbox must never prepopulate or install it as a generic or managed project file.
+- Discover it with \`backlog search "Project UI Guide" --type document --plain\` and accept only an exact title match. If multiple exact matches exist, ask which is canonical. If none exists, create it lazily only after reusable UI guidance is approved: \`backlog doc create "Project UI Guide" --type guide\`, tagged \`ui,design,implementation,testing\`. Do not create it during ordinary init or repo mapping.
+- When no canonical guide exists, search exact-title legacy \`Project UI Style Guide\` and \`Direct UI Check Configuration\` documents as migration inputs. Propose one consolidation, preserve source material until the destination is written and verified, and never rename, delete, or supersede user-owned records without explicit approval.
+- Keep this concise schema: Product qualities and anti-goals; Approved visual direction; Component and package standards; Typography and palette roles; Density, layout, geometry, and surfaces; Interaction and state patterns; Imagery and motion; Responsive and accessibility requirements; Development launch command, local URL, readiness signal, and safety boundary; UI test tools and commands; Approved visual baselines; Implementation source references; Linked accepted decisions; Exceptions; Open questions; and a short Change log.
+- For component and package standards, record the need, approved standard, scope, exceptions, and implementation source. Link to code-owned component APIs and tokens rather than duplicating them.
 - Record each update's status as \`provisional\` or \`approved\` and class as \`extension\`, \`project-wide revision\`, or \`local exception\`. Provisional guidance cannot override approved guidance; extensions add compatible guidance; project-wide revisions require explicit user approval and preserve prior guidance or identify superseded guidance in the change log; local exceptions stay scoped to named screens or components.
-- A Tela-to-Scribe handoff must include the decision, rationale, status, affected screens or components, implementation source references, superseded guidance, and remaining questions. For \`approved\` status, include the approved decision and explicit user approval; never infer approval from implementation alone.
+- A UI handoff must include the guidance or decision, rationale, status, change class, affected screens or components, implementation source references, superseded guidance, remaining questions, and explicit user approval when status is approved. Never infer approval from implementation alone.
+- Keep consequential commitments that future work must not casually reverse in separate accepted Backlog decisions and link them from the guide. Do not create a decision for routine package usage, tokens, or task-local implementation detail.
 - After creating or updating the guide, report its document ID and a concise update summary, including the resulting guidance status and change classification.
-- If the Backlog CLI is unavailable, report that durable persistence is unavailable and return a structured handoff containing the required Tela fields, proposed change classification, and canonical title. Do not create an unmanaged substitute file.`;
+- If the Backlog CLI is unavailable, report that durable persistence is unavailable and return a structured handoff containing the required UI fields, proposed change classification, and canonical title. Do not create an unmanaged substitute file.`;
 }
 
 function agentsGuidanceWorkflow(): string {
@@ -177,10 +180,10 @@ Documentation lenses:
 - Verification Strategy (conditional): critical confidence boundaries, representative checks, known gaps, and why particular verification protects important behavior.
 - Risk Register (conditional): unresolved technical, security, migration, or operational hazards, each with impact, trigger or detection, mitigation, and status. It is not a bug list or completed-work log.
 - Glossary (conditional): a compact term-to-meaning index only when definitions need independent discovery; otherwise keep definitions in the Domain Model.
-- Project UI Style Guide (conditional): reusable approved product design direction under the dedicated workflow below.
+- Project UI Guide (conditional): reusable approved UI implementation standards, product design direction, development configuration, and verification policy under the dedicated workflow below.
 - Repository inventory (explicit request only): generated entry points, file layout, command surface, or dependency inventory. Keep it separate from conceptual Architecture because inventories are re-derivable and become stale quickly.
 
-${projectUiStyleGuideWorkflow()}
+${projectUiGuideWorkflow()}
 
 ${durableDocumentationWorkflow()}
 
