@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-08-30 15:06'
+updated_date: '2026-09-03 23:08'
 tags:
   - ghostbox
   - glossary
@@ -20,6 +20,8 @@ tags:
 - **Observed session evidence:** Bounded read-only evidence from an explicitly identified OpenCode server and session. It never persists or overrides a model choice.
 - **Workflow receipt:** A lightweight record of an explicitly approved ordered Harpua task set and its branch, review, commit, and no-push constraints. It supports bounded recovery but is not a state machine.
 - **Cold task history:** Successfully completed task records retained for exact audit or recovery reads but excluded from routine context and precedent.
+- **Project UI Guide:** The exact-title, user-owned Backlog guide for approved reusable UI implementation standards, visual direction, development configuration, and verification policy.
+- **Browser-use gate:** The requirement for an explicit task need, defect reproduction, or concrete browser-only uncertainty before any app or browser launch. UI relevance alone does not pass the gate.
 
 ## Risk Register
 
@@ -43,9 +45,9 @@ Session-local checklists and lightweight receipts cannot guarantee exact reposit
 
 Configured values and observed session evidence can be over-trusted. Keep them visibly separate; observation requires explicit inputs and remains unavailable when identity or response evidence is incomplete.
 
-### UI Authorization
+### Browser Authorization
 
-Frontend relevance and persisted defaults can be mistaken for permission to operate a browser or shared application. Direct UI checks run only after explicit current-user or assigned-task authorization and succeed only with outcome-linked evidence and verified owned-resource cleanup.
+UI relevance, general thoroughness, and persisted configuration can be mistaken for permission to operate a browser or shared application. Browser capability remains demand-driven under decision-4. Require the browser-use gate, one bounded local check, an isolated non-persistent session, synthetic data, and cleanup of only owned resources. Harpua delegates rather than operating the browser. Never use personal profiles, a global `--no-sandbox`, credentials, production services, or external side effects without explicit approval.
 
 ### Documentation Accretion
 
@@ -53,4 +55,4 @@ Routine task evidence can make durable docs larger, staler, and more prescriptiv
 
 ## Suggested Search Terms
 
-managed artifact safety, authority drift, cold task history, historical contamination, recovery limits, configured provenance, observed session evidence, UI authorization, documentation accretion
+managed artifact safety, authority drift, cold task history, historical contamination, recovery limits, configured provenance, observed session evidence, Project UI Guide, browser-use gate, demand-driven browser, documentation accretion
