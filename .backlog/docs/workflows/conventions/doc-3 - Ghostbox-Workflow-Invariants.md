@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflow Invariants
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-08-30 15:05'
+updated_date: '2026-09-03 23:08'
 tags:
   - ghostbox
   - workflow
@@ -17,6 +17,8 @@ tags:
 Current accepted decisions define durable commitments. Source code, tests, configuration, and generated artifacts define current implementation behavior. Active Backlog tasks define approved task scope and dependencies. Git defines repository content, diffs, branches, and commits. An agent must not use task prose, a checklist, or a superseded decision to override those authorities.
 
 Harpua is the exclusive autonomous multi-task orchestrator under decision-3; Forbin remains the interactive executor for one existing task and small direct work. Harpua accepts only an exact user-approved task order, treats its checklist as session-local working state, and reconciles Backlog claims against Git. Ambiguity stops before mutation.
+
+The framework-neutral UI workflow is governed by decision-4. The exact-title `Project UI Guide` holds approved reusable project conventions; code remains authoritative for executable UI behavior. Scribe owns durable guide updates, while icculus owns `/interrogate-ui` planning.
 
 ## Context Lifecycle
 
@@ -33,11 +35,13 @@ Scribe may update an exact durable surface after implementation and verification
 ## Safety Invariants
 
 - Preserve unrelated worktree changes and stop when ownership or scope is ambiguous.
-- Browser and direct UI checks require explicit current-user or assigned-task authorization; stored defaults never grant it.
+- Browser capability is available but demand-driven. UI relevance and stored configuration never authorize launch or interaction; a check requires an explicit requirement, defect reproduction need, or concrete browser-only uncertainty.
+- Forbin may run one bounded browser check. Harpua never operates the browser directly, and builders or testers require an assigned browser check.
+- Browser sessions are isolated and non-persistent; personal profiles and a global `--no-sandbox` are forbidden.
 - Commits and pushes remain explicit, bounded operations.
 - Source templates, generated artifacts, README content, tests, and compact operational AGENTS guidance stay implementation-owned.
 - Proposed decisions are advisory; rejected and superseded decisions are historical only.
 
 ## Suggested Search Terms
 
-workflow authority, active tasks, cold task history, completed storage, durable context gate, current accepted decision, Harpua, Forbin, workflow receipt, explicit UI authorization
+workflow authority, active tasks, cold task history, completed storage, durable context gate, current accepted decision, Harpua, Forbin, workflow receipt, Project UI Guide, browser-use gate, demand-driven browser
