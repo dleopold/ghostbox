@@ -249,7 +249,7 @@ describe("global profile", () => {
 
 		expect(first).toMatchObject({
 			operation: "install",
-			artifacts: 23,
+			artifacts: 22,
 			restartRequired: true,
 		});
 		expect(second.message).toContain("Restart OpenCode");
@@ -257,11 +257,11 @@ describe("global profile", () => {
 			version: 1,
 			managed: "global-profile",
 		});
-		expect(manifest.artifacts).toHaveLength(23);
+		expect(manifest.artifacts).toHaveLength(22);
 		expect(
 			new Set(manifest.artifacts.map((entry: { path: string }) => entry.path))
 				.size,
-		).toBe(23);
+		).toBe(22);
 		expect(
 			manifest.artifacts.every((entry: { hash: string }) =>
 				/^[a-f0-9]{64}$/.test(entry.hash),
@@ -306,6 +306,7 @@ describe("global profile", () => {
 			"tools/gb_loop_runtime.ts",
 			"plugin/gb-loop.ts",
 			"skills/gb-loop/SKILL.md",
+			"skills/gb-parallel-waves/SKILL.md",
 		]) {
 			await expect(
 				readFile(join(configDir, retired), "utf8"),
@@ -1035,6 +1036,7 @@ describe("global profile", () => {
 			"skills/gb-forbin-remediation/SKILL.md",
 			"skills/gb-forbin-loop/SKILL.md",
 			"tools/gb_loop_runtime.ts",
+			"skills/gb-parallel-waves/SKILL.md",
 		];
 		for (const path of retired) {
 			const content = "<!-- ghostbox:managed forbin -->\nretired\n";
@@ -1062,7 +1064,7 @@ describe("global profile", () => {
 		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
 
 		await expect(installGlobalProfile(configDir)).resolves.toMatchObject({
-			artifacts: 23,
+			artifacts: 22,
 		});
 		for (const path of retired) {
 			await expect(
@@ -1234,9 +1236,11 @@ describe("global profile", () => {
 		const configDir = await tempProfileDir();
 		const staleLoop = join(configDir, "skills", "gb-forbin-loop");
 		const staleRemediation = join(configDir, "skills", "gb-forbin-remediation");
+		const staleParallel = join(configDir, "skills", "gb-parallel-waves");
 		const foreign = join(configDir, "skills", "gb-forbin-loop-keepme");
 		await mkdir(staleLoop, { recursive: true });
 		await mkdir(staleRemediation, { recursive: true });
+		await mkdir(staleParallel, { recursive: true });
 		await mkdir(foreign, { recursive: true });
 		await writeFile(join(foreign, "SKILL.md"), "foreign", "utf8");
 
@@ -1246,6 +1250,7 @@ describe("global profile", () => {
 		await expect(stat(staleRemediation)).rejects.toMatchObject({
 			code: "ENOENT",
 		});
+		await expect(stat(staleParallel)).rejects.toMatchObject({ code: "ENOENT" });
 		await expect(readFile(join(foreign, "SKILL.md"), "utf8")).resolves.toBe(
 			"foreign",
 		);
@@ -1289,7 +1294,7 @@ describe("global profile", () => {
 		await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
 		await expect(removeGlobalProfile(configDir)).resolves.toMatchObject({
 			operation: "remove",
-			artifacts: 23,
+			artifacts: 22,
 		});
 		for (const entry of manifest.artifacts) {
 			await expect(

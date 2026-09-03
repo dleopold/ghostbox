@@ -18,7 +18,6 @@ import {
 	gbCommitterTemplate,
 	gbLibrarianTemplate,
 	gbOracleTemplate,
-	gbParallelWavesSkillTemplate,
 	gbReviewerTemplate,
 	gbScoutTemplate,
 	gbTesterTemplate,
@@ -64,6 +63,7 @@ const RETIRED_GLOBAL_PROFILE_ARTIFACT_PATHS = new Set([
 	"tools/gb_loop_runtime.ts",
 	"plugin/gb-loop.ts",
 	"skills/gb-loop/SKILL.md",
+	"skills/gb-parallel-waves/SKILL.md",
 ]);
 const RETIRED_LOOP_PROFILE_ARTIFACT_PATHS = new Set([
 	"plugin/gb-loop.ts",
@@ -77,6 +77,7 @@ const RETIRED_GLOBAL_PROFILE_SKILL_DIRS = [
 	join("skills", "gb-forbin-loop"),
 	join("skills", "gb-forbin-remediation"),
 	join("skills", "gb-loop"),
+	join("skills", "gb-parallel-waves"),
 ];
 
 export interface GlobalProfileResult {
@@ -658,7 +659,6 @@ function globalProfileArtifacts(): ProfileArtifact[] {
 		},
 		...skillArtifacts("<!-- ghostbox:managed forbin -->", [
 			["gb-ui-check", gbUiCheckSkillTemplate],
-			["gb-parallel-waves", gbParallelWavesSkillTemplate],
 		]),
 	];
 }

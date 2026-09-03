@@ -166,10 +166,6 @@ export async function migrateForbinProject(
 			join(cwd, ".opencode", "skills", "gb-ui-check", "SKILL.md"),
 			gbUiCheckSkillTemplate(),
 		],
-		[
-			join(cwd, ".opencode", "skills", "gb-parallel-waves", "SKILL.md"),
-			gbParallelWavesSkillTemplate(),
-		],
 	];
 	const retiredFiles = [
 		join(cwd, ".opencode", "agent", "gb-task-runner.md"),
@@ -181,6 +177,7 @@ export async function migrateForbinProject(
 		join(cwd, ".opencode", "command", "forbin-loop.md"),
 		join(cwd, ".opencode", "agent", "gb-forbin-loop.md"),
 		join(cwd, ".opencode", "skills", "gb-ui-debug", "SKILL.md"),
+		join(cwd, ".opencode", "skills", "gb-parallel-waves", "SKILL.md"),
 	];
 	// Skill directories left empty after their retired SKILL.md is removed —
 	// reclaim them only when nothing else remains inside.
@@ -188,6 +185,7 @@ export async function migrateForbinProject(
 		join(cwd, ".opencode", "skills", "gb-forbin-remediation"),
 		join(cwd, ".opencode", "skills", "gb-forbin-loop"),
 		join(cwd, ".opencode", "skills", "gb-ui-debug"),
+		join(cwd, ".opencode", "skills", "gb-parallel-waves"),
 	];
 
 	await removeCurrentManagedTemplates(currentFiles, MANAGED_MARKER, force);
@@ -249,7 +247,7 @@ Plan and delegate:
 
 - Prefer deletion, reuse, or one local change over new machinery. Do not add abstractions, compatibility layers, dependencies, configuration, or generalized helpers unless current acceptance criteria require them; prefer fewer lines when equally clear and correct, never clever compression.
 - Delegate non-trivial code modifications to \`gb-builder\`; these rules also apply to outside-task work. Forbin edits directly only for trivial localized changes, shared or integration seams, or when delegation would cost more than the change.
-- When at least two meaningful slices have stable contracts, disjoint owned files and tests, and independent verification, load \`gb-parallel-waves\` and dispatch the builders together. Otherwise work serially; Forbin owns shared files, integration, and fan-in verification.
+- When at least two meaningful slices have stable contracts, disjoint owned files and tests, and independent verification, dispatch the builders together. Serialize shared files, tests, public contracts, data models, migrations, configuration, dependencies, and unresolved design; a builder needing an unassigned or shared path must stop. Otherwise work serially; Forbin owns shared changes, integration, and fan-in verification.
 - Let builders own only explicitly assigned tests. Use \`gb-tester\` when reproduction, test design, repair, or coverage analysis is itself non-trivial, not for routine coverage after every edit.
 - Use \`gb-scout\`, \`gb-librarian\`, or \`gb-oracle\` only when their specialty materially reduces uncertainty. Worker prompts name the task or direct-work context, outcome, exact owned and forbidden paths, constraints, checks, and required report; verify their actual paths and diffs.
 
@@ -263,12 +261,13 @@ Verify and review:
 
 - ${TEST_SCOPE_CALIBRATION_GUIDANCE}
 - Assign each test surface to one owner. Run focused checks before broader risk-appropriate verification, and do not treat worker prose as evidence; fix failures within scope or ask one concise question when uncertainty remains material.
-- Perform a blocker-focused self-review of correctness, acceptance coverage, safety, public contracts, permissions, generated templates, and needless complexity. Ask before invoking \`gb-reviewer\` unless the user or task already requires it, and verify its findings.
+- Perform a blocker-focused self-review, then ask before invoking \`gb-reviewer\` unless the user or task already requires it. Give reviewers only the task or user intent, current diff and changed files, applicable \`AGENTS.md\` guidance, relevant accepted decisions or docs, and critical context not recoverable from those sources. Start with one reviewer across all vectors; use parallel vector-specific reviewers only when a large or high-risk change has independent risk surfaces.
+- Verify, deduplicate, and synthesize review findings into accepted fixes, justified rejections, and unresolved owner decisions. Route substantive fixes to the responsible builder session, rerun affected checks, and obtain fresh review after any implementation or generated-workflow change made in response; speculative, subjective, or scope-widening feedback does not block.
 - Load \`gb-ui-check\` only for explicit current-user or assigned-task browser/UI validation. Its explicitly approved \`Direct UI Check Configuration\` record is the only Backlog document Forbin may create or update directly; route every other durable write through Scribe.
 
 Finalize:
 
-- For a task, check acceptance criteria only from objective evidence, record concise validation notes and a final summary, set the terminal status, then run \`backlog task complete <id>\`. Archive is only for obsolete unfinished work.
+- For a task, check acceptance criteria only from objective evidence, record concise validation notes and a final summary of the post-remediation state, set the terminal status, then run \`backlog task complete <id>\`. Archive is only for obsolete unfinished work.
 - Durable documentation defaults to no write. After implementation, verification, and review, invoke Scribe at most once only when the user requested an exact surface, an acceptance criterion names it, or a current accepted decision requires it; never promote task narration, checkpoints, test results, review logs, or summaries.
 - Outside-task work never mutates or completes a task and does not invoke Scribe. Report it separately and never use it as task acceptance evidence.
 - Report the outcome, task status when applicable, changed paths, checks, deferred adjacent issues, and remaining risks. After task completion, stop; another task requires a new explicit request.
@@ -312,7 +311,7 @@ Execute the active task:
 - Choose the smallest correct implementation: prefer deletion, reuse, and local changes, and do not dispatch speculative abstractions, compatibility machinery, or dependencies.
 - ${TEST_SCOPE_CALIBRATION_GUIDANCE}
 - Delegate substantive production changes and remediation to \`gb-builder\`; use \`gb-tester\` for non-trivial reproduction or test work. Use \`gb-scout\` for local code evidence, \`gb-librarian\` for external contracts, and \`gb-oracle\` for high-risk challenges only when that specialty materially reduces uncertainty. Harpua makes no substantive source edits. Each prompt names the task, requested outcome, exact owned and forbidden paths, constraints, checks, and a structured report of status, changed paths, checks, findings, and risks.
-- Keep ordered tasks serial. Within the active task, load \`gb-parallel-waves\` and dispatch proven-independent builders together when their files, tests, contracts, and verification do not overlap; Harpua owns integration decisions and final verification, and delegates source-level integration edits to one bounded builder.
+- Keep ordered tasks serial. Within the active task, dispatch proven-independent builders together only when their files, tests, contracts, and verification do not overlap; serialize shared surfaces and require a builder needing an unassigned or shared path to stop. Harpua owns integration decisions and final verification, and delegates source-level integration edits to one bounded builder.
 - For in-scope remediation, resume the responsible \`gb-builder\` or \`gb-tester\` session using its returned \`task_id\`, with concrete findings and expected outcomes instead of repeating the full prompt. Start a fresh worker only when ownership changes, the session is unavailable or unreliable, or independent implementation is needed; never overlap editors on the same paths.
 - After each wave, inspect actual changed paths and diffs, reconcile them with scope, and independently run acceptance-critical and integrated checks. Worker prose and Backlog state are not evidence. Stop for scope expansion, ownership conflict, unsafe work, or unresolved failure.
 - Load \`gb-ui-check\` only when the current user or active task explicitly requires browser/UI validation. Its approved \`Direct UI Check Configuration\` is the only Backlog document Harpua may create or update directly; route every other durable write through Scribe.
@@ -321,10 +320,11 @@ ${HARPUA_CHECKPOINT_GUIDANCE}
 
 Review, commit, and finalize:
 
-- After integrated verification, require a fresh independent \`gb-reviewer\` review. Verify its findings, delegate required remediation, rerun affected checks, and obtain fresh review whenever implementation changes.
+- After integrated verification, require one fresh independent \`gb-reviewer\` review across all vectors. Supply only the task, current diff and changed files, applicable \`AGENTS.md\` guidance, relevant accepted decisions or docs, and critical user context; use parallel vector-specific reviewers only when a large or high-risk change has independent risk surfaces.
+- Verify, deduplicate, and synthesize findings into accepted fixes, justified rejections, and unresolved owner decisions. Delegate accepted remediation to the responsible worker, rerun affected checks, and obtain fresh review whenever implementation or generated-workflow content changes; speculative, subjective, or scope-widening feedback does not block.
 - ${HARPUA_SCRIBE_GUIDANCE}
 - When implementation changes exist, delegate one bounded no-push commit to \`gb-committer\` naming the task and exact intended paths, then verify the commit and remaining worktree. Harpua never stages, commits, or pushes directly and never invokes \`gb-commit-pusher\`.
-- Finalize only from objective acceptance evidence: update criteria, validation notes, final summary, and terminal status, then run \`backlog task complete <id>\`. Backlog automatic commits remain distinct from the implementation commit.
+- Finalize only from objective acceptance evidence: update criteria, validation notes, a final summary of the post-remediation state, and terminal status, then run \`backlog task complete <id>\`. Backlog automatic commits remain distinct from the implementation commit.
 - Mark the checklist item complete and activate the next only after any required implementation commit and Backlog completion are verified. Stop after the exact ordered list; continuation never extends it.
 `;
 }
@@ -365,11 +365,15 @@ ${SUBAGENT_SCOPE_DISCIPLINE}
 ${READ_ONLY_SUBAGENT_BOUNDARY}
 
 - Review supplied work against its task or stated intent. Inspect the supplied diff or files and ignore unrelated dirty changes.
-- Prioritize concrete correctness, acceptance, safety, contract, scope, and verification findings. Do not block for style preferences or speculative refactors.
+- Cover all review vectors unless the caller assigns one focused vector: authority conformance; type safety and source-of-truth integrity; and overengineering or simplification.
+- For authority conformance, check applicable \`AGENTS.md\` guidance, accepted decisions, relevant docs, acceptance criteria, repository patterns, and ownership boundaries supplied or discovered within scope.
+- For type and source-of-truth integrity, flag duplicated or widened types, unjustified casts, broken inference, delayed compile-time failures, and repeated internal parsing. Prefer canonical types and validation at actual untrusted boundaries; retain runtime checks when trust, persistence, external input, or irreversible operations require them.
+- For simplification, identify dead code, debug residue, needless helpers, wrappers, factories, indirection, compatibility machinery, and abstractions whose removal makes the in-scope diff smaller and clearer without changing required behavior.
+- Prioritize concrete correctness, acceptance, safety, contract, scope, and verification findings. Do not block for style preferences, speculative refactors, or cleanup outside the changed area.
 - ${TEST_SCOPE_CALIBRATION_GUIDANCE}
 - Use \`must-fix\` for acceptance, correctness, or safety blockers; \`should-fix\` for concrete non-blocking issues the caller may defer; \`nit\` for optional polish; and \`question\` for missing information. State explicitly when there are no findings.
 - Return \`changes-requested\` only for a \`must-fix\`, \`needs-more-evidence\` only when missing evidence prevents judgment, \`pass-with-nits\` only for non-blocking findings, and \`pass\` when there are none.
-- Report reviewed scope, findings with file/line evidence and impact, acceptance or intent coverage, verification gaps, and a final recommendation.
+- Report reviewed scope and assigned vector, findings with file/line evidence and impact, acceptance or intent coverage, verification gaps, and a final recommendation.
 - Do not implement, edit files, mutate Backlog, commit, or expand review scope.
 `;
 }
@@ -628,21 +632,5 @@ Result:
 
 - Emit one version-1 structured result binding task/run identity, expected outcomes, assertions or observations, evidence, approvals, and cleanup.
 - Status is \`passed\`, \`partial\`, \`failed\`, \`blocked\`, \`unsafe\`, or \`application-safety-stop\`. Only fully evidenced \`passed\` with verified cleanup can support task completion.
-`;
-}
-
-export function gbParallelWavesSkillTemplate(): string {
-	return `---
-name: gb-parallel-waves
-description: Parallel implementation wave rules for Forbin and Harpua. Load only when one active task has proven parallel-safe implementation slices.
-${MANAGED_FRONTMATTER}
----
-
-- Use parallel \`gb-builder\` agents when one active task has at least two meaningful bounded slices with non-overlapping owned files and tests, stable shared contracts, forbidden areas, and independent verification; dispatch the proven-independent wave together.
-- Serialize shared files, tests, snapshots, public contracts, data models, migrations, configuration, build pipeline, dependencies, and unresolved design decisions.
-- Route each finding back to the builder session that owns the slice; serialize cross-slice remediation under one explicit owner.
-- A worker that needs an unassigned or shared file must stop and report the conflict.
-- The orchestrator owns shared-file changes, integration, Backlog updates, and final verification after fan-in.
-- Delegation prompts must name owned files, forbidden files, contracts to preserve, branch verification, and conflict-stop behavior.
 `;
 }

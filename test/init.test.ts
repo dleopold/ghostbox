@@ -68,7 +68,6 @@ import {
 	gbCommitterTemplate,
 	gbLibrarianTemplate,
 	gbOracleTemplate,
-	gbParallelWavesSkillTemplate,
 	gbReviewerTemplate,
 	gbScoutTemplate,
 	gbTesterTemplate,
@@ -2895,7 +2894,6 @@ describe("forbin templates", () => {
 			commitCommandTemplate(),
 			commitPushCommandTemplate(),
 			gbUiCheckSkillTemplate(),
-			gbParallelWavesSkillTemplate(),
 		]) {
 			expectManagedFrontmatter(template, "forbin");
 		}
@@ -2927,6 +2925,11 @@ describe("forbin templates", () => {
 		}
 
 		const reviewer = gbReviewerTemplate();
+		expect(reviewer).toContain("authority conformance");
+		expect(reviewer).toContain("type safety and source-of-truth integrity");
+		expect(reviewer).toContain("overengineering or simplification");
+		expect(reviewer).toContain("validation at actual untrusted boundaries");
+		expect(reviewer).toContain("needless helpers, wrappers, factories");
 		expect(reviewer).toContain("`must-fix` for acceptance");
 		expect(reviewer).toContain(
 			"Return `changes-requested` only for a `must-fix`",
@@ -2999,7 +3002,6 @@ describe("forbin templates", () => {
 		const agent = forbinAgentTemplate();
 		const builder = gbBuilderTemplate();
 		const tester = gbTesterTemplate();
-		const parallel = gbParallelWavesSkillTemplate();
 		const curate = curateTestsCommandTemplate();
 
 		expect(agent).toContain(
@@ -3013,14 +3015,15 @@ describe("forbin templates", () => {
 		);
 		expect(agent).toContain("at least two meaningful slices");
 		expect(agent).toContain("dispatch the builders together");
+		expect(agent).toContain("Serialize shared files, tests, public contracts");
+		expect(agent).toContain("an unassigned or shared path must stop");
 		expect(agent).toContain(
 			"resume the responsible `gb-builder` or `gb-tester` session using its returned `task_id`",
 		);
-		expect(parallel).toContain("dispatch the proven-independent wave together");
-		expect(parallel).toContain("non-overlapping owned files and tests");
-		expect(parallel).toContain(
-			"Route each finding back to the builder session that owns the slice",
-		);
+		expect(agent).toContain("Start with one reviewer across all vectors");
+		expect(agent).toContain("parallel vector-specific reviewers only");
+		expect(agent).toContain("accepted fixes, justified rejections");
+		expect(agent).toContain("obtain fresh review after any implementation");
 		expect(builder).toContain(
 			"inspect assigned files and their relevant existing diff",
 		);
@@ -3111,8 +3114,9 @@ describe("forbin templates", () => {
 			"Delegate substantive production changes and remediation to `gb-builder`",
 		);
 		expect(agent).toContain(
-			"Within the active task, load `gb-parallel-waves` and dispatch proven-independent builders together",
+			"Within the active task, dispatch proven-independent builders together",
 		);
+		expect(agent).toContain("an unassigned or shared path to stop");
 		expect(agent).toContain(
 			"resume the responsible `gb-builder` or `gb-tester` session using its returned `task_id`",
 		);
@@ -3123,6 +3127,10 @@ describe("forbin templates", () => {
 			"independently run acceptance-critical and integrated checks",
 		);
 		expect(agent).toContain("fresh independent `gb-reviewer` review");
+		expect(agent).toContain("one fresh independent `gb-reviewer`");
+		expect(agent).toContain("parallel vector-specific reviewers only");
+		expect(agent).toContain("accepted fixes, justified rejections");
+		expect(agent).toContain("obtain fresh review whenever implementation");
 		expect(agent).toContain("When implementation changes exist");
 		expect(agent).toContain("one bounded no-push commit to `gb-committer`");
 		expect(agent).toContain("Harpua never stages, commits, or pushes directly");
@@ -3521,6 +3529,13 @@ describe("forbin templates", () => {
 			"gb-forbin-remediation",
 			"SKILL.md",
 		);
+		const retiredParallel = join(
+			cwd,
+			".opencode",
+			"skills",
+			"gb-parallel-waves",
+			"SKILL.md",
+		);
 		const keptFile = join(
 			cwd,
 			".opencode",
@@ -3530,9 +3545,15 @@ describe("forbin templates", () => {
 		);
 		await mkdir(emptyDir, { recursive: true });
 		await mkdir(dirname(retiredSkill), { recursive: true });
+		await mkdir(dirname(retiredParallel), { recursive: true });
 		await mkdir(dirname(keptFile), { recursive: true });
 		await writeFile(
 			retiredSkill,
+			"---\nghostbox:\n  managed: forbin\n---\nretired\n",
+			"utf8",
+		);
+		await writeFile(
+			retiredParallel,
 			"---\nghostbox:\n  managed: forbin\n---\nretired\n",
 			"utf8",
 		);
@@ -3543,9 +3564,15 @@ describe("forbin templates", () => {
 		await expect(readFile(retiredSkill, "utf8")).rejects.toMatchObject({
 			code: "ENOENT",
 		});
+		await expect(readFile(retiredParallel, "utf8")).rejects.toMatchObject({
+			code: "ENOENT",
+		});
 		await expect(stat(emptyDir)).rejects.toMatchObject({ code: "ENOENT" });
 		await expect(
 			stat(join(cwd, ".opencode", "skills", "gb-forbin-remediation")),
+		).rejects.toMatchObject({ code: "ENOENT" });
+		await expect(
+			stat(join(cwd, ".opencode", "skills", "gb-parallel-waves")),
 		).rejects.toMatchObject({ code: "ENOENT" });
 		await expect(readFile(keptFile, "utf8")).resolves.toBe("user note\n");
 	});
@@ -3553,13 +3580,20 @@ describe("forbin templates", () => {
 	it("preserves unmanaged files at retired local paths", async () => {
 		const cwd = await mkdtemp(join(tmpdir(), "ghostbox-test-"));
 		tempDirs.push(cwd);
-		const path = join(cwd, ".opencode", "command", "loop.md");
-		await mkdir(dirname(path), { recursive: true });
-		await writeFile(path, "user command\n", "utf8");
+		const paths = [
+			join(cwd, ".opencode", "command", "loop.md"),
+			join(cwd, ".opencode", "skills", "gb-parallel-waves", "SKILL.md"),
+		];
+		for (const path of paths) {
+			await mkdir(dirname(path), { recursive: true });
+			await writeFile(path, "user content\n", "utf8");
+		}
 
 		await migrateForbinProject(cwd);
 
-		await expect(readFile(path, "utf8")).resolves.toBe("user command\n");
+		for (const path of paths) {
+			await expect(readFile(path, "utf8")).resolves.toBe("user content\n");
+		}
 	});
 });
 
