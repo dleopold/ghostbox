@@ -29,6 +29,12 @@ import {
 	unsetAgentModel,
 	unsetAgentVariant,
 } from "./commands/model.js";
+import {
+	addReference,
+	formatReferences,
+	listReferences,
+	removeReference,
+} from "./commands/reference.js";
 import { formatStartResult, inspectStartReadiness } from "./commands/start.js";
 import { captureCommand, commandExists, runCommand } from "./lib/exec.js";
 import { getGitRoot } from "./lib/git.js";
@@ -385,6 +391,70 @@ export function createProgram() {
 			const validation = validateAgentBrowserResultInput(options.input ?? "");
 			console.log(JSON.stringify(validation));
 			if (!validation.valid) process.exitCode = 1;
+		});
+
+	const reference = program
+		.command("reference")
+		.description(
+			"configure OpenCode access to related repositories from this project",
+		);
+
+	reference
+		.command("add")
+		.description("allow reads and ask before edits in a related Git repository")
+		.argument("<alias>", "short reference name, such as api")
+		.argument("<repository>", "path to the related Git repository")
+		.option(
+			"--description <text>",
+			"description shown to agents (defaults to an associated-repository description)",
+		)
+		.action(
+			async (
+				alias: string,
+				repository: string,
+				options: { description?: string },
+			) => {
+				try {
+					const result = await addReference(
+						process.cwd(),
+						alias,
+						repository,
+						options.description,
+					);
+					log.success(result.message);
+				} catch (error) {
+					log.error(error instanceof Error ? error.message : String(error));
+					process.exitCode = 1;
+				}
+			},
+		);
+
+	reference
+		.command("list")
+		.description("list related repositories configured for this project")
+		.action(async () => {
+			try {
+				console.log(formatReferences(await listReferences(process.cwd())));
+			} catch (error) {
+				log.error(error instanceof Error ? error.message : String(error));
+				process.exitCode = 1;
+			}
+		});
+
+	reference
+		.command("remove")
+		.description(
+			"remove a related repository reference and its generated rules",
+		)
+		.argument("<alias>", "reference name to remove")
+		.action(async (alias: string) => {
+			try {
+				const result = await removeReference(process.cwd(), alias);
+				log.success(result.message);
+			} catch (error) {
+				log.error(error instanceof Error ? error.message : String(error));
+				process.exitCode = 1;
+			}
 		});
 
 	return program;

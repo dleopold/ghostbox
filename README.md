@@ -2,7 +2,7 @@
 
 Personal TypeScript CLI for bootstrapping a standard agent-assisted coding workflow into repositories.
 
-The shipped binary is `gb`. Install Ghostbox's reusable agents, commands, skills, permissions, and universal defaults once with `gb global-profile install`. Then use the approval-gated `/gb-setup` workflow to inspect and enroll a repository through `gb init`, which remains the only setup mutator. The `gb model` command manages repo-local OpenCode model overrides.
+The shipped binary is `gb`. Install Ghostbox's reusable agents, commands, skills, permissions, and universal defaults once with `gb global-profile install`. Then use the approval-gated `/gb-setup` workflow to inspect and enroll a repository through `gb init`, which remains the only setup mutator. The `gb model` command manages repo-local OpenCode model overrides, and `gb reference` configures related repositories for cross-repository work.
 
 ## Requirements
 
@@ -90,6 +90,28 @@ Removal deletes only unchanged manifest-recorded artifacts and Ghostbox-owned co
 
 Restart OpenCode after every install, upgrade, or removal.
 
+## Related Repository References
+
+Give agents access to a related local Git repository without repeated external-directory read prompts:
+
+```sh
+gb reference add api ../api \
+  --description "Associated backend API repository"
+gb reference list
+```
+
+The command must run from the current repository's Git root, and the target must be a different Git repository. It writes the named OpenCode reference and its permission rules to `.opencode/opencode.json`. The reference path is stored relative to that configuration file, while the machine-local permission glob uses a `~/.../**` path when possible or an absolute path otherwise.
+
+Reads in the configured repository are allowed for the built-in and Ghostbox agents. File edits in that repository remain approval-gated for Build, General, Tela, Forbin, Scribe, `gb-builder`, and `gb-tester`; Bash remains governed by each role's existing policy because OpenCode Bash is not a filesystem sandbox. Icculus can create or edit a Backlog task in the related repository only after its normal planning approval, by running the direct Backlog command with that repository as the Bash `workdir`.
+
+Remove a reference and the exact generated path rules with:
+
+```sh
+gb reference remove api
+```
+
+Adding, repairing, or removing a reference changes persistent OpenCode configuration. Restart OpenCode afterward. Ghostbox records generated-rule ownership in `.opencode/.ghostbox-reference-state.json` so removal preserves pre-existing matching rules, shared access for remaining aliases, and user-added agent settings. The command preserves unrelated configuration and refuses aliases or later `.opencode/opencode.jsonc` or same-name agent frontmatter permission policies that would be shadowed.
+
 ## Backlog Initialization
 
 For a new Backlog project, Ghostbox runs:
@@ -124,6 +146,7 @@ The global profile supplies the reusable Ghostbox workflow. `gb init` initialize
 - `/gb-setup`, the approval-gated environment and repository-enrollment workflow backed only by read-only `gb start` inspection and the existing mutating `gb init` command.
 - `gb-scout`, `gb-librarian`, `gb-oracle`, `gb-builder`, `gb-tester`, `gb-reviewer`, and `gb-committer` worker agents for exploration, external documentation research, plan critique, implementation, tests, independent review, and no-push implementation commits.
 - `gb-ui-check`, the opt-in direct UI-check and debugging skill for agent-browser.
+- `gb reference`, which grants configured agents read access to named related repositories and keeps file edits there approval-gated.
 
 ### Direct UI Checks
 
@@ -165,6 +188,8 @@ pnpm dev model
 pnpm dev model list
 pnpm dev model list --server-url http://127.0.0.1:4096 --session <session-id>
 pnpm dev model unset <agent>
+pnpm dev reference add api ../api --description "Associated backend API repository"
+pnpm dev reference list
 ```
 
 The operational `gb` executable is a promoted stable snapshot paired with the installed global profile. Ordinary `pnpm build` runs and the post-commit hook update only `dist/`, so in-progress template changes do not make `gb start` block this repository or other Ghostbox projects. A source-level `pnpm dev start` compares the in-progress templates with the promoted profile and may intentionally report it as stale.
@@ -179,7 +204,7 @@ Promotion preflights the existing executable link, builds and stages a snapshot 
 
 ## Workflow Roles
 
-- `icculus` plans substantial work and creates Backlog.md tasks without implementing code.
+- `icculus` plans substantial work and creates Backlog.md tasks without implementing code; with an explicit configured repository reference, it may create or edit a task there after approval by using that repository as the Bash `workdir`.
 - Tela leads product design and frontend craft, follows the approved Project UI Style Guide, asks users to choose among comparable style tiles when top-level direction is unresolved, and uses browser tooling only through opt-in `gb-ui-check`.
 - `/interrogate` asks icculus to work through a plan or Backlog task one decision at a time before implementation.
 - `forbin` executes one existing Backlog.md task, delegates bounded implementation when useful, keeps active task progress current, and moves successfully finalized tasks to completed storage. Optional review defaults to one `gb-reviewer`; Forbin verifies and synthesizes findings, routes accepted fixes through existing ownership, and obtains fresh review after review-driven implementation changes. Small approved adjacent fixes remain separate from task evidence.
