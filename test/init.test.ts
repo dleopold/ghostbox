@@ -2998,6 +2998,20 @@ describe("forbin templates", () => {
 		expect(body).not.toContain("Communication:");
 	});
 
+	it("assigns enough steps to read-only specialist workflows", () => {
+		for (const [name, template, steps] of [
+			["gb-reviewer", gbReviewerTemplate, 48],
+			["gb-scout", gbScoutTemplate, 48],
+			["gb-librarian", gbLibrarianTemplate, 32],
+			["gb-oracle", gbOracleTemplate, 32],
+		] as const) {
+			expect([name, template().includes(`steps: ${steps}`)]).toEqual([
+				name,
+				true,
+			]);
+		}
+	});
+
 	it("delegates substantive edits and constrains solution and test volume", () => {
 		const agent = forbinAgentTemplate();
 		const builder = gbBuilderTemplate();

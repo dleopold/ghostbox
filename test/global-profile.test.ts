@@ -331,6 +331,22 @@ describe("global profile", () => {
 				variant: policy.variant,
 			});
 		}
+		expect(
+			Object.fromEntries(
+				GHOSTBOX_AGENT_MODEL_POLICY.map(({ name, model, variant }) => [
+					name,
+					{ model, variant },
+				]),
+			),
+		).toMatchObject({
+			icculus: { model: "openai/gpt-5.6-sol", variant: "xhigh" },
+			"gb-builder": { model: "openai/gpt-5.6-sol", variant: "medium" },
+			"gb-librarian": { model: "openai/gpt-5.6-terra", variant: "high" },
+			"gb-oracle": { model: "openai/gpt-5.6-sol", variant: "xhigh" },
+			"gb-scout": { model: "openai/gpt-5.6-luna", variant: "medium" },
+			"gb-tester": { model: "openai/gpt-5.6-terra", variant: "high" },
+			scribe: { model: "openai/gpt-5.6-sol", variant: "medium" },
+		});
 		expect(manifest.configuration.addedModelFields).toHaveLength(
 			GHOSTBOX_AGENT_MODEL_POLICY.length * 2,
 		);

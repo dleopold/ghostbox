@@ -348,7 +348,7 @@ description: Read-only Ghostbox code review agent for task-aware finalization re
 mode: subagent
 hidden: true
 textVerbosity: low
-steps: 32
+steps: 48
 ${MANAGED_FRONTMATTER}
 permission:
   edit: deny
@@ -483,7 +483,7 @@ export function gbScoutTemplate(): string {
 		"gb-scout",
 		"Repository exploration agent for locating relevant code, symbols, tests, and blast radius.",
 		"Locate relevant files, symbols, call paths, tests, configuration, and existing patterns. Prefer the cheapest useful local exploration path, parallelize independent searches, and return findings with paths and line references, blast radius, verification commands, uncertainties, and a concise recommendation. Route external API research to gb-librarian.",
-		32,
+		48,
 	);
 }
 
@@ -492,7 +492,7 @@ export function gbLibrarianTemplate(): string {
 		"gb-librarian",
 		"Documentation research agent for current framework, API, and tool references.",
 		"Prefer project-local documentation, then Context7 or official upstream documentation and source. Cite the exact source URL or local path and section plus relevant version context; distinguish documented facts from inference, state uncertainty, and return concise findings plus compatibility or deprecation risks. Do not implement.",
-		24,
+		32,
 	);
 }
 
@@ -501,7 +501,7 @@ export function gbOracleTemplate(): string {
 		"gb-oracle",
 		"Read-only advisor for high-risk technical decisions, ambiguity, hidden scope, and repeated failures.",
 		"Challenge the supplied plan against architecture, terminology, and documented decisions. Identify hidden intent, scope, migration, safety, and regression risks. Prefer smaller existing patterns. Return a bottom line, effort, confidence, critical assumptions, severity-ordered findings, action plan, and escalation triggers.",
-		24,
+		32,
 	);
 }
 
