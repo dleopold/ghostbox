@@ -3,7 +3,7 @@ id: doc-4
 title: Ghostbox Glossary and Risks
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-09-03 23:08'
+updated_date: '2026-09-04 04:56'
 tags:
   - ghostbox
   - glossary
@@ -19,6 +19,8 @@ tags:
 - **Configured model provenance:** The merged configuration source reported by Ghostbox. It is not proof of the model selected by a running session.
 - **Observed session evidence:** Bounded read-only evidence from an explicitly identified OpenCode server and session. It never persists or overrides a model choice.
 - **Workflow receipt:** A lightweight record of an explicitly approved ordered Harpua task set and its branch, review, commit, and no-push constraints. It supports bounded recovery but is not a state machine.
+- **Review independence:** Separation between a read-only reviewer and implementation ownership. Remediation may resume the same reviewer without sacrificing independence.
+- **Verification ownership:** The assignment of focused worker feedback, combined primary-agent fan-in checks, and final broad verification to distinct roles so duplicated execution is not mistaken for stronger evidence.
 - **Cold task history:** Successfully completed task records retained for exact audit or recovery reads but excluded from routine context and precedent.
 - **Project UI Guide:** The exact-title, user-owned Backlog guide for approved reusable UI implementation standards, visual direction, development configuration, and verification policy.
 - **Browser-use gate:** The requirement for an explicit task need, defect reproduction, or concrete browser-only uncertainty before any app or browser launch. UI relevance alone does not pass the gate.
@@ -39,7 +41,15 @@ Completed task details can impose obsolete constraints or revive failed architec
 
 ### Recovery Limits
 
-Session-local checklists and lightweight receipts cannot guarantee exact repository-level recovery. Harpua verifies Backlog records against Git, requires fresh review after meaning-changing work, and asks the owner when active tasks, order, ownership, or dirty paths are ambiguous. The accepted tradeoff is simpler user-resumable coordination rather than a custom deterministic runtime.
+Session-local checklists and lightweight receipts cannot guarantee exact repository-level recovery. Harpua verifies Backlog records against Git, requires fresh review of meaning-changing work, and asks the owner when active tasks, order, ownership, or dirty paths are ambiguous. The accepted tradeoff is simpler user-resumable coordination rather than a custom deterministic runtime.
+
+### Review Churn
+
+Creating a context-free reviewer after every remediation can repeatedly scan a large diff, lose prior dispositions, and surface related defects serially. Start one independent reviewer per assigned surface, require its complete finding set, and resume it through remediation so it verifies closure and changed impact. Continue for valid defects until the current implementation passes; do not impose a hard cycle budget or weaken the final review gate.
+
+### Verification Duplication
+
+Repeated broad suites by builders, testers, reviewers, and primary executors consume time without creating independent behavioral coverage. Workers use focused checks for development feedback, the primary executor owns one combined affected fan-in check, reviewers inspect evidence without executing tests, and the primary executor alone runs the final broad or full suite after review is clean. A real failure still returns through remediation, review of changed implementation, and a final rerun.
 
 ### Model Evidence Confusion
 
@@ -55,4 +65,4 @@ Routine task evidence can make durable docs larger, staler, and more prescriptiv
 
 ## Suggested Search Terms
 
-managed artifact safety, authority drift, cold task history, historical contamination, recovery limits, configured provenance, observed session evidence, Project UI Guide, browser-use gate, demand-driven browser, documentation accretion
+managed artifact safety, authority drift, cold task history, historical contamination, recovery limits, review churn, review independence, verification ownership, verification duplication, focused checks, full suite, configured provenance, observed session evidence, Project UI Guide, browser-use gate, demand-driven browser, documentation accretion
