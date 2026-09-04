@@ -3,7 +3,7 @@ id: doc-3
 title: Ghostbox Workflow Invariants
 type: guide
 created_date: '2026-07-01 04:18'
-updated_date: '2026-09-03 23:08'
+updated_date: '2026-09-04 04:55'
 tags:
   - ghostbox
   - workflow
@@ -19,6 +19,12 @@ Current accepted decisions define durable commitments. Source code, tests, confi
 Harpua is the exclusive autonomous multi-task orchestrator under decision-3; Forbin remains the interactive executor for one existing task and small direct work. Harpua accepts only an exact user-approved task order, treats its checklist as session-local working state, and reconciles Backlog claims against Git. Ambiguity stops before mutation.
 
 The framework-neutral UI workflow is governed by decision-4. The exact-title `Project UI Guide` holds approved reusable project conventions; code remains authoritative for executable UI behavior. Scribe owns durable guide updates, while icculus owns `/interrogate-ui` planning.
+
+## Execution And Review
+
+Routine regression tests stay with their production builder, while gb-tester owns a test surface only for independently non-trivial reproduction, design, or repair. Workers run assigned focused checks for development feedback. The primary executor runs one combined affected check after fan-in and alone owns broad or full-suite verification, normally once after required review is clean. Reviewers inspect code and reported evidence without running tests, and commit agents never verify.
+
+Each assigned surface starts with one fresh independent read-only reviewer. Review independence comes from not implementing; it does not require discarding context after every fix. The same reviewer follows accepted remediation, reconciles prior findings and dispositions, verifies closure, and scans the changed blast radius until the current implementation passes. Concrete in-scope defects continue without a hard cycle limit. A new reviewer is reserved for changed ownership, an unavailable or unreliable session, or an unresolved risk needing an independent challenge.
 
 ## Context Lifecycle
 
@@ -44,4 +50,4 @@ Scribe may update an exact durable surface after implementation and verification
 
 ## Suggested Search Terms
 
-workflow authority, active tasks, cold task history, completed storage, durable context gate, current accepted decision, Harpua, Forbin, workflow receipt, Project UI Guide, browser-use gate, demand-driven browser
+workflow authority, verification ownership, review convergence, reviewer continuity, focused checks, full suite, active tasks, cold task history, completed storage, durable context gate, current accepted decision, Harpua, Forbin, workflow receipt, Project UI Guide, browser-use gate, demand-driven browser
