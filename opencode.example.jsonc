@@ -1,0 +1,24 @@
+{
+	"$schema": "https://opencode.ai/config.json",
+	"model": "openai/gpt-6.1-sol",
+	"agents": {
+		"plan": {
+			"model": "openai/gpt-6.1-sol#high",
+		},
+		"build": {
+			"model": "openai/gpt-6.1-sol#medium",
+		},
+		"explore": {
+			"model": "openai/gpt-6-luna#medium",
+			"steps": 24,
+		},
+	},
+	"mcp": {
+		"servers": {
+			"context7": {
+				"type": "remote",
+				"url": "https://mcp.context7.com/mcp",
+			},
+		},
+	},
+}

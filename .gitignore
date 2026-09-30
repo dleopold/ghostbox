@@ -1,12 +1,14 @@
-node_modules/
-dist/
-.gb/loop/
-.local-bin/
 .DS_Store
 *.log
 .artifacts/
-# Claude Code local session settings
-.claude/settings.local.json
+.codegraph/
+.opencode/node_modules/
 
-# Disposable eval harnesses and their transcripts
+# Local residue from the retired CLI; keep it out of the kit without deleting
+# machine-local state during migration.
+node_modules/
+dist/
+.local-bin/
+.gb/loop/
 scratchpad/
+.claude/settings.local.json
