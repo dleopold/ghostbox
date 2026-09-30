@@ -1,6 +1,6 @@
 # Project frame
 
-Ghostbox is a small personal OpenCode configuration kit. It supplements the built-in Plan and Build agents with optional specialists for research, architectural challenge, independent review, and narrowly permissioned Git publication, plus reusable documentation and UI skills.
+Ghostbox is a small personal OpenCode configuration kit. It supplements the built-in Plan and Build agents with optional specialists for research, architectural challenge, independent review, and narrowly permissioned Git publication, plus reusable design-discussion, GitHub issue, documentation, and UI skills.
 
 ## Goals
 
@@ -8,15 +8,18 @@ Ghostbox is a small personal OpenCode configuration kit. It supplements the buil
 - Use separate subagents only when a distinct model, permission boundary, fresh context, or independent judgment has clear value.
 - Load specialized instructions on demand rather than placing extensive procedure in every session.
 - Keep durable project knowledge in ordinary Markdown that works without a task-management tool.
+- Save proposed work, from rough ideas to developed specs, in GitHub issues by default when requested; recover its context against current code in a later session.
 - Remain simple enough to inspect, copy, and modify manually.
 
 ## Non-goals
 
 - Installing, updating, or owning user configuration automatically.
-- Tracking tasks, coordinating unattended multi-task execution, or recovering orchestration state.
+- Providing a custom task tracker, mandatory issue lifecycle, unattended multi-task execution, or orchestration recovery.
 - Replacing native OpenCode planning, implementation, session selection, or permission behavior.
 - Generating repository inventories or preserving completed-work narration as current guidance.
 
 ## Constraints
 
 The kit must preserve unrelated user configuration, keep specialist roles read-only unless a future role clearly requires edits, and treat external tools such as Context7 and browser automation as optional capabilities. Persistent OpenCode configuration changes require a restart.
+
+GitHub issue skills require authenticated access for remote operations, but discussion can remain conversational without it. Saving and remote changes require user intent; issue content never overrides agent permissions. Proposed work belongs in issues, while current accepted knowledge belongs in repository documentation. See [the issue-workflow decision](decisions/0003-ideas-and-github-issues.md).
