@@ -22,6 +22,7 @@ There is no Ghostbox CLI, task system, installer, or custom execution runtime. O
 | `.opencode/skills/start-issue/SKILL.md` | Recover issue context for planning or implementation |
 | `.opencode/skills/diagnose/SKILL.md` | Evidence-led investigation of unclear bugs and regressions |
 | `.opencode/skills/maintain-docs/SKILL.md` | Curate durable repository documentation |
+| `.opencode/skills/migrate-backlog/SKILL.md` | Explicit, resumable migration of a legacy Backlog project |
 | `.opencode/skills/gb-ui/SKILL.md` | Framework-neutral UI design and browser-use guidance |
 | `opencode.example.jsonc` | Optional global configuration for Explore and Context7 |
 
@@ -123,6 +124,8 @@ Use the reviewer subagent to review the current diff against the supplied issue 
 
 Skills are on-demand guidance. Check documentation relevance before declaring work complete; edit only when durable information changed. UI relevance alone does not require launching an application or browser.
 
+`/commit` and `/commit-push` keep the current parent agent and model. The parent announces the handoff and calls the Git specialist through the foreground `subagent` tool, then summarizes its result. This gives the handoff a tool entry in the main session instead of launching a child directly from command metadata. The specialists retain their configured models and Git permissions. This adds a parent-model turn and requires the active agent to permit publication delegation; a blocked handoff stops without direct Git execution or retries.
+
 ## Optional coding orchestration
 
 ```text
@@ -173,7 +176,25 @@ See [Ghostbox's documentation index](docs/README.md) for this kit's project fram
 
 ## Migrating from the former Ghostbox CLI
 
-The former CLI managed a global profile and repository Backlog state. Before removing an installed legacy profile, use the matching stable CLI while it is still available:
+Use the explicitly invoked `migrate-backlog` skill for one repository at a time. Install it globally alongside `maintain-docs` and `github-issues` for reuse across projects; `interrogate` is useful when a proposal needs reconsideration. Start in Plan:
+
+```text
+/migrate-backlog audit this project and propose the migration
+```
+
+After agreeing the scope, switch to Build:
+
+```text
+/migrate-backlog apply the agreed documentation migration and draft issues
+```
+
+The skill checks legacy content against current code, moves current durable knowledge into ordinary docs, and drafts useful unfinished outcomes as GitHub issues. It reconciles existing destinations when resumed rather than requiring a migration tracker. Issue publication and repository-local retirement follow the requested scope; neither happens during an audit. Completed tasks and superseded workflow decisions are history, not migration requirements. See the [verification scenarios](docs/verification.md) for checks and evidence boundaries.
+
+### Separate machine-level retirement
+
+The former CLI managed a global profile and repository Backlog state. Migrating one repository does not authorize removing shared tooling or state: other projects may still need it. Check remaining dependencies before separately retiring the machine-level setup. Shared legacy guidance can also conflict with the new workflow; resolve the transition explicitly rather than assuming both profiles can coexist unchanged.
+
+Before removing an installed legacy profile, use the matching stable CLI while it is still available:
 
 ```sh
 gb global-profile remove
@@ -182,8 +203,6 @@ gb global-profile remove
 Resolve any ownership conflict it reports rather than deleting its manifest by hand. Then install the native files from this repository and restart OpenCode.
 
 After the managed profile is removed, retire the legacy `gb` executable or symlink and any Ghostbox-specific shell overrides. The default runtime directory, `~/.local/share/ghostbox/`, can contain large disposable sandboxes alongside databases and recovery history; stop legacy processes and archive useful state before removing it. Empty legacy configuration directories can also be removed. OpenCode's own packages, service settings, and independently installed skills are separate from Ghostbox.
-
-For repositories with useful `.backlog` documents or accepted decisions, move only still-current durable knowledge into normal Markdown before retiring Backlog. Completed tasks and superseded workflow decisions are history, not migration requirements.
 
 ## Maintaining this kit
 
