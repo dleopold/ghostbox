@@ -1,6 +1,6 @@
 ---
 name: GitHub Issues
-description: Find, create, refine, update, and discuss GitHub issues. Use when asked to save an idea or spec for later, maintain an issue, or interact with the repository's proposed work.
+description: Find, create, refine, update, discuss, and split GitHub issues. Use when asked to save an idea or spec for later, break a large proposal into issues, or maintain the repository's proposed work.
 slash: true
 ---
 
@@ -20,6 +20,11 @@ Use GitHub issues as the default home for saved ideas and specs, not as an execu
 3. Scale detail to maturity. A rough idea can be a useful title, a few sentences about the possibility and motivation, and open questions. Saving does not require acceptance criteria or a finished interview.
 4. For a developed spec, capture the problem, intended behavior, scope and exclusions, acceptance criteria, verification, agreed constraints and rationale, relevant code pointers, dependencies, and unresolved questions where applicable. Include implementation steps only when grounded in investigation and agreement. Omit empty sections.
 5. Keep facts, agreed decisions, proposals, and open questions distinguishable. Do not turn a suggestion in a comment into an accepted requirement. Use `interrogate` when the user wants deeper collaborative refinement, not as a mandatory prerequisite.
+6. For a developed spec, check whether a reader without this conversation can identify the goal, agreed terminology, constraints, acceptance criteria, and open decisions from the body and its links. Replace references such as “as discussed” with the missing context. Keep rough ideas lightweight; missing decisions may remain explicit questions.
+
+## Split substantial work
+
+When asked to break a proposal into issues, read [the decomposition guidance](references/decomposition.md). Keep capture as one issue unless a split is requested; decomposition does not imply publishing or executing the resulting work.
 
 ## Update and discuss
 

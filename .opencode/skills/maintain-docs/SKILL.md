@@ -35,6 +35,12 @@ Exclude task narration, session plans, checkpoints, command output, test counts,
 4. Cite stable paths, symbols, commands, or upstream sources that help a future reader re-find authority; do not duplicate APIs or file trees.
 5. Record a new decision only when the user has made or explicitly approved a consequential choice. Use a status-bearing file under `docs/decisions/` with context, decision, rationale, consequences, and rejected alternatives.
 6. When adding, moving, or removing a document, update incoming links and the relevant index. Keep useful documentation reachable from the README or its linked documentation index. Add an `AGENTS.md` pointer only when it helps agents identify guidance needed for a particular task; explain when to read it.
-7. Re-read changed documents, verify affected links, and correct stale instructions or contradictions. Link to canonical explanations instead of copying them across files; make the documentation set smaller or denser when possible.
+7. Re-read changed documents, verify affected links, and correct stale instructions or contradictions. Check whether a reader without the conversation can understand the terms, constraints, rationale, and next relevant reference. Replace implicit session context with explicit knowledge or a canonical link; make the documentation set smaller or denser when possible.
+
+## Reusable verification knowledge
+
+When agents repeatedly struggle to exercise a project, capture the non-obvious recipe in its existing verification or operations guide. Cover prerequisites, the canonical launch/check command, readiness signal, a representative user path, the observable result, isolation needs, and teardown of owned resources. Prefer references to maintained scripts over duplicating their contents.
+
+Distinguish instructions actually exercised from unverified proposals. A documentation task alone does not authorize launching the application; use existing evidence, and follow `gb-ui` for any UI verification. Preserve reusable procedures and gotchas, not per-run output, feature inventories, or claims that every path was tested. A substantial recurring procedure may justify a project-local skill when requested.
 
 If authority is unclear or a requested update would turn a proposal into policy, ask the user rather than deciding it.

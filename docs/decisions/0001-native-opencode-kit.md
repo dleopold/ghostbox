@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-09-28
+- **Amended by:** [the opt-in coding orchestrator decision](0005-opt-in-coding-orchestrator.md), which permits an optional primary coordinator and model-pinned coding workers while retaining the native-kit boundary.
 
 ## Context
 

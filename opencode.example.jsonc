@@ -11,6 +11,11 @@
 		"explore": {
 			"model": "openai/gpt-6-luna#medium",
 			"steps": 24,
+			"permissions": [
+				{ "action": "edit", "resource": "*", "effect": "deny" },
+				{ "action": "shell", "resource": "*", "effect": "deny" },
+				{ "action": "subagent", "resource": "*", "effect": "deny" },
+			],
 		},
 	},
 	"mcp": {

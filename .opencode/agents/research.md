@@ -4,6 +4,9 @@ mode: subagent
 model: openai/gpt-6.1-sol#high
 steps: 24
 permissions:
+  - action: subagent
+    resource: "*"
+    effect: deny
   - action: edit
     resource: "*"
     effect: deny

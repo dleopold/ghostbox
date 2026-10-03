@@ -2,34 +2,41 @@
 
 Ghostbox is a small, personal [OpenCode](https://opencode.ai/) configuration kit. It keeps OpenCode's built-in **Plan** and **Build** agents as the normal workflow and adds only a few optional specialists and reusable skills.
 
-There is no Ghostbox CLI, task system, installer, runtime, or orchestration layer.
+There is no Ghostbox CLI, task system, installer, or custom execution runtime. Optional orchestration uses OpenCode's native agents and child sessions.
 
 ## Contents
 
 | Path | Purpose |
 | --- | --- |
 | `.opencode/agents/research.md` | Current, source-backed external research |
-| `.opencode/agents/oracle.md` | Read-only challenge for difficult or high-risk decisions |
+| `.opencode/agents/icculus.md` | Read-only challenge for difficult or high-risk decisions |
 | `.opencode/agents/reviewer.md` | Independent review of a diff or bounded file set |
+| `.opencode/agents/orchestrator.md` | Optional Astra coordinator for model-tiered coding work |
+| `.opencode/agents/builder*.md` | Sol and Luna coding workers with bounded shared-workspace ownership |
+| `.opencode/commands/orchestrate.md` | Explicit `/orchestrate` entry point selecting the coordinator and model |
 | `.opencode/agents/committer.md` | Bounded commit creation without pushing |
 | `.opencode/agents/commit-pusher.md` | Bounded commit creation and current-branch push |
 | `.opencode/commands/commit*.md` | Familiar `/commit` and `/commit-push` entry points |
 | `.opencode/skills/interrogate/SKILL.md` | Collaborative, opinionated idea and spec development |
 | `.opencode/skills/github-issues/SKILL.md` | Capture and maintain ideas and specs in GitHub issues |
 | `.opencode/skills/start-issue/SKILL.md` | Recover issue context for planning or implementation |
+| `.opencode/skills/diagnose/SKILL.md` | Evidence-led investigation of unclear bugs and regressions |
 | `.opencode/skills/maintain-docs/SKILL.md` | Curate durable repository documentation |
 | `.opencode/skills/gb-ui/SKILL.md` | Framework-neutral UI design and browser-use guidance |
 | `opencode.example.jsonc` | Optional global configuration for Explore and Context7 |
 
-The default model policy uses GPT-6.1 Sol for Plan, Build, research, architectural challenge, and review. Explore and the Git agents use GPT-6 Luna for inexpensive focused work. GPT-6 Astra is intentionally not a default; select it explicitly for exceptional work where maximum quality justifies its substantially higher cost. Adjust model IDs and variants to match your providers and preferences.
+The default model policy uses GPT-6.1 Sol for Plan, Build, research, architectural challenge, review, and the standard builder. Explore, the fast builder, and the Git agents use GPT-6 Luna for inexpensive focused work. The optional Orchestrator uses GPT-6 Astra for coordination and acceptance while delegating implementation to the builders. Plan and Build remain the ordinary workflow; evaluate orchestration's total cost and correctness before preferring it. Adjust model IDs and variants to match your providers and preferences.
 
 | Role | Default |
 | --- | --- |
 | Root fallback | `openai/gpt-6.1-sol` |
 | Plan | `openai/gpt-6.1-sol#high` |
 | Build | `openai/gpt-6.1-sol#medium` |
+| Orchestrator (opt-in) | `openai/gpt-6-astra#high` |
+| Builder | `openai/gpt-6.1-sol#medium` |
+| Builder-fast | `openai/gpt-6-luna#medium` |
 | Research | `openai/gpt-6.1-sol#high` |
-| Oracle | `openai/gpt-6.1-sol#xhigh` |
+| Icculus | `openai/gpt-6.1-sol#xhigh` |
 | Reviewer | `openai/gpt-6.1-sol#high` |
 | Explore | `openai/gpt-6-luna#medium` |
 | Committer and commit-pusher | `openai/gpt-6-luna#low` |
@@ -38,7 +45,53 @@ The default model policy uses GPT-6.1 Sol for Plan, Build, research, architectur
 
 OpenCode discovers agents, commands, and skills from `~/.config/opencode/agents/`, `~/.config/opencode/commands/`, and `~/.config/opencode/skills/`. Copy or symlink the files you want from this repository into those directories. Review any same-name files before replacing them; Ghostbox intentionally has no installer or ownership manifest.
 
+For the optional coding workflow, install `orchestrator.md`, `builder.md`, and `builder-fast.md` from `.opencode/agents/`, plus `.opencode/commands/orchestrate.md`. Install the read-only specialists you want the Orchestrator to use as well.
+
 Merge the desired fields from `opencode.example.jsonc` into `~/.config/opencode/opencode.jsonc`. Do not replace unrelated configuration.
+
+During installation, merge this Ghostbox guidance block into `~/.config/opencode/AGENTS.md`, preserving unrelated guidance. It enables selective autonomous read-only delegation, authorizes the optional Orchestrator's coding delegation, and adds the documentation-completion rule; install the `maintain-docs` skill to support that rule.
+
+```markdown
+<!-- GHOSTBOX_START -->
+## Delegation
+
+Plan and Build may autonomously delegate bounded read-only work to
+`research`, `explore`, `reviewer`, and `icculus` when available.
+
+- Delegate when independent investigation, fresh judgment, or parallel
+  progress materially helps the task; delegation is not mandatory.
+- Use research for substantial external questions, explore for broad
+  codebase investigations, reviewer for consequential changes, and
+  icculus for difficult decisions or repeated failed approaches.
+- Handle quick lookups and focused code questions directly.
+- Supply the question, relevant context, scope, constraints, and expected
+  evidence. Children start with fresh context.
+- Use background execution only when independent parent work can continue.
+  Wait for completion before relying on the result; do not poll.
+- The parent reconciles findings and owns the final answer and verification.
+- This Plan/Build authorization covers read-only delegation only, not delegated editing,
+  commits, pushes, or other mutations. Publication requires explicit user intent.
+- Read-only children must not change files, remote state, or session settings,
+  or launch further subagents.
+
+## Orchestration
+
+When explicitly selected, `orchestrator` may delegate coding and verification
+to the installed `builder` and `builder-fast` agents and use the available
+read-only specialists above. Follow its shared-workspace ownership, model
+routing, review, and follow-up rules. Builders must not launch subagents or
+perform Git publication. This exception does not authorize autonomous coding
+delegation by Plan, Build, or read-only specialists.
+
+## Documentation
+
+Before declaring work complete, check whether it changes documented behavior, setup, commands, architectural constraints, or agent guidance. Update affected documentation as part of the same change. Load `maintain-docs` when documentation needs creating or restructuring. If no durable information changed, no documentation edit is needed.
+<!-- GHOSTBOX_END -->
+```
+
+The markers identify the single Ghostbox-managed guidance block. During manual installation or updates, review and update the existing block rather than appending another copy; reconcile local customizations and preserve all guidance outside the markers. For older installations, consolidate the `GHOSTBOX_DELEGATION_START` / `END` block and any matching standalone Ghostbox documentation rule into this block, without removing unrelated documentation guidance. Ghostbox does not update it automatically.
+
+This authorizes specialist selection without asking each time; it does not bypass tool permissions. The read-only specialists deny edits and further delegation; research and Icculus also deny shell execution, while reviewer permits restricted Git inspection. Explore uses OpenCode's built-in read-only policy plus explicit edit, shell, and subagent denials in the example configuration. When adding MCP or plugin tools to these roles, check their permissions and deny mutation tools explicitly; an edit denial alone does not cover extension tools.
 
 Context7 can instead be added with OpenCode's CLI:
 
@@ -51,16 +104,18 @@ If Context7 needs authentication, open OpenCode, run `/mcps`, select `context7`,
 
 ## Use
 
-Use Plan and Build directly for ordinary work. Invoke a specialist only when its separate context, model, or independent judgment is useful:
+Use Plan and Build directly for ordinary work. With the delegation policy installed, they may select a read-only specialist when its separate context, model, or independent judgment is useful. Quick lookups stay in the parent; there is no mandatory review or delegation stage. You can also request a specialist explicitly:
 
 ```text
 Use Explore to locate the relevant implementation and tests.
 Use the research subagent to confirm the current upstream API.
-Use the oracle subagent to challenge this migration plan.
-Use the reviewer subagent to review the current diff.
+Use the icculus subagent to challenge this migration plan.
+Use the reviewer subagent to review the current diff against the supplied issue requirements.
 /interrogate explore an idea for a new feature
 /github-issues save this idea for later
+/github-issues propose a breakdown of issue 123 into independently verifiable issues
 /start-issue 123 — prepare an implementation approach
+/diagnose investigate this intermittent failure before proposing a fix
 /maintain-docs reconcile architecture documentation and its entry-point links
 /commit optional commit message
 /commit-push optional commit message
@@ -68,15 +123,37 @@ Use the reviewer subagent to review the current diff.
 
 Skills are on-demand guidance. Check documentation relevance before declaring work complete; edit only when durable information changed. UI relevance alone does not require launching an application or browser.
 
+## Optional coding orchestration
+
+```text
+/orchestrate implement the agreed timeout change and its regression coverage
+```
+
+The command selects Orchestrator and Astra in the current session. Selecting a primary agent directly does not automatically change an existing session's model; use the command or select the model explicitly. If you customize the coordinating model, update both its agent file and the command's model override.
+
+Orchestrator assigns most implementation to `builder` and clear, low-uncertainty work to `builder-fast`. It reviews actual changes, returns corrections to the same worker session, and can escalate a blocked fast task to a fresh standard builder with the current evidence. Workers use their configured models. Read-only specialists remain available when useful, without mandatory extra review stages.
+
+The initial workflow uses one shared workspace and at most two concurrent coding workers with non-overlapping ownership and independent checks. Coupled changes run sequentially. The coordinator delegates edits and verification commands; workers leave changes in the working tree. Review and acceptance happen after editing, not before changes enter the workspace. The coordinator owns combined verification and reports gaps; commits and pushes remain separate explicit actions.
+
+File ownership is instruction-based rather than a filesystem sandbox. Builder shell rules deny ordinary Git mutations while allowing coding checks and limited Git inspection; they must not bypass denials through wrappers or other tools. See [the accepted decision](docs/decisions/0005-opt-in-coding-orchestrator.md) and [verification scenarios](docs/verification.md) before evaluating the workflow on representative tasks.
+
 ## Ideas and future work
 
-Use `/interrogate` for a collaborative, opinionated design conversation: investigate first, work through one consequential question at a time, and keep decisions and uncertainties clear. Redirect, defer questions, or stop whenever useful. Nothing is saved automatically.
+Use `/interrogate` for a collaborative, opinionated design conversation: investigate first, work through one consequential question at a time, and keep decisions and uncertainties clear. Clarify overloaded terms and test domain rules with concrete scenarios and counterexamples. Redirect, defer questions, or stop whenever useful. Nothing is saved automatically.
 
 GitHub issues are the default destination when you ask to save an idea or spec. `/github-issues` supports finding, creating, updating, and discussing issues, following the repository's conventions. A rough idea can be a few sentences; developed specs preserve intent, scope, acceptance criteria, verification, agreed constraints, rationale, and open questions. Detailed implementation plans are optional and grounded in investigation. The issue body holds the current proposal; comments retain discussion.
+
+When requested, `/github-issues` can split substantial proposals into coherent, independently verifiable outcomes with parent references and real blockers. Migration stages may need a different shape. A request to propose a breakdown produces a draft; publishing follows the user's requested scope. Developed specs should make sense from the issue and its links without the original conversation.
 
 Use `/start-issue` with an issue number or URL in a fresh session to read its context and check it against current code. Plan develops the approach; Build implements when requested and sufficiently clear. Unfinished ideas can return to `/interrogate`, without requiring every issue to pass through an interview.
 
 Issue operations need an authenticated GitHub integration or GitHub CLI (`gh`); without access, the agent can provide a conversational draft. Reading issues does not authorize remote writes, and implementing one does not automatically close it. These skills add no task runtime or mandatory lifecycle.
+
+## Diagnosis and technical judgment
+
+Use `/diagnose` when a failure's cause is unclear, intermittent, performance-related, or resistant to previous fixes. It builds a check for the reported symptom, tests evidence-backed explanations, and verifies the original scenario when a fix is requested. Limited reproduction is reported honestly and can still support bounded investigation. Diagnosis-only requests and Plan mode remain within their scope.
+
+For consequential architecture choices, Icculus can compare alternative interfaces starting from concrete caller usage. When requesting review, supply the agreed issue/spec and verification evidence with the diff: the reviewer checks requirement coverage as well as implementation quality and verifies findings against evidence.
 
 ## Project documentation
 
@@ -86,11 +163,9 @@ Use `README.md` as the human entry point and `AGENTS.md` for essential agent ins
 
 Invoke `/maintain-docs` to reconcile documentation for a specified topic or the current task. The skill covers README content, agent guidance, and discoverability together. Ordinary implementation work should update only affected documentation.
 
-To adopt the completion rule in another repository, add this to its `AGENTS.md`:
+Recurring verification difficulties can justify a recipe in an existing verification or operations guide: prerequisites, how to run and exercise the relevant behavior, what result proves it, and how to clean up. Mark unverified instructions clearly and preserve reusable knowledge rather than per-run output.
 
-> Before declaring work complete, check whether it changes documented behavior, setup, commands, architectural constraints, or agent guidance. Update affected documentation as part of the same change. Load `maintain-docs` when documentation needs creating or restructuring. If no durable information changed, no documentation edit is needed.
-
-Install the `maintain-docs` skill there or globally to make it available. Ghostbox's own `AGENTS.md` applies only to this repository.
+The completion rule is included in the global Ghostbox guidance block under [Install](#install). For repository-only use, copy its Documentation section into that repository's `AGENTS.md` and install the `maintain-docs` skill there or globally. Ghostbox's own `AGENTS.md` applies only to this repository.
 
 Do not recreate a task tracker inside `docs/`. Session plans, test output, review logs, implementation chronology, and completed-work summaries are not durable project documentation.
 
@@ -106,6 +181,8 @@ gb global-profile remove
 
 Resolve any ownership conflict it reports rather than deleting its manifest by hand. Then install the native files from this repository and restart OpenCode.
 
+After the managed profile is removed, retire the legacy `gb` executable or symlink and any Ghostbox-specific shell overrides. The default runtime directory, `~/.local/share/ghostbox/`, can contain large disposable sandboxes alongside databases and recovery history; stop legacy processes and archive useful state before removing it. Empty legacy configuration directories can also be removed. OpenCode's own packages, service settings, and independently installed skills are separate from Ghostbox.
+
 For repositories with useful `.backlog` documents or accepted decisions, move only still-current durable knowledge into normal Markdown before retiring Backlog. Completed tasks and superseded workflow decisions are history, not migration requirements.
 
 ## Maintaining this kit
@@ -116,4 +193,4 @@ There is no build or dependency installation. Validate changes with:
 git diff --check
 ```
 
-Then restart OpenCode and confirm that the retained agents and skills are discoverable. Keep this repository small enough to inspect in one sitting.
+Then restart OpenCode and confirm that the retained agents and skills are discoverable. For behavioral changes, use the focused manual scenarios in [the verification guide](docs/verification.md). Keep this repository small enough to inspect in one sitting.
