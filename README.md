@@ -124,7 +124,7 @@ Use the reviewer subagent to review the current diff against the supplied issue 
 
 Skills are on-demand guidance. Check documentation relevance before declaring work complete; edit only when durable information changed. UI relevance alone does not require launching an application or browser.
 
-`/commit` and `/commit-push` keep the current parent agent and model. The parent announces the handoff and calls the Git specialist through the foreground `subagent` tool, then summarizes its result. This gives the handoff a tool entry in the main session instead of launching a child directly from command metadata. The specialists retain their configured models and Git permissions. This adds a parent-model turn and requires the active agent to permit publication delegation; a blocked handoff stops without direct Git execution or retries.
+`/commit` and `/commit-push` keep the current parent agent and model. The parent announces the handoff and calls the Git specialist through the foreground `subagent` tool, then summarizes its result. This gives the handoff a tool entry in the main session instead of launching a child directly from command metadata. Only the command's child task and relevant repository context are forwarded, never the parent-only routing instructions. The specialists execute Git directly with their configured models and Git permissions; further subagent calls are denied. This adds a parent-model turn and requires the active agent to permit publication delegation; a blocked handoff stops without direct Git execution or retries.
 
 ## Optional coding orchestration
 
