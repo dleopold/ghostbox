@@ -10,6 +10,6 @@ Announce the handoff, then call the `subagent` tool once with agent `commit-push
 ## Child task
 
 Authorization: explicit current-user `/commit-push` invocation.
-Create one bounded commit when needed for the selected scope, then push the current branch to its configured upstream. If unrelated changes exist or scope is uncertain, ask whether to commit session changes only, all changes, or cancel before staging or pushing. Execute directly; never delegate.
+Create one bounded commit when needed for the session scope, then push the current branch to its configured upstream. Proceed without asking when all changes match the declared session scope and no unrelated changes are identified. Offer session only / all changes / cancel before staging or pushing only for identified unrelated changes; clarify specific ownership mismatches, not generic uncertainty. Execute directly; never delegate.
 
 Scope hint: $ARGUMENTS

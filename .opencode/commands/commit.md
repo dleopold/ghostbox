@@ -10,6 +10,6 @@ Announce the handoff, then call the `subagent` tool once with agent `committer` 
 ## Child task
 
 Authorization: explicit current-user `/commit` invocation.
-Create one bounded commit for the selected scope. If unrelated changes exist or scope is uncertain, ask whether to commit session changes only, all changes, or cancel before staging. Execute directly; never delegate. Do not push.
+Create one bounded commit for the session scope. Proceed without asking when all changes match the declared session scope and no unrelated changes are identified. Offer session only / all changes / cancel before staging only for identified unrelated changes; clarify specific ownership mismatches, not generic uncertainty. Execute directly; never delegate. Do not push.
 
 Scope hint: $ARGUMENTS
