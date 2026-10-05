@@ -126,6 +126,8 @@ Skills are on-demand guidance. Check documentation relevance before declaring wo
 
 `/commit` and `/commit-push` keep the current parent agent and model. The parent announces the handoff and calls the Git specialist through the foreground `subagent` tool, then summarizes its result. This gives the handoff a tool entry in the main session instead of launching a child directly from command metadata. Only the command's child task and relevant repository context are forwarded, never the parent-only routing instructions. The specialists execute Git directly with their configured models and Git permissions; further subagent calls are denied. This adds a parent-model turn and requires the active agent to permit publication delegation; a blocked handoff stops without direct Git execution or retries.
 
+The parent includes a summary of the session's changes and known unrelated work. When unrelated changes exist or ownership is uncertain, the specialist asks before staging: **Session only**, **All changes**, or **Cancel**, unless the user has already explicitly resolved scope. Session-only commits preserve excluded staged files using a path-specific commit when needed; mixed ownership within one file stops with an explanation rather than automatic hunk manipulation. All changes includes current tracked changes, deletions, and nonignored untracked files. Cancel or an unavailable question makes no mutations. For `/commit-push`, scope limits the new commit; plain push also publishes existing unpushed branch commits. Inspection permissions cover bounded path-specific diffs, summaries, and checks, not arbitrary shell execution.
+
 ## Optional coding orchestration
 
 ```text
