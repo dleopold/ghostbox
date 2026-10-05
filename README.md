@@ -112,17 +112,19 @@ Use Explore to locate the relevant implementation and tests.
 Use the research subagent to confirm the current upstream API.
 Use the icculus subagent to challenge this migration plan.
 Use the reviewer subagent to review the current diff against the supplied issue requirements.
-/interrogate explore an idea for a new feature
-/github-issues save this idea for later
-/github-issues propose a breakdown of issue 123 into independently verifiable issues
-/start-issue 123 — prepare an implementation approach
-/diagnose investigate this intermittent failure before proposing a fix
-/maintain-docs reconcile architecture documentation and its entry-point links
+@interrogate explore an idea for a new feature
+@github-issues save this idea for later
+@github-issues propose a breakdown of issue 123 into independently verifiable issues
+@start-issue 123 — prepare an implementation approach
+@diagnose investigate this intermittent failure before proposing a fix
+@maintain-docs reconcile architecture documentation and its entry-point links
 /commit optional commit message
 /commit-push optional commit message
 ```
 
-Skills are on-demand guidance. Check documentation relevance before declaring work complete; edit only when durable information changed. UI relevance alone does not require launching an application or browser.
+Skills are on-demand guidance. Invoke them explicitly with `@skill-id`, as documented in [OpenCode V2's skill loading guide](https://opencode.ai/v2/docs/skills#loading), or let the agent load relevant skills. Skills do not appear in the `/` command menu; `slash: true` in skill frontmatter does not create a command in current V2. Ghostbox's slash commands are `/commit`, `/commit-push`, and `/orchestrate`, defined separately under `.opencode/commands/`.
+
+Check documentation relevance before declaring work complete; edit only when durable information changed. UI relevance alone does not require launching an application or browser.
 
 `/commit` and `/commit-push` keep the current parent agent and model. The parent announces the handoff and calls the Git specialist through the foreground `subagent` tool, then summarizes its result. This gives the handoff a tool entry in the main session instead of launching a child directly from command metadata. Only the command's child task and relevant repository context are forwarded, never the parent-only routing instructions. The specialists execute Git directly with their configured models and Git permissions; further subagent calls are denied. This adds a parent-model turn and requires the active agent to permit publication delegation; a blocked handoff stops without direct Git execution or retries.
 
@@ -144,19 +146,19 @@ File ownership is instruction-based rather than a filesystem sandbox. Builder sh
 
 ## Ideas and future work
 
-Use `/interrogate` for a collaborative, opinionated design conversation: investigate first, work through one consequential question at a time, and keep decisions and uncertainties clear. Clarify overloaded terms and test domain rules with concrete scenarios and counterexamples. Redirect, defer questions, or stop whenever useful. Nothing is saved automatically.
+Use `@interrogate` for a collaborative, opinionated design conversation: investigate first, work through one consequential question at a time, and keep decisions and uncertainties clear. Clarify overloaded terms and test domain rules with concrete scenarios and counterexamples. Redirect, defer questions, or stop whenever useful. Nothing is saved automatically.
 
-GitHub issues are the default destination when you ask to save an idea or spec. `/github-issues` supports finding, creating, updating, and discussing issues, following the repository's conventions. A rough idea can be a few sentences; developed specs preserve intent, scope, acceptance criteria, verification, agreed constraints, rationale, and open questions. Detailed implementation plans are optional and grounded in investigation. The issue body holds the current proposal; comments retain discussion.
+GitHub issues are the default destination when you ask to save an idea or spec. `@github-issues` supports finding, creating, updating, and discussing issues, following the repository's conventions. A rough idea can be a few sentences; developed specs preserve intent, scope, acceptance criteria, verification, agreed constraints, rationale, and open questions. Detailed implementation plans are optional and grounded in investigation. The issue body holds the current proposal; comments retain discussion.
 
-When requested, `/github-issues` can split substantial proposals into coherent, independently verifiable outcomes with parent references and real blockers. Migration stages may need a different shape. A request to propose a breakdown produces a draft; publishing follows the user's requested scope. Developed specs should make sense from the issue and its links without the original conversation.
+When requested, `@github-issues` can split substantial proposals into coherent, independently verifiable outcomes with parent references and real blockers. Migration stages may need a different shape. A request to propose a breakdown produces a draft; publishing follows the user's requested scope. Developed specs should make sense from the issue and its links without the original conversation.
 
-Use `/start-issue` with an issue number or URL in a fresh session to read its context and check it against current code. Plan develops the approach; Build implements when requested and sufficiently clear. Unfinished ideas can return to `/interrogate`, without requiring every issue to pass through an interview.
+Use `@start-issue` with an issue number or URL in a fresh session to read its context and check it against current code. Plan develops the approach; Build implements when requested and sufficiently clear. Unfinished ideas can return to `@interrogate`, without requiring every issue to pass through an interview.
 
 Issue operations need an authenticated GitHub integration or GitHub CLI (`gh`); without access, the agent can provide a conversational draft. Reading issues does not authorize remote writes, and implementing one does not automatically close it. These skills add no task runtime or mandatory lifecycle.
 
 ## Diagnosis and technical judgment
 
-Use `/diagnose` when a failure's cause is unclear, intermittent, performance-related, or resistant to previous fixes. It builds a check for the reported symptom, tests evidence-backed explanations, and verifies the original scenario when a fix is requested. Limited reproduction is reported honestly and can still support bounded investigation. Diagnosis-only requests and Plan mode remain within their scope.
+Use `@diagnose` when a failure's cause is unclear, intermittent, performance-related, or resistant to previous fixes. It builds a check for the reported symptom, tests evidence-backed explanations, and verifies the original scenario when a fix is requested. Limited reproduction is reported honestly and can still support bounded investigation. Diagnosis-only requests and Plan mode remain within their scope.
 
 For consequential architecture choices, Icculus can compare alternative interfaces starting from concrete caller usage. When requesting review, supply the agreed issue/spec and verification evidence with the diff: the reviewer checks requirement coverage as well as implementation quality and verifies findings against evidence.
 
@@ -166,7 +168,7 @@ Projects should keep durable knowledge in ordinary Markdown, normally under `doc
 
 Use `README.md` as the human entry point and `AGENTS.md` for essential agent instructions and task-specific reading pointers. Keep deeper explanations canonical and linked, with a `docs/README.md` index when useful. Adding, moving, or removing a document should include updating its incoming links and relevant index.
 
-Invoke `/maintain-docs` to reconcile documentation for a specified topic or the current task. The skill covers README content, agent guidance, and discoverability together. Ordinary implementation work should update only affected documentation.
+Invoke `@maintain-docs` to reconcile documentation for a specified topic or the current task. The skill covers README content, agent guidance, and discoverability together. Ordinary implementation work should update only affected documentation.
 
 Recurring verification difficulties can justify a recipe in an existing verification or operations guide: prerequisites, how to run and exercise the relevant behavior, what result proves it, and how to clean up. Mark unverified instructions clearly and preserve reusable knowledge rather than per-run output.
 
@@ -181,13 +183,13 @@ See [Ghostbox's documentation index](docs/README.md) for this kit's project fram
 Use the explicitly invoked `migrate-backlog` skill for one repository at a time. Install it globally alongside `maintain-docs` and `github-issues` for reuse across projects; `interrogate` is useful when a proposal needs reconsideration. Start in Plan:
 
 ```text
-/migrate-backlog audit this project and propose the migration
+@migrate-backlog audit this project and propose the migration
 ```
 
 After agreeing the scope, switch to Build:
 
 ```text
-/migrate-backlog apply the agreed documentation migration and draft issues
+@migrate-backlog apply the agreed documentation migration and draft issues
 ```
 
 The skill checks legacy content against current code, moves current durable knowledge into ordinary docs, and drafts useful unfinished outcomes as GitHub issues. It reconciles existing destinations when resumed rather than requiring a migration tracker. Issue publication and repository-local retirement follow the requested scope; neither happens during an audit. Completed tasks and superseded workflow decisions are history, not migration requirements. See the [verification scenarios](docs/verification.md) for checks and evidence boundaries.

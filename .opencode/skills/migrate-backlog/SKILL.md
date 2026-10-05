@@ -57,7 +57,7 @@ Reconstruct progress from current docs, code, working-tree changes, and existing
 - Search active instructions and configuration for remaining Backlog dependencies. Historical mentions are not necessarily defects; identify unresolved runtime/global dependencies separately.
 - After definition or persistent configuration changes, ask for an OpenCode restart and manual discovery check, including outside the checkout for global installs. Do not claim discovery was verified without evidence.
 - Check whether a fresh session can find project guidance and resume migrated work without relying on Backlog or the original conversation. Report actual checks, remaining decisions, and verification gaps; do not equate file checks with observed agent behavior.
-- Suggest `/start-issue` to resume saved work and ordinary Plan/Build for direct changes. No issue is required for every change.
+- Suggest `@start-issue` to resume saved work and ordinary Plan/Build for direct changes. No issue is required for every change.
 
 ## Machine-level retirement is separate
 

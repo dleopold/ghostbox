@@ -8,7 +8,7 @@ Maintain concise, authoritative project knowledge in the repository's existing d
 
 ## Scope and entry points
 
-For an explicit `/maintain-docs` invocation, reconcile documentation for the requested scope, including relevant README content, agent guidance, and links. Without a scope, use the current task and diff to bound the work; ask if neither establishes a useful scope. During implementation, update only affected documentation. No durable change means no documentation edit.
+For an explicit `@maintain-docs` invocation, reconcile documentation for the requested scope, including relevant README content, agent guidance, and links. Without a scope, use the current task and diff to bound the work; ask if neither establishes a useful scope. During implementation, update only affected documentation. No durable change means no documentation edit.
 
 - `README.md` is the human entry point: purpose, setup, usage, and links to deeper guidance.
 - `AGENTS.md` is the agent entry point: essential commands, constraints, and pointers explaining when to read relevant guides. Keep it short and operational.
