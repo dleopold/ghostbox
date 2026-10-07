@@ -1,7 +1,7 @@
 ---
 description: Implements bounded coding tasks and focused verification in assigned files; the default worker for uncertain or coordinated work.
 mode: subagent
-model: openai/gpt-6.1-sol#medium
+model: openai/gpt-6.1-sol-fast#high
 permissions:
   - action: subagent
     resource: "*"

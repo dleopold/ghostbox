@@ -14,8 +14,8 @@ There is no Ghostbox CLI, task system, installer, or custom execution runtime. O
 | `.opencode/agents/orchestrator.md` | Optional Astra coordinator for model-tiered coding work |
 | `.opencode/agents/builder*.md` | Sol and Luna coding workers with bounded shared-workspace ownership |
 | `.opencode/commands/orchestrate.md` | Explicit `/orchestrate` entry point selecting the coordinator and model |
-| `.opencode/agents/committer.md` | Bounded commit creation without pushing |
-| `.opencode/agents/commit-pusher.md` | Bounded commit creation and current-branch push |
+| `.opencode/agents/committer.md` | Commit all current changes by default, without pushing |
+| `.opencode/agents/commit-pusher.md` | Commit all current changes by default and push pending current-branch commits |
 | `.opencode/commands/commit*.md` | Familiar `/commit` and `/commit-push` entry points |
 | `.opencode/skills/interrogate/SKILL.md` | Collaborative, opinionated idea and spec development |
 | `.opencode/skills/github-issues/SKILL.md` | Capture and maintain ideas and specs in GitHub issues |
@@ -71,7 +71,8 @@ Plan and Build may autonomously delegate bounded read-only work to
   Wait for completion before relying on the result; do not poll.
 - The parent reconciles findings and owns the final answer and verification.
 - This Plan/Build authorization covers read-only delegation only, not delegated editing,
-  commits, pushes, or other mutations. Publication requires explicit user intent.
+  commits, pushes, or other mutations. Publication requires explicit user intent;
+  `/commit`, `/commit-push`, and delegated user publication requests provide it.
 - Read-only children must not change files, remote state, or session settings,
   or launch further subagents.
 
@@ -126,9 +127,13 @@ Skills are on-demand guidance. Invoke them explicitly with `@skill-id`, as docum
 
 Check documentation relevance before declaring work complete; edit only when durable information changed. UI relevance alone does not require launching an application or browser.
 
-`/commit` and `/commit-push` keep the current parent agent and model. The parent announces the handoff and calls the Git specialist through the foreground `subagent` tool, then summarizes its result. This gives the handoff a tool entry in the main session instead of launching a child directly from command metadata. Only the command's child task and relevant repository context are forwarded, never the parent-only routing instructions. The specialists execute Git directly with their configured models and Git permissions; further subagent calls are denied. This adds a parent-model turn and requires the active agent to permit publication delegation; a blocked handoff stops without direct Git execution or retries.
+`/commit` and `/commit-push` route directly to their Git specialists using OpenCode's native command `agent` and `subagent: true` fields. The parent keeps its agent and model, and receives the child's result when it finishes. Invocation is authorization; neither the parent nor the child needs to re-establish user intent. A delegated user publication request is also sufficient authorization. Specialists run Git themselves and cannot launch further children. If command execution is blocked by an OpenCode policy or another native restriction, report that exact blocker rather than claiming user authorization is missing.
 
-The parent includes a summary of the session's changes and known unrelated work. When the diff matches that summary with no additional changes, the specialist proceeds without asking; empty command arguments or lack of independent authorship proof do not require confirmation. Identified unrelated changes trigger **Session only**, **All changes**, or **Cancel** before staging, unless the user has already explicitly resolved scope. A specific ownership mismatch gets a focused clarification naming the affected files or hunks, not equivalent session-only/all choices. Session-only commits preserve excluded staged files using a path-specific commit when needed; mixed ownership within one file stops with an explanation rather than automatic hunk manipulation. All changes includes current tracked changes, deletions, and nonignored untracked files. Cancel or an unavailable needed question makes no mutations. For `/commit-push`, scope limits the new commit; plain push also publishes existing unpushed branch commits. Inspection permissions cover bounded path-specific diffs, summaries, and checks, not arbitrary shell execution.
+Both commands default to **all current repository changes**, including staged and unstaged tracked files, deletions, and nonignored untracked files, regardless of session or authorship. They stage with `git add -A` from the repository root, recording current working-tree contents rather than older staged versions. There is no session-only scope menu. Arguments may supply a message or explicitly narrow scope, for example `/commit only docs/ — clarify setup`. Explicitly scoped commits preserve excluded staged work with a path-specific commit; inseparable mixed hunks require clarification rather than automatic index manipulation.
+
+`/commit` never pushes. `/commit-push` pushes all pending commits on the **current branch**, including older local commits and when the working tree is already clean; it does not push every branch or tag. It targets the configured upstream explicitly and disables automatic tag following so `push.default=matching` and `push.followTags` cannot broaden publication. Without an upstream, it uses the configured push remote, the sole remote, or `origin`, and establishes tracking. Only an ambiguous destination needs clarification; a missing remote, detached HEAD, rejected push, or failed hook is reported as a concrete blocker.
+
+Permissions cover ordinary Git inspection and staging, file reads with `read` or `cat`, the required commit/push forms, and tracking setup; arbitrary shell execution and nested subagents are denied. Agents run each command separately, without shell wrappers or formatting commands, and must not rewrite history or bypass hooks. Command-string allowlists are not a complete sandbox against every possible argument combination; these roles also rely on their prompts and normal repository hooks.
 
 ## Optional coding orchestration
 

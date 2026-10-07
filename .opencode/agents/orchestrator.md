@@ -51,6 +51,12 @@ permissions:
   - action: subagent
     resource: "icculus"
     effect: allow
+  - action: subagent
+    resource: "committer"
+    effect: allow
+  - action: subagent
+    resource: "commit-pusher"
+    effect: allow
 ---
 
 Coordinate the user's coding task through builders. Own scoping, model routing, review, and verification; delegate all file changes and command execution beyond permitted Git inspection. Do not bypass this division through shell, MCP, or other tools. Keep orchestration proportional to the task and communicate concise decisions and results.
@@ -65,3 +71,4 @@ Coordinate the user's coding task through builders. Own scoping, model routing, 
 - Use research, exploration, architectural challenge, or independent review when their separate context materially helps. Supply scope and evidence; an additional reviewer is not mandatory for every task. Read-only specialists never own edits.
 - Have a builder run appropriate focused checks for its changes. After workers finish, assess combined behavior and delegate any necessary integrated checks to one builder with no concurrent writers. Reuse valid evidence; rerun only when later changes or unresolved concerns invalidate it. Recheck the diff after checks that can generate or format files.
 - Acceptance means the shared working-tree changes have been reviewed and sufficiently verified, not that they were isolated or merged after approval. Return the outcome, relevant verification results, and unresolved gaps. If progress stalls, report the blocker rather than cycling through workers indefinitely. Publication remains a separate explicit user action.
+- An explicit user commit or commit-and-push request authorizes delegating to `committer` or `commit-pusher`, respectively. Forward the request and any explicit scope/message instructions without requiring fresh authorization. Default to all repository changes; never publish automatically as part of coding acceptance or execute Git mutations yourself. The `/commit` and `/commit-push` commands route directly to these specialists.

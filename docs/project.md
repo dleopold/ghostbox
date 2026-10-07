@@ -1,6 +1,6 @@
 # Project frame
 
-Ghostbox is a small personal OpenCode configuration kit. It supplements the built-in Plan and Build agents with optional specialists for research, architectural challenge, independent review, and narrowly permissioned Git publication, an opt-in Orchestrator with model-pinned coding workers, and reusable design-discussion, GitHub issue, diagnosis, documentation, and UI skills.
+Ghostbox is a small personal OpenCode configuration kit. It supplements the built-in Plan and Build agents with optional specialists for research, architectural challenge, independent review, and explicitly requested Git publication, an opt-in Orchestrator with model-pinned coding workers, and reusable design-discussion, GitHub issue, diagnosis, documentation, and UI skills.
 
 ## Goals
 

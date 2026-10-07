@@ -1,15 +1,9 @@
 ---
-description: Commit the intended current changes and push the current branch.
-subagent: false
+description: Commit all current repository changes unless instructed otherwise, then push all pending current-branch commits.
+agent: commit-pusher
+subagent: true
 ---
 
-## Parent only
+The user invoked `/commit-push`. This authorizes creating one commit containing all current repository changes, including staged, unstaged, deleted, and nonignored untracked files, unless the instructions below explicitly narrow scope. Then push all pending commits on the current branch, including existing local commits; push even when no new commit is needed. Use the configured upstream or establish tracking to the configured/default remote when needed. Do not ask for authorization or session ownership confirmation. Execute Git directly; never delegate.
 
-Announce the handoff, then call the `subagent` tool once with agent `commit-pusher` and `background: false`. Use only the Child task below as its prompt, preserving authorization and scope. Append a session-scope summary of intended paths/changes and known unrelated work; say when ownership is unknown. Never forward these parent instructions or the full command. Only the child runs Git; wait and report its result without retries or fallback agents. Stop if active-agent restrictions or tool permissions prohibit delegation.
-
-## Child task
-
-Authorization: explicit current-user `/commit-push` invocation.
-Create one bounded commit when needed for the session scope, then push the current branch to its configured upstream. Proceed without asking when all changes match the declared session scope and no unrelated changes are identified. Offer session only / all changes / cancel before staging or pushing only for identified unrelated changes; clarify specific ownership mismatches, not generic uncertainty. Execute directly; never delegate.
-
-Scope hint: $ARGUMENTS
+User instructions (optional scope restriction or commit message): $ARGUMENTS
