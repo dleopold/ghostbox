@@ -24,6 +24,8 @@ The kit gains an optional primary agent and two editable worker profiles with di
 
 Builders may capture permitted Git inspection output within assigned paths or approved scratch space because they already have coding write authority. Orchestrator and read-only specialists retain their write restrictions. Separate Git inspection from build/test calls, and report configured denials rather than escalating them between identically permitted workers. Independent permitted checks may continue, but blocked required work prevents acceptance.
 
+Orchestrator's direct Git inspection permits status/diff arguments, history, repository and tracked-file queries, the current branch, and worktree listings. It still denies direct edits, ordinary Git mutations, output-file options, redirection, and explicit diff-helper activation. Patch inspection must disable external diff/textconv helpers; command-string patterns alone are not an exhaustive argument sandbox.
+
 The initial model policy uses Astra for orchestration, Sol for general implementation, and Luna for easy work. Model preferences remain explicit and configurable. Command-based entry selects the coordinating model because switching primary agents alone does not change an existing session's model.
 
 Evaluate representative tasks against Build, including aggregate model use, elapsed time, correction loops, and correctness. Routing work through more agents is not itself evidence of improvement.

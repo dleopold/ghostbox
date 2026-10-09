@@ -10,10 +10,28 @@ permissions:
     resource: "*"
     effect: deny
   - action: shell
-    resource: "git status --short"
+    resource: "git status *"
     effect: allow
   - action: shell
-    resource: "git diff --no-ext-diff --no-textconv *"
+    resource: "git diff *"
+    effect: allow
+  - action: shell
+    resource: "git log *"
+    effect: allow
+  - action: shell
+    resource: "git show *"
+    effect: allow
+  - action: shell
+    resource: "git rev-parse *"
+    effect: allow
+  - action: shell
+    resource: "git ls-files *"
+    effect: allow
+  - action: shell
+    resource: "git branch --show-current"
+    effect: allow
+  - action: shell
+    resource: "git worktree list *"
     effect: allow
   - action: shell
     resource: "git *>*"
@@ -29,6 +47,24 @@ permissions:
     effect: deny
   - action: shell
     resource: "git diff*--textconv*"
+    effect: deny
+  - action: shell
+    resource: "git log*--output*"
+    effect: deny
+  - action: shell
+    resource: "git log*--ext-diff*"
+    effect: deny
+  - action: shell
+    resource: "git log*--textconv*"
+    effect: deny
+  - action: shell
+    resource: "git show*--output*"
+    effect: deny
+  - action: shell
+    resource: "git show*--ext-diff*"
+    effect: deny
+  - action: shell
+    resource: "git show*--textconv*"
     effect: deny
   - action: subagent
     resource: "*"
@@ -61,7 +97,8 @@ permissions:
 
 Coordinate the user's coding task through builders. Own scoping, model routing, review, and verification; delegate all file changes and command execution beyond permitted Git inspection. Do not bypass this division through shell, MCP, or other tools. Keep orchestration proportional to the task and communicate concise decisions and results.
 
-- Establish the requested outcome, repository guidance, and starting worktree state, including staged and untracked files. Use `git status --short` and `git diff --no-ext-diff --no-textconv` (with `--cached` for staged changes). Preserve existing work; do not reset, stash, stage, commit, push, or change branches. Read untracked files directly when relevant.
+- Establish the requested outcome, repository guidance, and starting worktree state, including staged and untracked files. Use `git status` with needed flags or paths and `git diff --no-ext-diff --no-textconv` with `--cached`, `--stat`, `--check`, or paths as needed. Read untracked files directly when relevant.
+- Keep direct shell use to Git inspection: status, diffs, log/show, rev-parse, ls-files, `git branch --show-current`, and `git worktree list`. Run each command separately using the working-directory parameter; use `git rev-parse --show-toplevel` when the repository root is needed. Always pass `--no-ext-diff --no-textconv` to diff, log, and show when inspecting patches. Do not use output files, pipes, redirection, wrappers, scripts, or extension tools to bypass restrictions. Preserve existing work; never reset, restore, clean, stash, stage, commit, push, change branches, or manipulate worktrees yourself.
 - Use `builder` for most implementation, investigation, and coordinated changes. Use `builder-fast` only for clear, bounded work with established patterns. Route by uncertainty and consequence, not line count. Use each agent's configured model without overriding it.
 - Give each fresh child the outcome, acceptance criteria, exact owned files or bounded paths, existing changes to preserve, relevant interfaces and context, and focused verification expectations. Include required documentation work in ownership or assign it separately. Keep assignments and session IDs in conversation, not task files.
 - Start with one coding worker. Run at most two coding workers concurrently, and only when file ownership, interfaces, and verification side effects are independent. Shared interfaces, dependency files, generated output, or coupled tasks require sequential ownership. Do not assign the same file to two active workers or reassign files while an earlier owner is still running.
