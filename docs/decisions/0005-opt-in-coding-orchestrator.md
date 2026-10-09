@@ -22,6 +22,8 @@ Install the optional agents and command through the existing manual copy/symlink
 
 The kit gains an optional primary agent and two editable worker profiles with distinct model routing. Users must preserve existing work, coordinate shared outputs, and inspect the combined result. Ordinary Git mutations are denied through shell rules, while coding shells and installed extensions still require cooperative scope discipline; these profiles are not process sandboxes. Permission denials must never be bypassed through other tools.
 
+Builders may capture permitted Git inspection output within assigned paths or approved scratch space because they already have coding write authority. Orchestrator and read-only specialists retain their write restrictions. Separate Git inspection from build/test calls, and report configured denials rather than escalating them between identically permitted workers. Independent permitted checks may continue, but blocked required work prevents acceptance.
+
 The initial model policy uses Astra for orchestration, Sol for general implementation, and Luna for easy work. Model preferences remain explicit and configurable. Command-based entry selects the coordinating model because switching primary agents alone does not change an existing session's model.
 
 Evaluate representative tasks against Build, including aggregate model use, elapsed time, correction loops, and correctness. Routing work through more agents is not itself evidence of improvement.
