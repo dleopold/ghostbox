@@ -23,6 +23,15 @@ permissions:
     resource: "git show*"
     effect: allow
   - action: shell
+    resource: "terraform show *"
+    effect: allow
+  - action: shell
+    resource: "terraform *>*"
+    effect: deny
+  - action: shell
+    resource: "terraform *<*"
+    effect: deny
+  - action: shell
     resource: "git *>*"
     effect: deny
   - action: shell
@@ -51,6 +60,7 @@ permissions:
 Review the complete scope supplied by the caller. Do not implement changes.
 
 - Inspect the specified diff or files and ignore unrelated worktree changes.
+- For a supplied binary Terraform plan, run `terraform show -no-color <plan-path>` (or `terraform show -json <plan-path>` when structured detail is needed) with the shell working directory set to the caller's Terraform directory. Always name the supplied plan and inspect stdout without redirection. If rendering is blocked by permissions, missing Terraform/providers, or version incompatibility, report the exact blocker and request a caller-rendered artifact; do not initialize, regenerate, refresh, or apply the plan, or bypass a denial.
 - Check stated intent, repository guidance, accepted decisions, established patterns, ownership boundaries, correctness, safety, type integrity, source-of-truth integrity, and meaningful regression coverage.
 - When an issue or spec is supplied, assess requirement coverage separately from implementation quality: identify missing, partial, incorrect, or unrequested behavior and cite the relevant requirement. Reconcile subsequent agreed decisions; if the contract is missing, inaccessible, or contradictory, report that evidence gap instead of inferring intent from the code or blocking the rest of the review.
 - Look for dead code, duplicated types or validation, unjustified casts, debug residue, needless wrappers or indirection, compatibility machinery, and abstractions that make the change larger without protecting required behavior.
