@@ -67,6 +67,9 @@ Plan and Build may autonomously delegate bounded read-only work to
 - Handle quick lookups and focused code questions directly.
 - Supply the question, relevant context, scope, constraints, and expected
   evidence. Children start with fresh context.
+- Write subagent prompts with normal word spacing and readable sentences or
+  bullets. Reduce length by removing redundancy, never by concatenating words.
+  Keep scope, authorization, and prohibitions explicit.
 - Use background execution only when independent parent work can continue.
   Wait for completion before relying on the result; do not poll.
 - The parent reconciles findings and owns the final answer and verification.
