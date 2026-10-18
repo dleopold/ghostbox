@@ -85,7 +85,8 @@ When explicitly selected, `orchestrator` may delegate coding and verification
 to the installed `builder` and `builder-fast` agents and use the available
 read-only specialists above. Follow its shared-workspace ownership, model
 routing, review, and follow-up rules. Builders must not launch subagents or
-perform Git publication. This exception does not authorize autonomous coding
+perform Git commits or pushes. They may execute explicitly requested GitHub
+release operations delegated by the caller. This exception does not authorize autonomous coding
 delegation by Plan, Build, or read-only specialists.
 
 ## Documentation
@@ -152,9 +153,17 @@ Orchestrator assigns most implementation to `builder` and clear, low-uncertainty
 
 The initial workflow uses one shared workspace and at most two concurrent coding workers with non-overlapping ownership and independent checks. Coupled changes run sequentially. The coordinator delegates edits and verification commands; workers leave changes in the working tree. Review and acceptance happen after editing, not before changes enter the workspace. The coordinator owns combined verification and reports gaps; commits and pushes remain separate explicit actions.
 
-Orchestrator can directly inspect Git status, diffs, history, tracked files, repository identity, the current branch, and worktree listings. Status and diff arguments are supported, including staged changes, statistics, and whitespace checks. Run commands separately and disable external diff/textconv helpers when inspecting patches. Direct edits, Git mutations, arbitrary shell commands, output-file options, and redirection remain denied. Command-string allowlists are not a complete argument sandbox; safe inspection also relies on the agent's prompt.
+Orchestrator can directly inspect Git status, diffs, history, tracked files, repository identity, the current branch, and worktree listings, plus GitHub releases through `gh release list`, `view`, `verify`, and `verify-asset`. It can check authentication with `gh auth status`. Status and diff arguments are supported, including staged changes, statistics, and whitespace checks. Run commands separately and disable external diff/textconv helpers when inspecting patches. Direct edits, Git mutations, arbitrary shell commands, output-file options, and redirection remain denied. Command-string allowlists are not a complete argument sandbox; safe inspection also relies on the agent's prompt.
 
 File ownership is instruction-based rather than a filesystem sandbox. Builder shell rules deny ordinary Git mutations while allowing coding checks and limited Git inspection, including status arguments and output capture within assigned paths or approved scratch space. Git inspection runs separately from build/test calls so a denied inspection cannot prevent independent checks from starting. Workers must not bypass denials through wrappers or other tools; they report the exact blocked operation and its effect on completion. Orchestrator preserves completed work and reports verification gaps without accepting tasks whose required work remains blocked. See [the accepted decision](docs/decisions/0005-opt-in-coding-orchestrator.md) and [verification scenarios](docs/verification.md) before evaluating the workflow on representative tasks.
+
+### GitHub releases
+
+Build and both builders explicitly allow `gh release *` and `gh auth status`. This covers release inspection, creation, editing/publishing, asset upload/download, and deletion. Orchestrator inspects releases directly and delegates downloads and requested mutations to a builder, with one worker owning a release at a time. Put repository selection after the subcommand, for example `gh release view v1.2.3 --repo OWNER/REPO`.
+
+A user release request supplies authorization, including when forwarded to a builder; coding completion alone does not. Builders accept that delegated scope while retaining their Git commit/push restrictions. Release creation can create a remote tag: use `--verify-tag` for an existing tag or an explicit `--target` when new-tag creation is requested. Read-only specialists and Git commit/push specialists retain their existing roles.
+
+Merge Build's permissions from `opencode.example.jsonc` and update the installed agent files and global guidance block, then restart OpenCode. GitHub CLI authentication and repository access are also required; check `gh auth status`. Agent permissions do not override enforced OpenCode policies or GitHub access restrictions.
 
 ## Ideas and future work
 

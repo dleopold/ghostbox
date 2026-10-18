@@ -7,6 +7,10 @@
 		},
 		"build": {
 			"model": "openai/gpt-6.1-sol#medium",
+			"permissions": [
+				{ "action": "shell", "resource": "gh auth status *", "effect": "allow" },
+				{ "action": "shell", "resource": "gh release *", "effect": "allow" },
+			],
 		},
 		"explore": {
 			"model": "openai/gpt-6-luna#medium",

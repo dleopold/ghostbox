@@ -26,6 +26,8 @@ Builders may capture permitted Git inspection output within assigned paths or ap
 
 Orchestrator's direct Git inspection permits status/diff arguments, history, repository and tracked-file queries, the current branch, and worktree listings. It still denies direct edits, ordinary Git mutations, output-file options, redirection, and explicit diff-helper activation. Patch inspection must disable external diff/textconv helpers; command-string patterns alone are not an exhaustive argument sandbox.
 
+GitHub release work follows the same coordinator/worker division: Orchestrator can check authentication and inspect releases, while builders can download assets and execute explicitly requested release mutations through `gh release`. A delegated user release request is sufficient authorization. Scope includes the repository, tag/target, assets, and desired state; only one worker owns a release at a time. This release exception permits remote release/tag changes through GitHub CLI without granting builders Git commits or pushes. Read-only specialists retain their existing restrictions.
+
 The initial model policy uses Astra for orchestration, Sol for general implementation, and Luna for easy work. Model preferences remain explicit and configurable. Command-based entry selects the coordinating model because switching primary agents alone does not change an existing session's model.
 
 Evaluate representative tasks against Build, including aggregate model use, elapsed time, correction loops, and correctness. Routing work through more agents is not itself evidence of improvement.
