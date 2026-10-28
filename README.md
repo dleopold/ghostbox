@@ -50,7 +50,7 @@ For the optional coding workflow, install `orchestrator.md`, `builder.md`, and `
 
 Merge the desired fields from `opencode.example.jsonc` into `~/.config/opencode/opencode.jsonc`. Do not replace unrelated configuration.
 
-During installation, merge this Ghostbox guidance block into `~/.config/opencode/AGENTS.md`, preserving unrelated guidance. It enables selective autonomous read-only delegation, authorizes the optional Orchestrator's coding delegation, and adds the documentation-completion rule; install the `maintain-docs` skill to support that rule.
+During installation, merge this Ghostbox guidance block into `~/.config/opencode/AGENTS.md`, preserving unrelated guidance. It enables selective autonomous read-only delegation, authorizes the optional Orchestrator's coding delegation, and adds testing guidance and the documentation-completion rule; install the `maintain-docs` skill to support that rule.
 
 ```markdown
 <!-- GHOSTBOX_START -->
@@ -89,9 +89,32 @@ perform Git commits or pushes. They may execute explicitly requested GitHub
 release operations delegated by the caller. This exception does not authorize autonomous coding
 delegation by Plan, Build, or read-only specialists.
 
+## Testing
+
+Use judgment about when tests add value; do not add them automatically
+for every change or bug fix. For small, direct fixes, prefer existing
+checks and focused verification of actual behavior.
+
+Add regression tests when they protect a meaningful behavioral contract
+or nontrivial failure mode. Do not add tests that merely assert a specific
+code fragment, configuration string, or implementation detail unless
+that detail is itself a required contract.
+
+Prefer the simplest suitable test at the lowest practical level. Avoid
+elaborate fixtures, excessive mocking, or new test infrastructure for
+narrow changes. Tests should survive refactoring that preserves behavior.
+
+Run relevant existing checks and report what was actually verified,
+including any important gaps. Do not weaken valid tests to make a change
+pass.
+
 ## Documentation
 
-Before declaring work complete, check whether it changes documented behavior, setup, commands, architectural constraints, or agent guidance. Update affected documentation as part of the same change. Load `maintain-docs` when documentation needs creating or restructuring. If no durable information changed, no documentation edit is needed.
+Before declaring work complete, check whether it changes documented
+behavior, setup, commands, architectural constraints, or agent guidance.
+Update affected documentation as part of the same change. Load
+`maintain-docs` when documentation needs creating or restructuring.
+If no durable information changed, no documentation edit is needed.
 <!-- GHOSTBOX_END -->
 ```
 
