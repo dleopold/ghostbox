@@ -21,6 +21,8 @@ There is no Ghostbox CLI, task system, installer, or custom execution runtime. O
 | `.opencode/skills/github-issues/SKILL.md` | Capture and maintain ideas and specs in GitHub issues |
 | `.opencode/skills/start-issue/SKILL.md` | Recover issue context for planning or implementation |
 | `.opencode/skills/diagnose/SKILL.md` | Evidence-led investigation of unclear bugs and regressions |
+| `.opencode/skills/blast-radius/SKILL.md` | Cross-boundary change-impact assessment and safety assumptions |
+| `.opencode/skills/benchmark/SKILL.md` | Reliable performance measurement and assessment of benchmark evidence |
 | `.opencode/skills/maintain-docs/SKILL.md` | Curate durable repository documentation |
 | `.opencode/skills/create-verification-skill/SKILL.md` | Create and prove a portable project-specific verification skill |
 | `.opencode/skills/maintain-verification-skill/SKILL.md` | Audit verification recipes against source and live behavior |
@@ -149,6 +151,8 @@ Use the reviewer subagent to review the current diff against the supplied issue 
 @github-issues propose a breakdown of issue 123 into independently verifiable issues
 @start-issue 123 — prepare an implementation approach
 @diagnose investigate this intermittent failure before proposing a fix
+@blast-radius assess what this API change could break downstream
+@benchmark assess whether these before/after measurements support the claimed speedup
 @maintain-docs reconcile architecture documentation and its entry-point links
 @create-verification-skill set up a verification skill for this project
 @maintain-verification-skill audit this project's verification skill
@@ -210,7 +214,13 @@ Issue operations need an authenticated GitHub integration or GitHub CLI (`gh`); 
 
 Use `@diagnose` when a failure's cause is unclear, intermittent, performance-related, or resistant to previous fixes. It builds a check for the reported symptom, tests evidence-backed explanations, and verifies the original scenario when a fix is requested. Limited reproduction is reported honestly and can still support bounded investigation. Diagnosis-only requests and Plan mode remain within their scope.
 
+When historical motivation affects a diagnosis, follow relevant changes and their linked rationale before removing a guard or workaround. Distinguish current behavior, recorded intent, and inference; check whether the original constraint still applies. This is a bounded investigation aid, not a history audit for every bug.
+
 For consequential architecture choices, Icculus can compare alternative interfaces starting from concrete caller usage. When requesting review, supply the agreed issue/spec and verification evidence with the diff: the reviewer checks requirement coverage as well as implementation quality and verifies findings against evidence.
+
+Use `@blast-radius` to assess a proposed or implemented change's downstream effects beyond direct callers: persisted data, wire formats, external consumers, asynchronous lifecycle behavior, and deployment ordering. Reviewer and Icculus can load it when material uncertainty warrants deeper analysis; Build and builders can use the same method and run focused checks where permitted. It identifies critical safety assumptions and separates confirmed risks, cleared concerns, and missing evidence without making every review a full impact assessment. Install the complete skill directory globally alongside the updated reviewer and Icculus definitions; their read-only permissions remain unchanged.
+
+Use `@benchmark` when measuring or evaluating a performance claim. Diagnosis, reviewer, and Icculus guidance points to it when relevant; Build and builders can also load it directly. It checks completed correct work, comparable conditions, repeatability, plausible limits, and user-visible relevance. Requested ballparks can use one clearly labeled run; comparisons require evidence proportionate to the decision. A measured gain and its causal explanation are separate claims. Reviewers and Icculus assess evidence without running benchmarks. Install the complete skill directory and updated diagnosis/agent guidance; no benchmark framework or optimization loop is added.
 
 ## Project documentation
 
