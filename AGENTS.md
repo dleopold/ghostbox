@@ -5,7 +5,7 @@ Ghostbox is a small native OpenCode configuration kit. It has no CLI, package de
 ## Validation
 
 - Run `git diff --check` for every change.
-- After agent, skill, or configuration changes, restart OpenCode and verify discovery manually.
+- After agent, skill, or configuration changes, verify discovery manually; use `/reload` if a refresh is needed.
 - For behavioral changes, consult [the verification guide](docs/verification.md) for focused manual scenarios and evidence boundaries.
 - Use current OpenCode V2 documentation when changing configuration syntax.
 
@@ -14,6 +14,7 @@ Ghostbox is a small native OpenCode configuration kit. It has no CLI, package de
 - `.opencode/agents/` contains optional specialists and the opt-in Orchestrator with model-pinned builders. Keep Plan and Build as the normal workflow.
 - `.opencode/commands/` contains explicit user entry points for Git publication and the Orchestrator.
 - `.opencode/skills/` contains reusable guidance loaded only when relevant.
+- Verification setup skills generate portable project-local entry points under the target repository's `.agents/skills/`, not `.opencode/skills/`.
 - `opencode.example.jsonc` contains optional global configuration to merge, never a complete user configuration to overwrite.
 - `docs/` contains concise durable context and accepted decisions.
 

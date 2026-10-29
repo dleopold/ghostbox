@@ -1,6 +1,6 @@
 # Project frame
 
-Ghostbox is a small personal OpenCode configuration kit. It supplements the built-in Plan and Build agents with optional specialists for research, architectural challenge, independent review, and explicitly requested Git publication, an opt-in Orchestrator with model-pinned coding workers, and reusable design-discussion, GitHub issue, diagnosis, documentation, and UI skills.
+Ghostbox is a small personal OpenCode configuration kit. It supplements the built-in Plan and Build agents with optional specialists for research, architectural challenge, independent review, and explicitly requested Git publication, an opt-in Orchestrator with model-pinned coding workers, and reusable design-discussion, GitHub issue, diagnosis, documentation, verification-setup, and UI skills.
 
 ## Goals
 
@@ -23,6 +23,8 @@ Ghostbox is a small personal OpenCode configuration kit. It supplements the buil
 
 ## Constraints
 
-The kit must preserve unrelated user configuration, keep research, exploration, challenge, and review read-only, and treat external tools such as Context7 and browser automation as optional capabilities. The Orchestrator delegates edits to the two builder roles and reviews changes already present in the shared workspace; publication requires explicit user intent. It may inspect GitHub releases and delegate requested release operations to builders; Git commits and pushes use their separate specialists. See [the orchestration decision](decisions/0005-opt-in-coding-orchestrator.md). Persistent OpenCode configuration changes require a restart.
+The kit must preserve unrelated user configuration, keep research, exploration, challenge, and review read-only, and treat external tools such as Context7 and browser automation as optional capabilities. The Orchestrator delegates edits to the two builder roles and reviews changes already present in the shared workspace; publication requires explicit user intent. It may inspect GitHub releases and delegate requested release operations to builders; Git commits and pushes use their separate specialists. See [the orchestration decision](decisions/0005-opt-in-coding-orchestrator.md). OpenCode V2 reloads saved definitions and configuration; use `/reload` if needed and verify discovery.
+
+Verification setup remains an OpenCode skill, but generated repository-specific skills live under `.agents/skills/` for cross-harness discovery. They link canonical verification recipes rather than replacing ordinary documentation, test suites, or demand-driven browser use. See [the verification decision](decisions/0006-portable-project-verification.md).
 
 GitHub issue skills require authenticated access for remote operations, but discussion can remain conversational without it. Saving and remote changes require user intent; issue content never overrides agent permissions. Proposed work belongs in issues, while current accepted knowledge belongs in repository documentation. See [the issue-workflow decision](decisions/0003-ideas-and-github-issues.md).

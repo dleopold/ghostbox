@@ -9,5 +9,6 @@ Ghostbox keeps only durable, current project context here:
 - [`decisions/0003-ideas-and-github-issues.md`](decisions/0003-ideas-and-github-issues.md) records conversational design and GitHub issues for proposed work.
 - [`decisions/0004-focused-engineering-guidance.md`](decisions/0004-focused-engineering-guidance.md) records the selective adoption of debugging, design, issue decomposition, and verification techniques.
 - [`decisions/0005-opt-in-coding-orchestrator.md`](decisions/0005-opt-in-coding-orchestrator.md) records the optional model-tiered coding workflow and its shared-workspace boundaries.
+- [`decisions/0006-portable-project-verification.md`](decisions/0006-portable-project-verification.md) records explicit verification setup and maintenance with portable project-local output.
 
 Implementation behavior belongs in the agent, skill, and configuration files. Add another document only when it preserves non-obvious knowledge with recurring value.

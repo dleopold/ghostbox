@@ -22,6 +22,8 @@ There is no Ghostbox CLI, task system, installer, or custom execution runtime. O
 | `.opencode/skills/start-issue/SKILL.md` | Recover issue context for planning or implementation |
 | `.opencode/skills/diagnose/SKILL.md` | Evidence-led investigation of unclear bugs and regressions |
 | `.opencode/skills/maintain-docs/SKILL.md` | Curate durable repository documentation |
+| `.opencode/skills/create-verification-skill/SKILL.md` | Create and prove a portable project-specific verification skill |
+| `.opencode/skills/maintain-verification-skill/SKILL.md` | Audit verification recipes against source and live behavior |
 | `.opencode/skills/migrate-backlog/SKILL.md` | Explicit, resumable migration of a legacy Backlog project |
 | `.opencode/skills/gb-ui/SKILL.md` | Framework-neutral UI design and browser-use guidance |
 | `opencode.example.jsonc` | Optional global configuration for Explore and Context7 |
@@ -45,6 +47,8 @@ The default model policy uses GPT-6.1 Sol for Plan, Build, research, architectur
 ## Install
 
 OpenCode discovers agents, commands, and skills from `~/.config/opencode/agents/`, `~/.config/opencode/commands/`, and `~/.config/opencode/skills/`. Copy or symlink the files you want from this repository into those directories. Review any same-name files before replacing them; Ghostbox intentionally has no installer or ownership manifest.
+
+For verification setup, copy or symlink the complete `create-verification-skill/` and `maintain-verification-skill/` directories from `.opencode/skills/` into `~/.config/opencode/skills/`. Keep their supporting references and MIT attribution. These setup skills stay in the OpenCode install; the project-specific skills they generate use the target repository's portable `.agents/skills/` location.
 
 For the optional coding workflow, install `orchestrator.md`, `builder.md`, and `builder-fast.md` from `.opencode/agents/`, plus `.opencode/commands/orchestrate.md`. Install the read-only specialists you want the Orchestrator to use as well.
 
@@ -129,7 +133,7 @@ opencode mcp add context7 --global --url https://mcp.context7.com/mcp
 opencode mcp list
 ```
 
-If Context7 needs authentication, open OpenCode, run `/mcps`, select `context7`, and sign in. Restart OpenCode after changing agents, skills, or persistent configuration.
+If Context7 needs authentication, open OpenCode, run `/mcps`, select `context7`, and sign in. OpenCode V2 reloads definitions and configuration after saves; use `/reload` if a refresh is needed, then confirm discovery.
 
 ## Use
 
@@ -146,6 +150,8 @@ Use the reviewer subagent to review the current diff against the supplied issue 
 @start-issue 123 — prepare an implementation approach
 @diagnose investigate this intermittent failure before proposing a fix
 @maintain-docs reconcile architecture documentation and its entry-point links
+@create-verification-skill set up a verification skill for this project
+@maintain-verification-skill audit this project's verification skill
 /commit optional commit message
 /commit-push optional commit message
 ```
@@ -216,6 +222,20 @@ Invoke `@maintain-docs` to reconcile documentation for a specified topic or the 
 
 Recurring verification difficulties can justify a recipe in an existing verification or operations guide: prerequisites, how to run and exercise the relevant behavior, what result proves it, and how to clean up. Mark unverified instructions clearly and preserve reusable knowledge rather than per-run output.
 
+### Project-specific verification skills
+
+Use `@create-verification-skill` to investigate a project's real launch commands, harnesses, safety boundaries, and user journeys. In Plan it proposes a recipe only; in Build it can create the skill and prove a bounded journey on safe isolated resources. Startup blockers do not authorize unrelated product repairs, and a locally running app is not necessarily using an isolated backend.
+
+The generated entry point lives at `.agents/skills/verify-<project>/SKILL.md` and uses standard Agent Skills frontmatter and harness-neutral instructions. It reuses canonical project verification/operations docs; without an existing convention, recipes go in `docs/verification.md` and `docs/verification/`. There is one source for each recipe, not duplicate skill and documentation copies.
+
+`.agents/skills/` is discovered by [OpenCode V2](https://opencode.ai/v2/docs/skills#discovery), [Codex](https://developers.openai.com/codex/skills/), and [Cursor](https://cursor.com/docs/context/skills). The [Agent Skills specification](https://agentskills.io/specification) standardizes the contents, not universal directory discovery. A harness using another location may need its supported compatibility path, such as an individual skill-directory symlink under `.claude/skills/` for [Claude Code](https://code.claude.com/docs/en/skills). Keep one canonical skill rather than separate copies.
+
+Normal work loads the generated skill when relevant and selects affected checks/journeys; it does not automatically launch a browser or run every feature. Initial creation proves one feature, not the entire map. The proof records actions, resulting state, important side effects, and evidence that survives cleanup of owned resources.
+
+Use `@maintain-verification-skill` for an explicit full audit, or name a smaller feature scope. It compares source with recipes, exercises the requested coverage, and repairs documentation or owned harness gaps without disguising product defects as changed expectations. It reports untested entry points and blockers, leaves corrections locally, and never opens a PR automatically. Run evidence stays in ignored artifacts or scratch space, not durable documentation.
+
+The setup skills are explicit-only in OpenCode. Their bodies and generated instructions do not depend on OpenCode tool names; invocation and automatic-loading controls remain harness-specific. See the [accepted decision](docs/decisions/0006-portable-project-verification.md) for scope and upstream attribution.
+
 The completion rule is included in the global Ghostbox guidance block under [Install](#install). For repository-only use, copy its Documentation section into that repository's `AGENTS.md` and install the `maintain-docs` skill there or globally. Ghostbox's own `AGENTS.md` applies only to this repository.
 
 Do not recreate a task tracker inside `docs/`. Session plans, test output, review logs, implementation chronology, and completed-work summaries are not durable project documentation.
@@ -260,4 +280,4 @@ There is no build or dependency installation. Validate changes with:
 git diff --check
 ```
 
-Then restart OpenCode and confirm that the retained agents and skills are discoverable. For behavioral changes, use the focused manual scenarios in [the verification guide](docs/verification.md). Keep this repository small enough to inspect in one sitting.
+Then confirm that the retained agents and skills are discoverable, using `/reload` if needed. For behavioral changes, use the focused manual scenarios in [the verification guide](docs/verification.md). Keep this repository small enough to inspect in one sitting.
