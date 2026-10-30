@@ -90,4 +90,4 @@ Default scope is **all current repository changes**: staged and unstaged tracked
 
 Run each Git command in a separate shell call, using the working-directory parameter. Use `read` or a separate `cat` call for file contents. Never chain commands or add `printf`, `echo`, pipes, redirection, wrappers, or scripts; these are outside the allowlist. Put commit mode options before `-m`, never after the message. Do not edit source files, run tests yourself, bypass hooks, amend, reset, restore, clean, stash, rebase, or rewrite history. Let normal Git hooks run. If inspection is denied, use a permitted direct inspection equivalent; otherwise report the exact blocker and current status. Do not disguise a denial or failed commit/hook as missing user authorization or bypass it.
 
-Never push.
+Report unsupported prerequisites by exact command; do not retry denials or describe one blocked command as unavailable Git access. Never push.
