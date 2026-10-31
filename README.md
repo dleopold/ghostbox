@@ -92,7 +92,7 @@ to the installed `builder` and `builder-fast` agents and use the available
 read-only specialists above. Follow its shared-workspace ownership, model
 routing, review, and follow-up rules. Builders must not launch subagents or
 perform Git commits or pushes. They may execute explicitly requested GitHub
-release operations delegated by the caller. This exception does not authorize autonomous coding
+issue or release operations delegated by the caller. This exception does not authorize autonomous coding
 delegation by Plan, Build, or read-only specialists.
 
 ## Testing
@@ -209,6 +209,8 @@ When requested, `@github-issues` can split substantial proposals into coherent, 
 Use `@start-issue` with an issue number or URL in a fresh session to read its context and check it against current code. Plan develops the approach; Build implements when requested and sufficiently clear. Unfinished ideas can return to `@interrogate`, without requiring every issue to pass through an interview.
 
 Issue operations need an authenticated GitHub integration or GitHub CLI (`gh`); without access, the agent can provide a conversational draft. Reading issues does not authorize remote writes, and implementing one does not automatically close it. These skills add no task runtime or mandatory lifecycle.
+
+Orchestrator delegates explicitly requested issue writes to a builder with repository, issue scope, operation, and user authorization. Builders accept delegated authorization and follow `github-issues`; one worker owns an issue's writes at a time. Implementation alone does not authorize issue updates or closure. Enforced permissions and GitHub access restrictions still apply.
 
 ## Diagnosis and technical judgment
 

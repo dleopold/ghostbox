@@ -28,6 +28,8 @@ Routine Git inspection and read-only shell commands are not tied to exact comman
 
 GitHub release work follows the same coordinator/worker division: Orchestrator can check authentication and inspect releases, while builders can download assets and execute explicitly requested release mutations through `gh release`. A delegated user release request is sufficient authorization. Scope includes the repository, tag/target, assets, and desired state; only one worker owns a release at a time. Release scope does not authorize Git commits or pushes, which remain the publication specialists' responsibility. Read-only specialists retain their existing restrictions.
 
+GitHub issue writes follow the same division: delegate explicit user requests to a builder with repository, issue scope, and operation. Builders accept delegated authorization and follow `github-issues`, with one writer per issue; implementation alone does not authorize issue updates or closure.
+
 The initial model policy uses Astra for orchestration, Sol for general implementation, and Luna for easy work. Model preferences remain explicit and configurable. Command-based entry selects the coordinating model because switching primary agents alone does not change an existing session's model.
 
 Evaluate representative tasks against Build, including aggregate model use, elapsed time, correction loops, and correctness. Routing work through more agents is not itself evidence of improvement.
