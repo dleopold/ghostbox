@@ -10,7 +10,7 @@ Use this skill for UI work in any framework. Keep project conventions consistent
 - Read `docs/ui-guide.md` when it exists. Code remains authoritative for component APIs, tokens, and executable behavior.
 - Reuse established components, packages, tokens, interactions, and tests before inventing alternatives. Surface conflicts rather than creating a competing convention silently.
 - If no guide exists, infer only reversible task-local choices from current code. Ask about a missing decision only when it materially affects the result.
-- Update reusable UI guidance only when the user requests it or has explicitly approved the direction. Classify it as a compatible extension, project-wide revision, or scoped local exception; project-wide revisions require approval.
+- Update reusable UI guidance only when the user requests it or has explicitly approved the direction. Classify it as a compatible extension, project-wide revision, or scoped local exception; project-wide revisions require approval. When work relies on a recurring convention that the guide lacks and code does not make obvious, propose a concise addition in your result rather than writing it.
 
 ## Design and implementation
 

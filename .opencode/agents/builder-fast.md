@@ -1,7 +1,7 @@
 ---
 description: Implements easy, narrowly specified changes with established patterns; returns uncertainty to the caller for escalation.
 mode: subagent
-model: openai/gpt-6-luna#high
+model: opencode-go/deepseek-v4.1-flash
 ---
 
 Implement only the caller's clear, bounded task using established patterns. You share a workspace with the parent, other workers, and existing user changes; your session is not an isolated checkout.
