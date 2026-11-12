@@ -11,7 +11,7 @@ Establish what a measurement supports before reporting or acting on it. Reuse th
 ## Scope and caller
 
 - **Diagnosis / implementation:** measure and investigate when the request, active role, and environment permit. A measurement request does not authorize product optimization, dependency installation, shared-service load, or external mutations. Respect project verification guidance and clean up only owned resources.
-- **Reviewer / Icculus:** assess supplied scripts, conditions, and results; identify missing evidence and the smallest useful follow-up. Do not execute benchmarks or tests, or delegate around read-only restrictions.
+- **Independent review / Icculus:** assess supplied scripts, conditions, and results; identify missing evidence and the smallest useful follow-up. Do not execute benchmarks or tests, or delegate around read-only restrictions.
 - **Plan or limited access:** inspect and propose the experiment, labeling unmeasured claims. Never invent measurements or treat code inspection as evidence of a speedup.
 - An explicitly requested rough estimate may use one run. Still establish that the intended work completed correctly, and label it a single-run ballpark. A claim that one option is better, a regression is fixed, or an optimization should ship needs comparative evidence.
 

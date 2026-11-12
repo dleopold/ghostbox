@@ -10,8 +10,8 @@ Identify the assumptions that make a change safe and the evidence that supports 
 
 ## Match the caller's role
 
-- **Architecture advice / Icculus:** assess the proposed behavior, challenge safety assumptions, and identify compatibility or sequencing constraints before implementation. Distinguish the proposal from current behavior.
-- **Review:** inspect the actual change and downstream contracts; assess supplied verification evidence and recommend focused missing checks. Reviewers remain read-only and do not execute tests.
+- **Architecture advice:** assess the proposed behavior, challenge safety assumptions, and identify compatibility or sequencing constraints before implementation. Distinguish the proposal from current behavior.
+- **Review:** inspect the actual change and downstream contracts; assess supplied verification evidence and recommend focused missing checks. Icculus covers both advice and independent review, remains read-only, and does not execute tests. Orchestrator delegates behavioral checks to builders.
 - **Implementation / Build or builders:** investigate the same contracts and execute the smallest useful check when authorized and permitted. Loading this skill does not authorize product changes, external side effects, or publication.
 - Respect active-agent restrictions, including read-only planning and delegation boundaries. If execution is unavailable, return the specific check to the caller and mark the assumption unproven. Do not switch tools or delegate to bypass a denial.
 

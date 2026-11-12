@@ -9,8 +9,7 @@ There is no Ghostbox CLI, task system, installer, or custom execution runtime. O
 | Path | Purpose |
 | --- | --- |
 | `.opencode/agents/research.md` | Current, source-backed external research |
-| `.opencode/agents/icculus.md` | Read-only challenge for difficult or high-risk decisions |
-| `.opencode/agents/reviewer.md` | Independent review of a diff or bounded file set |
+| `.opencode/agents/icculus.md` | Read-only challenge for difficult plans, implementations, and critical assumptions |
 | `.opencode/agents/orchestrator.md` | Optional Astra coordinator for model-tiered coding work |
 | `.opencode/agents/builder*.md` | Sol and Luna coding workers with bounded shared-workspace ownership |
 | `.opencode/commands/orchestrate.md` | Explicit `/orchestrate` entry point selecting the coordinator and model |
@@ -42,7 +41,6 @@ The default model policy uses GPT-6.1 Sol for Plan, Build, research, architectur
 | Builder-fast | `openai/gpt-6-luna#medium` |
 | Research | `openai/gpt-6.1-sol#high` |
 | Icculus | `openai/gpt-6.1-sol#xhigh` |
-| Reviewer | `openai/gpt-6.1-sol#high` |
 | Explore | `openai/gpt-6-luna#medium` |
 | Committer and commit-pusher | `openai/gpt-6-luna#low` |
 
@@ -63,13 +61,13 @@ During installation, merge this Ghostbox guidance block into `~/.config/opencode
 ## Delegation
 
 Plan and Build may autonomously delegate bounded read-only work to
-`research`, `explore`, `reviewer`, and `icculus` when available.
+`research`, `explore`, and `icculus` when available.
 
 - Delegate when independent investigation, fresh judgment, or parallel
   progress materially helps the task; delegation is not mandatory.
 - Use research for substantial external questions, explore for broad
-  codebase investigations, reviewer for consequential changes, and
-  icculus for difficult decisions or repeated failed approaches.
+  codebase investigations, and icculus for difficult planning or review,
+  critical assumptions, or repeated failed approaches.
 - Handle quick lookups and focused code questions directly.
 - Supply the question, relevant context, scope, constraints, and expected
   evidence. Children start with fresh context.
@@ -90,7 +88,10 @@ Plan and Build may autonomously delegate bounded read-only work to
 When explicitly selected, `orchestrator` may delegate coding and verification
 to the installed `builder` and `builder-fast` agents and use the available
 read-only specialists above. Follow its shared-workspace ownership, model
-routing, review, and follow-up rules. Builders must not launch subagents or
+routing, review, and follow-up rules. It owns temporary handoff briefs and
+may make obvious, localized review corrections after the relevant writers
+and selected reviews finish; substantive implementation and behavioral
+checks stay delegated. Builders must not launch subagents or
 perform Git commits or pushes. They may execute explicitly requested GitHub
 issue or release operations delegated by the caller. This exception does not authorize autonomous coding
 delegation by Plan, Build, or read-only specialists.
@@ -126,7 +127,9 @@ If no durable information changed, no documentation edit is needed.
 
 The markers identify the single Ghostbox-managed guidance block. During manual installation or updates, review and update the existing block rather than appending another copy; reconcile local customizations and preserve all guidance outside the markers. For older installations, consolidate the `GHOSTBOX_DELEGATION_START` / `END` block and any matching standalone Ghostbox documentation rule into this block, without removing unrelated documentation guidance. Ghostbox does not update it automatically.
 
-This authorizes specialist selection without asking each time; it does not bypass tool permissions. The read-only specialists deny edits and further delegation; research and Icculus also deny shell execution, while reviewer permits restricted Git inspection and `terraform show` to render supplied plans without output redirection. Supply the plan path and Terraform working directory; if rendering prerequisites are unavailable, reviewer requests a caller-rendered artifact. Explore uses OpenCode's built-in read-only policy plus explicit edit, shell, and subagent denials in the example configuration. When adding MCP or plugin tools to these roles, check their permissions and deny mutation tools explicitly; an edit denial alone does not cover extension tools.
+This authorizes specialist selection without asking each time; it does not bypass tool permissions. The read-only specialists deny edits and further delegation. Research denies shell execution; Icculus permits restricted Git inspection and `terraform show` to render supplied plans without output redirection, but no tests, builds, or benchmarks. Supply the plan path and Terraform working directory; if rendering prerequisites are unavailable, Icculus requests a caller-rendered artifact. Explore uses OpenCode's built-in read-only policy plus explicit edit, shell, and subagent denials in the example configuration. When adding MCP or plugin tools to these roles, check their permissions and deny mutation tools explicitly; an edit denial alone does not cover extension tools.
+
+When updating an older installation, review and remove the installed `reviewer.md` if it is still the Ghostbox definition; its independent challenge role is now part of Icculus. Update Icculus and the existing global guidance block as well. Preserve unrelated local customizations rather than deleting a separately maintained reviewer.
 
 Context7 can instead be added with OpenCode's CLI:
 
@@ -145,7 +148,7 @@ Use Plan and Build directly for ordinary work. With the delegation policy instal
 Use Explore to locate the relevant implementation and tests.
 Use the research subagent to confirm the current upstream API.
 Use the icculus subagent to challenge this migration plan.
-Use the reviewer subagent to review the current diff against the supplied issue requirements.
+Use the icculus subagent to review the current diff against the supplied issue requirements.
 @interrogate explore an idea for a new feature
 @github-issues save this idea for later
 @github-issues propose a breakdown of issue 123 into independently verifiable issues
@@ -182,17 +185,23 @@ Permissions cover ordinary Git inspection and staging, file reads with `read` or
 
 The command selects Orchestrator and Astra in the current session. Selecting a primary agent directly does not automatically change an existing session's model; use the command or select the model explicitly. If you customize the coordinating model, update both its agent file and the command's model override.
 
-Orchestrator assigns most implementation to `builder` and clear, low-uncertainty work to `builder-fast`. It reviews actual changes, returns corrections to the same worker session, and can escalate uncertainty or substantive implementation failures to a fresh standard builder with the current evidence. Permission or policy denials are reported, not evaded by swapping workers. Workers use their configured models. Read-only specialists remain available when useful, without mandatory extra review stages.
+Orchestrator assigns implementation to `builder` and clear, low-uncertainty work to `builder-fast`. It reviews actual changes, returns substantive corrections to the same worker session, and can escalate uncertainty or substantive implementation failures to a fresh standard builder with the current evidence. Permission or policy denials are reported, not evaded by swapping workers. Workers use their configured models.
 
-Coding handoffs use concise briefs with observable acceptance criteria, settled decisions and remaining latitude, owned paths and pattern references, checked facts, existing work to preserve, and focused verification expectations. Builders inspect the affected code and direct contracts without repeating broad investigation, and return contradictions or missing consequential decisions to the coordinator. Reports include exact check commands, results, and gaps; claims of pre-existing failures need baseline evidence.
+Coding handoffs use concise briefs with observable acceptance criteria, settled decisions and remaining latitude, owned paths and pattern references, checked facts, existing work to preserve, and focused verification expectations. The coordinator confirms scope itself, using `explore` for substantial codebase mapping when useful; it does not launch a builder solely to verify scope or prepare its own brief. A needed baseline test or behavioral check can be delegated before implementation. Builders inspect the affected code and direct contracts without repeating broad investigation, and return contradictions or missing consequential decisions to the coordinator. Reports include exact check commands, results, and gaps; claims of pre-existing failures need baseline evidence.
 
-Routine changes normally use the coordinator's review alone. For consequential changes, a useful independent review runs alongside the coordinator's complementary inspection after the writer finishes. Findings are validated and combined into one correction batch; follow-ups carry only changes to the existing brief and constraints. Must-fix items block acceptance, in-scope inexpensive should-fix items can join the batch, and nits alone never trigger another round. Remaining nits and deferred should-fix items are reported at completion. Re-review targets fixes and affected contracts; broad checks normally run on the final corrected state, reusing valid earlier evidence. A defect surviving two correction attempts triggers reassessment rather than another unchanged request.
+Small, clear briefs go directly in worker prompts. Substantial tasks can use a shared brief at `/tmp/opencode/ghostbox/<parent-session-id>/handoff.md`; pass its absolute path and the immediate assignment to builders or Icculus. One brief is the default, with separate files only for independent assignments. Orchestrator alone maintains the brief; children report proposed deviations. Material contract changes require explicit notification and settled ownership before affected work resumes. Keep correction batches and worker session IDs in conversation, not progress logs in the document. Scratch files contain no credentials and are disposable; preserve durable decisions in repository documentation instead. These are execution-time Orchestrator artifacts, not Plan-mode documents or a task tracker.
 
-The initial workflow uses one shared workspace and at most two concurrent coding workers with non-overlapping ownership and independent checks. Coupled changes run sequentially. The coordinator delegates edits and verification commands; workers leave changes in the working tree. Review and acceptance happen after editing, not before changes enter the workspace. The coordinator owns combined verification and reports gaps; commits and pushes remain separate explicit actions.
+The coordinator handles review by default, including consequential changes. Icculus is a selective second opinion for difficult planning or review, unresolved consequential concerns, repeated failures, or fresh scrutiny of critical assumptions even without a known defect. Independent implementation review waits for the writer to finish and can run alongside complementary coordinator inspection. There is no separate reviewer agent or mandatory additional review stage.
+
+Findings are validated and combined into one correction batch; follow-ups carry only changes to the existing brief and constraints. Must-fix items block acceptance, in-scope inexpensive should-fix items can join the batch, and nits alone never trigger another round. Remaining nits and deferred should-fix items are reported at completion. Re-review targets fixes and affected contracts; broad checks normally run on the final corrected state, reusing valid earlier evidence. A defect surviving two correction attempts triggers reassessment rather than another unchanged request.
+
+After the relevant writer and selected reviews finish, Orchestrator may directly make obvious, localized, in-scope review corrections requiring no new design or debugging. This is not permission to take over implementation: substantive or uncertain fixes stay with builders, and a small diff can still have high consequences. It inspects and reports its edits, notifies a returning worker, and delegates any affected behavioral checks; earlier evidence is reused only when still valid.
+
+The initial workflow uses one shared workspace and at most two concurrent coding workers with non-overlapping ownership and independent checks. Coupled changes run sequentially. The coordinator delegates implementation except for the bounded review corrections above, and delegates execution of tests, builds, and behavioral checks. Workers leave changes in the working tree. Review and acceptance happen after editing, not before changes enter the workspace. The coordinator owns combined verification and reports gaps; commits and pushes remain separate explicit actions.
 
 Orchestrator and both builders use the same base tool permissions as vanilla Build, plus shared permission settings. Their agent files add no permission rules or blanket allow override. Overrides under `agents.build` apply only to native Build; put shared rules at the top level. Read-only and Git publication specialists retain their separate permission boundaries.
 
-Role separation and file ownership are prompt guidance, not permission-enforced isolation. Orchestrator uses read-only tools and shell commands for investigation and review while delegating workspace writes and verification. Builders inspect Git as needed and may capture output within assigned paths or approved scratch space; they return questions to the caller, do not launch children, and leave Git publication to its specialists. Neither role bypasses configured denials through other tools. They report the exact blocked operation and its impact, preserve completed work, and withhold acceptance when required work remains blocked. See [the accepted decision](docs/decisions/0005-opt-in-coding-orchestrator.md) and [verification scenarios](docs/verification.md) before evaluating the workflow on representative tasks.
+Role separation and file ownership are prompt guidance, not permission-enforced isolation. Orchestrator uses read-only tools and shell commands for investigation and review, with the narrow writing exceptions above. Builders inspect Git as needed and may capture output within assigned paths or approved scratch space; they return questions to the caller, do not launch children, and leave Git publication to its specialists. Neither role bypasses configured denials through other tools. They report the exact blocked operation and its impact, preserve completed work, and withhold acceptance when required work remains blocked. See [the accepted decision](docs/decisions/0005-opt-in-coding-orchestrator.md) and [verification scenarios](docs/verification.md) before evaluating the workflow on representative tasks.
 
 ### GitHub releases
 
@@ -222,11 +231,11 @@ Use `@diagnose` when a failure's cause is unclear, intermittent, performance-rel
 
 When historical motivation affects a diagnosis, follow relevant changes and their linked rationale before removing a guard or workaround. Distinguish current behavior, recorded intent, and inference; check whether the original constraint still applies. This is a bounded investigation aid, not a history audit for every bug.
 
-For consequential architecture choices, Icculus can compare alternative interfaces starting from concrete caller usage. When requesting review, supply the agreed issue/spec and verification evidence with the diff: the reviewer checks requirement coverage as well as implementation quality and verifies findings against evidence.
+For consequential architecture choices, Icculus can compare alternative interfaces starting from concrete caller usage. It also provides independent implementation review when fresh scrutiny is useful. Supply the agreed issue/spec or shared handoff brief and verification evidence with the diff: Icculus checks requirement coverage as well as implementation quality and verifies findings against evidence.
 
-Use `@blast-radius` to assess a proposed or implemented change's downstream effects beyond direct callers: persisted data, wire formats, external consumers, asynchronous lifecycle behavior, and deployment ordering. Reviewer and Icculus can load it when material uncertainty warrants deeper analysis; Build and builders can use the same method and run focused checks where permitted. It identifies critical safety assumptions and separates confirmed risks, cleared concerns, and missing evidence without making every review a full impact assessment. Install the complete skill directory globally alongside the updated reviewer and Icculus definitions; their read-only permissions remain unchanged.
+Use `@blast-radius` to assess a proposed or implemented change's downstream effects beyond direct callers: persisted data, wire formats, external consumers, asynchronous lifecycle behavior, and deployment ordering. Icculus can load it for planning or review when material uncertainty warrants deeper analysis; Build and builders can use the same method and run focused checks where permitted. It identifies critical safety assumptions and separates confirmed risks, cleared concerns, and missing evidence without making every review a full impact assessment. Install the complete skill directory globally alongside the updated Icculus definition.
 
-Use `@benchmark` when measuring or evaluating a performance claim. Diagnosis, reviewer, and Icculus guidance points to it when relevant; Build and builders can also load it directly. It checks completed correct work, comparable conditions, repeatability, plausible limits, and user-visible relevance. Requested ballparks can use one clearly labeled run; comparisons require evidence proportionate to the decision. A measured gain and its causal explanation are separate claims. Reviewers and Icculus assess evidence without running benchmarks. Install the complete skill directory and updated diagnosis/agent guidance; no benchmark framework or optimization loop is added.
+Use `@benchmark` when measuring or evaluating a performance claim. Diagnosis and Icculus guidance points to it when relevant; Build and builders can also load it directly. It checks completed correct work, comparable conditions, repeatability, plausible limits, and user-visible relevance. Requested ballparks can use one clearly labeled run; comparisons require evidence proportionate to the decision. A measured gain and its causal explanation are separate claims. Icculus assesses evidence without running benchmarks. Install the complete skill directory and updated diagnosis/agent guidance; no benchmark framework or optimization loop is added.
 
 ## Project documentation
 
