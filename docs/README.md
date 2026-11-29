@@ -1,9 +1,14 @@
 # Documentation
 
-Ghostbox keeps only durable, current project context here:
+## Guides
 
+- [`setup.md`](setup.md) covers selective installation, global guidance, and legacy migration.
+- [`workflows.md`](workflows.md) explains how to use the kit's agents, skills, and commands.
 - [`project.md`](project.md) defines the purpose and boundaries of the kit.
 - [`verification.md`](verification.md) describes discovery checks and focused behavioral scenarios for prompt changes.
+
+## Decisions
+
 - [`decisions/0001-native-opencode-kit.md`](decisions/0001-native-opencode-kit.md) records the move away from the CLI and orchestration framework.
 - [`decisions/0002-demand-driven-ui.md`](decisions/0002-demand-driven-ui.md) records the retained UI and browser policy.
 - [`decisions/0003-ideas-and-github-issues.md`](decisions/0003-ideas-and-github-issues.md) records conversational design and GitHub issues for proposed work.

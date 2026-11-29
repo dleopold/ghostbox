@@ -1,7 +1,6 @@
 ---
-description: Use Astra to coordinate Sol and Luna coding workers in the shared workspace.
+description: Coordinate model-tiered coding workers in the shared workspace.
 agent: orchestrator
-model: openai/gpt-6-astra#high
 subagent: false
 ---
 

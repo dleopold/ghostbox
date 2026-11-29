@@ -52,7 +52,7 @@ GitHub release work follows the same coordinator/worker division: Orchestrator c
 
 GitHub issue writes follow the same division: delegate explicit user requests to a builder with repository, issue scope, and operation. Builders accept delegated authorization and follow `github-issues`, with one writer per issue; implementation alone does not authorize issue updates or closure.
 
-The initial model policy uses Astra for orchestration, Sol for general implementation, and Luna for easy work. Model preferences remain explicit and configurable. Command-based entry selects the coordinating model because switching primary agents alone does not change an existing session's model.
+Each role's model is configured in its agent definition. `/orchestrate` uses the coordinator's configured model without a separate command override. The command changes both the agent and the model; switching primary agents directly does not change an existing session's model.
 
 Evaluate representative tasks against Build, including aggregate model use, elapsed time, correction loops, and correctness. Routing work through more agents is not itself evidence of improvement.
 
