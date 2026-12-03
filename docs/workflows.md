@@ -48,6 +48,10 @@ Remote issue and release operations require authenticated GitHub access. Check C
 
 Orchestrator may inspect issues and releases and delegate explicitly authorized writes to a builder, one writer per issue or release. A coding request alone does not authorize updating or closing an issue, publishing a release, committing, or pushing.
 
+## Copyable output
+
+Use `@copyable` when you want a prompt, message, or snippet to paste elsewhere. The agent returns the deliverable as a single fenced code block with commentary kept outside it. The skill can also load automatically when a request asks for paste-ready text.
+
 ## Documentation and project verification
 
 Use `@maintain-docs` when durable project knowledge changes. Keep entry points in `README.md` and `AGENTS.md`, with deeper rationale in `docs/`. Keep task state, run output, and review logs out of durable documentation.
